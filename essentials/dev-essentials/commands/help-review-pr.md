@@ -78,6 +78,14 @@ Output path: `pr-<number>-review.html` in the reviews folder.
 
 Invoke `dev-essentials:create-html-artifact` with the `Skill` tool. Map the review onto the sections of Recipe 2 (PR / code-review artifact) in its `references/recipes.md`. Give the `ARTIFACT: <path>` line that the invocation contract of that skill requires (see Output). Use the most recent prior artifact in the reviews folder as the visual template, so that the series looks the same.
 
+In the sections "major changes by file", give each changed file one reading depth for the human reviewer. The depth follows how much of the product a defect in the file can break:
+
+- `deep`: code that many files import or call, a shared state, an entry point, or a configuration that each run reads.
+- `careful`: code with a few callers, or a changed contract that the pull request also changes at each caller.
+- `skim`: a new or isolated file that no other production file imports, with its own test or other proof in the pull request.
+
+Write the fact behind each label next to it, for example `deep: 12 modules import parse_date`. To count the importers, search the code at the head of the pull request, for example with `git grep <name> origin/pull/<number>/head`. The label tells the human where to read first. It never lowers the depth of your own review.
+
 Recipe 2 links each row of the findings table (`<a href="#F-<anchor>">`) to the file section with `id="F-<anchor>"`. Keep each `<anchor>` stable, so that the links still work after edits of the artifact. An example is a slug of the file path and the line. Make sure that each finding has links in both directions: from the table to the section, and back from the collapsible sections "major changes by file".
 
 # Orchestrator mode (`--orchestrate` flag)
