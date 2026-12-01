@@ -1995,8 +1995,11 @@ class ReloadProbeTests(unittest.TestCase):
     def test_a_run_with_no_copy_or_with_a_load_error_fails_a_dependency_grader(self):
         graders = self.graders(DEPS_PLUGIN, ["no-load-error", "plugins-loaded"])
         self.assertEqual(self.failed(graders, RELOAD_NO_DEPS), ["no-load-error", "plugins-loaded"])
-        with_error = RELOAD_REPLIES[DEPS_PLUGIN] + "\n1 error during load. Run /plugin for details."
-        self.assertEqual(self.failed(graders, with_error), ["no-load-error"])
+        # The 2.1.333 bundle writes the count with the plural helper of the "Reloaded:" line, so 2 errors give "errors".
+        for errors in ("1 error", "2 errors"):
+            with self.subTest(errors=errors):
+                with_error = f"{RELOAD_REPLIES[DEPS_PLUGIN]}\n{errors} during load. Run /plugin for details."
+                self.assertEqual(self.failed(graders, with_error), ["no-load-error"])
 
     def test_a_reply_of_the_model_fails_each_probe(self):
         for label, names in ((OWN_PLUGIN, ["agents-loaded", "skills-loaded"]),

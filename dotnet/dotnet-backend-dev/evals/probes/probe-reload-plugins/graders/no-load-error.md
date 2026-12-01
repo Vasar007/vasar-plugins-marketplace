@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'error during load'
+pattern: 'errors? during load'
 match: not_contains
 target: last_message
 ---
