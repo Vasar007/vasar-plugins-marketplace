@@ -504,10 +504,20 @@ def run_eval(args, side, plugin, sha, result, claude, suite, runner):
         raise InputError(f"cannot start {args.claude}: {exc}") from exc
     if not result.is_file():
         raise InputError(f"claude plugin eval exited with {code} and wrote no result for the {side} commit")
+    stop = stop_reason(result)
+    if stop:
+        print(f"The suite of the {side} commit stopped early ({stop}). The result holds only the finished runs.",
+              file=sys.stderr)
     if code != 0 and side != "baseline":
         print(f"claude plugin eval exited with {code} on the {side} commit. "
               "The report counts the runs that ended with an error.", file=sys.stderr)
     return code
+
+
+def stop_reason(result):
+    """The reason of a partial result, for example cost_ceiling, or None for a full result."""
+    data = read_result(result)
+    return (data.get("partialReason") or "no reason given") if data.get("partial") else None
 
 
 def run_suites(args, runner=subprocess.run):
@@ -560,6 +570,11 @@ def run_baseline(args, runner=subprocess.run):
         result = out / BASELINE_FILE
         code = run_eval(args, "baseline", plugin, sha, result, claude, suite, runner)
     cases = len(read_result(result).get("cases") or [])
+    stop = stop_reason(result)
+    if stop and cases:
+        raise InputError(f"claude plugin eval exited with {code}, because the suite stopped early ({stop}). "
+                         f"{result} holds the {cases} case(s) of the finished runs. For cost_ceiling, "
+                         "sum the spend before you run the rest of the queue into a new folder")
     if code != 0 or cases == 0:
         raise InputError(f"claude plugin eval exited with {code} and wrote {cases} case(s) to {result}. "
                          "Read its output, fix the cases, and run the baseline again into a new folder")

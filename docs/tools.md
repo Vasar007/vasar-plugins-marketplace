@@ -64,7 +64,8 @@ The subcommand `section` puts the section right below `## [Unreleased]`, and it 
 The script `tools/eval_results.py` reads the `baseline.json` files of `tests/evals/compare_versions.py` and the trace of a kept run. A `baseline.json` file has one key on each line, so `grep` gives wrong numbers. These are the subcommands:
 
 - `runs <file>...` prints one line for each run: the score, the cost, the time, the run folder, and the failed graders. A `PARTIAL` line marks a file whose suite did not finish, and `NO RUN` marks a case with no run.
-- `spend --cap <USD> --rest <USD> <file>...` adds the cost of the files to the estimate of the runs to come. If the sum is over the cap, the exit code is 3. A queue of eval runs can call it before each run, because `--max-cost-usd` of a run is tested only before that run starts.
+- `spend --cap <USD> --rest <USD> <file>...` adds the cost of the files to the estimate of the runs to come. If the sum is over the cap, the exit code is 3. A queue of eval runs can call it between two commands.
+- `ceiling --cap <USD> --unit <USD> --concurrency <n> --sides <1|2> <file>...` prints the value for `--max-cost-usd` of the next command of a queue. If no room is left, the exit code is 3. See [Cost ceiling of a queue](evals.md#cost-ceiling-of-a-queue).
 - `kept <file>...` prints one line for each kept run folder, for a note of the kept runs.
 - `trace <trace.jsonl>` prints the text, the tool calls, and the tool results of a run in order. By default, it shows 80 lines. `--max-lines` and `--limit` change the length.
 

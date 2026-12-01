@@ -1902,6 +1902,117 @@ UC_CASES = ("so-rename-small", "so-rename-large", "so-two-fixes", "so-integratio
 TBC_CASES = (*(name for name in UC_CASES if name != "rl-workflow-request"), "it-no-worktree", "ib-no-worktree")
 
 
+RELOAD_PROBE = "probe-reload-plugins"
+# An eval run of Claude Code 2.1.333 with no plugin printed "Reloaded: 0 plugins · 0 skills · 5 agents".
+BUILT_IN_AGENTS = 5
+# The words of real runs on Claude Code 2.1.333: dev-essentials alone, and dotnet-backend-dev with its .deps copy.
+RELOAD_REPLIES = {
+    "essentials/dev-essentials": "Reloaded: 1 plugin · 33 skills · 12 agents · 0 hooks · 0 plugin LSP servers",
+    "dotnet/dotnet-backend-dev": "Reloaded: 2 plugins · 49 skills · 13 agents · 0 hooks · 0 plugin LSP servers",
+}
+# The reply of the dotnet-backend-dev probe in a run with no .deps copy (issue 99246 of anthropics/claude-code).
+RELOAD_NO_DEPS = ("Reloaded: 0 plugins · 0 skills · 5 agents · 0 hooks · 0 plugin LSP servers\n"
+                  "1 error during load. Run /plugin for details.")
+
+
+def loaded_units(plugin_root):
+    """The skill count and the agent count that /reload-plugins prints for one plugin. Commands count as skills."""
+    root = Path(plugin_root)
+    return (len(list(root.glob("skills/*/SKILL.md"))) + len(list(root.glob("commands/*.md"))),
+            len(list(root.glob("agents/*.md"))))
+
+
+def reload_reply(roots):
+    """The reload line for these plugin folders, as Claude Code prints it."""
+    counts = [loaded_units(root) for root in roots]
+    plugins = len(counts)
+    return (f"Reloaded: {plugins} plugin{'' if plugins == 1 else 's'} · {sum(c[0] for c in counts)} skills · "
+            f"{BUILT_IN_AGENTS + sum(c[1] for c in counts)} agents · 0 hooks · 0 plugin LSP servers")
+
+
+class ReloadProbeTests(ScratchCase):
+    """Each probe-reload-plugins expects the counts of the skills, the commands, and the agents of its plugins."""
+
+    def probes(self):
+        found = {}
+        for root in plugin_roots():
+            for case in load_cases(root):
+                if case.name == RELOAD_PROBE:
+                    found[root.relative_to(REPO).as_posix()] = case
+        return found
+
+    def patterns(self, case):
+        self.assertEqual(case.errors, [])
+        self.assertEqual(sorted(case.graders), ["agents-loaded", "skills-loaded"])
+        compiled = {}
+        for name, (meta, _body) in case.graders.items():
+            self.assertEqual(meta["type"], "regex", name)
+            self.assertEqual(meta.get("target", "last_message"), "last_message", name)
+            self.assertNotIn("match", meta, name)
+            compiled[name] = re.compile(meta["pattern"])
+        return compiled
+
+    def loaded_plugins(self, case):
+        """The plugin folders that the case loads: its own plugin and each .deps copy that it names."""
+        names = {json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["name"]: root
+                 for root in plugin_roots()}
+        roots = []
+        for entry in case.field("plugins") or ["../../.."]:
+            if entry == "../../..":
+                roots.append(case.plugin_root)
+            else:
+                self.assertTrue(entry.startswith("../../../.deps/"), entry)
+                roots.append(names[entry.rsplit("/", 1)[1]])
+        return roots
+
+    def test_a_plugin_with_a_dependency_and_a_plugin_with_none_have_the_probe(self):
+        self.assertEqual(sorted(self.probes()), sorted(RELOAD_REPLIES))
+
+    def test_the_graders_pass_the_reload_line_of_the_files_of_today(self):
+        for label, case in self.probes().items():
+            reply = reload_reply(self.loaded_plugins(case))
+            for name, pattern in self.patterns(case).items():
+                with self.subTest(probe=label, grader=name):
+                    self.assertRegex(reply, pattern, f"Change the counts in {case.label}/graders/{name}.md "
+                                                     f"to the counts of this line: {reply}")
+
+    def test_the_real_reply_with_the_counts_of_today_passes_the_graders(self):
+        # The real replies show the form of the line. The counts of the files of today replace their counts.
+        for label, case in self.probes().items():
+            expected = reload_reply(self.loaded_plugins(case))
+            skills, agents = re.search(r"(\d+) skills · (\d+) agents", expected).groups()
+            real = re.sub(r"\d+ skills · \d+ agents", f"{skills} skills · {agents} agents", RELOAD_REPLIES[label])
+            with self.subTest(probe=label):
+                self.assertEqual(real, expected)
+                for pattern in self.patterns(case).values():
+                    self.assertRegex(real, pattern)
+
+    def test_one_lost_skill_command_or_agent_fails_a_grader(self):
+        for label, case in self.probes().items():
+            roots = self.loaded_plugins(case)
+            skills, agents = (sum(c) for c in zip(*(loaded_units(root) for root in roots)))
+            plugins = f"{len(roots)} plugin{'' if len(roots) == 1 else 's'}"
+            tail = "0 hooks · 0 plugin LSP servers"
+            for kind, reply in (("skill", f"Reloaded: {plugins} · {skills - 1} skills · {agents + BUILT_IN_AGENTS} agents · {tail}"),
+                                ("agent", f"Reloaded: {plugins} · {skills} skills · {agents + BUILT_IN_AGENTS - 1} agents · {tail}")):
+                with self.subTest(probe=label, lost=kind):
+                    self.assertFalse(all(p.search(reply) for p in self.patterns(case).values()), reply)
+
+    def test_a_run_with_no_dependency_copy_fails_both_graders(self):
+        case = self.probes()["dotnet/dotnet-backend-dev"]
+        for name, pattern in self.patterns(case).items():
+            with self.subTest(grader=name):
+                self.assertNotRegex(RELOAD_NO_DEPS, pattern)
+
+    def test_a_reply_of_the_model_fails_both_graders(self):
+        # A run where the prompt reaches the model, and the command does not run.
+        reply = "I cannot run /reload-plugins myself. Type it in your session to reload the plugins."
+        for label, case in self.probes().items():
+            for name, pattern in self.patterns(case).items():
+                with self.subTest(probe=label, grader=name):
+                    self.assertNotRegex(reply, pattern)
+
+
 def trace_bash(command):
     return f'{{"type":"tool_use","id":"t","name":"Bash","input":{{"command":"{trace_form(command)}"}}}}'
 

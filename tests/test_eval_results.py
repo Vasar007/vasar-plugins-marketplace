@@ -141,6 +141,54 @@ class SpendTests(EvalResultsCase):
                 self.assertResult(run([sys.executable, "-I", SCRIPT, *command, path]), 2, "is not a JSON object")
 
 
+class CeilingTests(EvalResultsCase):
+    def test_ceiling_is_the_rest_of_the_cap_minus_the_headroom(self):
+        a = self.write_json("a/baseline.json", result_file(4.0, []))
+        out = self.tool("ceiling", "--cap", "20", "--unit", "1.5", "--concurrency", "3", a)
+        self.assertIn("spent 4.00 USD, cap 20.00 USD, sides 1, headroom 4.50 USD for each side, "
+                      "ceiling 11.50 USD for each side", out)
+        self.assertTrue(out.endswith("--max-cost-usd 11.50\n"), out)
+
+    def test_two_sides_split_the_rest_and_each_side_keeps_its_headroom(self):
+        # Each side can spend its ceiling plus its headroom: 2 * (6.66 + 1.67) + 3.33 stays below the cap of 20.
+        a = self.write_json("a/baseline.json", result_file(3.33, []))
+        out = self.tool("ceiling", "--cap", "20", "--unit", "1.67", "--sides", "2", a)
+        self.assertIn("headroom 1.67 USD for each side, ceiling 6.66 USD for each side", out)
+        self.assertIn("--max-cost-usd 6.66\n", out)
+
+    def test_ceiling_rounds_down_to_a_cent(self):
+        out = self.tool("ceiling", "--cap", "10", "--unit", "0.333", "--concurrency", "3")
+        self.assertIn("headroom 1.00 USD for each side, ceiling 9.00 USD", out)
+        self.assertIn("--max-cost-usd 9.00\n", out)
+
+    def test_no_room_fails_with_code_3_and_prints_no_flag(self):
+        a = self.write_json("a/baseline.json", result_file(17.0, []))
+        for args in (("--cap", "20", "--unit", "1", "--concurrency", "3", a), ("--cap", "1", "--unit", "1")):
+            with self.subTest(args):
+                out = self.tool("ceiling", *args, code=3)
+                self.assertIn("NO ROOM", out)
+                self.assertNotIn("--max-cost-usd", out)
+
+    def test_counts_the_spend_as_spend_does(self):
+        one = self.write_json("rec/turn-1.json", {"total_cost_usd": 1.0})
+        two = self.write_json("rec/turn-2.json", {"total_cost_usd": 3.0})
+        b = self.write_json("b/baseline.json", result_file(2.0, []))
+        self.assertIn("spent 5.00 USD", self.tool("ceiling", "--cap", "10", "--unit", "1", one, two, b))
+        self.assertIn("spent 5.00 USD", self.tool("spend", "--cap", "10", one, two, b))
+
+    def test_bad_numbers_are_usage_errors(self):
+        for args in (("--cap", "10", "--unit", "nan"), ("--cap", "10", "--unit", "1", "--concurrency", "0"),
+                     ("--cap", "10", "--unit", "1", "--sides", "0"), ("--cap", "10")):
+            with self.subTest(args):
+                self.assertEqual(run([sys.executable, "-I", SCRIPT, "ceiling", *args]).returncode, 2)
+
+    def test_cost_that_is_not_a_number_fails_with_code_2(self):
+        path = self.tmp / "null.json"
+        path.write_text('{"costUsd": null}', encoding="utf-8")
+        result = run([sys.executable, "-I", SCRIPT, "ceiling", "--cap", "10", "--unit", "1", path])
+        self.assertResult(result, 2, "is not a number of 0 or more")
+
+
 class KeptTests(EvalResultsCase):
     def test_each_kept_folder_once_in_order(self):
         path = self.write_json("b.json", result_file(1, [("with", 1, "B2", None), ("with", 1, "A1", None),

@@ -45,11 +45,13 @@ Do not commit a result file. It holds local temporary paths.
 
 ## Dependencies and stand-ins
 
-`claude plugin eval` loads only the plugin under test. So a plugin with a dependency reports `dependency-unsatisfied` and does not load. The compare script fixes this in the copy of the plugin that it runs:
+`claude plugin eval` loads only the plugin under test. So a plugin with a dependency reports `dependency-unsatisfied` and does not load. This is a bug of Claude Code ([anthropics/claude-code#99246](https://github.com/anthropics/claude-code/issues/99246)). The compare script works around it in the copy of the plugin that it runs:
 
-- It copies each plugin of `dependencies` in the manifest into `.deps/<name>`, from the same commit. A case lists these copies in the `plugins` field of its `prompt.md`.
+- It copies each plugin of `dependencies` in the manifest into `.deps/<name>`, from the same commit. A case lists these copies in the `plugins` field of its `prompt.md`, for example `plugins: ["../../..", "../../../.deps/dev-essentials"]`. A case with no such list loads no plugin at all.
 - `--extra-dep <name>` copies a plugin that the manifest does not list. Repeat it for more plugins. The trigger cases of `doc-styles` use it for `dev-essentials`, because `doc-styles` must stay free of dependencies.
 - It copies each folder of `tests/evals/stubs/` into `eval-stubs/`. These are stand-in plugins, for example of the GitHub server. A `run` uses the stand-ins of the head commit on both sides.
+
+To make sure that the `.deps` copy loads, run the probe `probe-reload-plugins` of `dotnet-backend-dev` through the compare script. It costs nothing. See [Probes](#probes).
 
 ## Trigger cases
 
@@ -87,6 +89,12 @@ Do these steps one time before the first suite run:
 4. For the `doc-styles` suites and probes, install Python 3 as `python3` and Node.js 22 or later as `node` in Linux. A Windows install of Node.js does not help, because WSL2 runs a Windows program only as `node.exe`.
 5. Keep the clone for the eval runs in the Linux file system, for example in `~/src`. A file access below `/mnt/c` is slow. See [File storage and performance across file systems](https://learn.microsoft.com/en-us/windows/wsl/filesystems#file-storage-and-performance-across-file-systems).
 
+After an update of Claude Code, you can test for a fix of the `TMPDIR` bug. Run the probe `probe-git-sandbox` one time with no `TMPDIR`, from the repository root, outside the compare script. With the bug, Bash cannot write in the run, and the probe scores 0.50. With `TMPDIR` set, it scores 1.00. So a score of 1.00 with no `TMPDIR` shows that the bug is gone. A run costs about 0.20 to 0.30 USD with an agent of the Opus family.
+
+```bash
+env -u TMPDIR claude plugin eval essentials/dev-essentials --case probe-git-sandbox --scaffold --runs 1 --ablation none --trust-plugin --no-publish --allow-tools Bash Write Edit --model <model id>
+```
+
 A `wsl.exe` command from Windows starts in the current Windows folder. So start each such command in the Linux home folder. If a command such as `git clone` starts in a Windows folder, WSL also shows a performance tip in Windows.
 
 - In Git Bash or PowerShell, write `wsl.exe --cd '~' -e bash -lc '<command>'`. Keep the quotes around `~`, because Git Bash changes a bare `~` to the Windows home folder.
@@ -118,6 +126,25 @@ python3 tests/evals/compare_versions.py baseline --plugin essentials/dev-essenti
 - If the shell does not find `claude`, pass its path with `--claude`.
 - The case `rl-workflow-request` needs the grant `Workflow`. Run it with its own command, with `--case rl-workflow-request` and `--allow-tools Bash Write Edit Workflow`. In the suite run above, it tests only the request in words.
 
+## Cost ceiling of a queue
+
+`--max-cost-usd` sets a cost ceiling for one `claude plugin eval` command. The eval tool tests the ceiling before each run starts, so the runs that already started finish. So the spend can go over the ceiling by at most the runs in flight: one run, or up to `--concurrency` runs. A run that goes over gets no paid grader (`llm` or `baseline`), and the free graders still score it. Then the tool starts no new run and exits with code 2. Its result holds the finished runs, with `"partial": true` and `"partialReason": "cost_ceiling"`.
+
+So one command can run a whole queue of runs under a cap. A headroom keeps the overrun inside the cap. The headroom is the concurrency times the unit cost. The unit cost is the highest cost of one run of the cases of the command, not the mean.
+
+1. Find the unit cost of each case of the command, for example in an earlier result file with `python3 -I tools/eval_results.py runs <file>`.
+2. Compute the ceiling. Give the cap of the queue, the unit cost, the concurrency of the command, and the result files of the queue so far:
+
+   ```bash
+   python3 -I tools/eval_results.py ceiling --cap <USD> --unit <USD> --concurrency <n> <results folder>/*/*.json
+   ```
+
+   The script prints the line `--max-cost-usd <value>`. The value is the cap minus the spend so far, minus the headroom. If no room is left, the script exits with code 3.
+3. For `compare_versions.py run`, also pass `--sides 2`, because the ceiling holds for each side. The script then splits the rest of the cap between the two sides, and gives each side its own headroom.
+4. Pass the printed value as `--max-cost-usd` of the command.
+
+If the ceiling stops a `compare_versions.py baseline` command, the script names the stop and exits with code 2. The result file holds the finished runs, and `eval_results.py runs` prints a `PARTIAL` line for it. A `run` command names a side that stopped early, and still writes its report. The report compares only the cases with scored runs on both sides.
+
 ## Run the main cases on a new model
 
 When a new model comes out, [`CLAUDE.md`](../CLAUDE.md) asks for this run. The run shows which units start for the wrong request or fail on that model. It compares no two commits, so it needs no base.
@@ -135,7 +162,7 @@ python3 tests/evals/compare_versions.py baseline --plugin <plugin folder> --comm
 
 - A workflow case also needs `--allow-tools Bash Write Edit`.
 - A trigger case of `doc-styles` also needs `--extra-dep dev-essentials`. See [Dependencies and stand-ins](#dependencies-and-stand-ins).
-- Use one command for each run. `--max-cost-usd` is tested only before a run starts. So before each command, sum the spend with `python3 -I tools/eval_results.py spend --cap <USD> <results folder>/*/baseline.json`.
+- To keep the spend under a cap, give each command a ceiling, as [Cost ceiling of a queue](#cost-ceiling-of-a-queue) says.
 - Two plugins can have a trigger case with the same name. So name each `--out` folder by the plugin and the case.
 - A case that scores 1.00 is done. Give a case with a lower score one more run.
 - If a case fails two times, run it one time with the old model at the same Claude Code version. If that run fails too, the case is stale, and the model is not the cause.
@@ -153,6 +180,8 @@ A trigger run cost 0.21 to 1.35 USD. A workflow run cost 1.42 to 4.36 USD and to
 ## Probes
 
 The probes are cheap cases that test the run environment, not a skill. They are in `evals/probes/` of each plugin, with the tag `probe`. Before the first paid suite run on a new machine, run them with the same command and `--tag probe`.
+
+The probes `probe-reload-plugins` of `dev-essentials` and `dotnet-backend-dev` cost nothing and take a few seconds. Their prompt is the built-in command `/reload-plugins`, which runs with no model call. The reply counts the loaded plugins, skills, and agents. So if a skill, a command, or an agent of the plugin does not load, a grader fails. The skill count also holds the commands, and the agent count also holds the built-in agents of Claude Code. The probe of `dotnet-backend-dev` loads the `.deps` copy of `dev-essentials`. If that copy does not load, the reply counts no plugin. `ReloadProbeTests` in `tests/test_eval_cases.py` keeps the counts of the graders equal to the files of the plugins. So after you add or remove a skill, a command, or an agent, change the counts in the graders of both probes.
 
 Run the probes of `doc-styles` in WSL2 or on Linux. On native Windows, its Python hooks gave no message in a run. Issue [#151](https://github.com/Vasar007/vasar-plugins-marketplace/issues/151) has the evidence.
 
