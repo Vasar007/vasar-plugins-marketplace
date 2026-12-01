@@ -1902,6 +1902,112 @@ UC_CASES = ("so-rename-small", "so-rename-large", "so-two-fixes", "so-integratio
 TBC_CASES = (*(name for name in UC_CASES if name != "rl-workflow-request"), "it-no-worktree", "ib-no-worktree")
 
 
+RELOAD_PROBE = "probe-reload-plugins"
+OWN_PLUGIN = "essentials/dev-essentials"
+DEPS_PLUGIN = "dotnet/dotnet-backend-dev"
+# An eval run of Claude Code 2.1.333 with no plugin printed "Reloaded: 0 plugins · 0 skills · 5 agents".
+BUILT_IN_AGENTS = 5
+# The words of real runs on Claude Code 2.1.333: dev-essentials alone, and dotnet-backend-dev with its .deps copy.
+RELOAD_REPLIES = {
+    OWN_PLUGIN: "Reloaded: 1 plugin · 33 skills · 12 agents · 0 hooks · 0 plugin LSP servers",
+    DEPS_PLUGIN: "Reloaded: 2 plugins · 49 skills · 13 agents · 0 hooks · 0 plugin LSP servers",
+}
+# The reply of the dotnet-backend-dev probe in a run with no .deps copy (issue 99246 of anthropics/claude-code).
+RELOAD_NO_DEPS = ("Reloaded: 0 plugins · 0 skills · 5 agents · 0 hooks · 0 plugin LSP servers\n"
+                  "1 error during load. Run /plugin for details.")
+RELOAD_TAIL = "0 hooks · 0 plugin LSP servers"
+# A run where the prompt reaches the model, and the command does not run.
+RELOAD_MODEL_REPLY = "I cannot run /reload-plugins myself. Type it in your session to reload the plugins."
+
+
+def loaded_units(plugin_root):
+    """The skill count and the agent count that /reload-plugins prints for one plugin. Commands count as skills."""
+    root = Path(plugin_root)
+    return (len(list(root.glob("skills/*/SKILL.md"))) + len(list(root.glob("commands/*.md"))),
+            len(list(root.glob("agents/*.md"))))
+
+
+def reload_line(plugin_root, skills_lost=0, agents_lost=0):
+    """The reload line of one plugin alone, as Claude Code prints it, with some units lost."""
+    skills, agents = loaded_units(plugin_root)
+    return (f"Reloaded: 1 plugin · {skills - skills_lost} skills · "
+            f"{BUILT_IN_AGENTS + agents - agents_lost} agents · {RELOAD_TAIL}")
+
+
+class ReloadProbeTests(unittest.TestCase):
+    """The graders of probe-reload-plugins: the unit counts of dev-essentials, and the .deps load of dotnet-backend-dev."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {root.relative_to(REPO).as_posix(): case
+                     for root in plugin_roots() for case in load_cases(root) if case.name == RELOAD_PROBE}
+
+    def graders(self, label, names):
+        case = self.cases[label]
+        self.assertEqual(case.errors, [])
+        self.assertEqual(sorted(case.graders), names)
+        for name, (meta, _body) in case.graders.items():
+            self.assertEqual(meta["type"], "regex", name)
+            self.assertEqual(meta.get("target", "last_message"), "last_message", name)
+            self.assertNotIn("flags", meta, name)
+        return {name: meta for name, (meta, _body) in case.graders.items()}
+
+    def passes(self, meta, text):
+        """The verdict of one regex grader on a text, as the eval tool gives it."""
+        found = re.search(meta["pattern"], text) is not None
+        return not found if meta.get("match") == "not_contains" else found
+
+    def failed(self, graders, text):
+        return sorted(name for name, meta in graders.items() if not self.passes(meta, text))
+
+    def test_only_the_plugin_alone_and_the_plugin_with_a_dependency_have_the_probe(self):
+        self.assertEqual(sorted(self.cases), sorted(RELOAD_REPLIES))
+
+    def test_the_count_graders_pass_the_reload_line_of_the_files_of_today(self):
+        graders = self.graders(OWN_PLUGIN, ["agents-loaded", "skills-loaded"])
+        line = reload_line(REPO / OWN_PLUGIN)
+        self.assertEqual(self.failed(graders, line), [],
+                         f"Change the counts in {self.cases[OWN_PLUGIN].label}/graders/ to the counts of: {line}")
+
+    def test_the_real_reply_has_the_form_of_the_computed_line(self):
+        # The real reply of 2026-12-01 with the counts of the files of today: the separators and the order hold.
+        line = reload_line(REPO / OWN_PLUGIN)
+        skills, agents = re.search(r"(\d+) skills · (\d+) agents", line).groups()
+        real = re.sub(r"\d+ skills · \d+ agents", f"{skills} skills · {agents} agents", RELOAD_REPLIES[OWN_PLUGIN])
+        self.assertEqual(real, line)
+
+    def test_one_lost_skill_command_or_agent_fails_a_count_grader(self):
+        graders = self.graders(OWN_PLUGIN, ["agents-loaded", "skills-loaded"])
+        root = REPO / OWN_PLUGIN
+        self.assertEqual(self.failed(graders, reload_line(root, skills_lost=1)), ["skills-loaded"])
+        self.assertEqual(self.failed(graders, reload_line(root, agents_lost=1)), ["agents-loaded"])
+
+    def test_the_dependency_probe_loads_the_deps_copy_of_each_dependency(self):
+        self.assertEqual(self.cases[DEPS_PLUGIN].field("plugins"),
+                         ["../../..", *(f"../../../.deps/{name}" for name in sorted(dependency_names(REPO / DEPS_PLUGIN)))])
+
+    def test_the_dependency_graders_pass_the_real_reply_with_any_counts(self):
+        graders = self.graders(DEPS_PLUGIN, ["no-load-error", "plugins-loaded"])
+        for reply in (RELOAD_REPLIES[DEPS_PLUGIN], RELOAD_REPLIES[DEPS_PLUGIN].replace("49 skills", "50 skills")):
+            with self.subTest(reply=reply):
+                self.assertEqual(self.failed(graders, reply), [])
+
+    def test_a_run_with_no_copy_or_with_a_load_error_fails_a_dependency_grader(self):
+        graders = self.graders(DEPS_PLUGIN, ["no-load-error", "plugins-loaded"])
+        self.assertEqual(self.failed(graders, RELOAD_NO_DEPS), ["no-load-error", "plugins-loaded"])
+        # The 2.1.333 bundle writes the count with the plural helper of the "Reloaded:" line, so 2 errors give "errors".
+        for errors in ("1 error", "2 errors"):
+            with self.subTest(errors=errors):
+                with_error = f"{RELOAD_REPLIES[DEPS_PLUGIN]}\n{errors} during load. Run /plugin for details."
+                self.assertEqual(self.failed(graders, with_error), ["no-load-error"])
+
+    def test_a_reply_of_the_model_fails_each_probe(self):
+        for label, names in ((OWN_PLUGIN, ["agents-loaded", "skills-loaded"]),
+                             (DEPS_PLUGIN, ["no-load-error", "plugins-loaded"])):
+            with self.subTest(probe=label):
+                self.assertNotEqual(self.failed(self.graders(label, names), RELOAD_MODEL_REPLY), [])
+
+
 def trace_bash(command):
     return f'{{"type":"tool_use","id":"t","name":"Bash","input":{{"command":"{trace_form(command)}"}}}}'
 
