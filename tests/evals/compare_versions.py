@@ -569,12 +569,14 @@ def run_baseline(args, runner=subprocess.run):
             raise InputError(f"{args.plugin}/{suite} does not exist at the baseline commit {sha[:12]}")
         result = out / BASELINE_FILE
         code = run_eval(args, "baseline", plugin, sha, result, claude, suite, runner)
-    cases = len(read_result(result).get("cases") or [])
+    entries = read_result(result).get("cases") or []
+    cases = len(entries)
     stop = stop_reason(result)
     if stop and cases:
+        ran = sum(1 for case in entries if any((case.get("arms") or {}).values()))
         raise InputError(f"claude plugin eval exited with {code}, because the suite stopped early ({stop}). "
-                         f"{result} holds the {cases} case(s) of the finished runs. For cost_ceiling, "
-                         "sum the spend before you run the rest of the queue into a new folder")
+                         f"{result} holds the runs of {ran} of {cases} case(s). For cost_ceiling, compute the "
+                         "next ceiling with tools/eval_results.py ceiling, and run the rest of the queue into a new folder")
     if code != 0 or cases == 0:
         raise InputError(f"claude plugin eval exited with {code} and wrote {cases} case(s) to {result}. "
                          "Read its output, fix the cases, and run the baseline again into a new folder")

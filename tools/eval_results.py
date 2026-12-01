@@ -235,7 +235,7 @@ def parse_args(argv=None):
     ceiling.add_argument("--unit", type=amount, required=True,
                          help="the highest cost of one run of the cases of the command, in USD")
     ceiling.add_argument("--concurrency", type=positive, default=1, help="the --concurrency of the command (default 1)")
-    ceiling.add_argument("--sides", type=positive, default=1,
+    ceiling.add_argument("--sides", type=int, choices=(1, 2), default=1,
                          help="1 for claude plugin eval or compare_versions.py baseline, 2 for compare_versions.py run")
     ceiling.add_argument("files", nargs="*", metavar="FILE", help="the result files of the queue so far, as for spend")
     ceiling.set_defaults(handler=show_ceiling)

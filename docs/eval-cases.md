@@ -139,7 +139,7 @@ node tests/evals/replay_graders.mjs --case <case folder> <run folder>...
 - If a replayed grader fails, the exit code is 1. If an argument or an input file is wrong, it is 2. A nested YAML block, such as `before:` of a `tool_order` grader on its own line, also gives exit code 2.
 - It does not know the arm of a run, and it does not read the `arm` key of a grader.
 
-The replay runs in Node.js, which uses the V8 engine. So a replay is no full proof for a grader that spans a large text. To find the verdict of the eval tool, run the pattern on the trace in the public Bun release with the version of your binary. Make sure that its checksum matches the `SHASUMS256.txt` file of the release. If no such release exists, use the newest one, and name its version in your verdict. Bun 1.4.4 and Bun 1.4.5 have the same JavaScriptCore engine and gave the same limits. On 2026-12-01, no public release of Bun 1.4.6 exists. A later Claude Code version can also grade in another way.
+The replay runs in Node.js, which uses the V8 engine. So a replay is no full proof for a grader that spans a large text. To find the verdict of the eval tool, run the pattern on the trace in the public Bun release with the version of your binary. Make sure that its checksum matches the `SHASUMS256.txt` file of the release. If no such release exists, use the newest release below the version of your binary, and name its version in your verdict. Bun 1.4.4 and Bun 1.4.5 have the same JavaScriptCore engine and gave the same limits. On 2026-12-01, no public release of Bun 1.4.6 exists. A later Claude Code version can also grade in another way.
 
 ## Known limits of the graders
 

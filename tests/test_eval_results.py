@@ -157,9 +157,10 @@ class CeilingTests(EvalResultsCase):
         self.assertIn("--max-cost-usd 6.66\n", out)
 
     def test_ceiling_rounds_down_to_a_cent(self):
-        out = self.tool("ceiling", "--cap", "10", "--unit", "0.333", "--concurrency", "3")
-        self.assertIn("headroom 1.00 USD for each side, ceiling 9.00 USD", out)
-        self.assertIn("--max-cost-usd 9.00\n", out)
+        # 10 - 3 * 0.334 = 8.998, so a rounding to the nearest cent would give 9.00 and pass the cap.
+        out = self.tool("ceiling", "--cap", "10", "--unit", "0.334", "--concurrency", "3")
+        self.assertIn("headroom 1.00 USD for each side, ceiling 8.99 USD", out)
+        self.assertIn("--max-cost-usd 8.99\n", out)
 
     def test_no_room_fails_with_code_3_and_prints_no_flag(self):
         a = self.write_json("a/baseline.json", result_file(17.0, []))
@@ -178,7 +179,8 @@ class CeilingTests(EvalResultsCase):
 
     def test_bad_numbers_are_usage_errors(self):
         for args in (("--cap", "10", "--unit", "nan"), ("--cap", "10", "--unit", "1", "--concurrency", "0"),
-                     ("--cap", "10", "--unit", "1", "--sides", "0"), ("--cap", "10")):
+                     ("--cap", "10", "--unit", "1", "--sides", "0"), ("--cap", "10", "--unit", "1", "--sides", "3"),
+                     ("--cap", "10")):
             with self.subTest(args):
                 self.assertEqual(run([sys.executable, "-I", SCRIPT, "ceiling", *args]).returncode, 2)
 

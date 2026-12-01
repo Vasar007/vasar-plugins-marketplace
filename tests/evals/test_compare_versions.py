@@ -849,14 +849,17 @@ class DependencyTests(CompareCase):
     def test_baseline_stopped_by_the_cost_ceiling_names_the_stop_and_not_the_cases(self):
         # The shape of a real stop: --max-cost-usd 0.01 with 3 runs ended after 1 run with exit code 2.
         def ceiling_eval(command, cwd):
-            data = {**RESULT, "partial": True, "partialReason": "cost_ceiling"}
+            cases = [*RESULT["cases"], {**RESULT["cases"][0], "name": "never-started", "arms": {"with": []}}]
+            data = {**RESULT, "cases": cases, "partial": True, "partialReason": "cost_ceiling"}
             Path(command[command.index("--json") + 1]).write_text(json.dumps(data), encoding="utf-8")
             return SimpleNamespace(returncode=2)
         code, out, err = self.run_main(*self.baseline_args("--max-cost-usd", "0.01"), runner=ceiling_eval)
         self.assertEqual(code, 2)
         self.assertIn("The suite of the baseline commit stopped early (cost_ceiling)", err)
         self.assertIn("because the suite stopped early (cost_ceiling)", err)
-        self.assertIn(f"the {len(RESULT['cases'])} case(s) of the finished runs", err)
+        count = len(RESULT["cases"])
+        self.assertIn(f"holds the runs of {count} of {count + 1} case(s)", err)
+        self.assertIn("tools/eval_results.py ceiling", err)
         self.assertNotIn("fix the cases", err)
         self.assertNotIn("Wrote the baseline", out)
 

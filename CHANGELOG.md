@@ -19,16 +19,16 @@ This release adds two free probes and works around three limits of `claude plugi
 
 ### Added in dotnet-backend-dev
 
-- `evals/probes/probe-reload-plugins`: the same probe, with the `.deps` copy of `dev-essentials`. The graders expect 2 plugins, 49 skills, and 13 agents. A run with no copy printed `Reloaded: 0 plugins` and `1 error during load`, because the eval tool does not load a declared dependency (upstream anthropics/claude-code#99246). So the probe makes sure that the workaround of `compare_versions.py` works (issue #409).
+- `evals/probes/probe-reload-plugins`: the same probe, with the `.deps` copy of `dev-essentials`. The graders expect 2 plugins and no text `error during load`. They read no unit count, so a new unit of `dev-essentials` needs no change here. A run with the copy printed `Reloaded: 2 plugins`. A run with no copy printed `Reloaded: 0 plugins` and `1 error during load`, because the eval tool does not load a declared dependency (upstream anthropics/claude-code#99246). So the probe makes sure that the workaround of `compare_versions.py` works (issue #409).
 
 ### Changed in the repository
 
 - `tools/eval_results.py`: the new subcommand `ceiling` prints the value for `--max-cost-usd` of the next command of a queue. The value is the rest of the cap for each side minus a headroom. The headroom is the concurrency times the highest cost of one run. If no room is left, the exit code is 3 (issue #409).
-- `tests/evals/compare_versions.py`: a partial result names the reason of its stop, for example `cost_ceiling`. A `baseline` that the ceiling stopped no longer tells you to fix the cases (issue #409).
+- `tests/evals/compare_versions.py`: a partial result names the reason of its stop, for example `cost_ceiling`. A `baseline` that the ceiling stopped no longer tells you to fix the cases. It counts the cases with runs, and it names `eval_results.py ceiling` for the next command (issue #409).
 - `docs/evals.md`: the new section "Cost ceiling of a queue". A queue can run as one command under one ceiling, because the overrun is at most the runs in flight. Before, the page asked for one command for each run. The page also names the upstream issue of the `.deps` workaround and the reload probes. It gives a probe run that tests for a fix of the `TMPDIR` bug (issue #409).
 - `docs/eval-cases.md`: the regex engine is the Bun of the `claude` binary, Bun 1.4.6 in Claude Code 2.1.333, not Bun 1.4.4. A new command reads the Bun version of the binary with no model call. A case prompt can be a built-in slash command. The sandbox binds the paths of `.git/worktrees` by name, and issue #410 tracks a case form with a separate git folder (issue #409).
 - `docs/tools.md`: the list of subcommands of `eval_results.py` names `ceiling` (issue #409).
-- Tests: `tests/test_eval_results.py` tests `ceiling`. `tests/evals/test_compare_versions.py` tests the text of a stop at the ceiling. The new class `ReloadProbeTests` in `tests/test_eval_cases.py` keeps the counts of the graders of both probes equal to the files of the plugins (issue #409).
+- Tests: `tests/test_eval_results.py` tests `ceiling`. `tests/evals/test_compare_versions.py` tests the text of a stop at the ceiling. The new class `ReloadProbeTests` in `tests/test_eval_cases.py` keeps the counts of the graders of the `dev-essentials` probe equal to the files of the plugin. It also tests the graders of both probes on the real replies and on wrong replies: a lost unit, no `.deps` copy, and a reply of the model (issue #409).
 
 ## dev-essentials 6.14.0 in release [7.15.0] - 2026-11-28
 

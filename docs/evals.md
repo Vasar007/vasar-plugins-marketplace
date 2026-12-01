@@ -143,7 +143,9 @@ So one command can run a whole queue of runs under a cap. A headroom keeps the o
 3. For `compare_versions.py run`, also pass `--sides 2`, because the ceiling holds for each side. The script then splits the rest of the cap between the two sides, and gives each side its own headroom.
 4. Pass the printed value as `--max-cost-usd` of the command.
 
-If the ceiling stops a `compare_versions.py baseline` command, the script names the stop and exits with code 2. The result file holds the finished runs, and `eval_results.py runs` prints a `PARTIAL` line for it. A `run` command names a side that stopped early, and still writes its report. The report compares only the cases with scored runs on both sides.
+The report of `compare_versions.py run` can print commands that run the unclear cases again. Each one repeats the `--max-cost-usd` of the first command. Before you run such a command, compute the ceiling again, and replace that value.
+
+If the ceiling stops a `compare_versions.py baseline` command, the script names the stop and exits with code 2. The result file holds the finished runs, and `eval_results.py runs` prints a `PARTIAL` line for it. A `run` command names a side that stopped early, and still writes its report. The report compares only the cases with scored runs on both sides. If the head side stopped before a case that the base side scored, the report gives no verdict, and `--fail-if-worse` exits with code 1.
 
 ## Run the main cases on a new model
 
@@ -181,7 +183,12 @@ A trigger run cost 0.21 to 1.35 USD. A workflow run cost 1.42 to 4.36 USD and to
 
 The probes are cheap cases that test the run environment, not a skill. They are in `evals/probes/` of each plugin, with the tag `probe`. Before the first paid suite run on a new machine, run them with the same command and `--tag probe`.
 
-The probes `probe-reload-plugins` of `dev-essentials` and `dotnet-backend-dev` cost nothing and take a few seconds. Their prompt is the built-in command `/reload-plugins`, which runs with no model call. The reply counts the loaded plugins, skills, and agents. So if a skill, a command, or an agent of the plugin does not load, a grader fails. The skill count also holds the commands, and the agent count also holds the built-in agents of Claude Code. The probe of `dotnet-backend-dev` loads the `.deps` copy of `dev-essentials`. If that copy does not load, the reply counts no plugin. `ReloadProbeTests` in `tests/test_eval_cases.py` keeps the counts of the graders equal to the files of the plugins. So after you add or remove a skill, a command, or an agent, change the counts in the graders of both probes.
+The probes `probe-reload-plugins` of `dev-essentials` and `dotnet-backend-dev` cost nothing and take a few seconds. Their prompt is the built-in command `/reload-plugins`, which runs with no model call. The reply counts the loaded plugins, skills, and agents.
+
+- The probe of `dev-essentials` reads the counts. So if a skill, a command, or an agent of the plugin does not load, a grader fails. The skill count also holds the commands, and the agent count also holds the built-in agents of Claude Code. `ReloadProbeTests` in `tests/test_eval_cases.py` keeps the counts of the graders equal to the files of the plugin. So after you add or remove a skill, a command, or an agent of `dev-essentials`, change the counts in its graders.
+- The probe of `dotnet-backend-dev` loads the `.deps` copy of `dev-essentials`. Its graders read only the plugin count and the text `error during load`. If the copy does not load, the reply counts no plugin and names a load error.
+- `BUILT_IN_AGENTS` in `tests/test_eval_cases.py` holds the count of the built-in agents of Claude Code. If an update of Claude Code changes that count, the agent grader of `dev-essentials` fails with no defect of the plugin. Then change that constant and the agent count in the grader. A run of the probe with `--ablation with-without` shows the count of the built-in agents in the reply of its arm with no plugin.
+- A `compare_versions.py run` gives the cases of the head to both sides. If a branch adds or removes a unit of `dev-essentials`, the base side fails the count graders. That change of score is expected.
 
 Run the probes of `doc-styles` in WSL2 or on Linux. On native Windows, its Python hooks gave no message in a run. Issue [#151](https://github.com/Vasar007/vasar-plugins-marketplace/issues/151) has the evidence.
 
