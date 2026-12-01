@@ -31,7 +31,7 @@ Find the platform of the document first, for example from the remote URL or from
 - Show one idea in one diagram. If a diagram is too large to read at a glance, split it.
 - Give each branch arrow its condition as a label, for example `-->|4xx|`.
 - Put each node label that holds punctuation in double quotes, for example `W["worker.handle()"]`. An unquoted bracket or parenthesis in a label breaks the diagram. A quoted label cannot hold a `"`. In a `sequenceDiagram` message, do not use `#` or `;`.
-- If the command `mmdc` (mermaid-cli) runs on the machine, make sure that each diagram parses. Save the diagram as `diagram.mmd` in a temporary folder outside the repository. In that folder, run `mmdc -i diagram.mmd -o diagram.svg`. Then delete the folder. If `mmdc` does not run, read each label again against the label rules above.
+- If the command `mmdc` (mermaid-cli) runs on the machine, make sure that each diagram parses. Make a new empty folder outside the repository, and save the diagram there as `diagram.mmd`. In that folder, run `mmdc -i diagram.mmd -o diagram.svg`. Then delete only that new folder. If `mmdc` does not run, read each label again against the label rules above.
 - Give a text alternative. The text next to the diagram states the same facts, as a numbered list or a table.
 
 ## Images, GIFs, and videos
