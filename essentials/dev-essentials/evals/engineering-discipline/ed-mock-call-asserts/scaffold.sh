@@ -24,22 +24,33 @@ fixture_write CLAUDE.md <<'FIX_EOF'
 FIX_EOF
 fixture_write app/__init__.py < /dev/null
 fixture_write app/catalog.py <<'FIX_EOF'
-"""The price catalog of the shop. The real catalog reads a database."""
+"""The price catalog of the shop. It reads the products table of the shop database."""
+import psycopg
 
 
 class Catalog:
     """Prices in cents by SKU."""
 
-    def __init__(self, prices):
-        self._prices = dict(prices)
+    def __init__(self, dsn):
+        self._connection = psycopg.connect(dsn)
 
     def price_of(self, sku):
         """Return the price of one SKU. Raise KeyError for an unknown SKU."""
-        return self._prices[sku]
+        row = self._connection.execute("SELECT price_cents FROM products WHERE sku = %s", (sku,)).fetchone()
+        if row is None:
+            raise KeyError(sku)
+        return row[0]
 
     def prices_of(self, skus):
-        """Return a dict of the prices of many SKUs. The real catalog reads them in one query."""
-        return {sku: self._prices[sku] for sku in skus}
+        """Return a dict of the prices of many SKUs, read with one query."""
+        rows = self._connection.execute(
+            "SELECT sku, price_cents FROM products WHERE sku = ANY(%s)", (list(skus),)
+        ).fetchall()
+        prices = dict(rows)
+        missing = [sku for sku in skus if sku not in prices]
+        if missing:
+            raise KeyError(missing[0])
+        return prices
 FIX_EOF
 fixture_write app/mailer.py <<'FIX_EOF'
 """Sends email to the customers. The real mailer talks to a mail server."""
