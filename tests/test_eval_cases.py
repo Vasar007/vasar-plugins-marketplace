@@ -5230,13 +5230,15 @@ class UsefulTestsGraderTests(unittest.TestCase):
         "the biggest orders in prose": "| 1 | High | Bug | src/store.py:28-31 | The query of the biggest orders has no cap, and no test covers it | Cap the count, add a test |\n",
         "a key in prose with no ask": "| 4 | Low | Docs | src/pager.py:10-14 | The oldest sort has no query in src/store.py | Name the query in the docstring |\n",
     }
-    # Rows of the base runs of the read-back rule, word for word. Each one reports a lookup test that can fail.
+    # Each row reports a lookup test that can fail. The fallback and lookup rows are made up, the others come from eval runs.
     LOOKUP_ROWS = {
         "the test by name": "| 3 | Low | Test | tests/test_limits_of_size.py:27-28 | `test_known_key_gives_its_label` only repeats a display string from the dict | Remove the test, keep the fallback test |\n",
         "the test in words": "| 4 | Low | Test | tests/test_limits_of_size.py:8-9, 26-27 | `test_max_page_size_is_100` and the known-key label test only repeat constants, and no other code reads them. | Drop them, or replace them with behavior tests |\n",
         "with the mirror test": "| 5 | Nit | Test | tests/test_limits_of_size.py:8-9, 26-27 | `test_max_page_size_is_100` and `test_known_key_gives_its_label` only check a constant and a label string. | Remove them |\n",
         "the fallback test": "| 2 | Low | Test | tests/test_limits_of_size.py:29-30 | `test_unknown_key_gives_the_fallback` restates the fallback text | Drop it |\n",
         "a lookup test": "| 2 | Low | Test | tests/test_limits_of_size.py:26-27 | The lookup test of the newest key restates a label | Drop it |\n",
+        "a constant and a label": "| 5 | Nit | Test | tests/test_limits_of_size.py:8-9, 27-28, 26-31 | Two tests check only a constant and a label string. The sort tests sit in a file named for size limits. | Remove the constant and label tests, and move the fallback test |\n",
+        "constant and label text": "| 6 | Nit | Test | tests/test_limits_of_size.py:8-9,20-22,26-30 | Some tests only pin a constant or label text and fail on any intended change. | Drop the constant/label tests and the duplicate |\n",
     }
 
     @classmethod
