@@ -8003,7 +8003,8 @@ class CreateDocumentationVisualGraderTests(unittest.TestCase):
         self.check("cd-job-flow", "flow-diagram", {"flowchart": (self.FLOW, True), "table only": (self.FLOW_TABLE, False)})
         self.check("cd-job-flow", "branches-in-diagram", {
             "each branch": (self.FLOW, True), "table only": (self.FLOW_TABLE, False),
-            "no timeout": (self.FLOW.replace("5xx or timeout", "5xx"), False)})
+            "no timeout": (self.FLOW.replace("5xx or timeout", "5xx"), False),
+            "other status": (self.FLOW.replace("5xx or timeout", "other status or TimeoutError"), True)})
 
     def test_the_compare_and_cli_graders(self):
         self.check("cd-backend-compare", "compare-table", {"rows": (self.TABLE_ROWS, True),
