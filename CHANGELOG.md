@@ -9,6 +9,28 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.15.0 in release [7.16.0] - 2026-12-02
+
+The skill `create-documentation` now adds a visual where it explains better than text. The new section "Visuals" of `SKILL.md` points to the new file `references/visuals.md`. That file maps each shape of content to a visual. Components and a process with branches get a mermaid flowchart. Messages in time order get a sequence diagram, and states get a state diagram. Compared options get a table, a folder layout gets a tree, and a command gets its real output. The file also names the formats that render where the document lives. A diagram names only parts of the real code, labels each branch, quotes its labels, and has a text alternative. The skill never links or claims an image, a GIF, or a video that it did not make. It marks a missing screenshot or recording with an HTML comment that holds the file name and the steps to record it. Its reply names each missing visual. A short reference page gets no visual. Before, the base runs drew an architecture as ASCII art in 5 of 6 documents. A process with five branches got no diagram in 6 of 6 documents (issue #411).
+
+### Added in dev-essentials
+
+- `skills/create-documentation/references/visuals.md`: the rules for a visual. It names the content that gets a visual, the kind that fits, and the formats that render. It also gives the rules for a diagram and for images, GIFs, and videos (issue #411).
+- `evals/create-documentation/`: six new cases on a planted job relay repository on GitHub (`evals/_lib/relay-fixture.sh`). Base and head runs used an Opus agent and a Sonnet agent, with 3 runs on each side and each model (issue #411).
+  - `cd-architecture`: an architecture overview must hold a mermaid flowchart that names each component and no other. Base: 1 of 6. Head: 5 of 6.
+  - `cd-job-flow`: the flow of one job with five branches must hold a mermaid diagram with each branch. Base: 0 of 6. Head: 6 of 6.
+  - `cd-board-gif`: a guide for a web page with a drag step must mark the missing GIF with a placeholder and the steps to record it. Base: 0 of 6. Head: 5 of 6.
+  - `cd-backend-compare`, `cd-cli-guide`, and `cd-reference-hold` are hold cases. A comparison keeps its table, a command line guide keeps the real output, and a short reference entry gets no diagram and no image. Each passed in 6 of 6 base runs and 6 of 6 head runs.
+
+### Changed in dev-essentials
+
+- `skills/create-documentation/SKILL.md`: the new section "Visuals" names the reference file and asks for a diagram that renders. It forbids a claimed visual and names the placeholder for a missing recording (issue #411).
+
+### Changed in the repository
+
+- `tests/test_eval_cases.py`: the new class `CreateDocumentationVisualGraderTests` tests the regex graders of the new cases on right and wrong documents (issue #411).
+- `docs/evals.md`: the suite table names the new tag `create-documentation` (issue #411).
+
 ## dev-essentials 6.14.0 in release [7.15.0] - 2026-11-28
 
 In the full mode, the finish steps of `work-modes` now fix a red build or test before the push. Before, step 2 of `references/finish.md` ended each run at such a failure. The run then asked the user, although the full mode asks no question. In the new case `rirr-prepush-red-test`, each of 6 base runs on an Opus agent and a Sonnet agent stopped at the red test. The fix round covers only a failure of the build and test run of step 2 that the change of the branch causes. The run fixes the cause in new commits, reviews them with one round of `review-loop`, and runs steps 1 and 2 again. It never weakens or skips a test, and it does at most 2 rounds. A failure of another command, such as a lint script, still gets no fix round. The partial and the interactive modes keep their stop (issue #402).
@@ -3150,7 +3172,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.16.0...HEAD
+[7.16.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.0...v7.16.0
 [7.15.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.14.0...v7.15.0
 [7.14.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.13.0...v7.14.0
 [7.13.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.12.0...v7.13.0
