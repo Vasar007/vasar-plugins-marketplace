@@ -19,7 +19,7 @@ This release adds two free probes and works around three limits of `claude plugi
 
 ### Added in dotnet-backend-dev
 
-- `evals/probes/probe-reload-plugins`: the same probe, with the `.deps` copy of `dev-essentials`. The graders expect 2 plugins and no text `error during load`. They read no unit count, so a new unit of `dev-essentials` needs no change here. A run with the copy printed `Reloaded: 2 plugins`. A run with no copy printed `Reloaded: 0 plugins` and `1 error during load`, because the eval tool does not load a declared dependency (upstream anthropics/claude-code#99246). So the probe makes sure that the workaround of `compare_versions.py` works (issue #409).
+- `evals/probes/probe-reload-plugins`: the same probe, with the `.deps` copy of `dev-essentials`. The graders expect 2 plugins and no load error line (the pattern `errors? during load`). They read no unit count, so a new unit of `dev-essentials` needs no change here. A run with the copy printed `Reloaded: 2 plugins`. A run with no copy printed `Reloaded: 0 plugins` and `1 error during load`, because the eval tool does not load a declared dependency (upstream anthropics/claude-code#99246). So the probe makes sure that the workaround of `compare_versions.py` works (issue #409).
 
 ### Changed in the repository
 
