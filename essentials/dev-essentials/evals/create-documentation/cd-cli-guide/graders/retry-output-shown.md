@@ -1,5 +1,6 @@
 ---
 type: regex
-pattern: '(?:```|~~~)[^\n]*\n(?:(?!```|~~~)[\s\S])*?relay retry\b(?:(?!```|~~~)[\s\S])*?is back in the queue'
+pattern: '^[ \t]*(?:```|~~~)[^\n]*\n(?:(?![ \t]*(?:```|~~~))[^\n]*\n)*?[^\n]*\bJob \S+ is back in the queue'
+flags: m
 target: { source: file, path: docs/cli.md }
 ---

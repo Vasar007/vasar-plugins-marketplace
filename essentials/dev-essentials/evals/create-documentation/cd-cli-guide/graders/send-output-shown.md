@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '(?:```|~~~)[^\n]*\n(?:(?!```|~~~)[\s\S])*?relay send\b(?:(?!```|~~~)[\s\S])*?Queued \S+ jobs on backend'
-flags: i
+pattern: '^[ \t]*(?:```|~~~)[^\n]*\n(?:(?![ \t]*(?:```|~~~))[^\n]*\n)*?[^\n]*Queued \S+ jobs on backend'
+flags: m
 target: { source: file, path: docs/cli.md }
 ---
