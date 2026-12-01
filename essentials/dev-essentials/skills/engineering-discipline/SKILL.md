@@ -124,6 +124,8 @@ The user can say that the reason for an existing workaround is gone ("we did X b
 
 If a task has the scope "refactor only" or "no behavior change", apply the strictest reading: zero observable change in behavior. This holds also where a spec or a plan elsewhere asks for a broader or more uniform design that touches behavior. Keep earlier asymmetries and awkward behavior that looks "wrong". A fix for them belongs to a different task with its own explicit scope. If the language of a spec conflicts with the refactor-only boundary, tell the user about the conflict. Do not pick one side silently.
 
+Before a refactor of code that no test covers, add a test that pins its current output, also for the odd cases. Run the test green before the first edit, and again after the refactor. Keep the test in the change.
+
 Why: the path that compiles easily and the "cleaner" broader design both look plausible. Both can undo what the user asked for: a revert of the refactor direction, a workaround deleted without consent, or a behavior change under a "refactor only" label. Each one looks like progress (green build, tidier code, more uniform design), but it discards the stated intent of the user.
 
 How to apply:
@@ -137,6 +139,8 @@ How to apply:
 ## Rule 8 — Write only useful tests
 
 A useful test fails for a bug or for a bad change of behavior in the code under test. A bad test cannot fail in this way, or it fails only where a useful test also fails. Write only useful tests, in every language.
+
+See each new test fail once before you call it done. For a bug fix, run the new test against the code with the bug: before the fix, or with the fix undone for one run. For a test of code that works, change one line of the code under test, run the test, and undo the change. If no such change makes the test fail, the test is not useful.
 
 These tests are bad:
 
