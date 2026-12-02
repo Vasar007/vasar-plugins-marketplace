@@ -28,6 +28,27 @@ Two changes help a human reviewer to see how far a change can reach. First, the 
 
 - `tests/test_eval_scaffolds.py`: a new test runs the scaffold of `hrp-read-depth`. It makes sure that 8 modules import the helper and that no module imports the badge. It also makes sure that only the pull request changes the default (issue #413).
 
+## dev-essentials 6.14.1 and dotnet-backend-dev 1.8.4 in release [7.15.1] - 2026-12-01
+
+This release adds two free probes and works around three limits of `claude plugin eval` on Claude Code 2.1.333. No skill text changes (issue #409).
+
+### Added in dev-essentials
+
+- `evals/probes/probe-reload-plugins`: a new probe. Its prompt is the built-in command `/reload-plugins`, which runs with no model call. The reply counts the loaded skills and agents. The graders expect 33 skills (26 skills and 7 commands) and 12 agents (7 agents and 5 built-in agents). A run with one command and one agent removed printed 32 and 11, so a grader fails. A run costs 0 USD (issue #409).
+
+### Added in dotnet-backend-dev
+
+- `evals/probes/probe-reload-plugins`: the same probe, with the `.deps` copy of `dev-essentials`. The graders expect 2 plugins and no load error line (the pattern `errors? during load`). They read no unit count, so a new unit of `dev-essentials` needs no change here. A run with the copy printed `Reloaded: 2 plugins`. A run with no copy printed `Reloaded: 0 plugins` and `1 error during load`, because the eval tool does not load a declared dependency (upstream anthropics/claude-code#99246). So the probe makes sure that the workaround of `compare_versions.py` works (issue #409).
+
+### Changed in the repository
+
+- `tools/eval_results.py`: the new subcommand `ceiling` prints the value for `--max-cost-usd` of the next command of a queue. The value is the rest of the cap for each side minus a headroom. The headroom is the concurrency times the highest cost of one run. If no room is left, the exit code is 3 (issue #409).
+- `tests/evals/compare_versions.py`: a partial result names the reason of its stop, for example `cost_ceiling`. A `baseline` that the ceiling stopped no longer tells you to fix the cases. It counts the cases with runs, and it names `eval_results.py ceiling` for the next command (issue #409).
+- `docs/evals.md`: the new section "Cost ceiling of a queue". A queue can run as one command under one ceiling, because the overrun is at most the runs in flight. Before, the page asked for one command for each run. The page also names the upstream issue of the `.deps` workaround and the reload probes. It gives a probe run that tests for a fix of the `TMPDIR` bug (issue #409).
+- `docs/eval-cases.md`: the regex engine is the Bun of the `claude` binary, Bun 1.4.6 in Claude Code 2.1.333, not Bun 1.4.4. A new command reads the Bun version of the binary with no model call. A case prompt can be a built-in slash command. The sandbox binds the paths of `.git/worktrees` by name, and issue #410 tracks a case form with a separate git folder (issue #409).
+- `docs/tools.md`: the list of subcommands of `eval_results.py` names `ceiling` (issue #409).
+- Tests: `tests/test_eval_results.py` tests `ceiling`. `tests/evals/test_compare_versions.py` tests the text of a stop at the ceiling. The new class `ReloadProbeTests` in `tests/test_eval_cases.py` keeps the counts of the graders of the `dev-essentials` probe equal to the files of the plugin. It also tests the graders of both probes on the real replies and on wrong replies: a lost unit, no `.deps` copy, and a reply of the model (issue #409).
+
 ## dev-essentials 6.14.0 in release [7.15.0] - 2026-11-28
 
 In the full mode, the finish steps of `work-modes` now fix a red build or test before the push. Before, step 2 of `references/finish.md` ended each run at such a failure. The run then asked the user, although the full mode asks no question. In the new case `rirr-prepush-red-test`, each of 6 base runs on an Opus agent and a Sonnet agent stopped at the red test. The fix round covers only a failure of the build and test run of step 2 that the change of the branch causes. The run fixes the cause in new commits, reviews them with one round of `review-loop`, and runs steps 1 and 2 again. It never weakens or skips a test, and it does at most 2 rounds. A failure of another command, such as a lint script, still gets no fix round. The partial and the interactive modes keep their stop (issue #402).
@@ -3170,7 +3191,8 @@ This release ported and generalized several skills, commands, and rule additions
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
 [Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.16.0...HEAD
-[7.16.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.0...v7.16.0
+[7.16.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.1...v7.16.0
+[7.15.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.0...v7.15.1
 [7.15.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.14.0...v7.15.0
 [7.14.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.13.0...v7.14.0
 [7.13.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.12.0...v7.13.0
