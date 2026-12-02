@@ -190,13 +190,13 @@ The probes `probe-reload-plugins` of `dev-essentials` and `dotnet-backend-dev` c
 - `BUILT_IN_AGENTS` in `tests/test_eval_cases.py` holds the count of the built-in agents of Claude Code. If an update of Claude Code changes that count, the agent grader of `dev-essentials` fails with no defect of the plugin. Then change that constant and the agent count in the grader. A run of the probe with `--ablation with-without` shows the count of the built-in agents in the reply of its arm with no plugin.
 - A `compare_versions.py run` gives the cases of the head to both sides. If a branch adds or removes a unit of `dev-essentials`, the base side fails the count graders. That change of score is expected.
 
-The probe `probe-regex-pool` of `dev-essentials` also costs nothing. Its scaffold writes a text of 3,000,000 characters, so pass `--scaffold`. Run it through the compare script, because the script sets the larger memory pool of the regex graders. If the variable stops working, the grader `long-text` fails. The grader `short-text` must always pass. To see the failure, set the old pool size in the shell of the compare script:
+The probe `probe-regex-pool` of `dev-essentials` also costs nothing. Its scaffold writes a text of 3,000,000 characters, so pass `--scaffold`. Run it through the compare script, because the script sets the larger memory pool of the regex graders. If Bun ignores the variable, the grader `long-text` fails. The grader `short-text` must always pass. To see the failure, set the old pool size in the Linux shell of the compare script:
 
 ```bash
 BUN_JSC_maxRegExpStackSize=201326592 python3 tests/evals/compare_versions.py baseline --plugin essentials/dev-essentials --commit HEAD --model <model id> --judge-model <model id> --case probe-regex-pool --scaffold --runs 1 --out <folder>
 ```
 
-[Long traces](eval-cases.md#long-traces) has the limits that the pool moves and the limits that stay.
+For a run through `run-eval.sh` in Git Bash, also set `WSLENV=BUN_JSC_maxRegExpStackSize`. Without it, WSL2 does not get the variable. [Long traces](eval-cases.md#long-traces) has the limits that the pool moves and the limits that stay.
 
 Run the probes of `doc-styles` in WSL2 or on Linux. On native Windows, its Python hooks gave no message in a run. Issue [#151](https://github.com/Vasar007/vasar-plugins-marketplace/issues/151) has the evidence.
 

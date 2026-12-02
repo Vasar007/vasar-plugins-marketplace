@@ -11,11 +11,11 @@ The other numbers in a heading are plugin versions.
 
 ## dev-essentials 6.17.2 in release [7.18.2] - 2026-12-02
 
-The regex engine of the eval tool is the Bun of the `claude` binary. A memory pool of 192 MB limits each search. If the pool is full, the search stops with no match and no error. `tests/evals/compare_versions.py` now sets the pool to 1 GiB for `claude plugin eval`. If you set the variable yourself, your value stays. A free probe in the eval tool proved the variable. At 192 MB, the old `tests-before-commit` pattern of issue #319 matched 480,000 characters and missed 500,000. At 1 GiB, it matched 2,400,000 and missed 2,800,000. At 192 MB, the old `untested-commit` pattern of issue #328 passed a wrong text of 205,000 characters. At 1 GiB, it fails that text. The larger pool does not move one limit: with 50 to 200 starts of the search, both present patterns give no match. No skill text changes (issue #423).
+The regex engine of the eval tool is the Bun of the `claude` binary. A memory pool of 192 MiB limits each search. If the pool is full, the search stops with no match and no error. `tests/evals/compare_versions.py` now sets the pool to 1 GiB for `claude plugin eval`. If you set the variable yourself, your value stays. A throwaway probe with built texts proved the variable in the eval tool, at no cost. At 192 MiB, the old `tests-before-commit` pattern of issue #319 matched 480,000 characters and missed 500,000. At 1 GiB, it matched 2,400,000 and missed 2,800,000. At 192 MiB, the old `untested-commit` pattern of issue #328 passed a wrong text of 205,000 characters. At 1 GiB, it fails that text. The larger pool did not move one limit. Both present patterns gave no match with 50 starts at 2,100,000 characters, with 100 starts at 600,000, and with 200 starts at 350,000. No skill text changes (issue #423).
 
 ### Added in dev-essentials
 
-- `evals/probes/probe-regex-pool`: a new free probe. Its prompt is the built-in command `/reload-plugins`, and its scaffold writes a text of 3,000,000 characters. Its pattern matches that text with the pool of the compare script. At 192 MB, it does not match. If the variable stops working, the grader `long-text` fails (issue #423).
+- `evals/probes/probe-regex-pool`: a new free probe. Its prompt is the built-in command `/reload-plugins`, and its scaffold writes a text of 3,000,000 characters. Its pattern matches that text with the pool of the compare script. At 192 MiB, it does not match. If Bun ignores the variable, the grader `long-text` fails (issue #423).
 
 ### Changed in the repository
 

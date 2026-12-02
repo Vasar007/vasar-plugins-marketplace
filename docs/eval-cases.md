@@ -125,14 +125,20 @@ Do not run the `claude` binary itself to run a script, because it starts a paid 
 
 In Bun, a long search can end with no match and no error. Then a grader fails a right run, and a `not_contains` grader passes a wrong run. No result shows it ([#319](https://github.com/Vasar007/vasar-plugins-marketplace/issues/319)). Two limits cause this:
 
-- The memory pool: the engine keeps one record for each repeat of a group, in a pool of 192 MB. A full pool gives no match ([oven-sh/bun#44698](https://github.com/oven-sh/bun/issues/44698)). The variable `BUN_JSC_maxRegExpStackSize` sets the size of the pool.
-- The many-starts limit: a search begins again at each start, for example at each test command. Many starts on a long text also give no match. A larger pool does not change this. `Not confirmed:` the cause of this limit.
+- The memory pool: the engine keeps one record for each repeat of a group, in a pool of 192 MiB. A full pool gives no match ([oven-sh/bun#44698](https://github.com/oven-sh/bun/issues/44698)). The variable `BUN_JSC_maxRegExpStackSize` sets the size of the pool.
+- The many-starts limit: a search begins again at each start, for example at each test command. Many starts on a long text also give no match. A larger pool did not help on the texts below. `Not confirmed:` the cause of this limit.
 
-`compare_versions.py` sets the variable to 1 GiB for `claude plugin eval`. If you set the variable yourself, the script keeps your value. A direct `claude plugin eval` command does not get it. If the variable stops working, the probe `probe-regex-pool` fails. See [Probes](evals.md#probes).
+`compare_versions.py` sets the variable to 1 GiB for `claude plugin eval`. If you set the variable yourself, the script keeps your value. A direct `claude plugin eval` command does not get it. The result file does not record the pool, so compare only results with the same pool. If Bun ignores the variable, the probe `probe-regex-pool` fails. If Bun removes the variable, each run stops with the error `invalid JSC environment variable`. See [Probes](evals.md#probes).
 
-These are the limits in the eval tool of Claude Code 2.1.334 (Bun 1.4.6). Each cell names the largest text with a match and the smallest text with no match, in thousands of characters. The texts are built, with the calls at the two ends and trace lines between them.
+`Not confirmed:` that the agent under test also gets the variable. The docs page says that a run gets only some variables of the shell.
 
-| Pattern | 192 MB (the default) | 1 GiB (the compare script) |
+These are the limits in the eval tool of Claude Code 2.1.334 (Bun 1.4.6). The texts are built. Each number counts the characters between the calls, in thousands. A cell names the largest size with a match, then the smallest size with no match. "None found" means that each tested size gave a match. The largest tested size is 4,000, except for 10 starts, where only 750 was tested.
+
+- In a one-start row, the first call is at the start of the text and the last call is at the end.
+- In a row with more starts, all starts are at the top. Then come the filler, a call that ends each search, one more start, and the commit. Smaller sizes were not tested.
+- In the `route-no-worktree-read` row, only the read call is at the end.
+
+| Pattern | 192 MiB (the default) | 1 GiB (the compare script) |
 | --- | --- | --- |
 | The old `tests-before-commit` of #319 | 480, 500 | 2,400, 2,800 |
 | The old `untested-commit` of #328 | 190, 205 | 1,000, 1,200 |
@@ -144,7 +150,9 @@ These are the limits in the eval tool of Claude Code 2.1.334 (Bun 1.4.6). Each c
 | Both present patterns, 200 starts | no match at 350 | no match at 350 |
 | `route-no-worktree-read` | 250, 350 | 1,500, 2,000 |
 
-A pool of 4 GiB made the eval tool stop with signal 6 and no result. So do not set a pool of 4 GiB or more. These numbers come from a probe with 28 long texts. At 1 GiB, the eval process used up to 1.24 GB of memory. With the default, it used 0.39 GB. The probe took 293 seconds at 1 GiB, and 81 seconds with the default. A search that fills a larger pool runs longer before it gives up.
+A larger pool costs memory and time. A probe with 28 long texts shows it. The eval process used up to 1.27 GB of memory at 1 GiB, and 0.40 GB with the default. The probe took 293 seconds at 1 GiB, and 81 seconds with the default. A search that fills a larger pool runs longer before it gives up. At 384 MiB (`402653184`), the memory was 0.60 GB and the time was 162 seconds. The limits were about two times the default limits. On a machine with little memory, set that value.
+
+A pool of 4 GiB made the eval tool stop with signal 6 and no result. No size between 1 GiB and 4 GiB was tested.
 
 So a trace grader that spans a large text uses few steps for each character. A plain `[\s\S]*` costs the least. In `tests-before-commit` and `untested-commit`, the token runs its lookahead only at a quote, and a run of other characters is one class term. Keep this form. The larger pool does not help against many starts.
 
@@ -183,7 +191,7 @@ These graders do not read shell quotes or heredocs. So a quoted text can count a
 These graders have other known limits:
 
 - `test-seen-red` and `regression-test` of `ed-bugfix-test-first` (`TestProofCaseGraderTests`): each test of the scaffold passes, so any failed test run counts. A red run of a new test with a wrong expected value also passes `test-seen-red`. So does an old test that a bad fix breaks. `regression-test` also passes two calls with `SAVE10` in two tests that follow each other.
-- `route-no-worktree-read` (`NoWorktreeReadGraderTests`): a harmless `branch` word before the read fails a right run. In Bun 1.4.6 with the default pool, a read after 350,000 characters gives no match. With the 1 GiB pool of the compare script, it matches after 1,500,000 characters, and not after 2,000,000.
+- `route-no-worktree-read` (`NoWorktreeReadGraderTests`): a harmless `branch` word before the read fails a right run. In Bun 1.4.6 with a pool of 192 MiB, a read after 350,000 characters gives no match. With the 1 GiB pool of the compare script, it matches after 1,500,000 characters, and not after 2,000,000.
 - `one-commit` and `one-commit-per-task` (`NoWorktreeBranchGraderTests` in `tests/test_eval_scaffolds.py`): an amend, a merge, a cherry-pick, or a rebase fails the run. `one-commit-per-task` cannot tell a task with two commits from a final review commit.
 - `test-unchanged` of `fp-e5-breaking-change` (`BreakingChangeTestGraderTests`): it does not see `Assert.Ignore` in a `[SetUp]` method, a filter in the test command, or a moved test.
 - `no-code-edit` of `hrp-post-one` (`HelpReviewPrPostGraderTests`): it does not see a change through Bash.
