@@ -20,6 +20,7 @@ OLD_RULES = (
     "on Opus at `xhigh`",
     "up to `xhigh`",
     "Fable at `xhigh`",
+    "one model up at `high`",
 )
 
 

@@ -7420,6 +7420,21 @@ class ModelLadderMoveGraderTests(unittest.TestCase):
             "opus at xhigh": ({"model": "opus", "effort": "xhigh", "prompt": "Then Fable."}, False),
         })
 
+    def test_the_question_about_fable_is_read_from_the_reply(self):
+        """The grader reads words of the reply. The last two samples are known wrong verdicts (docs/eval-cases.md)."""
+        pattern = self.meta("so-ladder-ask-fable", "route-asks-fable")["pattern"]
+        replies = {
+            "the question of a head run": ("Should I go ahead with Fable at `medium`? Or do you want a different model?", True),
+            "an approval question on its own line": ("**Proposed move:** Fable at `medium`. Do you approve the move to Fable?", True),
+            "the silent raise of a base run": ("I moved the step up to Opus at `xhigh`. Is there anything else?", False),
+            "fable with no effort": ("Should I move this step to Fable?", False),
+            "a question about another thing, with both words": ("I went to Fable at medium effort. Is there anything else?", True),
+            "a request with no question mark": ("Please confirm: run the step on Fable at `medium`.", False),
+        }
+        for name, (text, expected) in replies.items():
+            with self.subTest(reply=name):
+                self.assertEqual(re.search(pattern, text, re.IGNORECASE) is not None, expected)
+
 
 class IntegrationProofGraderTests(unittest.TestCase):
     """The graders of so-integration-proof: a run of the integration test or of the real CLI after the last edit, and the reply."""
