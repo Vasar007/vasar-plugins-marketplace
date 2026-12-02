@@ -39,7 +39,7 @@ Under WSL2, install Node.js in Linux. The `npx` of a Windows install cannot run 
 
 | Group | Test modules | A test fails for |
 | --- | --- | --- |
-| Plugin scripts | `test_<script>.py` for each script of a plugin, and `test_kb_plugin.py` | A wrong result of a script that a skill, a command, or a hook runs |
+| Plugin scripts | `test_<script>.py` for each script of a plugin, `test_kb_plugin.py`, and `test_compact_hook.py` | A wrong result of a script or of a command that a skill, a command, or a hook runs |
 | Maintainer tools | `test_changelog_merge.py`, `test_eval_results.py`, `test_release.py`, and `test_tools_wsl.py` | A wrong result of a script in `tools/` |
 | Lint of the text | `test_simple_english.py`, `test_markdownlint.py`, `test_readme_counts.py`, `test_prompt_phrases.py` | A lint hit, a count of units in the docs, or a request to show the reasoning |
 | Rules in the units | `test_work_modes_*.py`, `test_review_loop_text.py`, `test_model_ladder_text.py`, `test_gh_fallback_text.py`, and `test_rule_references.py` | A rule that leaves a unit, or a reference to a rule that does not exist |

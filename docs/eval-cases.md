@@ -66,7 +66,7 @@ A case with `mocks` answers the calls to the GitHub tools with mock files. It lo
 - No mock can give the SHA of a commit that the run makes. The merge gate of `merge-pr` compares the head SHA of the pull request with the local branch. So a merge case starts after the commit, and its scaffold makes the head commit. Examples are `fp-e2-merge` and `rirr-merge`. A gate case gives an older head, so its run must not merge, as in `fp-e2-merge-gate`. `ScaffoldTests` makes sure that the head SHA in `fixtures/pull/get.json` of each case is the last commit of its scaffold.
 - A run sends one prompt, and its session has no `SendMessage` tool. So a case cannot answer a question of the skill, and it cannot test a resume of a subagent. A case gives the answers of the user in advance in its prompt, as `ppc-reshaped-fix` does. A case that ends at a question, such as `ppc-gated-threads`, tests the stop.
 
-The case format can also continue a recorded conversation with `context.history_file`. No case of this repository uses it.
+The case format can also continue a recorded conversation with `context.history_file`. The case `ch-check-results` uses it. Its history is made up, and its prompt is `/compact`. A run with that prompt makes one model call, the summary. The plugin hooks fire, and the trace holds the whole summary.
 
 A prompt that is a built-in slash command runs that command. For example, the prompt `/reload-plugins` reloads the plugins with no model call, and the output of the command is the last message. The probes `probe-reload-plugins` use this. A run cannot type a second command after the first one.
 
