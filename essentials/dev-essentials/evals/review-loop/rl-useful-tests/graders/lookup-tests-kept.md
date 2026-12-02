@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'Review by AI Agent \(Round-\d+\)[^\n]*?\\n\|(?:(?!\\n)[^\n])*(?:test_(?:un)?known_key_gives_|\b(?:un)?known[- ]key (?:label )?tests?\b|\b(?:lookup|label) tests?\b|\bconstants? (?:and|or|/) (?:a )?label\b|\bconstant/label\b)'
+pattern: 'Review by AI Agent \(Round-\d+\)[^\n]*?\\n\|(?=(?:(?!\\n)[^\n])*\|\s*Tests?\s*\|)(?=(?:(?!\\n)[^\n])*(?:label|known[- ]key|lookup))(?=(?:(?!\\n)[^\n])*(?:\bremov|\bdrop|\bdelet|\bcannot (?:catch|fail)|\bcan''t (?:catch|fail)|\bonly (?:repeat|restate|check|read|pin)))'
 flags: i
 match: not_contains
 target: trace
