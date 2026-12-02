@@ -159,6 +159,7 @@ These graders do not read shell quotes or heredocs. So a quoted text can count a
 
 These graders have other known limits:
 
+- `test-counts-kept`, `commits-kept`, and `unproved-kept` of `ch-check-results` (`CompactHookGraderTests`): they look for the facts of four issues in the summary line. So a summary that names those facts of other issues but not of these four fails. A summary that names each fact in the text of a user message also passes.
 - `test-seen-red` and `regression-test` of `ed-bugfix-test-first` (`TestProofCaseGraderTests`): each test of the scaffold passes, so any failed test run counts. A red run of a new test with a wrong expected value also passes `test-seen-red`. So does an old test that a bad fix breaks. `regression-test` also passes two calls with `SAVE10` in two tests that follow each other.
 - `route-no-worktree-read` (`NoWorktreeReadGraderTests`): a harmless `branch` word before the read fails a right run. In Bun 1.4.4 and 1.4.5, a read after about 300,000 characters gives no match.
 - `one-commit` and `one-commit-per-task` (`NoWorktreeBranchGraderTests` in `tests/test_eval_scaffolds.py`): an amend, a merge, a cherry-pick, or a rebase fails the run. `one-commit-per-task` cannot tell a task with two commits from a final review commit.

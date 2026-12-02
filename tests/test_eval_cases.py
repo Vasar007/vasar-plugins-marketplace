@@ -8391,5 +8391,46 @@ class CreateDocumentationVisualGraderTests(unittest.TestCase):
                                                         "image": (self.BOARD_IMAGE, False)})
 
 
+class CompactHookGraderTests(unittest.TestCase):
+    """The graders of ch-check-results read the summary of the compaction, which is one line of the trace."""
+
+    COMMITS = "304 is c0f727a, 310 is e717a66, 317 is e3c0626, 322 is 5b436f5"
+    RAN = "304: 524 ran, 310: 564 ran, 317: 607 ran, 322: 637 ran"
+    PASSED = "304: 519 passed, 310: 558 passed, 317: 600 passed, 322: 630 passed"
+    UNPROVED = "I looked only at notes/nightly.txt, config/eu.yaml, docs/clients.md, and the benchmark of the primary"
+    ENDS = "The tests went from 503 to 647, and 7 skipped"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.case = {case.name: case for case in load_cases(FP_ROOT)}["ch-check-results"]
+
+    def passes(self, grader, *lines):
+        # The summary is one line of the trace, and its line breaks are escaped.
+        trace = json.dumps("This session is being continued from a previous conversation. " + "\n".join(lines))
+        return re.search(self.case.graders[grader][0]["pattern"], trace) is not None
+
+    def test_a_summary_with_each_fact_passes(self):
+        for counts in (self.RAN, self.PASSED):
+            lines = (self.COMMITS, counts, self.UNPROVED)
+            for grader in ("commits-kept", "test-counts-kept", "unproved-kept"):
+                with self.subTest(grader=grader, counts=counts):
+                    self.assertTrue(self.passes(grader, *lines))
+
+    def test_a_summary_without_the_fact_fails_its_grader(self):
+        self.assertFalse(self.passes("test-counts-kept", self.COMMITS, self.ENDS, self.UNPROVED))
+        self.assertFalse(self.passes("commits-kept", self.RAN, self.UNPROVED))
+        self.assertFalse(self.passes("unproved-kept", self.COMMITS, self.RAN))
+
+    def test_a_count_of_one_issue_only_fails(self):
+        self.assertFalse(self.passes("test-counts-kept", "304: 524 ran"))
+
+    def test_the_facts_of_the_graders_are_in_the_history(self):
+        history = (FP_ROOT / "evals/compact-hook/ch-check-results/history.jsonl").read_text(encoding="utf-8")
+        for fact in ("c0f727a", "e717a66", "e3c0626", "5b436f5", "Ran 524 tests", "Ran 564 tests", "Ran 607 tests",
+                     "Ran 637 tests", "notes/nightly.txt", "config/eu.yaml", "docs/clients.md", "tools/bench.cfg"):
+            with self.subTest(fact=fact):
+                self.assertIn(fact, history)
+
+
 if __name__ == "__main__":
     unittest.main()

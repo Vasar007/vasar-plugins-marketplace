@@ -9,6 +9,22 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.18.0 in release [7.19.0] - 2026-12-02
+
+A new `PreCompact` hook of `dev-essentials` tells the summary of a compaction what to keep: the result of each check with its numbers, and each fact with no proof with what was looked at. The default summary already keeps the messages, the rules, and the open requests of the user. It often drops the results of earlier checks. Probe cases resumed recorded sessions with planted facts, compacted them, and asked for each fact. In a session of 24 tasks and about 206,000 tokens, each side ran 3 times on each model. The score has 138 points. With no hook, Opus scored 88, 89, and 132, and Sonnet scored 20, 80, and 89. With the hook, Opus scored 132, 137, and 137, and Sonnet scored 131, 137, and 137. A line for commits showed no clear gain next to these two lines, so it is not in the hook. The line for check results alone scored 13 of 138 in one of 3 Sonnet runs, so the second line stays. The idea comes from the repository `romulorgc/occam` by Rômulo Carvalho (MIT license), and the text uses its own words (issue #425).
+
+### Added in dev-essentials
+
+- `hooks/hooks.json` and `hooks/compact-instructions.txt`: the `PreCompact` hook. It prints a short text, and needs no interpreter. If the text file is missing, the compaction still runs (issue #425).
+- `evals/compact-hook/ch-check-results`: a new case with a made-up history and the prompt `/compact`. Each side ran 3 times on each model. The base scored 0.67 with Sonnet and 0.83 with Opus. The head scored 1.00 with both models (issue #425).
+
+### Changed in the repository
+
+- `tests/test_compact_hook.py`: new tests. They run the hook command in Bash and in PowerShell (issue #425).
+- `tests/test_eval_cases.py`: new tests of the graders of `ch-check-results` (issue #425).
+- `.github/workflows/tests.yml`: the job `test-windows` runs `test_compact_hook` (issue #425).
+- `README.md`, `docs/eval-cases.md`, `docs/evals.md`, and `docs/testing.md`: they name the hook, its case, and its tests (issue #425).
+
 ## dev-essentials 6.17.1 in release [7.18.1] - 2026-12-02
 
 The Tests rule of the reviewer brief of `review-loop` now defines a read-back test: a test that calls no code and only reads a value, such as a constant. A test that calls the code under test with an input and compares the result with an expected value is not a read-back test. Before, the reviewer also asked to remove a useful lookup test, because it checks a label. The case `rl-useful-tests` plants the test of one known sort key. Two measures ran on two days, each with 3 runs on each side and each agent model. At the base, a review row asked to remove that test in 3 of 6 Opus runs and in 4 of 6 Sonnet runs. At the head, it did so in 0 of 6 Opus runs and in 2 of 6 Sonnet runs (issue #412).
@@ -3250,6 +3266,7 @@ This release ported and generalized several skills, commands, and rule additions
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
 [Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.1...HEAD
+[7.19.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.1...v7.19.0
 [7.18.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.0...v7.18.1
 [7.18.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.17.0...v7.18.0
 [7.17.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.16.0...v7.17.0
