@@ -21,7 +21,7 @@ Two changes help a human reviewer to see how far a change can reach. First, the 
 
 ### Changed in dev-essentials
 
-- `commands/help-review-pr.md`: Phase 5 gives each file of the sections "major changes by file" a reading depth and the fact behind it. The label never lowers the depth of the review of the agent (issue #413).
+- `commands/help-review-pr.md`: Phase 5 gives each file of the sections "major changes by file" a reading depth and the fact behind it. On a tie, the deeper level wins, and only production files count as importers. A list of the files with their labels stands above the collapsible sections. The label never lowers the depth of the review of the agent (issue #413).
 - `skills/compose-pr/SKILL.md`: a new writing rule for `## Notes` names the kept behavior and the switch of the diff (issue #416).
 
 ### Changed in the repository
