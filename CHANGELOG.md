@@ -17,10 +17,12 @@ The skill `create-documentation` now adds a visual where it explains better than
 
 - `skills/create-documentation/references/visuals.md`: the rules for a visual. It names the content that gets a visual, the kind that fits, and the formats that render. It also gives the rules for a diagram and for images, GIFs, and videos (issue #411).
 - `evals/create-documentation/`: six new cases on a planted job relay repository with a GitHub workflow and a GitHub URL (`evals/_lib/relay-fixture.sh`). Base and head runs used an Opus agent and a Sonnet agent, with 3 runs on each side and each model (issue #411).
-  - `cd-architecture`: an architecture overview must hold a mermaid flowchart that names each component and no other. Base: 1 of 6. Head: 5 of 6.
+  - `cd-architecture`: an architecture overview must hold a mermaid flowchart that names each component and no other. Base: 1 of 6. Head: 6 of 6.
   - `cd-job-flow`: the flow of one job with five branches must hold a mermaid diagram with each branch. Base: 0 of 6. Head: 6 of 6.
-  - `cd-board-gif`: a guide for a web page with a drag step must mark the missing GIF with a placeholder and the steps to record it. Base: 0 of 6. Head: 5 of 6.
-  - `cd-backend-compare`, `cd-cli-guide`, and `cd-reference-hold` are hold cases. A comparison keeps its table, a command line guide keeps the real output, and a short reference entry gets no diagram and no image. Each passed in 6 of 6 base runs and 6 of 6 head runs.
+  - `cd-board-gif`: a guide for a web page with a drag step must mark the missing GIF with a placeholder and the steps to record it. Base: 0 of 6. Head: 5 of 6 (Opus 3 of 3, Sonnet 2 of 3).
+  - `cd-backend-compare`, `cd-cli-guide`, and `cd-reference-hold` are hold cases. A comparison keeps its table, a command line guide keeps the real output, and a short reference entry gets no diagram and no image. Each passed in 6 of 6 base runs. At the head, the table and the reference entry passed in 6 of 6 runs. The command line guide passed in 5 of 6 runs. The sixth run gave the output of two commands in the prose, not in a code block.
+  - Each of the 37 mermaid blocks of the head runs parses with the parser of mermaid 10.9.1.
+  - The trigger cases of the skill and `cmp-guide-draft` scored 1.00 at the base and at the head on both models.
 
 ### Changed in dev-essentials
 
