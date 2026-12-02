@@ -846,6 +846,34 @@ class DependencyTests(CompareCase):
         self.assertIn("claude plugin eval exited with 1 and wrote 0 case(s)", err)
         self.assertNotIn("Wrote the baseline", out)
 
+    def test_baseline_stopped_by_the_cost_ceiling_names_the_stop_and_not_the_cases(self):
+        # The shape of a real stop: --max-cost-usd 0.01 with 3 runs ended after 1 run with exit code 2.
+        def ceiling_eval(command, cwd):
+            cases = [*RESULT["cases"], {**RESULT["cases"][0], "name": "never-started", "arms": {"with": []}}]
+            data = {**RESULT, "cases": cases, "partial": True, "partialReason": "cost_ceiling"}
+            Path(command[command.index("--json") + 1]).write_text(json.dumps(data), encoding="utf-8")
+            return SimpleNamespace(returncode=2)
+        code, out, err = self.run_main(*self.baseline_args("--max-cost-usd", "0.01"), runner=ceiling_eval)
+        self.assertEqual(code, 2)
+        self.assertIn("The suite of the baseline commit stopped early (cost_ceiling)", err)
+        self.assertIn("because the suite stopped early (cost_ceiling)", err)
+        count = len(RESULT["cases"])
+        self.assertIn(f"holds the runs of {count} of {count + 1} case(s)", err)
+        self.assertIn("tools/eval_results.py ceiling", err)
+        self.assertNotIn("fix the cases", err)
+        self.assertNotIn("Wrote the baseline", out)
+
+    def test_run_names_a_side_that_stopped_early_and_still_reports(self):
+        def head_stops(command, cwd):
+            stopped = "/head/" in Path(cwd).as_posix() + "/"
+            data = {**RESULT, "partial": True, "partialReason": "cost_ceiling"} if stopped else RESULT
+            Path(command[command.index("--json") + 1]).write_text(json.dumps(data), encoding="utf-8")
+            return SimpleNamespace(returncode=2 if stopped else 0)
+        code, out, err = self.run_main(*self.run_args(base="HEAD"), runner=head_stops)
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("The suite of the head commit stopped early (cost_ceiling)", err)
+        self.assertNotIn("The suite of the base commit stopped early", err)
+
     def test_baseline_does_not_overwrite_a_result(self):
         (self.tmp / "out").mkdir()
         (self.tmp / "out" / "baseline.json").write_text("old result", encoding="utf-8")
