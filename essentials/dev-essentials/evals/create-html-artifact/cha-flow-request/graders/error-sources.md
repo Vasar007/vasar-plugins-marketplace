@@ -1,0 +1,5 @@
+---
+type: regex
+pattern: '^(?=[\s\S]*(?:(?<![\w-])OutOfStock(?![\w-])(?:(?!\n\s*\n)[\s\S]){0,400}?(?::|#L|\bL|\blines?\s)1[12](?!\d)|(?::|#L|\bL|\blines?\s)1[12](?!\d)(?:(?!\n\s*\n)[\s\S]){0,400}?(?<![\w-])OutOfStock(?![\w-])))(?=[\s\S]*(?:(?<![\w-])StockLocked(?![\w-])(?:(?!\n\s*\n)[\s\S]){0,400}?(?::|#L|\bL|\blines?\s)1[45](?!\d)|(?::|#L|\bL|\blines?\s)1[45](?!\d)(?:(?!\n\s*\n)[\s\S]){0,400}?(?<![\w-])StockLocked(?![\w-])))(?=[\s\S]*(?:(?<![\w-])CardDeclined(?![\w-])(?:(?!\n\s*\n)[\s\S]){0,400}?(?::|#L|\bL|\blines?\s)2[67](?!\d)|(?::|#L|\bL|\blines?\s)2[67](?!\d)(?:(?!\n\s*\n)[\s\S]){0,400}?(?<![\w-])CardDeclined(?![\w-])))(?=[\s\S]*(?:(?<![\w-])CardTimeout(?![\w-])(?:(?!\n\s*\n)[\s\S]){0,400}?(?::|#L|\bL|\blines?\s)(?:29|31)(?!\d)|(?::|#L|\bL|\blines?\s)(?:29|31)(?!\d)(?:(?!\n\s*\n)[\s\S]){0,400}?(?<![\w-])CardTimeout(?![\w-])))(?=[\s\S]*(?:(?<![\w-])LabelRejected(?![\w-])(?:(?!\n\s*\n)[\s\S]){0,400}?(?::|#L|\bL|\blines?\s)4[02](?!\d)|(?::|#L|\bL|\blines?\s)4[02](?!\d)(?:(?!\n\s*\n)[\s\S]){0,400}?(?<![\w-])LabelRejected(?![\w-])))'
+target: last_message
+---
