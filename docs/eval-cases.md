@@ -132,7 +132,7 @@ In Bun, a long search can end with no match and no error. Then a grader fails a 
 
 `Not confirmed:` that the agent under test also gets the variable. The docs page says that a run gets only some variables of the shell.
 
-These are the limits in the eval tool of Claude Code 2.1.334 (Bun 1.4.6). The texts are built. Each number counts the characters between the calls, in thousands. A cell names the largest size with a match, then the smallest size with no match. "None found" means that each tested size gave a match. The largest tested size is 4,000, except for 10 starts, where only 750 was tested.
+These are the limits in the eval tool of Claude Code 2.1.334 (Bun 1.4.6). The texts are built. Each number counts the characters between the calls, in thousands. A cell names the largest size with a match, then the smallest size with no match. "None found" means that each tested size gave a match. For these cells, the largest tested size is 4,000, except for 10 starts, where only 750 was tested.
 
 - In a one-start row, the first call is at the start of the text and the last call is at the end.
 - In a row with more starts, all starts are at the top. Then come the filler, a call that ends each search, one more start, and the commit. Smaller sizes were not tested.
@@ -150,7 +150,7 @@ These are the limits in the eval tool of Claude Code 2.1.334 (Bun 1.4.6). The te
 | Both present patterns, 200 starts | no match at 350 | no match at 350 |
 | `route-no-worktree-read` | 250, 350 | 1,500, 2,000 |
 
-A larger pool costs memory and time. A probe with 28 long texts shows it. The eval process used up to 1.27 GB of memory at 1 GiB, and 0.40 GB with the default. The probe took 293 seconds at 1 GiB, and 81 seconds with the default. A search that fills a larger pool runs longer before it gives up. At 384 MiB (`402653184`), the memory was 0.60 GB and the time was 162 seconds. The limits were about two times the default limits. On a machine with little memory, set that value.
+A larger pool costs memory and time. A probe with 28 long texts shows it. The eval process used up to 1.27 GB of memory at 1 GiB, and 0.40 GB with the default. The probe took 293 seconds at 1 GiB, and 81 seconds with the default. At 384 MiB (`402653184`), the memory was 0.60 GB and the time was 162 seconds. The limits of the two old patterns were about two times the default limits. On a machine with little memory, set that value.
 
 A pool of 4 GiB made the eval tool stop with signal 6 and no result. No size between 1 GiB and 4 GiB was tested.
 
