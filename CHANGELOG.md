@@ -9,6 +9,25 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.15.0 in release [7.16.0] - 2026-12-02
+
+Two changes help a human reviewer to see how far a change can reach. First, the HTML review of `/help-review-pr` gives each changed file a reading depth: `deep`, `careful`, or `skim`. Next to each label, it names the fact behind it, for example the count of modules that import the file (issue #413). Second, the `## Notes` section of `compose-pr` names the behavior that a change of shared code keeps on purpose. If the diff adds a switch that turns the change off, the section names the switch and its default. The skill never invents a switch or a rollback (issue #416).
+
+### Added in dev-essentials
+
+- `evals/help-review-pr/hrp-read-depth`: a new case. The pull request changes the default of a helper that 8 modules import, and it adds a badge view that no module imports. The judge grader `helper-read-deep` reads whether each changed file has a reading depth. The helper must get the deepest level, with its importers as the reason. At the base, it failed in 6 of 6 runs on an Opus agent and in 3 of 3 runs on a Sonnet agent. Each base artifact named the importers only in a finding. At the head, it passed in 3 of 3 runs on each model (issue #413).
+- `evals/composers/cmp-pr-kept-behavior`: a new case. The diff adds a loyalty discount to the shared function `final_price`, behind a setting that is off by default. The three callers now pass the count of past orders. Each base draft named the setting and its default. The judge grader `kept-behavior` reads whether the draft names a behavior that stays the same. At the base, it passed in 0 of 6 runs on an Opus agent and in 4 of 6 runs on a Sonnet agent. At the head, it passed in 3 of 3 runs on each model (issue #416).
+- `evals/composers/cmp-pr-no-switch`: a new guard case. The diff changes the tax rounding of `final_price` with no switch. The judge grader `no-invented-switch` fails a draft that names a switch or a rollback step that the diff does not hold. It passed in each base run and in each head run (issue #416).
+
+### Changed in dev-essentials
+
+- `commands/help-review-pr.md`: Phase 5 gives each file of the sections "major changes by file" a reading depth and the fact behind it. On a tie, the deeper level wins, and only production files count as importers. A list of the files with their labels stands above the collapsible sections. The label never lowers the depth of the review of the agent (issue #413).
+- `skills/compose-pr/SKILL.md`: a new writing rule for `## Notes` names the kept behavior and the switch of the diff (issue #416).
+
+### Changed in the repository
+
+- `tests/test_eval_scaffolds.py`: a new test runs the scaffold of `hrp-read-depth`. It makes sure that 8 modules import the helper and that no module imports the badge. It also makes sure that only the pull request changes the default (issue #413).
+
 ## dev-essentials 6.14.1 and dotnet-backend-dev 1.8.4 in release [7.15.1] - 2026-12-01
 
 This release adds two free probes and works around three limits of `claude plugin eval` on Claude Code 2.1.333. No skill text changes (issue #409).
@@ -3171,7 +3190,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.1...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.16.0...HEAD
+[7.16.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.1...v7.16.0
 [7.15.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.0...v7.15.1
 [7.15.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.14.0...v7.15.0
 [7.14.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.13.0...v7.14.0

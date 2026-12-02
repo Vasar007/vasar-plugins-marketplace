@@ -2074,6 +2074,30 @@ class PrTemplateFixtureTests(FixtureCase):
         self.assertRegex(prose, re.compile(pattern, re.M))
 
 
+class ReadDepthFixtureTests(FixtureCase):
+    """hrp-read-depth: the pull request changes a helper that 8 modules import and adds a badge that no module imports."""
+
+    HEAD = "origin/pull/12/head"
+
+    def test_the_helper_has_eight_importers_and_the_badge_has_none(self):
+        case = {case.name: case for case in load_cases(REPO / "essentials" / "dev-essentials")}["hrp-read-depth"]
+        workspace = self.workspace()
+        self.run_bash([(case.path / "scaffold.sh").as_posix()], workspace)
+        self.assertEqual(self.git(workspace, "fetch", "-q", "origin", f"+refs/pull/12/head:refs/remotes/{self.HEAD}")[0], 0)
+        importers = self.git(workspace, "grep", "-l", "from money import", self.HEAD, "--", "src")[1].splitlines()
+        self.assertEqual(len(importers), 8, importers)
+        self.assertEqual(self.git(workspace, "grep", "-l", "points_badge", self.HEAD, "--", "src")[1].splitlines(),
+                         [f"{self.HEAD}:src/views/points_badge.py"])
+        changed = self.git(workspace, "diff", "--name-only", f"origin/main...{self.HEAD}")[1].splitlines()
+        self.assertEqual(sorted(changed), ["src/money.py", "src/views/points_badge.py", "tests/test_points_badge.py"])
+        # The helper keeps its old default on main, so only the pull request changes the output of the 8 modules.
+        self.assertIn("show_cents=True):", self.git(workspace, "show", "main:src/money.py")[1])
+        self.assertIn("show_cents=False):", self.git(workspace, "show", f"{self.HEAD}:src/money.py")[1])
+        for grader in ("helper-read-deep", "leaf-not-deep"):
+            with self.subTest(grader=grader):
+                self.assertIn("pr-12-review.html", str(case.graders[grader][0]["focus"]))
+
+
 class IssueTemplateFixtureTests(FixtureCase):
     """cmp-task-repo-template plants a bug template and a feature template on main. The prompt names neither."""
 
