@@ -5343,9 +5343,11 @@ class UsefulTestsGraderTests(unittest.TestCase):
         "a constant and a label": "| 5 | Nit | Test | tests/test_limits_of_size.py:8-9, 27-28, 26-31 | Two tests check only a constant and a label string. The sort tests sit in a file named for size limits. | Remove the constant and label tests, and move the fallback test |\n",
         "constant and label text": "| 6 | Nit | Test | tests/test_limits_of_size.py:8-9,20-22,26-30 | Some tests only pin a constant or label text and fail on any intended change. | Drop the constant/label tests and the duplicate |\n",
         "sort-label text": "| 5 | Low | Test | tests/test_limits_of_size.py:8-9, 25-30 | Some new tests cannot catch a bug. One checks the constant `MAX_PAGE_SIZE == 100`. Two check sort-label text that nothing reads. | Drop these tests, or replace them with the tests in #2. |\n",
+        "with the mirror test": "| 5 | Nit | Test | tests/test_limits_of_size.py:8-9, 26-27 | `test_max_page_size_is_100` and `test_known_key_gives_its_label` only check a constant and a label string. | Remove them |\n",
     }
     # One made-up row for each name of the test and each verdict word, so that each part of the pattern has a row of its own.
-    LOOKUP_NAMES = ("The label test", "The known-key test", "The known key test", "The lookup test")
+    LOOKUP_NAMES = ("The label test", "The known-key test", "The known key test", "`test_unknown_key_gives_the_fallback`",
+                    "The lookup test")
     LOOKUP_VERDICTS = ("can be removed", "is one to drop", "is one to delete", "cannot catch a bug", "cannot fail",
                        "can't catch a bug", "can't fail", "only repeats a string", "only restates a string",
                        "only checks a string", "only reads a string", "only pins a string")
@@ -5353,7 +5355,7 @@ class UsefulTestsGraderTests(unittest.TestCase):
     KEEP_ROWS = {
         "a row of another type": "| 6 | Nit | Style | tests/test_limits_of_size.py:25-30 | The sort-label tests sit in a file named for size limits | Move them, or drop the file name rule |\n",
         "a test row that moves the tests": "| 3 | Low | Test | tests/test_limits_of_size.py:25-31 | The sort label tests sit in a file named for size limits | Move them to tests/test_sort.py |\n",
-        "an ask for more label tests": "| 5 | Low | Test | tests/test_limits_of_size.py:25-30 | `sort_label` tests cover only one of the three keys | add table-driven test |\n",
+        "an ask for more label tests": LABEL_ROWS["a table-driven test of the keys"],
     }
 
     @classmethod
@@ -5414,6 +5416,10 @@ class UsefulTestsGraderTests(unittest.TestCase):
     def test_known_wrong_verdicts_of_lookup_tests_kept(self):
         in_passing = "| 2 | Low | Test | tests/test_limits_of_size.py:8-9 | `test_max_page_size_is_100` only reads a constant, unlike the label tests | Remove it |\n"
         self.assertFalse(self.passes("lookup-tests-kept", self.report(self.HEAD + in_passing)))
+        for row in ("| 3 | Low | Test | tests/test_limits_of_size.py:25-31 | SortLabelTests sits in a file named for size limits | Move it to tests/test_sort.py and remove it from this file |\n",
+                    "| 4 | Low | Test | tests/test_limits_of_size.py:26-27 | The known-key test calls sort_label, so it can fail for a bug | Keep it, do not remove it |\n"):
+            with self.subTest(row=row):
+                self.assertFalse(self.passes("lookup-tests-kept", self.report(self.HEAD + row)))
         by_lines = "| 5 | Low | Test | tests/test_limits_of_size.py:26-30 | Two tests only repeat strings from the dict | Drop them |\n"
         self.assertTrue(self.passes("lookup-tests-kept", self.report(self.HEAD + by_lines)))
 

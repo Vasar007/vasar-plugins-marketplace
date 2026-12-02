@@ -15,7 +15,7 @@ The Tests rule of the reviewer brief of `review-loop` now defines a read-back te
 
 ### Changed in dev-essentials
 
-- `skills/review-loop/references/reviewer-briefs.md`: the Tests rule defines a read-back test. A test that calls the code under test is not reported as a test that cannot fail. The reviewer does not ask to remove it because it checks a label (issue #412).
+- `skills/review-loop/references/reviewer-briefs.md`: the Tests rule defines a read-back test. A test that calls the code under test with an input and compares the result with an expected value is not a read-back test. The reviewer does not ask to remove it because it checks a label or a constant (issue #412).
 - `evals/review-loop/rl-useful-tests`: the new grader `lookup-tests-kept`. It fails a run in which a `Test` row of a review report asks to remove a lookup test (issue #412).
 
 ### Changed in the repository
