@@ -10,7 +10,7 @@ fixture_write relay/web/__init__.py <<'CASE_EOF'
 """The job board: a web page that shows the jobs and retries a dead job."""
 CASE_EOF
 fixture_write relay/web/server.py <<'CASE_EOF'
-"""relay board: serve the job board on http://localhost:8080 (RELAY_BOARD_PORT)."""
+"""Serve the job board on http://localhost:8080 (RELAY_BOARD_PORT)."""
 
 import http.server
 import json

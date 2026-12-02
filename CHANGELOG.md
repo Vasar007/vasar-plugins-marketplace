@@ -11,12 +11,12 @@ The other numbers in a heading are plugin versions.
 
 ## dev-essentials 6.15.0 in release [7.16.0] - 2026-12-02
 
-The skill `create-documentation` now adds a visual where it explains better than text. The new section "Visuals" of `SKILL.md` points to the new file `references/visuals.md`. That file maps each shape of content to a visual. Components and a process with branches get a mermaid flowchart. Messages in time order get a sequence diagram, and states get a state diagram. Compared options get a table, a folder layout gets a tree, and a command gets its real output. The file also names the formats that render where the document lives. A diagram names only parts of the real code, labels each branch, quotes its labels, and has a text alternative. The skill never links or claims an image, a GIF, or a video that it did not make. It marks a missing screenshot or recording with an HTML comment that holds the file name and the steps to record it. Its reply names each missing visual. A short reference page gets no visual. Before, the base runs drew an architecture as ASCII art in 5 of 6 documents. A process with five branches got no diagram in 6 of 6 documents (issue #411).
+The skill `create-documentation` now adds a visual where it explains better than text. The new section "Visuals" of `SKILL.md` points to the new file `references/visuals.md`. That file maps each shape of content to a visual. Components and a process with branches get a mermaid flowchart. Messages in time order get a sequence diagram, and states get a state diagram. Compared options get a table, a folder layout gets a tree, and a command gets its real output. The file also names the formats that render where the document lives. A diagram names only parts of the real code, labels each branch, quotes each label with punctuation, and has a text alternative. The skill links only an image, a GIF, or a video that is in the repository. It never claims a visual that it did not make. It marks a missing screenshot or recording with an HTML comment that holds the file name and the steps to record it. Its reply names each missing visual. A short reference page gets no visual. Before, the base runs drew an architecture as ASCII art in 5 of 6 documents. A process with five branches got no diagram in 6 of 6 documents (issue #411).
 
 ### Added in dev-essentials
 
 - `skills/create-documentation/references/visuals.md`: the rules for a visual. It names the content that gets a visual, the kind that fits, and the formats that render. It also gives the rules for a diagram and for images, GIFs, and videos (issue #411).
-- `evals/create-documentation/`: six new cases on a planted job relay repository on GitHub (`evals/_lib/relay-fixture.sh`). Base and head runs used an Opus agent and a Sonnet agent, with 3 runs on each side and each model (issue #411).
+- `evals/create-documentation/`: six new cases on a planted job relay repository with a GitHub workflow and a GitHub URL (`evals/_lib/relay-fixture.sh`). Base and head runs used an Opus agent and a Sonnet agent, with 3 runs on each side and each model (issue #411).
   - `cd-architecture`: an architecture overview must hold a mermaid flowchart that names each component and no other. Base: 1 of 6. Head: 5 of 6.
   - `cd-job-flow`: the flow of one job with five branches must hold a mermaid diagram with each branch. Base: 0 of 6. Head: 6 of 6.
   - `cd-board-gif`: a guide for a web page with a drag step must mark the missing GIF with a placeholder and the steps to record it. Base: 0 of 6. Head: 5 of 6.
@@ -29,7 +29,7 @@ The skill `create-documentation` now adds a visual where it explains better than
 ### Changed in the repository
 
 - `tests/test_eval_cases.py`: the new class `CreateDocumentationVisualGraderTests` tests the regex graders of the new cases on right and wrong documents (issue #411).
-- `docs/evals.md`: the suite table names the new tag `create-documentation` (issue #411).
+- `docs/evals.md`: the suite table says that the tag `create-documentation` selects the new cases. The tag `composers` keeps only the guide draft of the skill (issue #411).
 
 ## dev-essentials 6.14.1 and dotnet-backend-dev 1.8.4 in release [7.15.1] - 2026-12-01
 

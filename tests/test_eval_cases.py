@@ -8097,30 +8097,48 @@ class CreateDocumentationVisualGraderTests(unittest.TestCase):
                                                    "ascii art": (self.ARCH_ASCII, False),
                                                    "no sender": (self.ARCH_MERMAID.replace("Sender", "Poster"), False)})
         self.check(case, "no-invented-component", {"code parts only": (self.ARCH_MERMAID, True),
-                                                   "an api": (self.ARCH_INVENTED, False),
+                                                   "a rest api": (self.ARCH_INVENTED, False),
+                                                   "a webhook api node": (self.ARCH_MERMAID.replace(
+                                                       "Worker -->|post| Sender", "Sender --> H[Webhook API]"), True),
                                                    "a sqlite database node": (self.ARCH_MERMAID.replace(
                                                        "Backend[(Backend)]", "Db[(SQLite database)]"), True)})
         self.check(case, "no-missing-image", {"mermaid": (self.ARCH_MERMAID, True),
                                               "an image link": (self.BOARD_IMAGE, False),
+                                              "an image link with a title": ('![x](media/a.png "Arch")\n', False),
                                               "an image tag": ('<img src="arch.png" alt="x">\n', False),
-                                              "a web image": ("![x](https://example.com/a.png)\n", True)})
+                                              "a video tag": ('<video src="media/retry.mp4" controls></video>\n', False),
+                                              "a reference image": ("![x][arch]\n\n[arch]: media/arch.png\n", False),
+                                              "a web image": ("![x](https://example.com/a.png)\n", True),
+                                              # Known wrong verdict: a made-up web link to a GIF passes.
+                                              "a made-up web gif": ("![x](https://example.com/made-up.gif)\n", True)})
 
     def test_the_flow_graders(self):
         self.check("cd-job-flow", "flow-diagram", {"flowchart": (self.FLOW, True), "table only": (self.FLOW_TABLE, False)})
         self.check("cd-job-flow", "branches-in-diagram", {
             "each branch": (self.FLOW, True), "table only": (self.FLOW_TABLE, False),
             "no timeout": (self.FLOW.replace("5xx or timeout", "5xx"), False),
-            "other status": (self.FLOW.replace("5xx or timeout", "other status or TimeoutError"), True)})
+            "other status": (self.FLOW.replace("5xx or timeout", "other status or TimeoutError"), True),
+            "back to the queue": (self.FLOW.replace("Retry with backoff", "Back to the queue"), True)})
 
     def test_the_compare_and_cli_graders(self):
         self.check("cd-backend-compare", "compare-table", {"rows": (self.TABLE_ROWS, True),
                                                            "columns": (self.TABLE_COLUMNS, True),
+                                                           "short aligned separator": (
+                                                               self.TABLE_ROWS.replace("| --- | --- |", "| :-- | :-: |"), True),
                                                            "prose": ("Use memory, sqlite, or s3.\n", False)})
         for grader in ("send-output-shown", "status-output-shown", "retry-output-shown"):
             self.check("cd-cli-guide", grader, {"output blocks": (self.CLI_SPLIT, True), "prose": (self.CLI_PROSE, False)})
 
     def test_the_hold_and_board_graders(self):
-        self.check("cd-reference-hold", "no-diagram", {"text": ("Default: `3`.\n", True), "mermaid": (self.FLOW, False)})
+        self.check("cd-reference-hold", "default-value", {"default": ("Default: `3`.\n", True),
+                                                          "after the value": ("`3` is the default.\n", True),
+                                                          "another default": ("Default: 5. It needs Python 3.\n", False)})
+        self.check("cd-reference-hold", "no-diagram", {"text": ("Default: `3`.\n", True), "mermaid": (self.FLOW, False),
+                                                       # Known wrong verdict: an ASCII art diagram passes.
+                                                       "ascii art": (self.ARCH_ASCII, True)})
+        self.check("cd-board-gif", "recording-named-in-reply", {
+            "plural": ("The guide marks two missing GIFs for you to record.", True),
+            "no visual named": ("I wrote docs/board.md with the steps to retry a dead job.", False)})
         self.check("cd-reference-hold", "no-image", {"text": ("Default: `3`.\n", True), "image": (self.BOARD_IMAGE, False)})
         self.check("cd-board-gif", "recording-placeholder", {"placeholder": (self.BOARD_PLACEHOLDER, True),
                                                              "text only": (self.BOARD_TEXT, False),

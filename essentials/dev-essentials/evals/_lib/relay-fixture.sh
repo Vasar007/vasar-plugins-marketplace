@@ -4,7 +4,7 @@
 # make_relay_repo builds a small Python repo in the current folder: relay, a job relay with a command line.
 # A job goes from relay/cli.py through relay/scheduler.py into relay/queue.py, which stores it in one of three
 # backends (memory, sqlite, s3). relay/worker.py takes the job, posts it with relay/sender.py, and puts a failed job
-# into relay/dead_letter.py. The worker has five outcomes: an invalid payload, a 2xx reply, a 4xx reply,
+# into relay/dead_letter.py. The worker has five branches: an invalid payload, a 2xx reply, a 4xx reply,
 # a 5xx reply or a timeout with attempts left, and a 5xx reply or a timeout with no attempts left.
 # The repo has a GitHub workflow and a GitHub URL in its README, so its docs live on GitHub.
 set -euo pipefail
