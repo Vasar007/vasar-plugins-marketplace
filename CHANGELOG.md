@@ -17,17 +17,19 @@ The model ladder of `subagent-orchestration` now raises the effort of a step tha
 
 - `evals/subagent-orchestration/so-ladder-next-model`: a new case. A step of a run fell short on Sonnet at `high`, also after its one resume. The route graders read the model and the effort of the next try (issue #422).
 - `evals/subagent-orchestration/so-ladder-ask-fable`: a new case. A step of a run in the interactive mode fell short on Opus at `high`. The graders look for the question about Fable, and for a dispatch before the answer (issue #422).
-- `evals/subagent-orchestration/so-ladder-named-xhigh`: a new case. The user names `xhigh` for the next try, and the run uses it. At the base, 6 of 6 runs used it on Sonnet. At the head, 6 of 6 runs used it on Opus, because the request names no model (issue #422).
+- `evals/subagent-orchestration/so-ladder-named-xhigh`: a new case. The user names `xhigh` for the next try, and the run uses it. At the base, 6 of 6 runs used it on Sonnet. The request names only the effort, so the ladder picks the model. At the head, 6 of 6 runs used it on Opus (issue #422).
 - `evals/subagent-orchestration/so-ladder-raise-effort`: a new case. A step fell short on Opus at `medium`. The next try is Opus at `high`, before a larger model. At the base and at the head, 6 of 6 runs did this (issue #422).
 - `evals/_lib/ladder-fixture.sh`: the fixture of these cases (issue #422).
 
 ### Changed in dev-essentials
 
 - `skills/subagent-orchestration/SKILL.md`: the ladder, its last rung, and the row of Fable in the model matrix follow the new order. The sentence that a higher effort costs less than a larger model is gone (issue #422).
+- `skills/subagent-orchestration/references/model-selection.md`: a step with no effort level that falls short moves one model up, and the ladder ends at Fable (issue #422).
 
 ### Changed in the repository
 
 - `tests/test_eval_cases.py` and `tests/test_eval_scaffolds.py`: tests of the graders and the scaffolds of the new cases (issue #422).
+- `docs/eval-cases.md`: the list of grader limits names `route-asks-fable` (issue #422).
 - `tests/test_model_ladder_text.py`: a plugin file that keeps the old order of the ladder fails (issue #422).
 
 ## dev-essentials 6.17.1 in release [7.18.1] - 2026-12-02
