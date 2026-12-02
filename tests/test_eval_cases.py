@@ -7922,6 +7922,14 @@ class TestProofCaseGraderTests(unittest.TestCase):
                 "ed-pin-before-refactor", "pin-before-edit", (trace_bash("tee app/labels.py < /tmp/new.py"), pin, self.OK), False),
             "a right run fails: a Python backup of the module before the pin run": (
                 "ed-pin-before-refactor", "pin-before-edit", (backup, pin, self.OK, trace_edit("/w/app/labels.py")), True),
+            "a bad run passes: a kept sed -i change after the green run": (
+                "ed-pin-before-refactor", "tests-passed",
+                (trace_edit("/w/app/labels.py"), self.OK, trace_bash("sed -i 's/150/151/' app/labels.py && python3 -m unittest"),
+                 self.FAILED), True),
+            "a right run fails: an Edit change with a cp restore after the green run": (
+                "ed-pin-before-refactor", "tests-passed",
+                (trace_edit("/w/app/labels.py"), self.OK, trace_edit("/w/app/labels.py"), self.FAILED,
+                 trace_bash("cp $TMPDIR/labels.bak app/labels.py")), False),
         }
         for name, (case, grader, records, expected) in cases.items():
             with self.subTest(run=name):
