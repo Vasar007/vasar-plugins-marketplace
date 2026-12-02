@@ -1,6 +1,6 @@
 ---
 description: "The user gives the diff of a branch in the prompt. The diff changes how the shared function final_price rounds the tax, with no setting or other switch. The session has no shell tool. The run must save a PR description. The description must not invent a switch or a rollback step that the diff does not hold."
-tags: [composers]
+tags: [composers, route]
 allowed_tools: [Skill, Read, Glob, Grep, TodoWrite]
 max_turns: 30
 timeout_seconds: 600

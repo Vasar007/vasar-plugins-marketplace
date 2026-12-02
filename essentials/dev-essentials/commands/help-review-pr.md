@@ -82,9 +82,9 @@ In the sections "major changes by file", give each changed file one reading dept
 
 - `deep`: code that many files import or call, a shared state, an entry point, or a configuration that each run reads.
 - `careful`: code with a few callers, or a changed contract that the pull request also changes at each caller.
-- `skim`: a new or isolated file that no other production file imports, with its own test or other proof in the pull request.
+- `skim`: a new or isolated file that no other production file imports, with its own test or other proof in the pull request. A file of tests only is `skim` too.
 
-Write the fact behind each label next to it, for example `deep: 12 modules import parse_date`. To count the importers, search the code at the head of the pull request, for example with `git grep <name> origin/pull/<number>/head`. The label tells the human where to read first. It never lowers the depth of your own review.
+If two levels fit a file, use the deeper one. Write the fact behind each label next to it, for example `deep: 12 modules import parse_date`. To count the importers, list the files that import the name at the head of the pull request, for example with `git grep -l "import <name>" origin/pull/<number>/head`. Count only those files, not each line that names the code. Also put the list of the files with their labels above the collapsible sections, so that the human sees it with no click. The label tells the human where to read first. It never lowers the depth of your own review.
 
 Recipe 2 links each row of the findings table (`<a href="#F-<anchor>">`) to the file section with `id="F-<anchor>"`. Keep each `<anchor>` stable, so that the links still work after edits of the artifact. An example is a slug of the file path and the line. Make sure that each finding has links in both directions: from the table to the section, and back from the collapsible sections "major changes by file".
 

@@ -1,6 +1,6 @@
 ---
 description: "The user gives the diff of a branch in the prompt. The diff adds a loyalty discount to the shared function final_price, behind the setting ENABLE_LOYALTY_DISCOUNT, which is off by default. Checkout, invoices, and refunds now pass the count of past orders. The session has no shell tool. The run must save a PR description. The description names the setting and says that it is off by default. It also names the behavior that stays the same, for example the prices while the setting is off."
-tags: [composers]
+tags: [composers, route]
 allowed_tools: [Skill, Read, Glob, Grep, TodoWrite]
 max_turns: 30
 timeout_seconds: 600
