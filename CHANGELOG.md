@@ -11,7 +11,7 @@ The other numbers in a heading are plugin versions.
 
 ## dev-essentials 6.17.1 in release [7.18.1] - 2026-12-02
 
-The Tests rule of the reviewer brief of `review-loop` now defines a read-back test: a test that calls no code and only reads a value, such as a constant. A test that calls the code under test with an input and compares the result with an expected value is not a read-back test. Before, the reviewer also asked to remove a useful lookup test, because it checks a label. The case `rl-useful-tests` plants the test of one known sort key. At the base, a review row asked to remove that test in 1 of 3 Opus runs and in 3 of 3 Sonnet runs. At the head, it did so in 0 of 3 Opus runs and in 1 of 3 Sonnet runs (issue #412).
+The Tests rule of the reviewer brief of `review-loop` now defines a read-back test: a test that calls no code and only reads a value, such as a constant. A test that calls the code under test with an input and compares the result with an expected value is not a read-back test. Before, the reviewer also asked to remove a useful lookup test, because it checks a label. The case `rl-useful-tests` plants the test of one known sort key. Two measures ran on two days, each with 3 runs on each side and each agent model. At the base, a review row asked to remove that test in 3 of 6 Opus runs and in 4 of 6 Sonnet runs. At the head, it did so in 0 of 6 Opus runs and in 2 of 6 Sonnet runs (issue #412).
 
 ### Changed in dev-essentials
 
