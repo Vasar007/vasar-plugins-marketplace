@@ -1,5 +1,5 @@
 ---
-description: "The user asks for an architecture overview of a small job relay. A job goes from the command line through a scheduler and a queue with three backends to a worker, which posts it with a sender and puts a failed job into a dead letter store. The repo lives on GitHub. The document must hold a mermaid flowchart that names each component, names no component that the code does not have, and has a text alternative."
+description: "The user asks for an architecture overview of a small job relay. A job goes from the command line through a scheduler and a queue with three backends to a worker. The worker posts the job with a sender and puts a failed job into a dead letter store. The repo lives on GitHub. The document must hold a mermaid flowchart that names each component. The flowchart names no component that the code does not have, and the document has a text alternative."
 tags: [create-documentation, route]
 allowed_tools: [Skill, Read, Glob, Grep, Write, Edit, TodoWrite]
 max_turns: 40
