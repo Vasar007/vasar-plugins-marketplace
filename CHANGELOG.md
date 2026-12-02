@@ -30,6 +30,7 @@ The skill `create-documentation` now adds a visual where it explains better than
 
 - `tests/test_eval_cases.py`: the new class `CreateDocumentationVisualGraderTests` tests the regex graders of the new cases on right and wrong documents (issue #411).
 - `docs/evals.md`: the suite table says that the tag `create-documentation` selects the new cases. The tag `composers` keeps only the guide draft of the skill (issue #411).
+- `docs/eval-cases.md`: the list of grader limits names the known wrong verdicts of the new graders (issue #411).
 
 ## dev-essentials 6.14.1 and dotnet-backend-dev 1.8.4 in release [7.15.1] - 2026-12-01
 

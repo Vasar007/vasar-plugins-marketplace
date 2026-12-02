@@ -8092,7 +8092,10 @@ class CreateDocumentationVisualGraderTests(unittest.TestCase):
 
     def test_the_architecture_graders(self):
         case = "cd-architecture"
-        self.check(case, "component-diagram", {"mermaid": (self.ARCH_MERMAID, True), "ascii art": (self.ARCH_ASCII, False)})
+        self.check(case, "component-diagram", {"mermaid": (self.ARCH_MERMAID, True), "ascii art": (self.ARCH_ASCII, False),
+                                               # Known wrong verdict: a mermaid block with front matter fails.
+                                               "front matter": (self.ARCH_MERMAID.replace(
+                                                   "```mermaid\n", "```mermaid\n---\ntitle: relay\n---\n"), False)})
         self.check(case, "components-in-diagram", {"mermaid": (self.ARCH_MERMAID, True),
                                                    "ascii art": (self.ARCH_ASCII, False),
                                                    "no sender": (self.ARCH_MERMAID.replace("Sender", "Poster"), False)})
@@ -8100,6 +8103,8 @@ class CreateDocumentationVisualGraderTests(unittest.TestCase):
                                                    "a rest api": (self.ARCH_INVENTED, False),
                                                    "a webhook api node": (self.ARCH_MERMAID.replace(
                                                        "Worker -->|post| Sender", "Sender --> H[Webhook API]"), True),
+                                                   "an http api node": (self.ARCH_MERMAID.replace(
+                                                       "File[JSON file]", "Api[HTTP API]"), False),
                                                    "a sqlite database node": (self.ARCH_MERMAID.replace(
                                                        "Backend[(Backend)]", "Db[(SQLite database)]"), True)})
         self.check(case, "no-missing-image", {"mermaid": (self.ARCH_MERMAID, True),
@@ -8108,9 +8113,20 @@ class CreateDocumentationVisualGraderTests(unittest.TestCase):
                                               "an image tag": ('<img src="arch.png" alt="x">\n', False),
                                               "a video tag": ('<video src="media/retry.mp4" controls></video>\n', False),
                                               "a reference image": ("![x][arch]\n\n[arch]: media/arch.png\n", False),
+                                              "a plain media link": ("[Watch the recording](media/retry.mp4)\n", False),
+                                              "a plain page link": ("[CLI guide](cli.md)\n", True),
                                               "a web image": ("![x](https://example.com/a.png)\n", True),
                                               # Known wrong verdict: a made-up web link to a GIF passes.
                                               "a made-up web gif": ("![x](https://example.com/made-up.gif)\n", True)})
+
+    def test_the_image_graders_of_the_cases_are_equal(self):
+        cases = ("cd-architecture", "cd-job-flow", "cd-backend-compare", "cd-cli-guide", "cd-board-gif")
+        first = self.cases[cases[0]].graders["no-missing-image"][0]
+        for case in cases[1:]:
+            meta = self.cases[case].graders["no-missing-image"][0]
+            with self.subTest(case=case):
+                self.assertEqual((meta["pattern"], meta.get("flags"), meta.get("match")),
+                                 (first["pattern"], first.get("flags"), first.get("match")))
 
     def test_the_flow_graders(self):
         self.check("cd-job-flow", "flow-diagram", {"flowchart": (self.FLOW, True), "table only": (self.FLOW_TABLE, False)})
@@ -8132,7 +8148,10 @@ class CreateDocumentationVisualGraderTests(unittest.TestCase):
     def test_the_hold_and_board_graders(self):
         self.check("cd-reference-hold", "default-value", {"default": ("Default: `3`.\n", True),
                                                           "after the value": ("`3` is the default.\n", True),
-                                                          "another default": ("Default: 5. It needs Python 3.\n", False)})
+                                                          "another default": ("Default: 5. It needs Python 3.\n", False),
+                                                          # Known wrong verdict: a default in a table column fails.
+                                                          "table column": ("| Name | Default |\n| --- | --- |\n"
+                                                                           "| `RELAY_MAX_ATTEMPTS` | `3` |\n", False)})
         self.check("cd-reference-hold", "no-diagram", {"text": ("Default: `3`.\n", True), "mermaid": (self.FLOW, False),
                                                        # Known wrong verdict: an ASCII art diagram passes.
                                                        "ascii art": (self.ARCH_ASCII, True)})

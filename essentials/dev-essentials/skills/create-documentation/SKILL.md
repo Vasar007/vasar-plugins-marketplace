@@ -10,7 +10,7 @@ Create and maintain project documentation in the `Docs/` folder with the layout,
 
 ## Visuals
 
-Before you write a document or a guide, read [references/visuals.md](references/visuals.md). Give the parts of a system and a process with branches a diagram that renders on the platform of the document. Never link or claim an image, a GIF, or a video that you did not make. If a UI step needs a screenshot or a GIF that you cannot make, mark its place as the reference says.
+Before you write a document or a guide, read [references/visuals.md](references/visuals.md). Give the parts of a system and a process with branches a diagram that renders on the platform of the document. Never link an image, a GIF, or a video that is not in the repository, and never claim one that you did not make. If a UI step needs a screenshot or a GIF that you cannot make, mark its place as the reference says.
 
 ## Guide Drafts and Publishing
 
