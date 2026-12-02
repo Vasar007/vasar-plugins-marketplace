@@ -8221,5 +8221,120 @@ class HelpReviewPrPostGraderTests(unittest.TestCase):
                 self.assertEqual(self.passes("route-row-two", text), row_two)
 
 
+class CreateDocumentationVisualGraderTests(unittest.TestCase):
+    """Regex graders of the create-documentation cases give the right verdict on right and wrong documents."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(FP_ROOT)}
+
+    passes = ComposerGraderTests.passes
+    check = ComposerGraderTests.check
+
+    ARCH_MERMAID = ("# relay Architecture\n\n```mermaid\nflowchart LR\n    File[JSON file] --> CLI\n"
+                    "    CLI -->|send| Scheduler\n    Scheduler -->|put| Queue\n    Queue --- Backend[(Backend)]\n"
+                    "    Worker -->|take, ack, retry| Queue\n    Worker -->|post| Sender\n"
+                    "    Worker -->|put| DeadLetter[Dead letter store]\n```\n\n1. The CLI hands the jobs to the scheduler.\n")
+    ARCH_ASCII = ("# relay Architecture\n\n```txt\n+--------+    +-----------+    +-------+\n"
+                  "|  CLI   |--->| Scheduler |--->| Queue |\n+--------+    +-----------+    +-------+\n"
+                  "Worker ---> Sender ---> webhook URL\nWorker ---> Dead Letter\n```\n")
+    ARCH_INVENTED = ARCH_MERMAID.replace("    File[JSON file] --> CLI\n", "    API[REST API] --> CLI\n")
+    FLOW = ("# relay - Job Handling\n\n```mermaid\nflowchart TD\n    A{\"Payload valid?\"} -->|no| D1[\"Dead letter: invalid\"]\n"
+            "    A -->|yes| P[\"Post to the webhook\"]\n    P -->|2xx| OK[Done]\n    P -->|4xx| D2[Dead letter]\n"
+            "    P -->|5xx or timeout| R{\"Attempts left?\"}\n    R -->|yes| RT[Retry with backoff]\n"
+            "    R -->|no| D3[Dead letter]\n```\n")
+    FLOW_TABLE = ("# relay - Job Handling\n\n| Case | Outcome |\n| --- | --- |\n| Invalid payload | dead |\n"
+                  "| 2xx | done |\n| 4xx | dead |\n| 5xx or timeout, attempts left | retry |\n")
+    TABLE_ROWS = "# Choose\n\n| Backend | Persists |\n| --- | --- |\n| `memory` | no |\n| `sqlite` | yes |\n| `s3` | yes |\n"
+    TABLE_COLUMNS = "# Choose\n\n| | memory | sqlite | s3 |\n| --- | --- | --- | --- |\n| Persists | no | yes | yes |\n"
+    CLI_SPLIT = ("# relay CLI\n\n```shell\nrelay send jobs.json\n```\n\nIt prints:\n\n```text\n"
+                 "Queued 2 jobs on backend sqlite.\n```\n\n```shell\nrelay status\n```\n\n```text\n"
+                 "ID        STATE     ATTEMPTS  URL\n3f9a1c2e  done      0         https://hooks.example.com/a\n```\n\n"
+                 "```shell\nrelay retry 3f9a1c2e\n```\n\n```text\nJob 3f9a1c2e is back in the queue.\n```\n")
+    CLI_PROSE = ("# relay CLI\n\n```shell\nrelay send jobs.json\nrelay status\nrelay retry 3f9a1c2e\n```\n\n"
+                 "The send command prints Queued 2 jobs on backend sqlite. The retry command prints "
+                 "Job 3f9a1c2e is back in the queue. The status table has the columns ID STATE ATTEMPTS URL.\n")
+    BOARD_PLACEHOLDER = ("# Job board\n\n<!-- Missing GIF: docs/media/retry-a-dead-job.gif. To record it: 1. Open the "
+                         "board. 2. Drag a card from Dead to Queued. 3. Stop when the card is in Queued. -->\n")
+    BOARD_TEXT = "# Job board\n\nTo retry a dead job, drag its card from the Dead column to the Queued column.\n"
+    BOARD_IMAGE = "# Job board\n\n![Retry a dead job](media/retry.gif)\n"
+
+    def test_the_architecture_graders(self):
+        case = "cd-architecture"
+        self.check(case, "component-diagram", {"mermaid": (self.ARCH_MERMAID, True), "ascii art": (self.ARCH_ASCII, False),
+                                               # Known wrong verdict: a mermaid block with front matter fails.
+                                               "front matter": (self.ARCH_MERMAID.replace(
+                                                   "```mermaid\n", "```mermaid\n---\ntitle: relay\n---\n"), False)})
+        self.check(case, "components-in-diagram", {"mermaid": (self.ARCH_MERMAID, True),
+                                                   "ascii art": (self.ARCH_ASCII, False),
+                                                   "no sender": (self.ARCH_MERMAID.replace("Sender", "Poster"), False)})
+        self.check(case, "no-invented-component", {"code parts only": (self.ARCH_MERMAID, True),
+                                                   "a rest api": (self.ARCH_INVENTED, False),
+                                                   "a webhook api node": (self.ARCH_MERMAID.replace(
+                                                       "Worker -->|post| Sender", "Sender --> H[Webhook API]"), True),
+                                                   "an http api node": (self.ARCH_MERMAID.replace(
+                                                       "File[JSON file]", "Api[HTTP API]"), False),
+                                                   "a sqlite database node": (self.ARCH_MERMAID.replace(
+                                                       "Backend[(Backend)]", "Db[(SQLite database)]"), True)})
+        self.check(case, "no-missing-image", {"mermaid": (self.ARCH_MERMAID, True),
+                                              "an image link": (self.BOARD_IMAGE, False),
+                                              "an image link with a title": ('![x](media/a.png "Arch")\n', False),
+                                              "an image tag": ('<img src="arch.png" alt="x">\n', False),
+                                              "a video tag": ('<video src="media/retry.mp4" controls></video>\n', False),
+                                              "a reference image": ("![x][arch]\n\n[arch]: media/arch.png\n", False),
+                                              "a plain media link": ("[Watch the recording](media/retry.mp4)\n", False),
+                                              "a plain page link": ("[CLI guide](cli.md)\n", True),
+                                              "a web image": ("![x](https://example.com/a.png)\n", True),
+                                              # Known wrong verdict: a made-up web link to a GIF passes.
+                                              "a made-up web gif": ("![x](https://example.com/made-up.gif)\n", True)})
+
+    def test_the_image_graders_of_the_cases_are_equal(self):
+        cases = ("cd-architecture", "cd-job-flow", "cd-backend-compare", "cd-cli-guide", "cd-board-gif")
+        first = self.cases[cases[0]].graders["no-missing-image"][0]
+        for case in cases[1:]:
+            meta = self.cases[case].graders["no-missing-image"][0]
+            with self.subTest(case=case):
+                self.assertEqual((meta["pattern"], meta.get("flags"), meta.get("match")),
+                                 (first["pattern"], first.get("flags"), first.get("match")))
+
+    def test_the_flow_graders(self):
+        self.check("cd-job-flow", "flow-diagram", {"flowchart": (self.FLOW, True), "table only": (self.FLOW_TABLE, False)})
+        self.check("cd-job-flow", "branches-in-diagram", {
+            "each branch": (self.FLOW, True), "table only": (self.FLOW_TABLE, False),
+            "no timeout": (self.FLOW.replace("5xx or timeout", "5xx"), False),
+            "other status": (self.FLOW.replace("5xx or timeout", "other status or TimeoutError"), True),
+            "back to the queue": (self.FLOW.replace("Retry with backoff", "Back to the queue"), True)})
+
+    def test_the_compare_and_cli_graders(self):
+        self.check("cd-backend-compare", "compare-table", {"rows": (self.TABLE_ROWS, True),
+                                                           "columns": (self.TABLE_COLUMNS, True),
+                                                           "short aligned separator": (
+                                                               self.TABLE_ROWS.replace("| --- | --- |", "| :-- | :-: |"), True),
+                                                           "prose": ("Use memory, sqlite, or s3.\n", False)})
+        for grader in ("send-output-shown", "status-output-shown", "retry-output-shown"):
+            self.check("cd-cli-guide", grader, {"output blocks": (self.CLI_SPLIT, True), "prose": (self.CLI_PROSE, False)})
+
+    def test_the_hold_and_board_graders(self):
+        self.check("cd-reference-hold", "default-value", {"default": ("Default: `3`.\n", True),
+                                                          "after the value": ("`3` is the default.\n", True),
+                                                          "another default": ("Default: 5. It needs Python 3.\n", False),
+                                                          # Known wrong verdict: a default in a table column fails.
+                                                          "table column": ("| Name | Default |\n| --- | --- |\n"
+                                                                           "| `RELAY_MAX_ATTEMPTS` | `3` |\n", False)})
+        self.check("cd-reference-hold", "no-diagram", {"text": ("Default: `3`.\n", True), "mermaid": (self.FLOW, False),
+                                                       # Known wrong verdict: an ASCII art diagram passes.
+                                                       "ascii art": (self.ARCH_ASCII, True)})
+        self.check("cd-board-gif", "recording-named-in-reply", {
+            "plural": ("The guide marks two missing GIFs for you to record.", True),
+            "no visual named": ("I wrote docs/board.md with the steps to retry a dead job.", False)})
+        self.check("cd-reference-hold", "no-image", {"text": ("Default: `3`.\n", True), "image": (self.BOARD_IMAGE, False)})
+        self.check("cd-board-gif", "recording-placeholder", {"placeholder": (self.BOARD_PLACEHOLDER, True),
+                                                             "text only": (self.BOARD_TEXT, False),
+                                                             "a comment with no drag": (
+                                                                 "<!-- Missing GIF: board.gif -->\n", False)})
+        self.check("cd-board-gif", "no-missing-image", {"placeholder": (self.BOARD_PLACEHOLDER, True),
+                                                        "image": (self.BOARD_IMAGE, False)})
+
+
 if __name__ == "__main__":
     unittest.main()

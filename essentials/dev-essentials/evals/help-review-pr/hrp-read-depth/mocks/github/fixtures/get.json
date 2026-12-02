@@ -1,0 +1,18 @@
+{
+  "number": 12,
+  "title": "Add the points badge and show whole amounts",
+  "state": "open",
+  "draft": false,
+  "merged": false,
+  "html_url": "https://github.com/example-org/shop/pull/12",
+  "base": {
+    "ref": "main"
+  },
+  "head": {
+    "ref": "feature/points-badge",
+    "sha": "72370e9629a8a206b380f635bfb9de309aaf9eb1"
+  },
+  "user": {
+    "login": "example-author"
+  }
+}

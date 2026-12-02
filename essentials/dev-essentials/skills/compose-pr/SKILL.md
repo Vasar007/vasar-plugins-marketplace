@@ -139,6 +139,7 @@ Writing rules:
 - **Focus** on architectural impact (what capabilities changed).
 - In `## Changes`, use **bullet points**, not paragraphs.
 - **Testing** names only the tests that the diff adds or changes, or says that the diff changes no test. If the input gives a test command with its result line, name both. Do the same for a test run of this session after its last change of the code. Else write `Not run in this session.`, and do not say that a test passes or verifies the change. Do not run the tests only for this section.
+- **Notes** names the behavior that stays the same on purpose, for a diff that changes shared code that other code calls. For example, write that the old reports keep their format while `NEW_EXPORT` is off. If the diff adds a switch that turns the change off, name the switch and its default. Name only a switch, a default, or a rollback that the diff holds. Never invent one.
 - Use **technical terms**, not marketing language.
 - Do not copy commit messages word for word.
 - Stay within the character limits above. The limits count the content of the description. An attribution line at the end does not count.
