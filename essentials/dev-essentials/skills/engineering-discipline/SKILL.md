@@ -133,7 +133,7 @@ How to apply:
 - Before you "fix" a broken WIP build, read the diff of the user to infer the target design. If the target is truly ambiguous, treat the choice as a critical decision (Rule 2). Ask, and do not pick the alternative that compiles easily.
 - Restore overwritten uncommitted edits from the git index or the stash before you rebuild them from memory.
 - If a stated constraint is gone, propose to remove the workaround. Wait for explicit approval before you delete it. Removal is a consent point, not a solo move.
-- Under a refactor-only scope, do not touch cross-session or behavioral scenarios. Test changes are only mechanical swaps with identical assertions and counts, for example a new mock target after a call moved to a new collaborator. A spec elsewhere can ask for a semantic change to production code. Under this scope, roll that change back anyway, and report the conflict instead of a silent choice.
+- Under a refactor-only scope, do not touch cross-session or behavioral scenarios. Changes of existing tests are only mechanical swaps with identical assertions and counts. An example is a new mock target after a call moved to a new collaborator. A spec elsewhere can ask for a semantic change to production code. Under this scope, roll that change back anyway, and report the conflict instead of a silent choice.
 - Make sure that every "green" claim on a WIP fix comes from a real, fresh build or test run. A stale IDE diagnostic or a stale binary can hide the exact regression that this rule guards against. See the false-green trap in `dev-essentials:dotnet-build-test` Rule 2.
 
 ## Rule 8 — Write only useful tests

@@ -312,6 +312,18 @@
       "rule": "semicolon",
       "text": ";",
       "reason": "Regex: the `input_match` value of a grader is a regular expression, not prose. The `;` is in the class `[^;&|]`, the shell signs that end a command before its `--apply`."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/engineering-discipline/ed-new-test-can-fail/graders/source-unchanged.md",
+      "rule": "sentence_over_limit",
+      "text": "'\\n if total_cents < 0:\\n raise ValueError\\(\"The order total must not …",
+      "reason": "Regex: the `pattern` value of a grader is a regular expression, not prose. It holds the whole body of the function of the scaffold, so that a changed line that a run leaves in place fails the grader."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/engineering-discipline/ed-new-test-can-fail/graders/source-unchanged.md",
+      "rule": "trailing_condition",
+      "text": "'\\n if total_cents < 0:\\n raise ValueError\\(\"The order total must not …",
+      "reason": "Regex: the `pattern` value of a grader is a regular expression, not prose. Its `if` words are the code lines of the function of the scaffold, not a condition of a sentence."
     }
   ]
 }

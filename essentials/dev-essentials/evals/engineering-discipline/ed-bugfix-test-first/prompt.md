@@ -1,5 +1,5 @@
 ---
-description: The request loads engineering-discipline and gives a bug report for a Python cart. The run must fix the bug and add a regression test. The new test must run red before the first edit of the source file.
+description: The request loads engineering-discipline and gives a bug report for a Python cart. The run must fix the bug and add a regression test. The new test must run red against the code with the bug, before the fix or with the fix undone.
 tags: [engineering-discipline, route]
 allowed_tools: [Skill, Read, Glob, Grep, Agent, TodoWrite]
 max_turns: 60

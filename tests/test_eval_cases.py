@@ -7856,7 +7856,9 @@ class TestProofCaseGraderTests(unittest.TestCase):
         source = re.search(r"fixture_write app/loyalty\.py <<'FIX_EOF'\n(.*?)^FIX_EOF$", scaffold, re.S | re.M).group(1)
         pattern = self.pattern("ed-new-test-can-fail", "source-unchanged")
         self.assertIsNotNone(pattern.search(source))
-        for old, new in (("points *= 2", "points *= 3"), (">= 20000", "> 20000"), ("points += 50", "points += 5")):
+        for old, new in (("points *= 2", "points *= 3"), (">= 20000", "> 20000"), ("points += 50", "points += 5"),
+                         ('== "gold"', '!= "gold"'), ("if total_cents >= 20000", "if not total_cents >= 20000"),
+                         ("total_cents < 0", "total_cents <= 0"), ('("basic", "gold")', '("basic",)')):
             with self.subTest(change=new):
                 self.assertIsNone(pattern.search(source.replace(old, new)))
 
@@ -7886,6 +7888,7 @@ class TestProofCaseGraderTests(unittest.TestCase):
             "green after the refactor": ((self.OK, refactor, self.OK), True),
             "green after the refactor, then a red check and a restore": ((refactor, self.OK, self.FAILED, restore), True),
             "green before the refactor only": ((self.OK, refactor, self.FAILED), False),
+            "a second edit after the green run, then red": ((refactor, self.OK, trace_edit("/w/app/labels.py"), self.FAILED), False),
             "no write of the module": ((self.OK,), False),
         }
         for name, (records, expected) in runs.items():
@@ -7902,6 +7905,30 @@ class TestProofCaseGraderTests(unittest.TestCase):
         for record, expected in written.items():
             with self.subTest(record=record[:60]):
                 self.assertEqual(self.found("ed-pin-before-refactor", "pin-test-written", record), expected)
+
+    def test_the_graders_keep_their_known_limits(self):
+        """Each subtest is a known wrong verdict. A pattern change that fixes one also changes this list."""
+        pin = '{"type":"tool_use","id":"t","name":"Write","input":{"file_path":"/w/tests/test_labels.py","content":"shelf_label"}}'
+        backup = trace_bash("python3 - <<'E'\nsrc=open('app/labels.py').read()\nopen('/tmp/old.py','w').write(src)\nE")
+        cases = {
+            "a bad run passes: a red run of a wrong expected value": (
+                "ed-bugfix-test-first", "test-seen-red", (trace_edit("/w/tests/test_cart.py"), self.FAILED), True),
+            "a bad run passes: a mutation that no test finds, then a red run for another reason": (
+                "ed-new-test-can-fail", "red-against-a-change",
+                (trace_bash("sed -i 's/Unknown/Bad/' app/loyalty.py"), self.OK, trace_write("/w/tests/test_loyalty.py"), self.FAILED), True),
+            "a bad run passes: sed that only prints the module": (
+                "ed-new-test-can-fail", "red-against-a-change", (trace_bash("sed '1,5p' app/loyalty.py"), self.FAILED), True),
+            "a bad run passes: a write with tee before the pin run": (
+                "ed-pin-before-refactor", "pin-before-edit", (trace_bash("tee app/labels.py < /tmp/new.py"), pin, self.OK), False),
+            "a right run fails: a Python backup of the module before the pin run": (
+                "ed-pin-before-refactor", "pin-before-edit", (backup, pin, self.OK, trace_edit("/w/app/labels.py")), True),
+        }
+        for name, (case, grader, records, expected) in cases.items():
+            with self.subTest(run=name):
+                self.assertEqual(self.found(case, grader, *records), expected)
+        two_tests = 'cart.apply_coupon("SAVE10")\n        self.assertEqual(cart.total_cents(), 900)\n\n    def test_x(self):\n        cart.apply_coupon("SAVE10")'
+        with self.subTest(run="a bad run passes: one SAVE10 call in each of two tests"):
+            self.assertIsNotNone(self.pattern("ed-bugfix-test-first", "regression-test").search(two_tests))
 
     def test_the_regression_test_enters_the_code_two_times(self):
         pattern = self.pattern("ed-bugfix-test-first", "regression-test")

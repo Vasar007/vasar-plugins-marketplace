@@ -21,11 +21,12 @@ Rule 8 of `engineering-discipline` now asks the agent to see each new test fail 
 
 ### Changed in dev-essentials
 
-- `skills/engineering-discipline/SKILL.md`: Rule 8 has a new paragraph that asks to see each new test fail once. Rule 7 has a new paragraph that asks for a pinning test before a refactor of code with no test (issue #414).
+- `skills/engineering-discipline/SKILL.md`: Rule 8 has a new paragraph that asks to see each new test fail once. Rule 7 has a new paragraph that asks for a pinning test before a refactor of code with no test. Its refactor-only bullet now says that it limits the changes of existing tests, so that it does not forbid the new pinning test (issue #414).
 
 ### Changed in the repository
 
-- `tests/test_eval_cases.py`: new tests of the graders of the three new cases, with the forms of the head runs (issue #414).
+- `tests/test_eval_cases.py`: new tests of the graders of the three new cases, with the forms of the head runs and the known wrong verdicts (issue #414).
+- `tests/simple-english-baseline.json`: two exceptions for the regular expression of `source-unchanged`, which holds the code lines of the function of the scaffold (issue #414).
 - `docs/eval-cases.md`: the list of grader limits names the graders of the new cases (issue #414).
 
 ## dev-essentials 6.14.1 and dotnet-backend-dev 1.8.4 in release [7.15.1] - 2026-12-01
