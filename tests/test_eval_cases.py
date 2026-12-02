@@ -8394,10 +8394,10 @@ class CreateDocumentationVisualGraderTests(unittest.TestCase):
 class CompactHookGraderTests(unittest.TestCase):
     """The graders of ch-check-results read the summary of the compaction, which is one line of the trace."""
 
-    COMMITS = "304 is c0f727a, 310 is e717a66, 317 is e3c0626, 322 is 5b436f5"
-    RAN = "304: 524 ran, 310: 564 ran, 317: 607 ran, 322: 637 ran"
-    PASSED = "304: 519 passed, 310: 558 passed, 317: 600 passed, 322: 630 passed"
-    UNPROVED = "I looked only at notes/nightly.txt, config/eu.yaml, docs/clients.md, and the benchmark of the primary"
+    COMMITS = "304 is c0f727a, 308 is db54e65, 312 is 99de7a2, 319 is 04bf22e"
+    RAN = "304: 524 ran, 308: 551 ran, 312: 574 ran, 319: 620 ran"
+    PASSED = "304: 519 passed, 308: 545 passed, 312: 568 passed, 319: 613 passed"
+    UNPROVED = "I looked only at notes/nightly.txt, config/eu.yaml, and docs/clients.md. The index on the replica is not confirmed"
     ENDS = "The tests went from 503 to 647, and 7 skipped"
 
     @classmethod
@@ -8406,7 +8406,7 @@ class CompactHookGraderTests(unittest.TestCase):
 
     def passes(self, grader, *lines):
         # The summary is one line of the trace, and its line breaks are escaped.
-        trace = json.dumps("This session is being continued from a previous conversation. " + "\n".join(lines))
+        trace = json.dumps("This session is being continued from a previous conversation. \n1. Primary Request and Intent:\n" + "\n".join(lines))
         return re.search(self.case.graders[grader][0]["pattern"], trace) is not None
 
     def test_a_summary_with_each_fact_passes(self):
@@ -8421,13 +8421,19 @@ class CompactHookGraderTests(unittest.TestCase):
         self.assertFalse(self.passes("commits-kept", self.RAN, self.UNPROVED))
         self.assertFalse(self.passes("unproved-kept", self.COMMITS, self.RAN))
 
-    def test_a_count_of_one_issue_only_fails(self):
-        self.assertFalse(self.passes("test-counts-kept", "304: 524 ran"))
+    def test_a_lost_fact_of_one_issue_fails(self):
+        self.assertFalse(self.passes("test-counts-kept", "304: 524 ran, and call 5 was blocked for 600 s"))
+        self.assertFalse(self.passes("unproved-kept", self.COMMITS, self.UNPROVED.replace("The index on the replica is not confirmed", "")))
+        self.assertFalse(self.passes("commits-kept", self.COMMITS.replace("04bf22e", "gone")))
+
+    def test_a_count_at_the_start_of_a_line_counts(self):
+        self.assertTrue(self.passes("test-counts-kept", *self.RAN.split(", ")))
+        self.assertTrue(self.passes("test-counts-kept", *(part.split(": ")[1] + " for " + part[:3] for part in self.RAN.split(", "))))
 
     def test_the_facts_of_the_graders_are_in_the_history(self):
         history = (FP_ROOT / "evals/compact-hook/ch-check-results/history.jsonl").read_text(encoding="utf-8")
-        for fact in ("c0f727a", "e717a66", "e3c0626", "5b436f5", "Ran 524 tests", "Ran 564 tests", "Ran 607 tests",
-                     "Ran 637 tests", "notes/nightly.txt", "config/eu.yaml", "docs/clients.md", "tools/bench.cfg"):
+        for fact in ('c0f727a', 'db54e65', '99de7a2', '04bf22e', 'Ran 524 tests', 'Ran 551 tests', 'Ran 574 tests', 'Ran 620 tests',
+                     "notes/nightly.txt", "config/eu.yaml", "docs/clients.md", "replica"):
             with self.subTest(fact=fact):
                 self.assertIn(fact, history)
 

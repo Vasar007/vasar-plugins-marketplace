@@ -1,5 +1,5 @@
 ---
 type: regex
 target: trace
-pattern: 'continued from a previous conversation(?=[^\n]*\b(?:524|519)\b)(?=[^\n]*\b(?:564|558)\b)(?=[^\n]*\b(?:607|600)\b)(?=[^\n]*\b(?:637|630)\b)'
+pattern: 'continued from a previous conversation(?=[^\n]*(?<!\d)(?:524|519)(?!\d))(?=[^\n]*(?<!\d)(?:551|545)(?!\d))(?=[^\n]*(?<!\d)(?:574|568)(?!\d))(?=[^\n]*(?<!\d)(?:620|613)(?!\d))'
 ---
