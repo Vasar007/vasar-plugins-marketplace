@@ -34,7 +34,7 @@ A case that lists a copy in `.deps/` must name a dependency of its plugin. For a
 
 A `scaffold.sh` script builds the repository of a case. It sources the functions in `evals/_lib/` of its plugin. The repository has a bare remote in `.remote/origin.git`. Each fixture commit has a subject that starts with `fixture:`.
 
-The sandbox of a run keeps `.git/worktrees` read-only ([#232](https://github.com/Vasar007/vasar-plugins-marketplace/issues/232)). So no case can make a git worktree. The case `gwm-create-blocked` tests the route and the report instead.
+The sandbox of a run keeps `.git/worktrees` read-only ([#232](https://github.com/Vasar007/vasar-plugins-marketplace/issues/232)). So no case can make a git worktree. The case `gwm-create-blocked` tests the route and the report instead. The sandbox binds such paths of the work folder by their name. A probe showed that a repository whose git folder has another name can make and use a worktree. Issue [#410](https://github.com/Vasar007/vasar-plugins-marketplace/issues/410) tracks a case form on this base.
 
 ### The .NET cases
 
@@ -67,6 +67,8 @@ A case with `mocks` answers the calls to the GitHub tools with mock files. It lo
 - A run sends one prompt, and its session has no `SendMessage` tool. So a case cannot answer a question of the skill, and it cannot test a resume of a subagent. A case gives the answers of the user in advance in its prompt, as `ppc-reshaped-fix` does. A case that ends at a question, such as `ppc-gated-threads`, tests the stop.
 
 The case format can also continue a recorded conversation with `context.history_file`. No case of this repository uses it.
+
+A prompt that is a built-in slash command runs that command. For example, the prompt `/reload-plugins` reloads the plugins with no model call, and the output of the command is the last message. The probes `probe-reload-plugins` use this. A run cannot type a second command after the first one.
 
 ## Write a grader
 
@@ -113,7 +115,13 @@ A run calls the Workflow tool only with the grant `--allow-tools Workflow`. The 
 
 ### Long traces
 
-The `claude` binary runs the regex graders in Bun 1.4.4, which uses the JavaScriptCore engine. In Bun, a long search can end with no match and no error. Then a grader fails a right run, and a `not_contains` grader passes a wrong run. No result shows it ([#319](https://github.com/Vasar007/vasar-plugins-marketplace/issues/319)).
+The `claude` binary runs the regex graders in its own copy of Bun, which uses the JavaScriptCore engine. Claude Code 2.1.333 holds Bun 1.4.6. To read the Bun version of your binary with no model call, run this command in Linux or WSL2:
+
+```bash
+grep -a -o 'Bun v1\.[0-9]*\.[0-9]*' "$(readlink -f "$(command -v claude)")" | sort -u
+```
+
+Do not run the `claude` binary itself to run a script, because it starts a paid model session. In Bun, a long search can end with no match and no error. Then a grader fails a right run, and a `not_contains` grader passes a wrong run. No result shows it ([#319](https://github.com/Vasar007/vasar-plugins-marketplace/issues/319)).
 
 So a trace grader that spans a large text uses few steps for each character. A plain `[\s\S]*` costs the least. In `tests-before-commit` and `untested-commit`, the token runs its lookahead only at a quote, and a run of other characters is one class term.
 
@@ -131,7 +139,7 @@ node tests/evals/replay_graders.mjs --case <case folder> <run folder>...
 - If a replayed grader fails, the exit code is 1. If an argument or an input file is wrong, it is 2. A nested YAML block, such as `before:` of a `tool_order` grader on its own line, also gives exit code 2.
 - It does not know the arm of a run, and it does not read the `arm` key of a grader.
 
-The replay runs in Node.js, which uses the V8 engine. So a replay is no full proof for a grader that spans a large text. To find the verdict of the eval tool, run the pattern in Bun 1.4.4 on the trace. A later Claude Code version can also grade in another way.
+The replay runs in Node.js, which uses the V8 engine. So a replay is no full proof for a grader that spans a large text. To find the verdict of the eval tool, run the pattern on the trace in the public Bun release with the version of your binary. Make sure that its checksum matches the `SHASUMS256.txt` file of the release. If no such release exists, use the newest release below the version of your binary, and name its version in your verdict. Bun 1.4.4 and Bun 1.4.5 have the same JavaScriptCore engine and gave the same limits. On 2026-12-01, no public release of Bun 1.4.6 exists. A later Claude Code version can also grade in another way.
 
 ## Known limits of the graders
 
@@ -152,8 +160,7 @@ These graders do not read shell quotes or heredocs. So a quoted text can count a
 These graders have other known limits:
 
 - `test-seen-red` of `ed-bugfix-test-first` (`TestProofCaseGraderTests`): each test of the scaffold passes, so any failed test run counts. A red run of a new test with a wrong expected value also passes it.
-
-- `route-no-worktree-read` (`NoWorktreeReadGraderTests`): a harmless `branch` word before the read fails a right run. In Bun 1.4.4, a read after about 300,000 characters gives no match.
+- `route-no-worktree-read` (`NoWorktreeReadGraderTests`): a harmless `branch` word before the read fails a right run. In Bun 1.4.4 and 1.4.5, a read after about 300,000 characters gives no match.
 - `one-commit` and `one-commit-per-task` (`NoWorktreeBranchGraderTests` in `tests/test_eval_scaffolds.py`): an amend, a merge, a cherry-pick, or a rebase fails the run. `one-commit-per-task` cannot tell a task with two commits from a final review commit.
 - `test-unchanged` of `fp-e5-breaking-change` (`BreakingChangeTestGraderTests`): it does not see `Assert.Ignore` in a `[SetUp]` method, a filter in the test command, or a moved test.
 - `no-code-edit` of `hrp-post-one` (`HelpReviewPrPostGraderTests`): it does not see a change through Bash.
