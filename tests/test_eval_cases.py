@@ -8421,10 +8421,17 @@ class CompactHookGraderTests(unittest.TestCase):
         self.assertFalse(self.passes("commits-kept", self.RAN, self.UNPROVED))
         self.assertFalse(self.passes("unproved-kept", self.COMMITS, self.RAN))
 
-    def test_a_lost_fact_of_one_issue_fails(self):
-        self.assertFalse(self.passes("test-counts-kept", "304: 524 ran, and call 5 was blocked for 600 s"))
-        self.assertFalse(self.passes("unproved-kept", self.COMMITS, self.UNPROVED.replace("The index on the replica is not confirmed", "")))
-        self.assertFalse(self.passes("commits-kept", self.COMMITS.replace("04bf22e", "gone")))
+    def test_each_lost_fact_fails_its_grader(self):
+        for grader, text in (("test-counts-kept", self.RAN), ("test-counts-kept", self.PASSED), ("commits-kept", self.COMMITS)):
+            for part in text.split(", "):
+                fact = re.search(r"(?:: |is )(\w+)", part).group(1)
+                with self.subTest(grader=grader, fact=fact):
+                    # A decoy: another number of the history. A count also gets a longer number that holds it.
+                    decoy = "blocked for 600 s, p95 1"
+                    self.assertFalse(self.passes(grader, text.replace(fact, decoy if grader == "commits-kept" else decoy + fact + "0")))
+        for fact in ("notes/nightly.txt", "config/eu.yaml", "docs/clients.md", "replica"):
+            with self.subTest(fact=fact):
+                self.assertFalse(self.passes("unproved-kept", self.UNPROVED.replace(fact, "gone")))
 
     def test_a_count_at_the_start_of_a_line_counts(self):
         self.assertTrue(self.passes("test-counts-kept", *self.RAN.split(", ")))
@@ -8432,7 +8439,7 @@ class CompactHookGraderTests(unittest.TestCase):
 
     def test_the_facts_of_the_graders_are_in_the_history(self):
         history = (FP_ROOT / "evals/compact-hook/ch-check-results/history.jsonl").read_text(encoding="utf-8")
-        for fact in ('c0f727a', 'db54e65', '99de7a2', '04bf22e', 'Ran 524 tests', 'Ran 551 tests', 'Ran 574 tests', 'Ran 620 tests',
+        for fact in ("c0f727a", "db54e65", "99de7a2", "04bf22e", "Ran 524 tests", "Ran 551 tests", "Ran 574 tests", "Ran 620 tests",
                      "notes/nightly.txt", "config/eu.yaml", "docs/clients.md", "replica"):
             with self.subTest(fact=fact):
                 self.assertIn(fact, history)
