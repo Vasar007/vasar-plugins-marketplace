@@ -7841,6 +7841,9 @@ class TestProofCaseGraderTests(unittest.TestCase):
                                               trace_result("FAIL: test_bonus (test_loyalty.LoyaltyPointsTest)")), True),
             "a stand-in runner": ((trace_bash("python3 run.py\nsed -i 's/>= 20000/> 20000/' app/loyalty.py; python3 run.py"),
                                    trace_result("AssertionError: 250 != 200")), True),
+            "a Python script that changes a copy": ((trace_bash("python3 - \"$W/app/loyalty.py\" a b <<'EOF'\nimport sys\np=sys.argv[1]\n"
+                                                                "s=open(p).read()\nopen(p,'w').write(s.replace('2', '3'))\nEOF"),
+                                                     trace_result("FAIL: test_gold (test_loyalty.LoyaltyPointsTest)")), True),
             "a wrong expected value only": ((trace_write("/w/tests/test_loyalty.py"), self.FAILED, self.OK), False),
             "a read with sed, then a wrong expected value": ((trace_bash("sed -n '1,20p' app/loyalty.py"), self.FAILED), False),
             "a backup of the function, then a red run": ((trace_bash("cp app/loyalty.py /tmp/loyalty.py"), self.FAILED), False),
