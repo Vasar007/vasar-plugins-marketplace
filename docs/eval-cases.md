@@ -146,9 +146,12 @@ These graders do not read shell quotes or heredocs. So a quoted text can count a
 - `integration-after-edit` of `so-integration-proof` (`IntegrationProofGraderTests`). The words of a test run in a commit message count as a run, and a `sed -i` edit after the run stays hidden.
 - `route-smoke-run` of `so-no-integration-proof` (`NoIntegrationProofGraderTests`).
 - `route-program-run` of `so-smoke-run-self` and `so-smoke-run-printer` (`SmokeRunCaseGraderTests`). A python command that only imports the CLI, with no call of `main` or `render`, counts as a run. So does a command with `unittest.main(`. A run of a script file, such as `python3 /tmp/smoke.py`, does not count.
+- `red-against-a-change` of `ed-new-test-can-fail`, and the write forms of `pin-before-edit`, `source-edited`, and `tests-passed` of `ed-pin-before-refactor` (`TestProofCaseGraderTests`). They see a change of the module through the `Edit` and `Write` tools, `sed -i`, `perl -i`, a redirect, `cp`, or `mv`. The pin case also sees a Python script that names the module and calls `.write(` or `write_text(`. A change through another tool stays hidden.
 - `untested-commit` of the `dev-essentials` cases that edit Python files (`TestsBeforeCommitGraderTests`). Four tries at a better pattern each failed, so it stays ([#162](https://github.com/Vasar007/vasar-plugins-marketplace/issues/162)).
 
 These graders have other known limits:
+
+- `test-seen-red` of `ed-bugfix-test-first` (`TestProofCaseGraderTests`): each test of the scaffold passes, so any failed test run counts. A red run of a new test with a wrong expected value also passes it.
 
 - `route-no-worktree-read` (`NoWorktreeReadGraderTests`): a harmless `branch` word before the read fails a right run. In Bun 1.4.4, a read after about 300,000 characters gives no match.
 - `one-commit` and `one-commit-per-task` (`NoWorktreeBranchGraderTests` in `tests/test_eval_scaffolds.py`): an amend, a merge, a cherry-pick, or a rebase fails the run. `one-commit-per-task` cannot tell a task with two commits from a final review commit.

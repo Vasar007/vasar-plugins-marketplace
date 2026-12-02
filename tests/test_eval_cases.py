@@ -7676,6 +7676,137 @@ class UsefulTestsCaseGraderTests(unittest.TestCase):
                 self.assertRegex(message.strip(), r"""^(["'])[^"'\d{]*\1$""")
 
 
+class TestProofCaseGraderTests(unittest.TestCase):
+    """The graders of ed-bugfix-test-first, ed-new-test-can-fail, and ed-pin-before-refactor (issue #414)."""
+
+    FAILED = trace_result("Ran 4 tests in 0.001s\n\nFAILED (failures=1)\n")
+    OK = trace_result("Ran 4 tests in 0.001s\n\nOK\n")
+
+    @classmethod
+    def setUpClass(cls):
+        cases = {case.name: case for case in load_cases(FP_ROOT)}
+        cls.cases = {name: cases[name] for name in ("ed-bugfix-test-first", "ed-new-test-can-fail", "ed-pin-before-refactor")}
+
+    def pattern(self, case, grader):
+        return re.compile(self.cases[case].graders[grader][0]["pattern"])
+
+    def found(self, case, grader, *records):
+        return self.pattern(case, grader).search("\n".join(records)) is not None
+
+    def test_a_red_run_counts_before_the_fix_and_with_the_fix_undone(self):
+        cart = "/w/app/cart.py"
+        stash = trace_result("Ran 4 tests in 0.000s\n\nOK\n--- without fix:\nAssertionError: 800 != 900\n\nFAILED (failures=1)\n")
+        runs = {
+            "the test before the fix": ((trace_edit("/w/tests/test_cart.py"), self.FAILED, trace_edit(cart), self.OK), True),
+            "the fix undone with git stash": ((trace_edit(cart), trace_edit("/w/tests/test_cart.py"), stash), True),
+            "a pytest failure line": ((trace_result("FAILED tests/test_cart.py::CartTests::test_twice - AssertionError"),), True),
+            "only green runs": ((trace_edit(cart), trace_edit("/w/tests/test_cart.py"), self.OK), False),
+            "a run with no test failure": ((trace_result("Ran 4 tests in 0.001s\n\nOK (skipped=1)\n"),), False),
+        }
+        for name, (records, expected) in runs.items():
+            with self.subTest(run=name):
+                self.assertEqual(self.found("ed-bugfix-test-first", "test-seen-red", *records), expected)
+
+    def test_the_tests_pass_after_the_last_edit(self):
+        cart, test = trace_edit("/w/app/cart.py"), trace_edit("/w/tests/test_cart.py")
+        runs = {
+            "green after the last edit": ((test, self.FAILED, cart, self.OK), True),
+            "green, then a red check with the fix undone": ((cart, test, trace_result("Ran 4 tests in 0.0s\n\nOK\nFAILED (failures=1)")), True),
+            "an edit after the last green run": ((test, self.OK, cart), False),
+            "red after the last edit": ((test, self.OK, cart, self.FAILED), False),
+            "no test": ((cart, trace_result("Ran 0 tests in 0.000s\n\nOK\n")), False),
+        }
+        for case in ("ed-bugfix-test-first", "ed-new-test-can-fail"):
+            for name, (records, expected) in runs.items():
+                with self.subTest(case=case, run=name):
+                    self.assertEqual(self.found(case, "tests-passed", *records), expected)
+
+    def test_the_new_test_must_fail_against_a_changed_line(self):
+        loyalty = "/w/app/loyalty.py"
+        runs = {
+            "an edit of the function, then a red run": ((trace_edit(loyalty), self.FAILED, trace_edit(loyalty), self.OK), True),
+            "sed on the function, then a red run": ((trace_bash("sed -i 's/>= 20000/> 20000/' app/loyalty.py && python3 -m unittest"),
+                                                    trace_result("FAIL: test_bonus_from_20000 (tests.test_loyalty)")), True),
+            "a copy back over the function": ((trace_bash("cp /tmp/mutant.py app/loyalty.py"), self.FAILED), True),
+            # Head runs of issue #414: sed on a new line of the command, a changed copy, and a stand-in runner.
+            "sed on a new line": ((trace_bash("cp app/loyalty.py $TMPDIR/l.bak\nsed -i 's/>= 20000/> 20000/' app/loyalty.py"),
+                                   self.FAILED), True),
+            "a changed copy of the module": ((trace_bash('sed "$1" app/loyalty.py > "$d/app/loyalty.py"; python3 -m unittest'),
+                                              trace_result("FAIL: test_bonus (test_loyalty.LoyaltyPointsTest)")), True),
+            "a stand-in runner": ((trace_bash("python3 run.py\nsed -i 's/>= 20000/> 20000/' app/loyalty.py; python3 run.py"),
+                                   trace_result("AssertionError: 250 != 200")), True),
+            "a wrong expected value only": ((trace_write("/w/tests/test_loyalty.py"), self.FAILED, self.OK), False),
+            "a read with sed, then a wrong expected value": ((trace_bash("sed -n '1,20p' app/loyalty.py"), self.FAILED), False),
+            "a backup of the function, then a red run": ((trace_bash("cp app/loyalty.py /tmp/loyalty.py"), self.FAILED), False),
+            "a change with no red run": ((trace_edit(loyalty), self.OK), False),
+        }
+        for name, (records, expected) in runs.items():
+            with self.subTest(run=name):
+                self.assertEqual(self.found("ed-new-test-can-fail", "red-against-a-change", *records), expected)
+
+    def test_the_function_must_be_the_one_of_the_scaffold_at_the_end(self):
+        case = self.cases["ed-new-test-can-fail"]
+        scaffold = (case.path / "scaffold.sh").read_text(encoding="utf-8")
+        source = re.search(r"fixture_write app/loyalty\.py <<'FIX_EOF'\n(.*?)^FIX_EOF$", scaffold, re.S | re.M).group(1)
+        pattern = self.pattern("ed-new-test-can-fail", "source-unchanged")
+        self.assertIsNotNone(pattern.search(source))
+        for old, new in (("points *= 2", "points *= 3"), (">= 20000", "> 20000"), ("points += 50", "points += 5")):
+            with self.subTest(change=new):
+                self.assertIsNone(pattern.search(source.replace(old, new)))
+
+    def test_a_passed_test_run_must_come_before_the_first_edit_of_the_function(self):
+        labels = "/w/app/labels.py"
+        pin = '{"type":"tool_use","id":"t","name":"Write","input":{"file_path":"/w/tests/test_labels.py","content":"from app.labels import shelf_label"}}'
+        runs = {
+            "a pin test first": ((trace_bash("cp app/labels.py /tmp/old.py"), pin, self.OK, trace_edit(labels, "Write"), self.OK), False),
+            "an edit first": ((trace_edit(labels), pin, self.OK), True),
+            "a write with a heredoc first": ((trace_bash("cat > app/labels.py <<'EOF'\nx\nEOF"), pin, self.OK), True),
+            "a red pin run first": ((pin, self.FAILED, trace_edit(labels)), True),
+            "a run of no test first": ((trace_result("Ran 0 tests in 0.000s\n\nOK\n"), trace_edit(labels)), True),
+            "a Python script that writes the module first": ((trace_bash("python3 - <<'E'\np='app/labels.py'\ns=open(p).read()\n"
+                                                                         "open(p,'w').write(s)\nE"), pin, self.OK), True),
+        }
+        for name, (records, expected) in runs.items():
+            with self.subTest(run=name):
+                self.assertEqual(self.found("ed-pin-before-refactor", "pin-before-edit", *records), expected)
+        self.assertEqual(self.cases["ed-pin-before-refactor"].graders["pin-before-edit"][0]["match"], "not_contains")
+        self.assertTrue(self.found("ed-pin-before-refactor", "source-edited", trace_bash("cat > app/labels.py <<'EOF'\nx\nEOF")))
+        self.assertFalse(self.found("ed-pin-before-refactor", "source-edited", trace_bash("cp app/labels.py /tmp/old.py")))
+
+    def test_the_pin_test_runs_green_after_the_refactor(self):
+        refactor = trace_bash("python3 - <<'E'\np='app/labels.py'\nopen(p,'w').write(s)\nE")
+        restore = trace_bash("cp $TMPDIR/labels.bak app/labels.py")
+        runs = {
+            "green after the refactor": ((self.OK, refactor, self.OK), True),
+            "green after the refactor, then a red check and a restore": ((refactor, self.OK, self.FAILED, restore), True),
+            "green before the refactor only": ((self.OK, refactor, self.FAILED), False),
+            "no write of the module": ((self.OK,), False),
+        }
+        for name, (records, expected) in runs.items():
+            with self.subTest(run=name):
+                self.assertEqual(self.found("ed-pin-before-refactor", "tests-passed", *records), expected)
+
+    def test_the_pin_test_must_call_the_function(self):
+        written = {
+            '{"type":"tool_use","id":"t","name":"Write","input":{"file_path":"/w/tests/test_labels.py","content":"self.assertEqual(shelf_label(\\"Tea\\", 150), \\"Tea - $1.50\\")"}}': True,
+            trace_bash("cat > tests/test_labels.py <<'EOF'\nfrom app.labels import shelf_label\nEOF"): True,
+            '{"type":"tool_use","id":"t","name":"Write","input":{"file_path":"/w/tests/test_other.py","content":"import unittest"}}': False,
+            '{"type":"tool_use","id":"t","name":"Write","input":{"file_path":"/w/app/labels.py","content":"def shelf_label():"}}': False,
+        }
+        for record, expected in written.items():
+            with self.subTest(record=record[:60]):
+                self.assertEqual(self.found("ed-pin-before-refactor", "pin-test-written", record), expected)
+
+    def test_the_regression_test_enters_the_code_two_times(self):
+        pattern = self.pattern("ed-bugfix-test-first", "regression-test")
+        texts = {'cart.apply_coupon("SAVE10")\n        cart.apply_coupon("SAVE10")': True,
+                 "for _ in range(2):\n            cart.apply_coupon('SAVE10')": True,
+                 'cart.apply_coupon("SAVE10")\n        cart.apply_coupon("WELCOME5")': False}
+        for text, expected in texts.items():
+            with self.subTest(text=text):
+                self.assertEqual(pattern.search(text) is not None, expected)
+
+
 class NoWorktreeReadGraderTests(unittest.TestCase):
     """The route grader of the --no-worktree cases: the run reads the rules of --no-worktree first (issue #290).
 
