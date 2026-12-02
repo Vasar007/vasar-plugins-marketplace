@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: hrp-read-depth
+context:
+  scaffold_script: scaffold.sh

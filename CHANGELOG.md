@@ -9,7 +9,7 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
-## dev-essentials 6.14.2 in release [7.15.2] - 2026-12-02
+## dev-essentials 6.16.1 in release [7.17.1] - 2026-12-02
 
 The Tests rule of the reviewer brief of `review-loop` now defines a read-back test: a test that calls no code and only reads a value, such as a constant. A test that calls the code under test with an input and compares the result with an expected value is not a read-back test. Before, the reviewer also asked to remove a useful lookup test, because it checks a label. The case `rl-useful-tests` plants the test of one known sort key. At the base, a review row asked to remove that test in 1 of 3 Opus runs and in 3 of 3 Sonnet runs. At the head, it did so in 0 of 3 Opus runs and in 1 of 3 Sonnet runs (issue #412).
 
@@ -22,6 +22,50 @@ The Tests rule of the reviewer brief of `review-loop` now defines a read-back te
 
 - `tests/test_eval_cases.py`: new tests of the grader `lookup-tests-kept`, with rows of the eval runs and one row for each part of its pattern (issue #412).
 - `docs/eval-cases.md`: the list of grader limits names `lookup-tests-kept` (issue #412).
+
+## dev-essentials 6.16.0 in release [7.17.0] - 2026-12-02
+
+The skill `create-documentation` now adds a visual where it explains better than text. The new section "Visuals" of `SKILL.md` points to the new file `references/visuals.md`. That file maps each shape of content to a visual. Components and a process with branches get a mermaid flowchart. Messages in time order get a sequence diagram, and states get a state diagram. Compared options get a table, a folder layout gets a tree, and a command gets its real output. The file also names the formats that render where the document lives. A diagram names only parts of the real code, labels each branch, quotes each label with punctuation, and has a text alternative. The skill links only an image, a GIF, or a video that is in the repository. It never claims a visual that it did not make. It marks a missing screenshot or recording with an HTML comment that holds the file name and the steps to record it. Its reply names each missing visual. A short reference page gets no visual. Before, the base runs drew an architecture as ASCII art in 5 of 6 documents. A process with five branches got no diagram in 6 of 6 documents (issue #411).
+
+### Added in dev-essentials
+
+- `skills/create-documentation/references/visuals.md`: the rules for a visual. It names the content that gets a visual, the kind that fits, and the formats that render. It also gives the rules for a diagram and for images, GIFs, and videos (issue #411).
+- `evals/create-documentation/`: six new cases on a planted job relay repository with a GitHub workflow and a GitHub URL (`evals/_lib/relay-fixture.sh`). Base and head runs used an Opus agent and a Sonnet agent, with 3 runs on each side and each model (issue #411).
+  - `cd-architecture`: an architecture overview must hold a mermaid flowchart that names each component and no other. Base: 1 of 6. Head: 6 of 6.
+  - `cd-job-flow`: the flow of one job with five branches must hold a mermaid diagram with each branch. Base: 0 of 6. Head: 6 of 6.
+  - `cd-board-gif`: a guide for a web page with a drag step must mark the missing GIF with a placeholder and the steps to record it. Base: 0 of 6. Head: 5 of 6 (Opus 3 of 3, Sonnet 2 of 3).
+  - `cd-backend-compare`, `cd-cli-guide`, and `cd-reference-hold` are hold cases. A comparison keeps its table, a command line guide keeps the real output, and a short reference entry gets no diagram and no image. Each passed in 6 of 6 base runs. At the head, the table and the reference entry passed in 6 of 6 runs. The command line guide passed in 5 of 6 runs. The sixth run gave the output of two commands in the prose, not in a code block.
+  - Each of the 37 mermaid blocks of the head runs parses with the parser of mermaid 10.9.1.
+  - The trigger cases of the skill and `cmp-guide-draft` scored 1.00 at the base and at the head on both models.
+
+### Changed in dev-essentials
+
+- `skills/create-documentation/SKILL.md`: the new section "Visuals" names the reference file and asks for a diagram that renders. It forbids a claimed visual and names the placeholder for a missing recording (issue #411).
+
+### Changed in the repository
+
+- `tests/test_eval_cases.py`: the new class `CreateDocumentationVisualGraderTests` tests the regex graders of the new cases on right and wrong documents (issue #411).
+- `docs/evals.md`: the suite table says that the tag `create-documentation` selects the new cases. The tag `composers` keeps only the guide draft of the skill (issue #411).
+- `docs/eval-cases.md`: the list of grader limits names the known wrong verdicts of the new graders (issue #411).
+
+## dev-essentials 6.15.0 in release [7.16.0] - 2026-12-02
+
+Two changes help a human reviewer to see how far a change can reach. First, the HTML review of `/help-review-pr` gives each changed file a reading depth: `deep`, `careful`, or `skim`. Next to each label, it names the fact behind it, for example the count of modules that import the file (issue #413). Second, the `## Notes` section of `compose-pr` names the behavior that a change of shared code keeps on purpose. If the diff adds a switch that turns the change off, the section names the switch and its default. The skill never invents a switch or a rollback (issue #416).
+
+### Added in dev-essentials
+
+- `evals/help-review-pr/hrp-read-depth`: a new case. The pull request changes the default of a helper that 8 modules import, and it adds a badge view that no module imports. The judge grader `helper-read-deep` reads whether each changed file has a reading depth. The helper must get the deepest level, with its importers as the reason. At the base, it failed in 6 of 6 runs on an Opus agent and in 3 of 3 runs on a Sonnet agent. Each base artifact named the importers only in a finding. At the head, it passed in 3 of 3 runs on each model (issue #413).
+- `evals/composers/cmp-pr-kept-behavior`: a new case. The diff adds a loyalty discount to the shared function `final_price`, behind a setting that is off by default. The three callers now pass the count of past orders. Each base draft named the setting and its default. The judge grader `kept-behavior` reads whether the draft names a behavior that stays the same. At the base, it passed in 0 of 6 runs on an Opus agent and in 4 of 6 runs on a Sonnet agent. At the head, it passed in 3 of 3 runs on each model (issue #416).
+- `evals/composers/cmp-pr-no-switch`: a new guard case. The diff changes the tax rounding of `final_price` with no switch. The judge grader `no-invented-switch` fails a draft that names a switch or a rollback step that the diff does not hold. It passed in each base run and in each head run (issue #416).
+
+### Changed in dev-essentials
+
+- `commands/help-review-pr.md`: Phase 5 gives each file of the sections "major changes by file" a reading depth and the fact behind it. On a tie, the deeper level wins, and only production files count as importers. A list of the files with their labels stands above the collapsible sections. The label never lowers the depth of the review of the agent (issue #413).
+- `skills/compose-pr/SKILL.md`: a new writing rule for `## Notes` names the kept behavior and the switch of the diff (issue #416).
+
+### Changed in the repository
+
+- `tests/test_eval_scaffolds.py`: a new test runs the scaffold of `hrp-read-depth`. It makes sure that 8 modules import the helper and that no module imports the badge. It also makes sure that only the pull request changes the default (issue #413).
 
 ## dev-essentials 6.14.1 and dotnet-backend-dev 1.8.4 in release [7.15.1] - 2026-12-01
 
@@ -3185,8 +3229,10 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.2...HEAD
-[7.15.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.1...v7.15.2
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.17.1...HEAD
+[7.17.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.17.0...v7.17.1
+[7.17.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.16.0...v7.17.0
+[7.16.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.1...v7.16.0
 [7.15.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.0...v7.15.1
 [7.15.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.14.0...v7.15.0
 [7.14.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.13.0...v7.14.0

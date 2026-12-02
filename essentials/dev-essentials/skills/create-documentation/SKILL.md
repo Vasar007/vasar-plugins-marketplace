@@ -8,6 +8,10 @@ when_to_use: Use it for "create documentation", "document a feature", "write a h
 
 Create and maintain project documentation in the `Docs/` folder with the layout, names, and templates below. If the repository already has a documentation folder with another layout, use that layout and its names.
 
+## Visuals
+
+Before you write a document or a guide, read [references/visuals.md](references/visuals.md). Give the parts of a system and a process with branches a diagram that renders on the platform of the document. Never link an image, a GIF, or a video that is not in the repository, and never claim one that you did not make. If a UI step needs a screenshot or a GIF that you cannot make, mark its place as the reference says.
+
 ## Guide Drafts and Publishing
 
 A guide is documentation outside the `Docs/` layout, for example a how-to guide as a local draft. If the user asks for a guide, or asks to publish one to a documentation platform, read [references/guides-and-publishing.md](references/guides-and-publishing.md). Follow it instead of the sections "Documentation Structure", "File Naming Convention", "Document Templates by Type", "Documentation Checklist", and "Cross-References" below. Never publish unless the user explicitly says "publish".
