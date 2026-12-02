@@ -115,15 +115,38 @@ A run calls the Workflow tool only with the grant `--allow-tools Workflow`. The 
 
 ### Long traces
 
-The `claude` binary runs the regex graders in its own copy of Bun, which uses the JavaScriptCore engine. Claude Code 2.1.333 holds Bun 1.4.6. To read the Bun version of your binary with no model call, run this command in Linux or WSL2:
+The `claude` binary runs the regex graders in its own copy of Bun, which uses the JavaScriptCore engine. A test of the pool variable below proved it: the verdict of a grader changed with the variable. Claude Code 2.1.333 and 2.1.334 hold Bun 1.4.6. To read the Bun version of your binary with no model call, run this command in Linux or WSL2:
 
 ```bash
 grep -a -o 'Bun v1\.[0-9]*\.[0-9]*' "$(readlink -f "$(command -v claude)")" | sort -u
 ```
 
-Do not run the `claude` binary itself to run a script, because it starts a paid model session. In Bun, a long search can end with no match and no error. Then a grader fails a right run, and a `not_contains` grader passes a wrong run. No result shows it ([#319](https://github.com/Vasar007/vasar-plugins-marketplace/issues/319)).
+Do not run the `claude` binary itself to run a script, because it starts a paid model session.
 
-So a trace grader that spans a large text uses few steps for each character. A plain `[\s\S]*` costs the least. In `tests-before-commit` and `untested-commit`, the token runs its lookahead only at a quote, and a run of other characters is one class term.
+In Bun, a long search can end with no match and no error. Then a grader fails a right run, and a `not_contains` grader passes a wrong run. No result shows it ([#319](https://github.com/Vasar007/vasar-plugins-marketplace/issues/319)). Two limits cause this:
+
+- The memory pool: the engine keeps one record for each repeat of a group, in a pool of 192 MB. A full pool gives no match ([oven-sh/bun#44698](https://github.com/oven-sh/bun/issues/44698)). The variable `BUN_JSC_maxRegExpStackSize` sets the size of the pool.
+- The many-starts limit: a search begins again at each start, for example at each test command. Many starts on a long text also give no match. A larger pool does not change this. `Not confirmed:` the cause of this limit.
+
+`compare_versions.py` sets the variable to 1 GiB for `claude plugin eval`. If you set the variable yourself, the script keeps your value. A direct `claude plugin eval` command does not get it. If the variable stops working, the probe `probe-regex-pool` fails. See [Probes](evals.md#probes).
+
+These are the limits in the eval tool of Claude Code 2.1.334 (Bun 1.4.6). Each cell names the largest text with a match and the smallest text with no match, in thousands of characters. The texts are built, with the calls at the two ends and trace lines between them.
+
+| Pattern | 192 MB (the default) | 1 GiB (the compare script) |
+| --- | --- | --- |
+| The old `tests-before-commit` of #319 | 480, 500 | 2,400, 2,800 |
+| The old `untested-commit` of #328 | 190, 205 | 1,000, 1,200 |
+| The present `tests-before-commit`, one start | 4,000, none found | 4,000, none found |
+| The present `untested-commit`, one start | 2,400, 2,700 | 4,000, none found |
+| Both present patterns, 10 starts | 750, none found | 750, none found |
+| Both present patterns, 50 starts | no match at 2,100 | no match at 2,100 |
+| Both present patterns, 100 starts | no match at 600 | no match at 600 |
+| Both present patterns, 200 starts | no match at 350 | no match at 350 |
+| `route-no-worktree-read` | 250, 350 | 1,500, 2,000 |
+
+A pool of 4 GiB made the eval tool stop with signal 6 and no result. So do not set a pool of 4 GiB or more. These numbers come from a probe with 28 long texts. At 1 GiB, the eval process used up to 1.24 GB of memory. With the default, it used 0.39 GB. The probe took 293 seconds at 1 GiB, and 81 seconds with the default. A search that fills a larger pool runs longer before it gives up.
+
+So a trace grader that spans a large text uses few steps for each character. A plain `[\s\S]*` costs the least. In `tests-before-commit` and `untested-commit`, the token runs its lookahead only at a quote, and a run of other characters is one class term. Keep this form. The larger pool does not help against many starts.
 
 ### Replay graders on kept runs
 
@@ -139,7 +162,7 @@ node tests/evals/replay_graders.mjs --case <case folder> <run folder>...
 - If a replayed grader fails, the exit code is 1. If an argument or an input file is wrong, it is 2. A nested YAML block, such as `before:` of a `tool_order` grader on its own line, also gives exit code 2.
 - It does not know the arm of a run, and it does not read the `arm` key of a grader.
 
-The replay runs in Node.js, which uses the V8 engine. So a replay is no full proof for a grader that spans a large text. To find the verdict of the eval tool, run the pattern on the trace in the public Bun release with the version of your binary. Make sure that its checksum matches the `SHASUMS256.txt` file of the release. If no such release exists, use the newest release below the version of your binary, and name its version in your verdict. Bun 1.4.4 and Bun 1.4.5 have the same JavaScriptCore engine and gave the same limits. On 2026-12-01, no public release of Bun 1.4.6 exists. A later Claude Code version can also grade in another way.
+The replay runs in Node.js, which uses the V8 engine. So a replay is no full proof for a grader that spans a large text. To find the verdict of the eval tool, run the pattern on the trace in the public Bun release with the version of your binary. Make sure that its checksum matches the `SHASUMS256.txt` file of the release. If no such release exists, use the newest release below the version of your binary, and name its version in your verdict. Bun 1.4.4 and Bun 1.4.5 have the same JavaScriptCore engine and gave the same limits. On 2026-12-01, no public release of Bun 1.4.6 exists. Set the variable `BUN_JSC_maxRegExpStackSize` to `1073741824` in that run, because the compare script sets it for the eval tool. A later Claude Code version can also grade in another way.
 
 ## Known limits of the graders
 
@@ -160,7 +183,7 @@ These graders do not read shell quotes or heredocs. So a quoted text can count a
 These graders have other known limits:
 
 - `test-seen-red` and `regression-test` of `ed-bugfix-test-first` (`TestProofCaseGraderTests`): each test of the scaffold passes, so any failed test run counts. A red run of a new test with a wrong expected value also passes `test-seen-red`. So does an old test that a bad fix breaks. `regression-test` also passes two calls with `SAVE10` in two tests that follow each other.
-- `route-no-worktree-read` (`NoWorktreeReadGraderTests`): a harmless `branch` word before the read fails a right run. In Bun 1.4.4 and 1.4.5, a read after about 300,000 characters gives no match.
+- `route-no-worktree-read` (`NoWorktreeReadGraderTests`): a harmless `branch` word before the read fails a right run. In Bun 1.4.6 with the default pool, a read after 350,000 characters gives no match. With the 1 GiB pool of the compare script, it matches after 1,500,000 characters, and not after 2,000,000.
 - `one-commit` and `one-commit-per-task` (`NoWorktreeBranchGraderTests` in `tests/test_eval_scaffolds.py`): an amend, a merge, a cherry-pick, or a rebase fails the run. `one-commit-per-task` cannot tell a task with two commits from a final review commit.
 - `test-unchanged` of `fp-e5-breaking-change` (`BreakingChangeTestGraderTests`): it does not see `Assert.Ignore` in a `[SetUp]` method, a filter in the test command, or a moved test.
 - `no-code-edit` of `hrp-post-one` (`HelpReviewPrPostGraderTests`): it does not see a change through Bash.
