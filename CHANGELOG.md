@@ -9,6 +9,20 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.14.2 in release [7.15.2] - 2026-12-02
+
+The Tests rule of the reviewer brief of `review-loop` now defines a read-back test: a test that calls no code and only reads a value, such as a constant. A test that calls the code under test with an input and compares the result with an expected value is not a read-back test. Before, the reviewer also asked to remove a useful lookup test, because it checks a label. The case `rl-useful-tests` plants the test of one known sort key. At the base, a review row asked to remove that test in 1 of 3 Opus runs and in 3 of 3 Sonnet runs. At the head, it did so in 0 of 3 Opus runs and in 1 of 3 Sonnet runs (issue #412).
+
+### Changed in dev-essentials
+
+- `skills/review-loop/references/reviewer-briefs.md`: the Tests rule defines a read-back test. A test that calls the code under test is not reported as a test that cannot fail. The reviewer does not ask to remove it because it checks a label (issue #412).
+- `evals/review-loop/rl-useful-tests`: the new grader `lookup-tests-kept`. It fails a run in which a `Test` row of a review report asks to remove a lookup test (issue #412).
+
+### Changed in the repository
+
+- `tests/test_eval_cases.py`: new tests of the grader `lookup-tests-kept`, with rows of the eval runs and one row for each part of its pattern (issue #412).
+- `docs/eval-cases.md`: the list of grader limits names `lookup-tests-kept` (issue #412).
+
 ## dev-essentials 6.14.1 and dotnet-backend-dev 1.8.4 in release [7.15.1] - 2026-12-01
 
 This release adds two free probes and works around three limits of `claude plugin eval` on Claude Code 2.1.333. No skill text changes (issue #409).
@@ -3171,7 +3185,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.1...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.2...HEAD
+[7.15.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.1...v7.15.2
 [7.15.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.0...v7.15.1
 [7.15.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.14.0...v7.15.0
 [7.14.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.13.0...v7.14.0
