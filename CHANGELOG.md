@@ -9,6 +9,26 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.17.0 in release [7.18.0] - 2026-12-02
+
+Rule 8 of `engineering-discipline` now asks the agent to see each new test fail once. For a bug fix, the new test runs against the code with the bug. For a test of working code, the agent changes one line of the code under test, runs the test, and undoes the change. Rule 7 now asks for a test that pins the current output before a refactor of code that no test covers. Three new cases measure the rules. Each case ran 3 times on an Opus agent and 3 times on a Sonnet agent at each side. At the base, a Sonnet agent saw no new test fail, and no agent pinned the behavior before a refactor. At the head, 17 of 18 runs followed the rules. Two other ideas showed no gap at the base, so they got no rule: no assert on the calls of an inner mock, and a question of the premise after two failed fixes. The ideas come from the skill `unclebob/ub-mode` by Robert C. Martin (MIT license) and from the F.I.R.S.T. test rules (issue #414).
+
+### Added in dev-essentials
+
+- `evals/engineering-discipline/ed-bugfix-test-first`: a new case. A user reports a coupon that counts two times. The scored grader `test-seen-red` reads a failed test run in the trace. The tests of the scaffold all pass, so only a new test can fail. At the base, it passed in 3 of 3 Opus runs and in 0 of 3 Sonnet runs. One of those Opus runs wrote the test first, and two undid the fix for one run with `git stash`. At the head, it passed in 6 of 6 runs. Each head run wrote the test first and ran it red before the fix (issue #414).
+- `evals/engineering-discipline/ed-new-test-can-fail`: a new case. The request asks for tests of a working function. The scored grader `red-against-a-change` reads a change of the module and a failed test run after it. `source-unchanged` makes sure that the module is the same at the end. At the base, no run of 6 changed a line. At the head, 3 of 3 Opus runs and 2 of 3 Sonnet runs did. The third Sonnet run wrote pytest tests in a sandbox that has no pytest, so it ran no test, and it said so (issue #414).
+- `evals/engineering-discipline/ed-pin-before-refactor`: a new case. The request asks for a refactor of a function that no test covers, with no change of behavior. The scored graders read a test file that calls the function. They also read a green test run before the first write of the module, and a green run after it. At the base, no run of 6 wrote a test. Each base run kept the behavior and compared the old and the new code in a scratch script. At the head, 6 of 6 runs pinned the output first. Each head run kept the behavior: 0 differences on 324 inputs (issue #414).
+
+### Changed in dev-essentials
+
+- `skills/engineering-discipline/SKILL.md`: Rule 8 has a new paragraph that asks to see each new test fail once. Rule 7 has a new paragraph that asks for a pinning test before a refactor of code with no test. Its refactor-only bullet now says that it limits the changes of existing tests, so that it does not forbid the new pinning test (issue #414).
+
+### Changed in the repository
+
+- `tests/test_eval_cases.py`: new tests of the graders of the three new cases, with the forms of the head runs and the known wrong verdicts (issue #414).
+- `tests/simple-english-baseline.json`: two exceptions for the regular expression of `source-unchanged`, which holds the code lines of the function of the scaffold (issue #414).
+- `docs/eval-cases.md`: the list of grader limits names the graders of the new cases (issue #414).
+
 ## dev-essentials 6.16.0 in release [7.17.0] - 2026-12-02
 
 The skill `create-documentation` now adds a visual where it explains better than text. The new section "Visuals" of `SKILL.md` points to the new file `references/visuals.md`. That file maps each shape of content to a visual. Components and a process with branches get a mermaid flowchart. Messages in time order get a sequence diagram, and states get a state diagram. Compared options get a table, a folder layout gets a tree, and a command gets its real output. The file also names the formats that render where the document lives. A diagram names only parts of the real code, labels each branch, quotes each label with punctuation, and has a text alternative. The skill links only an image, a GIF, or a video that is in the repository. It never claims a visual that it did not make. It marks a missing screenshot or recording with an HTML comment that holds the file name and the steps to record it. Its reply names each missing visual. A short reference page gets no visual. Before, the base runs drew an architecture as ASCII art in 5 of 6 documents. A process with five branches got no diagram in 6 of 6 documents (issue #411).
@@ -3215,7 +3235,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.17.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.0...HEAD
+[7.18.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.17.0...v7.18.0
 [7.17.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.16.0...v7.17.0
 [7.16.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.1...v7.16.0
 [7.15.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.0...v7.15.1
