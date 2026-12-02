@@ -9,6 +9,20 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.17.1 in release [7.18.1] - 2026-12-02
+
+The Tests rule of the reviewer brief of `review-loop` now defines a read-back test: a test that calls no code and only reads a value, such as a constant. A test that calls the code under test with an input and compares the result with an expected value is not a read-back test. Before, the reviewer also asked to remove a useful lookup test, because it checks a label. The case `rl-useful-tests` plants the test of one known sort key. Two measures ran on two days, each with 3 runs on each side and each agent model. At the base, a review row asked to remove that test in 3 of 6 Opus runs and in 4 of 6 Sonnet runs. At the head, it did so in 0 of 6 Opus runs and in 2 of 6 Sonnet runs (issue #412).
+
+### Changed in dev-essentials
+
+- `skills/review-loop/references/reviewer-briefs.md`: the Tests rule defines a read-back test. A test that calls the code under test with an input and compares the result with an expected value is not a read-back test. The reviewer does not ask to remove it because it checks a label or a constant (issue #412).
+- `evals/review-loop/rl-useful-tests`: the new grader `lookup-tests-kept`. It fails a run in which a `Test` row of a review report asks to remove a lookup test (issue #412).
+
+### Changed in the repository
+
+- `tests/test_eval_cases.py`: new tests of the grader `lookup-tests-kept`, with rows of the eval runs and one row for each part of its pattern (issue #412).
+- `docs/eval-cases.md`: the list of grader limits names `lookup-tests-kept` (issue #412).
+
 ## dev-essentials 6.17.0 in release [7.18.0] - 2026-12-02
 
 Rule 8 of `engineering-discipline` now asks the agent to see each new test fail once. For a bug fix, the new test runs against the code with the bug. For a test of working code, the agent changes one line of the code under test, runs the test, and undoes the change. Rule 7 now asks for a test that pins the current output before a refactor of code that no test covers. Three new cases measure the rules. Each case ran 3 times on an Opus agent and 3 times on a Sonnet agent at each side. At the base, a Sonnet agent saw no new test fail, and no agent pinned the behavior before a refactor. At the head, 17 of 18 runs followed the rules. Two other ideas showed no gap at the base, so they got no rule: no assert on the calls of an inner mock, and a question of the premise after two failed fixes. The ideas come from the skill `unclebob/ub-mode` by Robert C. Martin (MIT license) and from the F.I.R.S.T. test rules (issue #414).
@@ -3235,7 +3249,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.1...HEAD
+[7.18.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.0...v7.18.1
 [7.18.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.17.0...v7.18.0
 [7.17.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.16.0...v7.17.0
 [7.16.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.15.1...v7.16.0

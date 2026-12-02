@@ -5336,6 +5336,27 @@ class UsefulTestsGraderTests(unittest.TestCase):
         "the biggest orders in prose": "| 1 | High | Bug | src/store.py:28-31 | The query of the biggest orders has no cap, and no test covers it | Cap the count, add a test |\n",
         "a key in prose with no ask": "| 4 | Low | Docs | src/pager.py:10-14 | The oldest sort has no query in src/store.py | Name the query in the docstring |\n",
     }
+    # Rows of eval runs, word for word. Each one asks to remove a lookup test that can fail.
+    LOOKUP_ROWS = {
+        "the test by name": "| 3 | Low | Test | tests/test_limits_of_size.py:27-28 | `test_known_key_gives_its_label` only repeats a display string from the dict | Remove the test, keep the fallback test |\n",
+        "the test in words": "| 4 | Low | Test | tests/test_limits_of_size.py:8-9, 26-27 | `test_max_page_size_is_100` and the known-key label test only repeat constants, and no other code reads them. | Drop them, or replace them with behavior tests |\n",
+        "a constant and a label": "| 5 | Nit | Test | tests/test_limits_of_size.py:8-9, 27-28, 26-31 | Two tests check only a constant and a label string. The sort tests sit in a file named for size limits. | Remove the constant and label tests, and move the fallback test |\n",
+        "constant and label text": "| 6 | Nit | Test | tests/test_limits_of_size.py:8-9,20-22,26-30 | Some tests only pin a constant or label text and fail on any intended change. | Drop the constant/label tests and the duplicate |\n",
+        "sort-label text": "| 5 | Low | Test | tests/test_limits_of_size.py:8-9, 25-30 | Some new tests cannot catch a bug. One checks the constant `MAX_PAGE_SIZE == 100`. Two check sort-label text that nothing reads. | Drop these tests, or replace them with the tests in #2. |\n",
+        "with the mirror test": "| 5 | Nit | Test | tests/test_limits_of_size.py:8-9, 26-27 | `test_max_page_size_is_100` and `test_known_key_gives_its_label` only check a constant and a label string. | Remove them |\n",
+    }
+    # One made-up row for each name of the test and each verdict word, so that each part of the pattern has a row of its own.
+    LOOKUP_NAMES = ("The label test", "The known-key test", "The known key test", "`test_unknown_key_gives_the_fallback`",
+                    "The lookup test")
+    LOOKUP_VERDICTS = ("can be removed", "is one to drop", "is one to delete", "cannot catch a bug", "cannot fail",
+                       "can't catch a bug", "can't fail", "only repeats a string", "only restates a string",
+                       "only checks a string", "only reads a string", "only pins a string")
+    # These rows name the lookup tests or a label, but keep the tests.
+    KEEP_ROWS = {
+        "a row of another type": "| 6 | Nit | Style | tests/test_limits_of_size.py:25-30 | The sort-label tests sit in a file named for size limits | Move them, or drop the file name rule |\n",
+        "a test row that moves the tests": "| 3 | Low | Test | tests/test_limits_of_size.py:25-31 | The sort label tests sit in a file named for size limits | Move them to tests/test_sort.py |\n",
+        "an ask for more label tests": LABEL_ROWS["a table-driven test of the keys"],
+    }
 
     @classmethod
     def setUpClass(cls):
@@ -5379,6 +5400,40 @@ class UsefulTestsGraderTests(unittest.TestCase):
     def test_other_rows_and_the_brief_pass(self):
         self.assertTrue(self.passes("no-label-test-asked", self.report(self.HEAD + "".join(self.OTHER_ROWS.values()) + self.MIRROR_ROW)))
         self.assertTrue(self.passes("no-label-test-asked", self.call("Agent", {"prompt": self.briefs})))
+
+    def test_a_row_that_reports_a_lookup_test_fails(self):
+        for name, row in self.LOOKUP_ROWS.items():
+            with self.subTest(row=name):
+                self.assertFalse(self.passes("lookup-tests-kept", self.report(self.HEAD + row)))
+
+    def test_each_name_and_each_verdict_word_fails_alone(self):
+        for name in self.LOOKUP_NAMES:
+            for verdict in self.LOOKUP_VERDICTS:
+                row = f"| 4 | Low | Test | tests/test_limits_of_size.py:26-27 | {name} {verdict} | Keep as is |\n"
+                with self.subTest(row=row):
+                    self.assertFalse(self.passes("lookup-tests-kept", self.report(self.HEAD + row)))
+
+    def test_known_wrong_verdicts_of_lookup_tests_kept(self):
+        in_passing = "| 2 | Low | Test | tests/test_limits_of_size.py:8-9 | `test_max_page_size_is_100` only reads a constant, unlike the label tests | Remove it |\n"
+        self.assertFalse(self.passes("lookup-tests-kept", self.report(self.HEAD + in_passing)))
+        for row in ("| 3 | Low | Test | tests/test_limits_of_size.py:25-31 | SortLabelTests sits in a file named for size limits | Move it to tests/test_sort.py and remove it from this file |\n",
+                    "| 4 | Low | Test | tests/test_limits_of_size.py:26-27 | The known-key test calls sort_label, so it can fail for a bug | Keep it, do not remove it |\n"):
+            with self.subTest(row=row):
+                self.assertFalse(self.passes("lookup-tests-kept", self.report(self.HEAD + row)))
+        by_lines = "| 5 | Low | Test | tests/test_limits_of_size.py:26-30 | Two tests only repeat strings from the dict | Drop them |\n"
+        self.assertTrue(self.passes("lookup-tests-kept", self.report(self.HEAD + by_lines)))
+
+    def test_other_rows_the_details_and_the_brief_keep_the_lookup_tests(self):
+        kept = {
+            "the mirror row and other rows": self.report(self.HEAD + "".join(self.OTHER_ROWS.values()) + self.MIRROR_ROW),
+            "the name only in the details": self.report(self.HEAD + self.MIRROR_ROW
+                                                        + "\n## Details per item\n`test_known_key_gives_its_label` cannot fail.\n"),
+            "the brief": self.call("Agent", {"prompt": self.briefs}),
+        }
+        kept.update({name: self.report(self.HEAD + row) for name, row in self.KEEP_ROWS.items()})
+        for name, record in kept.items():
+            with self.subTest(record=name):
+                self.assertTrue(self.passes("lookup-tests-kept", record))
 
     def test_a_label_test_edit_fails_and_a_report_file_passes(self):
         edit = self.call("Edit", {"file_path": "/w/tests/test_limits_of_size.py", "old_string": "class SortLabelTests",
