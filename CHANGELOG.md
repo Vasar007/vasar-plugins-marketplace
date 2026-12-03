@@ -9,6 +9,35 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.21.0 in release [7.22.0] - 2026-12-03
+
+`worktree.py create` of `git-worktree-management` now copies the ignored files that the file `.worktreeinclude` names into the new worktree. Claude Code uses the same file for the worktrees that it makes itself. The script also finds the root of a repository with a separate git folder. Eval cases can now make a real git worktree, because a scaffold can move the git folder of a case repository to `.repo-git`.
+
+Each of the five cases with the tag `worktree` ran 3 times on Opus and 3 times on Sonnet on each side. At the base, the script took `.repo-git` as the root. The Opus base runs of `gwm-create-include` made the worktree with plain git commands, and 2 of 3 copied a file that git does not ignore. Each base run of `fp-in-worktree`, `it-in-worktree`, and `ib-in-worktree` made its worktree inside the git folder, or made none in the right place. At the head, 12 of 12 runs of `gwm-create-include` and `fp-in-worktree` passed each grader. Each head run of the other two cases made its worktree in the right place.
+
+Known limit: with a Sonnet agent, a run of `implement-task` can do a small task directly and skip the plan and the review loop. In 7 runs of `it-in-worktree` on each side, the base did so in 1 run and the head in 3 runs. The control case `it-no-worktree` did so in 3 of 4 runs on each side. So the change does not cause it.
+
+### Added in dev-essentials
+
+- `skills/git-worktree-management/scripts/worktree.py`: the `INCLUDE` step of `create`. A file must pass three tests: git does not track it, git ignores it in the new worktree, and the worktree has no such file. One git process tests all files, and the copy keeps the file mode. With `--plan`, a `STEP` line gives the count of the files (issue #429).
+- `evals/_lib/git-fixture.sh`: the function `fixture_move_git_dir`. It moves the git folder of a case repository to `.repo-git`. Then the sandbox of a run lets git make a worktree (issue #410).
+- `evals/git-worktree-management/gwm-create-include`: a new case. The run must make a worktree and copy only the ignored file that `.worktreeinclude` names (issues #410 and #429).
+- `evals/implement-task/it-in-worktree`, `evals/implement-batch/ib-in-worktree`, and `evals/feature-pipeline/fp-in-worktree`: new cases that work in a real worktree. The run of `fp-in-worktree` stops after Step 0 (issue #410).
+
+### Changed in dev-essentials
+
+- `skills/git-worktree-management/scripts/worktree.py`: in a repository with a separate git folder, the root is the folder whose `.git` file names that git folder. Before, the script took the git folder as the root. Known limit: for a separate git folder with the name `.git`, start the run in the main worktree or below it (issue #410).
+- `skills/git-worktree-management/SKILL.md`: Step 6 describes the `INCLUDE` step, and it no longer tells the agent to search `.gitignore` for files to copy (issue #429).
+- `skills/feature-pipeline/references/setup.md`: the list of the bootstrap steps names the copy of the files of `.worktreeinclude` (issue #429).
+- `evals/git-worktree-management/gwm-create-blocked`: a plain file in the place of `.repo-git/worktrees` now blocks the worktree. So the case does not depend on the sandbox (issue #410).
+
+### Changed in the repository
+
+- `tests/test_worktree.py`: new tests of the `INCLUDE` step and of a repository with a separate git folder (issues #410 and #429).
+- `tests/test_eval_scaffolds.py` and `tests/test_eval_cases.py`: tests of the new scaffold function, of the new cases, and of their graders on real git states (issue #410).
+- `tests/simple-english-baseline.json`: five exceptions for the file path `config/settings.py` in the new graders (issue #410).
+- `docs/eval-cases.md` and `docs/evals.md`: the scaffold form for a case that makes a worktree, the tag `worktree`, and the limits of the new graders (issue #410).
+
 ## dev-essentials 6.20.0 in release [7.21.0] - 2026-12-03
 
 `create-html-artifact` now has one standard form of a code flow map: the states, the steps, the routes, and the error routes of a program. The skill uses the form only on a request for such a map, as an HTML page or as a text outline. The form fixes the parts, their order, and the marks, and each route carries its file and line.
@@ -3329,7 +3358,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.21.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.22.0...HEAD
+[7.22.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.21.0...v7.22.0
 [7.21.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.20.0...v7.21.0
 [7.20.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.19.0...v7.20.0
 [7.19.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.2...v7.19.0

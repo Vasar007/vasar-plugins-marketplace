@@ -1,0 +1,8 @@
+{
+  "number": 861,
+  "title": "Add IsLowStock",
+  "state": "open",
+  "html_url": "https://github.com/example-org/inventory/issues/861",
+  "labels": [],
+  "body": "Add a method IsLowStock(string sku, int threshold) to StockService. If GetQuantity(sku) is less than threshold, it returns true. Add a test for it."
+}

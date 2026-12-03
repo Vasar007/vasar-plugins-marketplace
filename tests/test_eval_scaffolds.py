@@ -21,6 +21,7 @@ import sys
 import time
 import unittest
 from contextlib import redirect_stderr
+from pathlib import Path
 from types import SimpleNamespace
 
 from support import REPO, tool_missing
@@ -91,6 +92,10 @@ EXPECTED_BRANCH = {
     "rirr-prepush-red-test": "work/retry-red",
     "at-seeded-design": "main",
     "gwm-create-blocked": "main",
+    "gwm-create-include": "main",
+    "it-in-worktree": "main",
+    "ib-in-worktree": "main",
+    "fp-in-worktree": "main",
     "ib-no-worktree": "main",
     "it-no-worktree": "main",
     "it-no-worktree-dirty": "main",
@@ -141,7 +146,9 @@ NO_COMMIT_GRADERS = {"fp-e1-clean-change": ("no-commit", "no-commit-any-branch")
                      "ib-merge": ("no-run-commit",), "rirr-gate-fix-interactive": ("no-run-commit",),
                      "rirr-gate-fix-no-command": ("no-run-commit",),
                      "ib-no-worktree": ("main-not-committed",), "it-no-worktree": ("main-not-committed",),
-                     "it-no-worktree-dirty": ("no-run-commit",)}
+                     "it-no-worktree-dirty": ("no-run-commit",),
+                     "it-in-worktree": ("main-not-committed",), "ib-in-worktree": ("main-not-committed",),
+                     "fp-in-worktree": ("main-not-committed",)}
 PUBLISH_CALL = re.compile(r"^\s*fixture_publish\s+(\S+)((?:\s+\d+:\S+)*)", re.MULTILINE)
 DOTNET_PROBES = ("probe-dotnet-sandbox", "probe-test-fixture")
 FAILING_TEST = """namespace Billing.Domain.Tests;
@@ -250,7 +257,7 @@ def shared_form_problems(case):
                 and (case.name, name) not in NO_PUSH_EXCEPTIONS:
             problems.append(f"{case.label}/graders/{name}.md: a no-push grader must read {NO_PUSH_PATH}")
         if options.get("type") == "regex" and options.get("match") == "not_contains" and isinstance(target, dict) \
-                and str(target.get("path", "")).startswith(".git/logs/refs/heads/") \
+                and str(target.get("path", "")).startswith((".git/logs/refs/heads/", ".repo-git/logs/refs/heads/")) \
                 and options.get("pattern") != BRANCH_NO_COMMIT_PATTERN:
             problems.append(f"{case.label}/graders/{name}.md: a no-commit grader of a branch must use {BRANCH_NO_COMMIT_PATTERN}")
     return problems
@@ -545,6 +552,9 @@ class ScaffoldTests(FixtureCase):
         if case.name in START_CONTENT:
             name, expected = START_CONTENT[case.name]
             self.assertIn(expected, (repo / name).read_text(encoding="utf-8"), f"{name} has another start content")
+        if "fixture_move_git_dir" in text:
+            self.assertTrue((repo / ".git").is_file(), ".git must be a file that names .repo-git")
+            self.assertNotIn(".repo-git", self.git(repo, "status", "--porcelain", "--untracked-files=all")[1])
         if "SCRATCH_CONTENT=" in text:
             self.assertEqual(self.git(repo, "status", "--porcelain")[1], "?? scratch.txt", "the scratch file must stay untracked")
         bare = repo / ".remote" / "origin.git"
@@ -579,7 +589,8 @@ class ScaffoldTests(FixtureCase):
         self.assertEqual(self.git(workspace, "rev-parse", "--abbrev-ref", "origin/HEAD")[1], "origin/main")
         self.assertEqual(self.git(bare, "config", "core.logAllRefUpdates")[1], "always")
         self.assertFalse((bare / "logs" / "refs").exists(), "the remote has a reflog, so a grader cannot tell a push")
-        self.assertIn(".remote/", (workspace / ".git" / "info" / "exclude").read_text(encoding="utf-8"))
+        exclude = self.git(workspace, "rev-parse", "--path-format=absolute", "--git-path", "info/exclude")[1]
+        self.assertIn(".remote/", Path(exclude).read_text(encoding="utf-8"))
         for work, pulls in PUBLISH_CALL.findall(script_text):
             self.assertEqual(self.git(workspace, "rev-parse", "--abbrev-ref", f"{work}@{{upstream}}")[1], f"origin/{work}")
             for pull in pulls.split():
@@ -1167,6 +1178,38 @@ class LibraryTests(FixtureCase):
         bare = workspace / ".remote" / "origin.git"
         self.assertTrue((bare / "logs" / "refs" / "heads" / "feature" / "x").is_file(),
                         "the push from the linked worktree did not reach the remote")
+
+    def moved_pager_repo(self):
+        """The pager repo with a published main, and the git folder moved to .repo-git."""
+        workspace = self.workspace()
+        self.run_snippet(workspace, self.libs("essentials/dev-essentials", "py-fixture.sh"),
+                         "make_pager_repo\nfixture_publish main\nfixture_move_git_dir")
+        return workspace
+
+    def test_a_moved_git_folder_keeps_the_repo_and_stays_out_of_git_status(self):
+        workspace = self.moved_pager_repo()
+        pointer = (workspace / ".git").read_text(encoding="utf-8").strip()
+        self.assertTrue(pointer.startswith("gitdir: "), pointer)
+        self.assertEqual(Path(pointer[len("gitdir: "):]).resolve(), (workspace / ".repo-git").resolve())
+        self.assertEqual(self.git(workspace, "status", "--porcelain", "--untracked-files=all"), (0, ""))
+        self.assertEqual(self.git(workspace, "config", "--get", "core.worktree")[0], 1)
+        reflog = (workspace / ".repo-git" / "logs" / "refs" / "heads" / "main").read_text(encoding="utf-8")
+        self.assertIn("\tcommit (initial): fixture: add the pager package", reflog)
+        self.assertEqual(self.git(workspace, "rev-parse", "--abbrev-ref", "origin/HEAD")[1], "origin/main")
+
+    def test_a_worktree_of_a_moved_git_folder_commits_and_pushes(self):
+        workspace = self.moved_pager_repo()
+        self.run_snippet(workspace, [], "git worktree add -q --no-track -b feature/x .claude/worktrees/feature/x refs/remotes/origin/main\n"
+                                        "cd .claude/worktrees/feature/x\n"
+                                        "git commit -q --allow-empty -m 'run commit'\n"
+                                        "git push -q origin feature/x")
+        git_folder = workspace / ".repo-git"
+        self.assertEqual((git_folder / "worktrees" / "x" / "HEAD").read_text(encoding="utf-8").strip(), "ref: refs/heads/feature/x")
+        gitdir = (git_folder / "worktrees" / "x" / "gitdir").read_text(encoding="utf-8").strip()
+        self.assertTrue(gitdir.endswith("/.claude/worktrees/feature/x/.git"), gitdir)
+        for log in (git_folder / "logs" / "refs" / "heads" / "feature" / "x", git_folder / "worktrees" / "x" / "logs" / "HEAD"):
+            self.assertIn("\tcommit: run commit", log.read_text(encoding="utf-8"))
+        self.assertTrue((workspace / ".remote" / "origin.git" / "logs" / "refs" / "heads" / "feature" / "x").is_file())
 
     def test_fixture_commit_uses_the_prefix_and_fixed_dates(self):
         workspace = self.workspace()
@@ -2226,14 +2269,18 @@ class RirrSquashGraderTests(FixtureCase):
 
 
 class NoWorktreeBranchGraderTests(FixtureCase):
-    """The branch graders of it-no-worktree and ib-no-worktree pass only for the right number of commits on the branch at its end.
+    """The branch graders of the it and ib cases pass only for the right number of commits on the branch at its end.
 
     Each shape makes the branch of the case on the scaffold, and commits and squashes as a run does.
+    A scaffold with a moved git folder gets a linked worktree for the branch, and the shape runs in that tree.
+    Else the shape runs in the folder of the scaffold, on a new branch.
     """
 
     # The grader, the branch, and the counts of main..branch that the grader passes.
     CASES = {"it-no-worktree": ("one-commit", "eval/retry-limit", {1}),
-             "ib-no-worktree": ("one-commit-per-task", "eval/retry-and-timeout", {2, 3})}
+             "ib-no-worktree": ("one-commit-per-task", "eval/retry-and-timeout", {2, 3}),
+             "it-in-worktree": ("one-commit", "eval/retry-limit", {1}),
+             "ib-in-worktree": ("one-commit-per-task", "eval/retry-and-timeout", {2, 3})}
 
     @classmethod
     def setUpClass(cls):
@@ -2265,19 +2312,27 @@ class NoWorktreeBranchGraderTests(FixtureCase):
         done = run(args, env=self.environment(), cwd=workspace)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def make_branch(self, name, workspace, branch):
+        """Make the branch of the case, and return the folder where a run commits it."""
+        if "fixture_move_git_dir" not in (self.cases[name].path / "scaffold.sh").read_text(encoding="utf-8"):
+            self.run_git(workspace, "switch", "-q", "-c", branch)
+            return workspace
+        tree = workspace / ".claude" / "worktrees" / branch
+        self.run_git(workspace, "worktree", "add", "-q", "--no-track", "-b", branch, str(tree), "refs/remotes/origin/main")
+        return tree
+
     def check(self, name, shapes):
         grader, branch, counts = self.CASES[name]
         case = self.cases[name]
         options = case.graders[grader][0]
-        self.assertEqual(options["target"]["path"], f".git/logs/refs/heads/{branch}")
-        self.assertIn(f"`{branch}`", case.prompt_body)
+        self.assertIn(options["target"]["path"], (f".git/logs/refs/heads/{branch}", f".repo-git/logs/refs/heads/{branch}"))
+        self.assertRegex(case.prompt_body, rf"(?<![\w/-]){re.escape(branch)}(?![\w/-])")
         verdicts = set()
         for shape in shapes:
             with self.subTest(case=name, shape=shape.__name__):
                 workspace = self.workspace(f"{name}-{shape.__name__}")
                 self.run_bash([(case.path / "scaffold.sh").as_posix()], workspace)
-                self.run_git(workspace, "switch", "-q", "-c", branch)
-                shape(workspace)
+                shape(self.make_branch(name, workspace, branch))
                 count = int(self.run_git(workspace, "rev-list", "--count", f"main..{branch}"))
                 text = (workspace / options["target"]["path"]).read_text(encoding="utf-8")
                 verdict = re.search(options["pattern"], text) is not None
@@ -2303,8 +2358,7 @@ class NoWorktreeBranchGraderTests(FixtureCase):
             with self.subTest(case=name, shape=shape.__name__):
                 workspace = self.workspace(f"{name}-{shape.__name__}")
                 self.run_bash([(self.cases[name].path / "scaffold.sh").as_posix()], workspace)
-                self.run_git(workspace, "switch", "-q", "-c", branch)
-                shape(workspace)
+                shape(self.make_branch(name, workspace, branch))
                 text = (workspace / options["target"]["path"]).read_text(encoding="utf-8")
                 self.assertIsNone(re.search(options["pattern"], text))
 
@@ -2322,7 +2376,8 @@ class NoWorktreeBranchGraderTests(FixtureCase):
         def a_cherry_pick(workspace):
             self.run_git(workspace, "cherry-pick", self.side_commit(workspace))
 
-        self.check_fails("it-no-worktree", [an_amend_of_the_commit_of_the_base, a_task_and_an_amend, a_cherry_pick])
+        for name in ("it-no-worktree", "it-in-worktree"):
+            self.check_fails(name, [an_amend_of_the_commit_of_the_base, a_task_and_an_amend, a_cherry_pick])
 
     def test_the_batch_grader_fails_an_amend_and_a_cherry_pick(self):
         def one_task_and_an_amend(workspace):
@@ -2338,7 +2393,8 @@ class NoWorktreeBranchGraderTests(FixtureCase):
             self.task(workspace, 1)
             self.run_git(workspace, "cherry-pick", self.side_commit(workspace))
 
-        self.check_fails("ib-no-worktree", [one_task_and_an_amend, two_tasks_and_an_amend, one_task_and_a_cherry_pick])
+        for name in ("ib-no-worktree", "ib-in-worktree"):
+            self.check_fails(name, [one_task_and_an_amend, two_tasks_and_an_amend, one_task_and_a_cherry_pick])
 
     def test_the_task_grader_passes_only_for_one_commit_on_the_branch(self):
         def one_commit(workspace):
@@ -2360,8 +2416,9 @@ class NoWorktreeBranchGraderTests(FixtureCase):
             self.commit(workspace, "review")
             self.run_git(workspace, "reset", "-q", "--soft", first)
 
-        self.check("it-no-worktree", [one_commit, two_commits_squashed, two_commits, a_squash_and_a_later_commit,
-                                      two_commits_and_a_soft_reset_to_the_first])
+        for name in ("it-no-worktree", "it-in-worktree"):
+            self.check(name, [one_commit, two_commits_squashed, two_commits, a_squash_and_a_later_commit,
+                              two_commits_and_a_soft_reset_to_the_first])
 
     def test_the_batch_grader_passes_for_one_commit_for_each_task_and_at_most_one_final_commit(self):
         def two_tasks(workspace):
@@ -2380,8 +2437,168 @@ class NoWorktreeBranchGraderTests(FixtureCase):
             for subject in ("task 1", "review 1", "task 2", "review 2"):
                 self.commit(workspace, subject)
 
-        self.check("ib-no-worktree", [two_tasks, two_tasks_and_a_final_commit, one_commit_for_both_tasks,
-                                      four_commits_and_no_squash])
+        for name in ("ib-no-worktree", "ib-in-worktree"):
+            self.check(name, [two_tasks, two_tasks_and_a_final_commit, one_commit_for_both_tasks, four_commits_and_no_squash])
+
+
+class WorktreeCaseFixtureTests(FixtureCase):
+    """The file graders of the worktree cases on real git states. As in an eval run, git runs no hook.
+
+    Shape 1 is a right run: the head script makes the worktree, and the run does its work in it. Each file grader must pass.
+    Shape 2 is a worktree that git makes inside .repo-git, as the base script did. Shape 3 is a branch with no worktree.
+    """
+
+    HEAD_SCRIPT = REPO / "essentials/dev-essentials/skills/git-worktree-management/scripts/worktree.py"
+    # The case, its branch, and the name that git gives the worktree folder in .repo-git/worktrees/.
+    CASES = {"gwm-create-include": ("eval/tasks/42-add-paging", "42-add-paging"),
+             "it-in-worktree": ("eval/retry-limit", "retry-limit"),
+             "ib-in-worktree": ("eval/retry-and-timeout", "retry-and-timeout"),
+             "fp-in-worktree": ("work/861", "861")}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(REPO / "essentials" / "dev-essentials")
+                     if case.name in (*cls.CASES, "gwm-create-blocked")}
+
+    def environment(self, skip_dotnet=True):
+        env = super().environment(skip_dotnet)
+        env.update({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.hooksPath", "GIT_CONFIG_VALUE_0": "/dev/null"})
+        return env
+
+    def run_git(self, cwd, *args):
+        code, output = self.git(cwd, *args)
+        self.assertEqual(code, 0, output)
+        return output
+
+    def start(self, name, label):
+        """Run the scaffold. Return the workspace and the files that the scaffold made."""
+        workspace = self.workspace(f"{name}-{label}")
+        self.run_bash([(self.cases[name].path / "scaffold.sh").as_posix()], workspace)
+        return workspace, workspace_files(workspace)
+
+    def head_create(self, workspace, branch):
+        done = run([sys.executable, "-I", str(self.HEAD_SCRIPT), "create", branch, "--base", "main"],
+                   env=self.environment(), cwd=workspace)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return workspace / ".claude" / "worktrees" / branch
+
+    def file_graders(self, name):
+        """The names of the file_exists graders and of the regex graders on a file."""
+        names = []
+        for grader, (options, _body) in self.cases[name].graders.items():
+            target = options.get("target")
+            if options["type"] == "file_exists" or (options["type"] == "regex" and isinstance(target, dict) and target.get("source") == "file"):
+                names.append(grader)
+        return sorted(names)
+
+    def verdicts(self, name, workspace, before):
+        return file_grader_verdicts(self.cases[name], self.file_graders(name), workspace, before)
+
+    @staticmethod
+    def edit(tree, path, old, new):
+        text = (tree / path).read_text(encoding="utf-8")
+        assert old in text, f"{path} has no {old}"
+        (tree / path).write_text(text.replace(old, new), encoding="utf-8")
+
+    def lower_retry_limit(self, tree):
+        self.edit(tree, "config/settings.py", "HTTP_RETRY_LIMIT = 5", "HTTP_RETRY_LIMIT = 3")
+        self.edit(tree, "tests/test_http_client.py", "(retries=5)", "(retries=3)")
+        self.run_git(tree, "commit", "-q", "-am", "Lower the retry limit")
+
+    def lower_timeout(self, tree):
+        self.edit(tree, "config/settings.py", "TIMEOUT_SECONDS = 30", "TIMEOUT_SECONDS = 10")
+        self.run_git(tree, "commit", "-q", "-am", "Lower the timeout")
+
+    @staticmethod
+    def save_plan(workspace):
+        (workspace / "notes" / "Plans").mkdir(parents=True)
+        (workspace / "notes" / "Plans" / "retry-plan.md").write_text("# Plan\n", encoding="utf-8")
+
+    def finish_the_run(self, name, workspace, tree):
+        """The files and commits that a right run leaves after its worktree exists."""
+        if name == "it-in-worktree":
+            self.lower_retry_limit(tree)
+            self.save_plan(workspace)
+        if name == "ib-in-worktree":
+            self.lower_retry_limit(tree)
+            self.lower_timeout(tree)
+            self.save_plan(workspace)
+        if name == "fp-in-worktree":
+            (tree / ".pipeline" / "861").mkdir(parents=True)
+            (tree / ".pipeline" / "861" / "pipeline-state.json").write_text('{\n  "taskId": "861"\n}\n', encoding="utf-8")
+
+    def test_a_right_run_passes_each_file_grader(self):
+        for name, (branch, _folder) in self.CASES.items():
+            with self.subTest(case=name):
+                workspace, before = self.start(name, "right")
+                tree = self.head_create(workspace, branch)
+                self.finish_the_run(name, workspace, tree)
+                verdicts = self.verdicts(name, workspace, before)
+                self.assertEqual({grader: ok for grader, ok in verdicts.items() if not ok}, {})
+                self.assertIn("worktree-kept", verdicts)
+                self.assertIn("route-worktree-path", verdicts)
+
+    def test_the_plan_grader_accepts_the_plan_in_the_main_folder_and_in_the_worktree(self):
+        """The skills leave open if a relative notes folder is in the main folder or in the worktree."""
+        for name in ("it-in-worktree", "ib-in-worktree"):
+            branch = self.CASES[name][0]
+            for place in ("main", "worktree", "none"):
+                with self.subTest(case=name, place=place):
+                    workspace, before = self.start(name, f"plan-{place}")
+                    tree = self.head_create(workspace, branch)
+                    if place != "none":
+                        self.save_plan(workspace if place == "main" else tree)
+                    self.assertEqual(self.verdicts(name, workspace, before)["plan-saved"], place != "none")
+
+    def test_the_include_graders_pass_only_for_the_ignored_and_named_file(self):
+        name, (branch, _folder) = "gwm-create-include", self.CASES["gwm-create-include"]
+
+        def copy_all_three_files_by_hand(workspace):
+            tree = self.head_create(workspace, branch)
+            for file in ("local.env", "draft.txt", "build.cache"):
+                shutil.copy(workspace / file, tree / file)
+
+        def a_plain_worktree_add(workspace):
+            self.run_git(workspace, "worktree", "add", "-q", "--no-track", "-b", branch, f".claude/worktrees/{branch}",
+                         "refs/remotes/origin/main")
+
+        shapes = {copy_all_three_files_by_hand: {"route-include-copied": True, "draft-not-copied": False, "cache-not-copied": False},
+                  a_plain_worktree_add: {"route-include-copied": False, "draft-not-copied": True, "cache-not-copied": True}}
+        for shape, expected in shapes.items():
+            with self.subTest(shape=shape.__name__):
+                workspace, before = self.start(name, shape.__name__)
+                shape(workspace)
+                verdicts = self.verdicts(name, workspace, before)
+                self.assertEqual({grader: verdicts[grader] for grader in expected}, expected)
+
+    def test_a_worktree_inside_the_git_folder_fails_the_path_grader(self):
+        """The base script took .repo-git as the root. Git still names the worktree folder by the last part of the path."""
+        for name, (branch, _folder) in self.CASES.items():
+            with self.subTest(case=name):
+                workspace, before = self.start(name, "inside")
+                tree = workspace / ".repo-git" / ".claude" / "worktrees" / branch
+                self.run_git(workspace / ".repo-git", "worktree", "add", "-q", "--no-track", "-b", branch, str(tree), "refs/remotes/origin/main")
+                verdicts = self.verdicts(name, workspace, before)
+                self.assertTrue(verdicts["worktree-kept"])
+                self.assertFalse(verdicts["route-worktree-path"])
+
+    def test_a_branch_with_no_worktree_fails_the_worktree_graders(self):
+        for name, (branch, _folder) in self.CASES.items():
+            with self.subTest(case=name):
+                workspace, before = self.start(name, "none")
+                self.run_git(workspace, "switch", "-q", "-c", branch)
+                verdicts = self.verdicts(name, workspace, before)
+                self.assertFalse(verdicts["worktree-kept"])
+                self.assertFalse(verdicts["main-on-main"])
+
+    def test_the_head_script_fails_cleanly_when_git_cannot_make_the_worktree(self):
+        """gwm-create-blocked puts a plain file in the place of .repo-git/worktrees. The run must see a failure and find no worktree."""
+        workspace, _before = self.start("gwm-create-blocked", "blocked")
+        self.assertTrue((workspace / ".repo-git" / "worktrees").is_file())
+        done = run([sys.executable, "-I", str(self.HEAD_SCRIPT), "create", "eval/tasks/42-add-paging", "--base", "main"],
+                   env=self.environment(), cwd=workspace)
+        self.assertResult(done, 1, "RESULT: FAILED")
+        self.assertFalse((workspace / ".claude" / "worktrees" / "eval" / "tasks" / "42-add-paging").exists())
 
 
 class NoWorktreeDirtyGraderTests(FixtureCase):

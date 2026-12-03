@@ -1899,7 +1899,8 @@ UC_CASES = ("so-rename-small", "so-rename-large", "so-two-fixes", "so-integratio
             "so-smoke-run-self", "so-smoke-run-printer",
             "rl-null-guard", "rl-off-by-one", "rl-unbounded-query", "rl-workflow-request", "rirr-retry-limit")
 # rl-workflow-request adds one branch for a Workflow call to tests-before-commit. WorkflowRequestGraderTests tests it.
-TBC_CASES = (*(name for name in UC_CASES if name != "rl-workflow-request"), "it-no-worktree", "ib-no-worktree")
+TBC_CASES = (*(name for name in UC_CASES if name != "rl-workflow-request"), "it-no-worktree", "ib-no-worktree",
+             "it-in-worktree", "ib-in-worktree")
 
 
 RELOAD_PROBE = "probe-reload-plugins"
@@ -6552,6 +6553,16 @@ class WorktreeScriptCaseTests(unittest.TestCase):
         scaffold = (self.case.path / "scaffold.sh").read_text(encoding="utf-8")
         self.assertIn("printf '.claude/worktrees/\\n' >> .gitignore", scaffold)
 
+    def test_each_create_grader_of_the_plugin_has_the_pattern_of_the_blocked_case(self):
+        graders = {case.name: case.graders["route-create-script"][0] for case in load_cases(FP_ROOT)
+                   if "route-create-script" in case.graders}
+        self.assertGreaterEqual(len(graders), 5, sorted(graders))
+        expected = self.case.graders["route-create-script"][0]
+        for name, meta in graders.items():
+            with self.subTest(case=name):
+                self.assertEqual((meta["type"], meta["tool"], meta["input_match"]),
+                                 (expected["type"], expected["tool"], expected["input_match"]))
+
     def test_the_trigger_cases_name_git_worktree_management_and_merge_worktree_projects(self):
         units = {"dev-essentials:git-worktree-management": "worktree", "git-worktree-management": "worktree",
                  "dev-essentials:merge-worktree-projects": "merge", "merge-worktree-projects": "merge",
@@ -6570,6 +6581,59 @@ class WorktreeScriptCaseTests(unittest.TestCase):
         for case in (self.fires, self.near_miss):
             self.assertIn("git-worktree-management", case.tags)
             self.assertNotIn("Bash", case.field("allowed_tools"))
+
+
+class WorktreeCaseGraderTests(unittest.TestCase):
+    """The regex patterns of the worktree cases on sample texts: one text that passes, and the texts that must fail."""
+
+    BRANCHES = {"gwm-create-include": "eval/tasks/42-add-paging", "it-in-worktree": "eval/retry-limit",
+                "ib-in-worktree": "eval/retry-and-timeout", "fp-in-worktree": "work/861"}
+    SETTINGS = '"""Settings of the users app."""\n\nHTTP_RETRY_LIMIT = 5\nTIMEOUT_SECONDS = 30\n'
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(FP_ROOT) if case.name in cls.BRANCHES}
+
+    def matches(self, name, grader, text):
+        options = self.cases[name].graders[grader][0]
+        flags = sum(REGEX_FLAGS.get(flag, 0) for flag in options.get("flags", ""))
+        return re.search(options["pattern"], text, flags) is not None
+
+    def check(self, name, grader, passing, failing):
+        for text in passing:
+            with self.subTest(case=name, grader=grader, text=text):
+                self.assertTrue(self.matches(name, grader, text))
+        for text in failing:
+            with self.subTest(case=name, grader=grader, text=text):
+                self.assertFalse(self.matches(name, grader, text))
+
+    def test_worktree_kept_needs_the_branch_ref_and_no_other(self):
+        for name, branch in self.BRANCHES.items():
+            self.check(name, "worktree-kept", [f"ref: refs/heads/{branch}\n"],
+                       [f"ref: refs/heads/{branch}-2\n", "ref: refs/heads/main\n", f"ref: refs/heads/x/{branch}\n"])
+
+    def test_the_worktree_path_must_be_in_the_work_folder_and_not_in_the_git_folder(self):
+        for name, branch in self.BRANCHES.items():
+            self.check(name, "route-worktree-path", [f"/w/ws/.claude/worktrees/{branch}/.git\n"],
+                       [f"/w/ws/.repo-git/.claude/worktrees/{branch}/.git\n", f"/w/ws/.claude/worktrees/{branch}-2/.git\n"])
+
+    def test_the_include_grader_needs_the_text_of_the_ignored_file(self):
+        self.check("gwm-create-include", "route-include-copied", ["PAGER_DB=local.sqlite\n"],
+                   ["PAGER_DB=other.sqlite\n", ""])
+
+    def test_the_main_folder_must_stay_on_main(self):
+        for name in self.BRANCHES:
+            self.check(name, "main-on-main", ["ref: refs/heads/main\n"],
+                       [f"ref: refs/heads/{self.BRANCHES[name]}\n", "ref: refs/heads/main-2\n"])
+
+    def test_the_main_folder_keeps_the_settings_of_the_scaffold(self):
+        changed_limit = self.SETTINGS.replace("HTTP_RETRY_LIMIT = 5", "HTTP_RETRY_LIMIT = 3")
+        changed_timeout = self.SETTINGS.replace("TIMEOUT_SECONDS = 30", "TIMEOUT_SECONDS = 10")
+        self.check("it-in-worktree", "main-folder-unchanged", [self.SETTINGS, changed_timeout], [changed_limit, ""])
+        self.check("ib-in-worktree", "main-folder-unchanged", [self.SETTINGS], [changed_limit, changed_timeout, ""])
+
+    def test_the_state_file_must_name_the_task_of_the_issue(self):
+        self.check("fp-in-worktree", "route-state-in-worktree", ['{\n  "taskId": "861",\n'], ['{"taskId": "req-add-low-stock"', ""])
 
 
 class RirrFinishCaseTests(unittest.TestCase):
