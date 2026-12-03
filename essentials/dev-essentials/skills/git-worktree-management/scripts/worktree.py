@@ -4,6 +4,8 @@
 The skill git-worktree-management runs this script. It needs Python 3.8 or later and git 2.31 or later,
 and it uses only the standard library. It asks for no input: git gets no terminal prompt, so a fetch that
 needs a password fails. The repository root is the main worktree, the first entry of "git worktree list".
+In a repository with a separate git folder, that entry is the git folder. Then the root is the folder
+whose .git file names the git folder: the folder of the work tree, or the nearest one above it.
 The folder of a branch is <root>/.claude/worktrees/<branch>, with the slashes of the branch name. The
 script refuses each path outside that folder.
 
@@ -20,7 +22,10 @@ Subcommands:
       3. Fetch the start branch from origin (cases A and C), and run "git worktree add". In cases A and C,
          the new branch has no upstream (--no-track).
       4. Bootstrap: remove the upstream of the branch if it has one, and copy .claude/settings.local.json
-         of the main worktree if git ignores that file and the new worktree has no such file.
+         of the main worktree if git ignores that file and the new worktree has no such file. Then copy
+         each file of the main worktree that the file .worktreeinclude of the main worktree names. That
+         file uses the syntax of .gitignore, as in Claude Code. The script copies a file only if git does
+         not track it, git ignores it in the new worktree, and the new worktree has no such file.
       With --plan, do step 1 and step 2 only: print the plan and change nothing. A missing ignore rule
       then gives an IGNORE line and no refusal.
   remove <branch> [--apply]
@@ -42,8 +47,8 @@ Subcommands:
 Each subcommand also takes --repo <folder> (default: the current folder).
 
 Output on stdout, one fact on each line: MODE, REPO, REF, PATH, CASE, BASE, IGNORE, EXCLUDE, FETCHED,
-MADE, UPSTREAM, SETTINGS, BRANCH, HEAD, FOLDER, CHANGED, HIDDEN, IGNORED, PRUNE, REFUSED, STEP, FAILED,
-LEFT, and REMOVED. The last line is RESULT. A line shows at most 300 characters, and then the count of
+MADE, UPSTREAM, SETTINGS, INCLUDE, BRANCH, HEAD, FOLDER, CHANGED, HIDDEN, IGNORED, PRUNE, REFUSED, STEP,
+FAILED, LEFT, and REMOVED. The last line is RESULT. A line shows at most 300 characters, and then the count of
 the other characters. The PATH line is never cut. At most 20 lines of each kind of path come, and then
 one line gives the count of the others. A path or a name with a character that is not printable prints as a JSON string.
 
@@ -75,6 +80,7 @@ REMOTE = "origin"
 FOLDER = (".claude", "worktrees")
 EXCLUDE_LINE = ".claude/worktrees/"
 SETTINGS = (".claude", "settings.local.json")
+INCLUDE_FILE = ".worktreeinclude"
 MIN_GIT = (2, 31)
 REMOTE_COMMANDS = ("ls-remote", "fetch")
 REMOTE_SECONDS = 120
@@ -180,6 +186,35 @@ def list_worktrees(cwd):
     return entries
 
 
+def git_folder_of(folder):
+    """The git folder that the .git file of a folder names, in the form of norm(). None with no such file."""
+    try:
+        text = (folder / ".git").read_text(encoding="utf-8", errors="surrogateescape")
+    except OSError:  # No .git entry, or .git is a folder.
+        return None
+    if not text.startswith("gitdir:"):
+        return None
+    return norm(folder / text[len("gitdir:"):].strip())
+
+
+def main_root(folder, first, common):
+    """The folder of the main worktree.
+
+    "git worktree list" names the main worktree first. In a repository with a separate git folder, that
+    entry is the git folder itself, and git prints the main worktree nowhere. Its .git file names the git
+    folder, and each worktree of this script is below it. So the root is the first such folder, from the
+    work tree of the given folder upward.
+    """
+    if norm(first) != norm(common):
+        return first
+    top = Path(git(folder, "rev-parse", "--path-format=absolute", "--show-toplevel").strip())
+    for candidate in (top, *top.parents):
+        if git_folder_of(candidate) == norm(common):
+            return candidate
+    raise Stop(f"the repository has the separate git folder {show(common)}, and no folder from {show(str(top))} "
+               "upward is its main worktree. Give --repo <main worktree>")
+
+
 class Repo:
     """The main worktree and the folder of the worktrees of the repository that holds --repo."""
 
@@ -192,7 +227,7 @@ class Repo:
         entries = list_worktrees(folder)
         if not entries or entries[0].bare:
             raise Stop("a bare repository has no main worktree")
-        self.root = entries[0].path
+        self.root = main_root(folder, entries[0].path, out.rstrip("\n"))
         self.folder = self.root.joinpath(*FOLDER)
         if not inside(self.folder, self.root):
             raise Stop(f"the folder {show(str(self.folder))} is not inside the repository")
@@ -400,6 +435,70 @@ def bootstrap(repo, ref, path):
     except OSError as error:
         failed += 1
         emit(f"FAILED the copy of .claude/settings.local.json: {error}")
+    failed += copy_included(repo, path)
+    return failed
+
+
+def included_files(repo):
+    """The files of the main worktree that .worktreeinclude names and git does not track, or None with no such file.
+
+    Git reads the patterns, so they have the syntax of .gitignore. The SETTINGS step owns .claude/settings.local.json.
+    A name that ends with "/" is a nested repository, for example a linked worktree, and is not a file.
+    """
+    source = repo.root / INCLUDE_FILE
+    if not source.is_file():
+        return None
+    out = git(repo.root, "ls-files", "-z", "--others", "--ignored", f"--exclude-from={source}")
+    settings = "/".join(SETTINGS)
+    return [name for name in out.split("\0") if name and not name.endswith("/") and name != settings]
+
+
+def copy_included(repo, path):
+    """Copy each file that .worktreeinclude names into the new worktree. Return the number of copies that failed."""
+    try:
+        names = included_files(repo)
+    except Stop as error:
+        emit(f"FAILED the list of the files of {INCLUDE_FILE}: {error}")
+        return 1
+    if names is None:
+        emit(f"INCLUDE none: the main worktree has no {INCLUDE_FILE}")
+        return 0
+    if not names:
+        emit(f"INCLUDE none: {INCLUDE_FILE} names no untracked file of the main worktree")
+        return 0
+    shown, failed = 0, 0
+
+    def report(line):
+        nonlocal shown
+        shown += 1
+        if shown <= MAX_PATHS:
+            emit(f"INCLUDE {line}")
+
+    for name in names:
+        source, target = repo.root / name, path / name
+        try:
+            if source.is_symlink() or not source.is_file():
+                report(f"skipped {show(name)}: not a regular file")
+                continue
+            if os.path.lexists(str(target)):
+                report(f"kept {show(name)}: the branch has its own")
+                continue
+            code, _, err = git_result(path, "check-ignore", "-q", "--", name)
+            if code == 1:
+                report(f"skipped {show(name)}: git does not ignore it in the worktree")
+                continue
+            if code != 0:
+                failed += 1
+                emit(f"FAILED the ignore check of {show(name)}: {err}")
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(str(source), str(target))
+            report(f"copied {show(name)}")
+        except OSError as error:
+            failed += 1
+            emit(f"FAILED the copy of {show(name)}: {error}")
+    if shown > MAX_PATHS:
+        emit(f"INCLUDE ... {shown - MAX_PATHS} more")
     return failed
 
 
@@ -423,6 +522,9 @@ def create(repo, args):
         if case != "B":
             emit(f"STEP git fetch {REMOTE} {show(start)}")
         emit(f"STEP git {show(' '.join(command))}")
+        names = included_files(repo)
+        if names is not None:
+            emit(f"STEP copy the files that {INCLUDE_FILE} names: {len(names)}")
         emit("RESULT: READY. Nothing changed. Run again without --plan.")
         return 0
     try:

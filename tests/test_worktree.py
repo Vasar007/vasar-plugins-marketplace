@@ -25,7 +25,7 @@ REF = "feature/tasks/1370383-add-export"
 SETTINGS = '{"permissions": {}}\n'
 TEMPLATE = []
 KEYS = ("MODE", "REPO", "REF", "PATH", "CASE", "BASE", "IGNORE", "EXCLUDE", "FETCHED", "MADE", "UPSTREAM", "SETTINGS",
-        "BRANCH", "HEAD", "FOLDER", "CHANGED", "HIDDEN", "IGNORED", "PRUNE", "REFUSED:", "STEP", "FAILED",
+        "INCLUDE", "BRANCH", "HEAD", "FOLDER", "CHANGED", "HIDDEN", "IGNORED", "PRUNE", "REFUSED:", "STEP", "FAILED",
         "LEFT", "REMOVED", "RESULT:")
 
 
@@ -893,6 +893,240 @@ class SetupTests(WorktreeCase):
         self.assertFalse(wt.inside(self.repo / "a" / ".." / "b", self.repo / "a"))
         if os.name == "nt":
             self.assertFalse(wt.inside(Path("D:/x"), Path("C:/x")))
+
+
+class IncludeTests(WorktreeCase):
+    """The bootstrap step that copies the files of .worktreeinclude."""
+
+    def setUp(self):
+        super().setUp()
+        self.write(".gitignore", ".claude/worktrees/\n.claude/settings.local.json\nNotes/\nlocal/\n*.local.json\n")
+        self.commit_all("more ignore rules")
+        self.git("push", "-q", "origin", "main")
+
+    def include(self, text):
+        self.write(".worktreeinclude", text)
+        self.git("add", ".worktreeinclude")
+        self.git("commit", "-q", "-m", "include file")
+        self.git("push", "-q", "origin", "main")
+
+    def include_lines(self, out):
+        return [line for line in out.splitlines() if line.startswith("INCLUDE ")]
+
+    def test_ignored_file_that_the_include_file_names_is_copied(self):
+        self.include("local/\n*.local.json\n")
+        self.write("local/test config.json", "secret\n")
+        self.write("src/app.local.json", "{}\n")
+        self.write("Notes/plan.md", "the include file does not name this file\n")
+        out = self.script("create", REF)
+        self.assertEqual(self.include_lines(out), ["INCLUDE copied local/test config.json",
+                                                   "INCLUDE copied src/app.local.json"])
+        self.assertEqual((self.path() / "local" / "test config.json").read_text(encoding="utf-8"), "secret\n")
+        self.assertEqual((self.path() / "src" / "app.local.json").read_text(encoding="utf-8"), "{}\n")
+        self.assertFalse((self.path() / "Notes").exists())
+        self.assertEqual(self.git("status", "--porcelain", cwd=self.path()), "")
+        self.ends_with(out, f"RESULT: CREATED. The worktree of {REF} is at {self.path()}.")
+
+    def test_no_include_file_copies_nothing(self):
+        self.write("local/config.json", "secret\n")
+        out = self.script("create", REF)
+        self.assertEqual(self.include_lines(out), ["INCLUDE none: the main worktree has no .worktreeinclude"])
+        self.assertFalse((self.path() / "local").exists())
+
+    def test_tracked_file_is_not_a_file_of_the_include_file(self):
+        self.include("README.md\nlocal/\n")
+        out = self.script("create", REF)
+        self.assertEqual(self.include_lines(out),
+                         ["INCLUDE none: .worktreeinclude names no untracked file of the main worktree"])
+
+    def test_file_that_git_does_not_ignore_is_not_copied(self):
+        self.include("scratch.txt\n")
+        self.write("scratch.txt", "untracked and not ignored\n")
+        out = self.script("create", REF)
+        self.assertEqual(self.include_lines(out),
+                         ["INCLUDE skipped scratch.txt: git does not ignore it in the worktree"])
+        self.assertFalse((self.path() / "scratch.txt").exists())
+
+    def test_file_of_the_branch_stays(self):
+        self.include("local/\n")
+        self.git("checkout", "-q", "-b", REF)
+        self.write("local/config.json", "branch\n")
+        self.git("add", "-f", "local/config.json")
+        self.git("commit", "-q", "-m", "tracked configuration")
+        self.git("checkout", "-q", "main")
+        self.write("local/config.json", "main\n")
+        out = self.script("create", REF)
+        self.assertEqual(self.include_lines(out), ["INCLUDE kept local/config.json: the branch has its own"])
+        self.assertEqual((self.path() / "local" / "config.json").read_text(encoding="utf-8"), "branch\n")
+
+    def test_settings_file_belongs_to_the_settings_step(self):
+        self.include(".claude/settings.local.json\n")
+        self.write(".claude/settings.local.json", SETTINGS)
+        out = self.script("create", REF)
+        self.assertIn("SETTINGS copied .claude/settings.local.json", out)
+        self.assertEqual(self.include_lines(out),
+                         ["INCLUDE none: .worktreeinclude names no untracked file of the main worktree"])
+
+    def test_linked_worktree_is_not_a_file_to_copy(self):
+        self.include(".claude/\nlocal/\n")
+        self.write("local/config.json", "secret\n")
+        self.script("create", REF)
+        out = self.script("create", "feature/second")
+        self.assertEqual(self.include_lines(out), ["INCLUDE copied local/config.json"])
+        self.assertFalse((self.path("feature/second") / ".claude").exists())
+
+    def test_link_is_not_copied(self):
+        self.include("local/\n")
+        self.write("outside.txt", "target\n", cwd=self.tmp)
+        (self.repo / "local").mkdir()
+        try:
+            (self.repo / "local" / "link.txt").symlink_to(self.tmp / "outside.txt")
+        except OSError as error:
+            self.skipTest(f"no right to make a link: {error}")
+        out = self.script("create", REF)
+        self.assertEqual(self.include_lines(out), ["INCLUDE skipped local/link.txt: not a regular file"])
+        self.assertFalse(os.path.lexists(self.path() / "local" / "link.txt"))
+
+    def test_include_lines_have_a_limit_and_a_count(self):
+        self.include("local/\n")
+        for number in range(wt.MAX_PATHS + 2):
+            self.write(f"local/file-{number:02}.txt", "text\n")
+        out = self.script("create", REF)
+        lines = self.include_lines(out)
+        self.assertEqual(len(lines), wt.MAX_PATHS + 1, out)
+        self.assertEqual(lines[-1], "INCLUDE ... 2 more")
+        self.assertEqual(len(list((self.path() / "local").iterdir())), wt.MAX_PATHS + 2)
+
+    def test_failed_copy_is_a_failed_step_and_the_other_files_are_copied(self):
+        self.include("local/\n")
+        self.write("local/a.txt", "a\n")
+        self.write("local/b.txt", "b\n")
+        copyfile = shutil.copyfile
+
+        def fake(source, target):
+            if source.endswith("a.txt"):
+                raise OSError("disk full")
+            return copyfile(source, target)
+
+        with mock.patch.object(wt.shutil, "copyfile", fake):
+            code, out = self.in_process("create", REF, "--repo", self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"(?m)^FAILED the copy of local/a\.txt: disk full")
+        self.assertIn("INCLUDE copied local/b.txt", out)
+        self.assertIn("RESULT: CREATED, BUT BOOTSTRAP STEPS FAILED: 1.", out)
+
+    def test_failed_ignore_check_is_a_failed_step(self):
+        self.include("local/\n")
+        self.write("local/a.txt", "a\n")
+        real = wt.git_result
+
+        def fake(cwd, *args):
+            return (128, "", "fatal: broken") if args[0] == "check-ignore" and "--" in args else real(cwd, *args)
+
+        with mock.patch.object(wt, "git_result", fake):
+            code, out = self.in_process("create", REF, "--repo", self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("FAILED the ignore check of local/a.txt: fatal: broken", out)
+        self.assertFalse((self.path() / "local").exists())
+
+    def test_failed_list_of_the_files_is_a_failed_step(self):
+        self.include("local/\n")
+        real = wt.git_result
+
+        def fake(cwd, *args):
+            return (128, "", "fatal: broken") if args[0] == "ls-files" else real(cwd, *args)
+
+        with mock.patch.object(wt, "git_result", fake):
+            code, out = self.in_process("create", REF, "--repo", self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("FAILED the list of the files of .worktreeinclude: git ls-files failed: fatal: broken", out)
+        self.assertTrue(self.is_listed(self.path()))
+
+    def test_plan_gives_the_count_of_the_files_and_copies_nothing(self):
+        out = self.script("create", REF, "--plan")
+        self.assertNotIn(".worktreeinclude", out)
+        self.include("local/\n")
+        self.write("local/a.txt", "a\n")
+        self.write("local/b.txt", "b\n")
+        out = self.script("create", REF, "--plan")
+        self.assertIn("STEP copy the files that .worktreeinclude names: 2", out.splitlines())
+        self.assertFalse((self.repo / ".claude").exists())
+
+
+class SeparateGitFolderTests(WorktreeCase):
+    """A repository whose git folder has another name: .git is a file that names the folder."""
+
+    def setUp(self):
+        super().setUp()
+        self.git_folder = self.repo / ".repo-git"
+        run(["git", "init", "-q", f"--separate-git-dir={self.git_folder}"], cwd=self.repo, check=True)
+        self.assertTrue((self.repo / ".git").is_file())
+        with open(self.git_folder / "info" / "exclude", "a", encoding="utf-8") as out:
+            out.write(".repo-git/\n")
+
+    def test_git_lists_the_git_folder_as_the_first_worktree(self):
+        # The reason for main_root(): without it, the script takes the git folder as the root.
+        first = self.git("worktree", "list", "--porcelain").splitlines()[0]
+        self.assertEqual(Path(first[len("worktree "):]).resolve(), self.git_folder.resolve())
+
+    def test_create_puts_the_worktree_below_the_main_worktree(self):
+        self.write(".claude/settings.local.json", SETTINGS)
+        out = self.script("create", REF, "--base", "main")
+        self.assertIn(f"REPO {self.repo}", out.splitlines())
+        self.assertIn(f"MADE {self.path()}", out.splitlines())
+        self.assertIn("SETTINGS copied .claude/settings.local.json", out)
+        self.assertTrue(self.is_listed(self.path()))
+        self.assertFalse((self.git_folder / ".claude").exists())
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_run_from_a_linked_worktree_uses_the_main_worktree(self):
+        self.script("create", REF)
+        out = self.script("create", "feature/second", cwd=self.path())
+        self.assertIn(f"REPO {self.repo}", out.splitlines())
+        self.assertIn(f"MADE {self.path('feature/second')}", out)
+        (self.path() / "inner").mkdir()
+        out = self.script("create", "feature/third", "--repo", self.path() / "inner")
+        self.assertIn(f"MADE {self.path('feature/third')}", out)
+
+    def test_remove_and_prune_use_the_main_worktree(self):
+        self.script("create", REF)
+        out = self.script("remove", REF, "--apply")
+        self.assertIn(f"REMOVED {self.path()}", out)
+        self.assertFalse(self.is_listed(self.path()))
+        self.script("create", "feature/second")
+        remove_tree(self.path("feature/second"))
+        self.assertIn("RESULT: PRUNED.", self.script("prune", "--apply"))
+
+    def test_add_exclude_writes_the_exclude_file_of_the_git_folder(self):
+        self.write(".gitignore", "Notes/\n")
+        self.commit_all("no rule")
+        self.git("push", "-q", "origin", "main")
+        out = self.script("create", REF, "--add-exclude")
+        self.assertIn("EXCLUDE added .claude/worktrees/", out)
+        text = (self.git_folder / "info" / "exclude").read_text(encoding="utf-8")
+        self.assertTrue(text.endswith(".claude/worktrees/\n"), text)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_git_folder_outside_the_main_worktree(self):
+        outside = self.tmp / "elsewhere.git"
+        run(["git", "init", "-q", f"--separate-git-dir={outside}"], cwd=self.repo, check=True)
+        out = self.script("create", REF)
+        self.assertIn(f"MADE {self.path()}", out)
+        out = self.script("create", "feature/second", cwd=self.path())
+        self.assertIn(f"MADE {self.path('feature/second')}", out)
+
+    def test_run_from_the_git_folder_is_a_setup_error(self):
+        result = run([sys.executable, "-I", SCRIPT, "prune", "--repo", self.git_folder])
+        self.assertResult(result, 2, "error: git rev-parse failed")
+
+    def test_linked_worktree_outside_the_main_worktree_is_a_setup_error(self):
+        outside = self.tmp / "outside"
+        self.git("worktree", "add", "-q", "-b", "feature/outside", outside)
+        result = run([sys.executable, "-I", SCRIPT, "create", REF], cwd=outside)
+        self.assertResult(result, 2, "separate git folder", "Give --repo <main worktree>")
+        self.assertFalse(self.path().exists())
+        out = self.script("create", REF, "--repo", self.repo, cwd=outside)
+        self.assertIn(f"MADE {self.path()}", out)
 
 
 if __name__ == "__main__":

@@ -50,7 +50,7 @@ If the user did not give the branch ref, stop and ask. In the interactive mode, 
 
 ### Step 1: Get repository root
 
-The script takes the main worktree as the repository root: the first entry of `git worktree list`. Also from a linked worktree, the root is the main worktree. The `REPO` line of the script names the root.
+The script takes the main worktree as the repository root: the first entry of `git worktree list`. Also from a linked worktree, the root is the main worktree. In a repository with a separate git folder, the root is the folder whose `.git` file names that git folder. The `REPO` line of the script names the root.
 
 ### Step 2: Determine base branch
 
@@ -122,10 +122,11 @@ The `PATH` line gives the absolute path of the worktree. Use that path from here
 
 ### Step 6: Post-create bootstrap (mandatory — run every time)
 
-The create command of Step 5 runs these sub-steps right after `git worktree add`. So they are done before you dispatch a subagent into the worktree. Each sub-step prints one line:
+The create command of Step 5 runs these sub-steps right after `git worktree add`. So they are done before you dispatch a subagent into the worktree. Each sub-step prints one line or more:
 
 1. `UPSTREAM`: if the branch has an upstream, the script removes it with `git branch --unset-upstream <branch-ref>`. Then `git branch -vv` does not hide local commits behind the base branch, and no push or pull goes to the wrong target. Push with an explicit `origin <branch-ref>`.
-2. `SETTINGS`: the script copies `.claude/settings.local.json` of the main worktree into the worktree, so that subagents get the same allow-list, hooks, and permissions with no new prompt. If git does not ignore the file, or if the branch has its own copy, the script does not copy it. Look in `.gitignore` for other ignored files below `.claude/`, for example a local CLAUDE.md override or `.claude/state/`. Copy each one yourself in the same way.
+2. `SETTINGS`: the script copies `.claude/settings.local.json` of the main worktree into the worktree, so that subagents get the same allow-list, hooks, and permissions with no new prompt. If git does not ignore the file, or if the branch has its own copy, the script does not copy it.
+3. `INCLUDE`: the script copies the files that the file `.worktreeinclude` in the root of the main worktree names. Claude Code uses the same file for the worktrees that it makes itself. It lists patterns in the syntax of `.gitignore`. Examples are a local test configuration and a local CLAUDE.md override. The script copies a file only if git does not track it, git ignores it in the new worktree, and the worktree has no such file. Each file gets one line: `copied`, `kept` (the branch has its own copy), or `skipped` (the reason follows). After 20 such lines, one line gives the count of the others. A copy or an ignore check that fails always gets its own `FAILED` line. With no `.worktreeinclude`, the line is `INCLUDE none`. If the build or the tests of the worktree need another ignored file, copy it yourself in the same way, and tell the user to add it to `.worktreeinclude` of the repo.
 
 ### Step 7: Find the solution or project file and report
 
