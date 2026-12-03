@@ -90,13 +90,13 @@ If no data declares the flow, use these rules:
 - The name of a flow is the name of its entry function.
 - A state is a value of the status field, else a function that the flow hands over to. The start state is the one that the entry function sets or calls first. Its line is the `def` or the first line of the function that handles it. If no function handles it, it is the first line that names it.
 - A step is a call to another function or service, with its full name and no arguments, for example `services.mail.post`. A call inside an error handler is no step.
-- A handler around one step gives an error route. A handler around several steps gives a catch route of the state. A handler around the whole flow gives a flow-wide `catch` line. An error that no handler catches is no route, so name it in `Notes`.
+- A handler around one step gives an error route. A handler around several steps gives a catch route of the state. A handler around the whole flow gives a flow-wide `catch` line, for example `catch Exception`. An error that no handler catches is no route, so name it in `Notes`.
 - A branch is `on <condition>`, as the code writes the left side of the test. Write a value with no quotes. The value of the last case with no test is `else`.
 
 ## HTML page
 
 - Each part is an `h2`, and the title is the `h1`. Each line of the outline is one element with the same text and marks. `Counts` is a stats grid.
-- Each state is a block with an `id`, and its header line is an `h3`. Each target is a link to its block. A badge does not replace the text of a header.
+- Each state is a block with an `id`, and its header line is an `h3`. Each target is a link to its block. Add no badges.
 - Each flow has one mermaid `flowchart TD` above its states, with one edge for each route of the flow: `-->` for a route, and `-.->` for an error route or a catch route. The label of an edge is the text before the arrow. A flow-wide route starts at a node `any state`. Do not merge edges.
 
 ## More than 30 states
