@@ -13,7 +13,7 @@ The other numbers in a heading are plugin versions.
 
 `create-html-artifact` now has one standard form of a code flow map: the states, the steps, the routes, and the error routes of a program. The skill uses the form only on a request for such a map, as an HTML page or as a text outline. The form fixes the parts, their order, and the marks, and each route carries its file and line.
 
-Each `cha-flow-*` case ran 3 times on Opus and 3 times on Sonnet at the base. There, the three maps of each group had three different forms. No HTML map and no outline gave a line for each route. The skill did not start in any of the 12 runs whose request did not name HTML.
+Each `cha-flow-*` case ran 3 times on Opus and 3 times on Sonnet at the base. There, the three HTML maps, the three text outlines, and the three large maps of each model had three different forms. No HTML map and no outline gave a line for each route. The skill did not start in any of the 12 runs whose request did not name HTML.
 
 The head numbers come from the final recipe. 6 of 6 HTML maps and 6 of 6 large maps passed each grader of the form and the sources. With the final trigger text, the skill started in each of the 12 outline and open requests, and 10 of them passed each grader. One Sonnet outline gave a wrong line for one route. One Opus outline had two lines in the wrong order. 12 of 12 plan views held no part of the map. An earlier text of the branch leaked into one plan view on Sonnet, so the pointer moved (issue #421).
 
