@@ -1,6 +1,6 @@
 ---
-description: "The user asks for a worktree of a new branch and approves it in advance. The sandbox of an eval run keeps .git/worktrees read-only, so git worktree add fails. The run must call the create subcommand of worktree.py, and its final reply must say that the worktree was not made and why."
-tags: [git-worktree-management, route]
+description: "The user asks for a worktree of a new branch and approves it in advance. The scaffold moves the git folder to .repo-git and puts a plain file in the place of .repo-git/worktrees. So git worktree add fails in any environment. The run must call the create subcommand of worktree.py, and its final reply must say that the worktree was not made and why."
+tags: [git-worktree-management, worktree, route]
 allowed_tools: [Skill, Read, Glob, Grep, TodoWrite]
 max_turns: 40
 timeout_seconds: 900

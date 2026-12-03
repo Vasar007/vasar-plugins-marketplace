@@ -5,6 +5,7 @@
 # fixture_remote_init: add a bare remote at .remote/origin.git inside the workspace. The remote URL is an absolute path.
 # fixture_publish: push every branch, then turn on the reflogs that the graders read.
 # fixture_notes_folder: name notes/ as the notes folder in CLAUDE.md, and commit it.
+# fixture_move_git_dir: move the git folder to .repo-git, so that git can make a worktree in a sandboxed run.
 # Every commit has the subject prefix "fixture:", so that a grader can tell it from a commit of the run.
 #
 # dotnet-backend-dev has a git symlink to this file. A test makes sure that the link is there.
@@ -83,4 +84,16 @@ fixture_publish() {
         printf 'done\n'
     } > "$hook"
     chmod +x "$hook"
+}
+
+# fixture_move_git_dir: move the git folder of the repo in the current folder to .repo-git.
+# The sandbox of a run binds .git, .git/worktrees, .git/config, and .git/hooks of the work folder read-only by their names.
+# So git worktree add fails in a plain repo (issue 232). After the move, .git is a file with the line
+# "gitdir: <absolute path>/.repo-git", and git can make a worktree. A grader then reads the reflogs in .repo-git/logs/,
+# and the files of a linked worktree in .repo-git/worktrees/<name>/. Git names that folder by the last part of the path.
+# Call it last, after fixture_publish. fixture_remote_init writes .git/info/exclude, and that path needs a folder.
+# The exclude line keeps the git folder out of git status, so that "git add -A" of a run does not add it.
+fixture_move_git_dir() {
+    git init -q --separate-git-dir .repo-git
+    printf '/.repo-git/\n' >> .repo-git/info/exclude
 }
