@@ -1049,6 +1049,16 @@ class IncludeTests(WorktreeCase):
         self.assertEqual(self.include_lines(out), ["INCLUDE copied local/a.txt", "INCLUDE copied local/b c.txt",
                                                    "INCLUDE skipped scratch.txt: git does not ignore it in the worktree"])
 
+    @unittest.skipIf(os.name == "nt", "Windows allows no colon in a file name")
+    def test_name_that_starts_with_a_colon_is_a_plain_path(self):
+        self.write(".gitignore", ".claude/worktrees/\n*.env\n")
+        self.commit_all("ignore the environment files")
+        self.include("*.env\n")
+        self.write(":!x.env", "x\n")
+        self.write("a.env", "a\n")
+        out = self.script("create", REF)
+        self.assertEqual(self.include_lines(out), ["INCLUDE copied :!x.env", "INCLUDE copied a.env"])
+
     @unittest.skipIf(os.name == "nt", "Windows has no executable bit")
     def test_copy_keeps_the_executable_bit(self):
         self.include("local/\n")

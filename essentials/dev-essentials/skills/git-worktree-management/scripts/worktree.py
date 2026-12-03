@@ -4,8 +4,9 @@
 The skill git-worktree-management runs this script. It needs Python 3.8 or later and git 2.31 or later,
 and it uses only the standard library. It asks for no input: git gets no terminal prompt, so a fetch that
 needs a password fails. The repository root is the main worktree, the first entry of "git worktree list".
-In a repository with a separate git folder, that entry is the git folder. Then the root is the folder
-whose .git file names the git folder: the folder of the work tree, or the nearest one above it.
+In a repository with a separate git folder, that entry is the git folder or the folder above it. Then the
+root is the folder whose .git file names the git folder: the folder of the work tree, or the nearest one
+above it.
 The folder of a branch is <root>/.claude/worktrees/<branch>, with the slashes of the branch name. The
 script refuses each path outside that folder.
 
@@ -204,8 +205,9 @@ def main_root(folder, first, common):
     cuts a last part ".git". So in a repository with a separate git folder, the entry is the git folder or
     the folder above it, and git prints the main worktree nowhere. The .git file of the main worktree names
     the git folder, and each worktree of this script is below the main worktree. So the root is the first
-    such folder, from the work tree of the given folder upward. With no such folder, the git folder is not
-    separate, and the first entry is the root.
+    such folder, from the work tree of the given folder upward. With no such folder, the first entry is the
+    root. Known limit: for a separate git folder with the name ".git", a run that starts outside the main
+    worktree gets the folder above that git folder, because git gives no way to tell it from a plain repository.
     """
     code, out, _ = git_result(folder, "rev-parse", "--path-format=absolute", "--show-toplevel")
     top = Path(out.strip()) if code == 0 else None  # The command fails in a git folder, which is no work tree.
@@ -465,11 +467,12 @@ def ignored_names(path, names):
     """The names that git ignores in the worktree at path. One git process tests all names."""
     if not names:
         return set()
-    data = "\0".join(names).encode("utf-8", "surrogateescape")
+    # Git reads a name that starts with ":" as pathspec magic. With "./" before it, each name is a plain path.
+    data = "\0".join(f"./{name}" for name in names).encode("utf-8", "surrogateescape")
     code, out, err = git_result(path, "check-ignore", "-z", "--stdin", data=data)
     if code not in (0, 1):  # 1 = git ignores none of the names.
         raise Stop(f"git check-ignore failed: {err}")
-    return {name for name in out.split("\0") if name}
+    return {name[2:] for name in out.split("\0") if name}
 
 
 def copy_included(repo, path):
