@@ -11,7 +11,11 @@ The other numbers in a heading are plugin versions.
 
 ## dev-essentials 6.20.0 in release [7.21.0] - 2026-12-03
 
-`create-html-artifact` now has one standard form of a code flow map: the states, the steps, the routes, and the error routes of a program. The skill uses the form only on a request for such a map, as an HTML page or as a text outline. The form fixes the parts, their order, and the marks, and each route carries its file and line. Each case ran 3 times on Opus and 3 times on Sonnet on each side. At the base, the three maps of each group had three different forms. No HTML map and no outline gave a line for each route. The skill did not start in any of the 12 runs whose request did not name HTML. At the head, it started in each of these 12 runs. 6 of 6 HTML maps and 6 of 6 large maps passed each grader of the form and the sources. Of the 12 outlines, 10 passed. One Sonnet outline gave a wrong line for one route, and one Opus outline left out the error of a commented-out line. 12 of 12 plan views held no part of the map. An earlier text of the branch leaked into one plan view on Sonnet, so the pointer moved (issue #421).
+`create-html-artifact` now has one standard form of a code flow map: the states, the steps, the routes, and the error routes of a program. The skill uses the form only on a request for such a map, as an HTML page or as a text outline. The form fixes the parts, their order, and the marks, and each route carries its file and line.
+
+Each `cha-flow-*` case ran 3 times on Opus and 3 times on Sonnet at the base. There, the three maps of each group had three different forms. No HTML map and no outline gave a line for each route. The skill did not start in any of the 12 runs whose request did not name HTML.
+
+The head numbers come from the final recipe. 6 of 6 HTML maps and 6 of 6 large maps passed each grader of the form and the sources. With the final trigger text, the skill started in each of the 12 outline and open requests, and 10 of them passed each grader. One Sonnet outline gave a wrong line for one route. One Opus outline had two lines in the wrong order. 12 of 12 plan views held no part of the map. An earlier text of the branch leaked into one plan view on Sonnet, so the pointer moved (issue #421).
 
 ### Added in dev-essentials
 
@@ -20,7 +24,7 @@ The other numbers in a heading are plugin versions.
 - `evals/create-html-artifact/cha-flow-outline` and `cha-flow-request`: new cases on an order worker in plain Python code. One asks for a text outline in a file, and one names no form (issue #421).
 - `evals/create-html-artifact/cha-flow-large`: a new case. The request asks for a map of 8 jobs with 40 states. At the head, a script found each of the 60 routes with its right line in 6 of 6 maps (issue #421).
 - `evals/create-html-artifact/cha-flow-plan-hold`: a new case. A plan view of a job with states and routes gets no part of the recipe (issue #421).
-- `evals/triggers/create-html-artifact-flow-map-fires` and `create-html-artifact-near-miss`: new cases. A request for a map of states starts the skill, and a question about one error of a function does not. The request "Show me the state machine of this code" started it in 1 of 6 Sonnet runs and in 6 of 6 Opus runs (issue #421).
+- `evals/triggers/create-html-artifact-flow-map-fires` and `create-html-artifact-near-miss`: new cases. A request for a map of states starts the skill, and a question about one error of a function does not. Known limit: "Show me the state machine of this code" started the skill in 1 of 6 Sonnet runs. On Opus, it started in 6 of 6 runs (issue #421).
 
 ### Changed in dev-essentials
 
