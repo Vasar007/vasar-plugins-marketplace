@@ -15,7 +15,7 @@ Both forms hold the same parts and the same lines.
 - Show each route of the code one time, on its own line. Do not invent, drop, or merge a route.
 - A route or a state that only a comment names, such as a TODO or commented-out code, goes into the part `Not in the code` and nowhere else.
 - If no route from the start state leads to a state, mark the state `unreachable`.
-- End each state header and each route line with its source, `path:line`, with the path from the repository root. For a route, it is the line that names the target. For a state, it is the line that declares it. If the code declares no kind for a flow or a step, write none.
+- End each state header and each route line with its source, `path:line`, with the path from the repository root. For a route, it is the line that names the target. For a state, it is the line that declares it. If the code declares no kind for a flow or a step, leave the kind out.
 
 ## Parts
 
@@ -73,7 +73,7 @@ ServerDown ⇢ parked  TODO  src/mail/mail.ts:38
 ⇢ archived  commented out  src/mail/mail.ts:44
 ```
 
-The outline of a file is Markdown: each heading is a Markdown heading, and the lines below it are a `text` block. A flow-wide route, such as an abort or a catch around the whole flow, stands below the flow header. In a state, each step stands with its error routes. Then come the catch routes, then the branch or the `→` route, then the end value.
+The outline of a file is Markdown: each heading is a Markdown heading, and the lines below it are a `text` block. The flow header has no line number. A flow-wide route, such as an abort or a catch around the whole flow, stands below it. In a state, each step stands with its error routes. Then come the catch routes, then the branch or the `→` route, then the end value.
 
 ## Plain code
 
@@ -81,7 +81,7 @@ If no data declares the flow, use these rules:
 
 - The name of a flow is the name of its entry function.
 - A state is a value of the status field, else a function that the flow hands over to. Its line is the `def` or the first line of the function that handles it. If no function handles it, it is the first line that names it.
-- A step is a call to another function or service, as the code writes it, with no arguments.
+- A step is a call to another function or service, with its full name and no arguments, for example `services.mail.post`.
 - A handler around one step gives an error route. A handler around several steps gives a catch route of the state. A handler around the whole flow gives a flow-wide `catch` line.
 
 ## HTML page

@@ -10,8 +10,6 @@ This skill turns structured content into one self-contained HTML file. Examples 
 
 This skill is not the built-in Artifact publishing of the environment (`artifact-design`, `artifact-diagramming`, and the `Artifact` tool). That tool hosts a shareable web page at a URL that the platform manages. This skill writes a plain `.html` file to disk, into the artifacts folder of the repository or of the task. If the deliverable is a file in the repository, for example an implementation-plan document or a PR-review report, use this skill. Do not send the output of this skill through the `Artifact` tool. If the user asked for a hosted Artifact, do not use this skill.
 
-If the request itself asks for a map of code flow, follow `references/code-flow-map.md` in place of the section "Core structure". An example is "map the states and the routes of this job". For each other request, such as a plan view or a review of such code, do not read that file.
-
 If the artifact needs a chart, a graph, or a KPI visualization, invoke the `dataviz` skill for the color and form rules. A mermaid flow diagram does not need it. Put the result of `dataviz` into the structure below. `dataviz` is an optional skill from outside this plugin. If it is not installed, draw a plain, restrained chart in the style of the rest of the artifact.
 
 ## Output conventions
@@ -49,6 +47,8 @@ Not every artifact needs every section. Pick the sections that fit, and keep thi
 8. **Recommendation or next steps**: one or two closing paragraphs. Say what matters now and what can wait.
 
 `references/recipes.md` maps these sections onto two common artifact types: an implementation-plan view and a PR or code review. Use it as a starting template, not as a fixed rule. Adapt it to the content.
+
+A map of code flow does not use these sections. If the request itself asks to map or draw the states and the routes of existing code, follow `references/code-flow-map.md`. If the request asks for another artifact, such as a plan view or a review, do not open that file.
 
 ## Component patterns
 
