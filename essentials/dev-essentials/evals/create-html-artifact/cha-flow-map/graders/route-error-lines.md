@@ -1,0 +1,5 @@
+---
+type: regex
+pattern: '^(?=[\s\S]*RepoNotFound(?:\s|&[#\w]+\W|<[^>]*>)*(?:⇥|&#8677\W)(?:\s|&[#\w]+\W|<[^>]*>)*build-failed(?:\s|&[#\w]+\W|<[^>]*>)*src/jobs/build\.ts:16(?!\d))(?=[\s\S]*AuthDenied(?:\s|&[#\w]+\W|<[^>]*>)*(?:⇥|&#8677\W)(?:\s|&[#\w]+\W|<[^>]*>)*check-out(?:\s|&[#\w]+\W|<[^>]*>)*src/jobs/build\.ts:17(?!\d))(?=[\s\S]*CompileError(?:\s|&[#\w]+\W|<[^>]*>)*(?:⇥|&#8677\W)(?:\s|&[#\w]+\W|<[^>]*>)*build-failed(?:\s|&[#\w]+\W|<[^>]*>)*src/jobs/build\.ts:29(?!\d))(?=[\s\S]*DiskFull(?:\s|&[#\w]+\W|<[^>]*>)*(?:⇥|&#8677\W)(?:\s|&[#\w]+\W|<[^>]*>)*build-failed(?:\s|&[#\w]+\W|<[^>]*>)*src/jobs/build\.ts:35(?!\d))(?=[\s\S]*NetworkDown(?:\s|&[#\w]+\W|<[^>]*>)*(?:⇥|&#8677\W)(?:\s|&[#\w]+\W|<[^>]*>)*upload(?:\s|&[#\w]+\W|<[^>]*>)*src/jobs/publish\.ts:26(?!\d))(?=[\s\S]*QuotaExceeded(?:\s|&[#\w]+\W|<[^>]*>)*(?:⇥|&#8677\W)(?:\s|&[#\w]+\W|<[^>]*>)*upload-failed(?:\s|&[#\w]+\W|<[^>]*>)*src/jobs/publish\.ts:27(?!\d))(?=[\s\S]*LockHeld(?:\s|&[#\w]+\W|<[^>]*>)*(?:⇥|&#8677\W)(?:\s|&[#\w]+\W|<[^>]*>)*sweep(?:\s|&[#\w]+\W|<[^>]*>)*src/jobs/cleanup\.ts:14(?!\d))'
+target: { source: file, path: job-map.html }
+---

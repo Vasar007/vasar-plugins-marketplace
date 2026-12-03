@@ -9,6 +9,33 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.20.0 in release [7.21.0] - 2026-12-03
+
+`create-html-artifact` now has one standard form of a code flow map: the states, the steps, the routes, and the error routes of a program. The skill uses the form only on a request for such a map, as an HTML page or as a text outline. The form fixes the parts, their order, and the marks, and each route carries its file and line.
+
+Each `cha-flow-*` case ran 3 times on Opus and 3 times on Sonnet at the base. There, the three HTML maps, the three text outlines, and the three large maps of each model had three different forms. No HTML map and no outline gave a line for each route. The skill did not start in any of the 12 runs whose request did not name HTML.
+
+The head numbers come from the final recipe. 6 of 6 HTML maps and 6 of 6 large maps passed each grader of the form and the sources. With the final trigger text, the skill started in each of the 12 outline and open requests, and 10 of them passed each grader. One Sonnet outline gave a wrong line for one route. One Opus outline had two lines in the wrong order. 12 of 12 plan views held no part of the map. An earlier text of the branch leaked into one plan view on Sonnet, so the pointer moved (issue #421).
+
+### Added in dev-essentials
+
+- `skills/create-html-artifact/references/code-flow-map.md`: the recipe of the code flow map, with one small example. A map of more than 30 states gets an index file and one file for each flow (issue #421).
+- `evals/create-html-artifact/cha-flow-map`: a new case. The request asks for an HTML map of three planted jobs (issue #421).
+- `evals/create-html-artifact/cha-flow-outline` and `cha-flow-request`: new cases on an order worker in plain Python code. One asks for a text outline in a file, and one names no form (issue #421).
+- `evals/create-html-artifact/cha-flow-large`: a new case. The request asks for a map of 8 jobs with 40 states. At the head, a script found each of the 60 routes with its right line in 6 of 6 maps (issue #421).
+- `evals/create-html-artifact/cha-flow-plan-hold`: a new case. A plan view of a job with states and routes gets no part of the recipe (issue #421).
+- `evals/triggers/create-html-artifact-flow-map-fires` and `create-html-artifact-near-miss`: new cases. A request for a map of states starts the skill, and a question about one error of a function does not. Known limit: "Show me the state machine of this code" started the skill in 1 of 6 Sonnet runs. On Opus, it started in 6 of 6 runs (issue #421).
+
+### Changed in dev-essentials
+
+- `skills/create-html-artifact/SKILL.md`: one paragraph points to the recipe, and the description and the trigger text name the code flow map (issue #421).
+
+### Changed in the repository
+
+- `tests/test_eval_cases.py`: tests of the graders of the new cases. One test makes sure that the line numbers in the graders are the lines of the scaffolds (issue #421).
+- `tests/simple-english-baseline.json`: one exception for the state names in a grader pattern (issue #421).
+- `docs/eval-cases.md` and `docs/evals.md`: the limits of the new graders, and the tools that the new cases need (issue #421).
+
 ## dev-essentials 6.19.0 in release [7.20.0] - 2026-12-03
 
 A new `PreCompact` hook of `dev-essentials` tells the summary of a compaction what to keep: the result of each check with its numbers, and each fact with no proof with what was looked at. The default summary already keeps the messages, the rules, and the open requests of the user. It often drops the results of earlier checks. Probe cases resumed recorded sessions with planted facts, compacted them, and asked for each fact. In a session of 24 tasks and about 206,000 tokens, each side ran 3 times on each model. The score has 138 points. With no hook, Opus scored 88, 89, and 132, and Sonnet scored 20, 80, and 89. With the hook, Opus scored 132, 137, and 137, and Sonnet scored 131, 137, and 137. A line for commits showed no clear gain next to these two lines, so it is not in the hook. The line for check results alone scored 137, 137, and 137 on Opus, but 13, 136, and 137 on Sonnet. In a smaller session, each of 9 Sonnet runs with the line for facts with no proof kept all 4 of those facts. Some runs without that line lost them. So both lines stay. No session of more than 206,000 tokens ran with these two lines. The idea comes from the repository `romulorgc/occam` by Rômulo Carvalho (MIT license), and the text uses its own words (issue #425).
@@ -3302,7 +3329,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.20.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.21.0...HEAD
+[7.21.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.20.0...v7.21.0
 [7.20.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.19.0...v7.20.0
 [7.19.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.2...v7.19.0
 [7.18.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.1...v7.18.2

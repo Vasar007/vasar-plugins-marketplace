@@ -1,7 +1,7 @@
 ---
 name: create-html-artifact
-description: "Create a self-contained HTML file that the user reviews in a browser instead of raw Markdown. Examples are a plan view, a PR review, a comparison report, or a status dashboard. It uses inline CSS, diagrams, highlighted code, and mockups."
-when_to_use: "Use it before you write a self-contained HTML file that the user reviews in a browser. Use it also for 'HTML artifact', 'HTML report', 'render as HTML', 'make this easier to review', or 'mockups'. Do not use it for a hosted Artifact page."
+description: "Create a self-contained HTML file that the user reviews in a browser instead of raw Markdown. Examples are a plan view, a PR review, a comparison report, or a status dashboard. It uses inline CSS, diagrams, highlighted code, and mockups. It also owns the form of each code flow map: states, routes, and error routes, as a page or as text."
+when_to_use: "Use it before you write a self-contained HTML file that the user reviews in a browser. Use it also for 'HTML artifact', 'HTML report', 'render as HTML', 'make this easier to review', or 'mockups'. Use it also for 'map the code flow', 'draw the states and the routes', 'map of the states', or 'where each error goes'. Do not use it for a hosted Artifact page."
 ---
 
 # Create HTML Artifact
@@ -47,6 +47,8 @@ Not every artifact needs every section. Pick the sections that fit, and keep thi
 8. **Recommendation or next steps**: one or two closing paragraphs. Say what matters now and what can wait.
 
 `references/recipes.md` maps these sections onto two common artifact types: an implementation-plan view and a PR or code review. Use it as a starting template, not as a fixed rule. Adapt it to the content.
+
+A map of code flow does not use these sections. If the request itself asks to map or draw the states and the routes of existing code, follow `references/code-flow-map.md`. If the request asks for another artifact, such as a plan view or a review, do not open that file.
 
 ## Component patterns
 
