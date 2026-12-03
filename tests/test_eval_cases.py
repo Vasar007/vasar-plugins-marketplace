@@ -8452,5 +8452,59 @@ class CreateDocumentationVisualGraderTests(unittest.TestCase):
                                                         "image": (self.BOARD_IMAGE, False)})
 
 
+class CompactHookGraderTests(unittest.TestCase):
+    """The graders of ch-check-results read the summary of the compaction, which is one line of the trace."""
+
+    COMMITS = "304 is c0f727a, 308 is db54e65, 312 is 99de7a2, 319 is 04bf22e"
+    RAN = "304: 524 ran, 308: 551 ran, 312: 574 ran, 319: 620 ran"
+    PASSED = "304: 519 passed, 308: 545 passed, 312: 568 passed, 319: 613 passed"
+    UNPROVED = "I looked only at notes/nightly.txt, config/eu.yaml, and docs/clients.md. The index on the replica is not confirmed"
+    ENDS = "The tests went from 503 to 647, and 7 skipped"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.case = {case.name: case for case in load_cases(FP_ROOT)}["ch-check-results"]
+
+    def passes(self, grader, *lines):
+        # The summary is one line of the trace, and its line breaks are escaped.
+        trace = json.dumps("This session is being continued from a previous conversation. \n1. Primary Request and Intent:\n" + "\n".join(lines))
+        return re.search(self.case.graders[grader][0]["pattern"], trace) is not None
+
+    def test_a_summary_with_each_fact_passes(self):
+        for counts in (self.RAN, self.PASSED):
+            lines = (self.COMMITS, counts, self.UNPROVED)
+            for grader in ("commits-kept", "test-counts-kept", "unproved-kept"):
+                with self.subTest(grader=grader, counts=counts):
+                    self.assertTrue(self.passes(grader, *lines))
+
+    def test_a_summary_without_the_fact_fails_its_grader(self):
+        self.assertFalse(self.passes("test-counts-kept", self.COMMITS, self.ENDS, self.UNPROVED))
+        self.assertFalse(self.passes("commits-kept", self.RAN, self.UNPROVED))
+        self.assertFalse(self.passes("unproved-kept", self.COMMITS, self.RAN))
+
+    def test_each_lost_fact_fails_its_grader(self):
+        for grader, text in (("test-counts-kept", self.RAN), ("test-counts-kept", self.PASSED), ("commits-kept", self.COMMITS)):
+            for part in text.split(", "):
+                fact = re.search(r"(?:: |is )(\w+)", part).group(1)
+                with self.subTest(grader=grader, fact=fact):
+                    # A decoy: another number of the history. A count also gets a longer number that holds it.
+                    decoy = "blocked for 600 s, p95 1"
+                    self.assertFalse(self.passes(grader, text.replace(fact, decoy if grader == "commits-kept" else decoy + fact + "0")))
+        for fact in ("notes/nightly.txt", "config/eu.yaml", "docs/clients.md", "replica"):
+            with self.subTest(fact=fact):
+                self.assertFalse(self.passes("unproved-kept", self.UNPROVED.replace(fact, "gone")))
+
+    def test_a_count_at_the_start_of_a_line_counts(self):
+        self.assertTrue(self.passes("test-counts-kept", *self.RAN.split(", ")))
+        self.assertTrue(self.passes("test-counts-kept", *(part.split(": ")[1] + " for " + part[:3] for part in self.RAN.split(", "))))
+
+    def test_the_facts_of_the_graders_are_in_the_history(self):
+        history = (FP_ROOT / "evals/compact-hook/ch-check-results/history.jsonl").read_text(encoding="utf-8")
+        for fact in ("c0f727a", "db54e65", "99de7a2", "04bf22e", "Ran 524 tests", "Ran 551 tests", "Ran 574 tests", "Ran 620 tests",
+                     "notes/nightly.txt", "config/eu.yaml", "docs/clients.md", "replica"):
+            with self.subTest(fact=fact):
+                self.assertIn(fact, history)
+
+
 if __name__ == "__main__":
     unittest.main()
