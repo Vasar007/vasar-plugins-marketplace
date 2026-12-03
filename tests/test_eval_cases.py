@@ -8551,7 +8551,7 @@ published · exit  {PUBLISH}:34
 run-cleanup  runs cleanup
 upload-failed · exit  {PUBLISH}:39
 mark-upload-failed  computer""",
-        "cleanup": f"""▶ sweep · start  {CLEANUP}:7
+        "cleanup": f"""▶ sweep · start · exit  {CLEANUP}:7
 remove-temp  computer
 LockHeld ⇥ sweep  {CLEANUP}:14
 stale-cache · exit · unreachable  {CLEANUP}:20

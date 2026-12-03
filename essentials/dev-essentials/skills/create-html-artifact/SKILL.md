@@ -1,7 +1,7 @@
 ---
 name: create-html-artifact
 description: "Create a self-contained HTML file that the user reviews in a browser instead of raw Markdown. Examples are a plan view, a PR review, a comparison report, or a status dashboard. It uses inline CSS, diagrams, highlighted code, and mockups."
-when_to_use: "Use it before you write a self-contained HTML file that the user reviews in a browser. Use it also for 'HTML artifact', 'HTML report', 'render as HTML', 'make this easier to review', or 'mockups'. Use it also for 'map the code flow', 'draw the states and the routes', or 'where each error goes'. The map is a page or a text outline. Do not use it for a hosted Artifact page."
+when_to_use: "Use it before you write a self-contained HTML file that the user reviews in a browser. Use it also for 'HTML artifact', 'HTML report', 'render as HTML', 'make this easier to review', or 'mockups'. Use it also for 'map the code flow', 'show the state machine', 'draw the states and the routes', or 'where each error goes'. The map is a page or a text outline. Do not use it for a hosted Artifact page."
 ---
 
 # Create HTML Artifact

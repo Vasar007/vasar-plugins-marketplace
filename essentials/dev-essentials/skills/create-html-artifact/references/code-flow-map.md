@@ -14,7 +14,7 @@ Both forms hold the same parts and the same lines. A saved file of each form get
 - Take the structure from the data of the code: a declared state machine, or a command of the project that prints it. Else read the code, as "Plain code" says.
 - Show each route of the code one time, on its own line. Do not invent, drop, or merge a route.
 - A route or a state that only a comment names, such as a TODO or commented-out code, goes into the part `Not in the code` and nowhere else.
-- If no route from the start state leads to a state, mark the state `unreachable`.
+- A state where the flow ends is an `exit`. If no route from the start state leads to a state, mark the state `unreachable`.
 - End each state header and each route line with its source, `path:line`, with the path from the repository root. For a route, it is the line that names the target. For a state, it is the line that declares it. If the code declares no kind for a flow or a step, leave the kind out.
 
 ## Parts
@@ -88,10 +88,10 @@ In an outline, the lines of each part from `Counts` to `Not in the code` are a `
 If no data declares the flow, use these rules:
 
 - The name of a flow is the name of its entry function.
-- A state is a value of the status field, else a function that the flow hands over to. The start state is the one that the entry function sets or calls first. An exit state ends the flow. Its line is the `def` or the first line of the function that handles it. If no function handles it, it is the first line that names it.
+- A state is a value of the status field, else a function that the flow hands over to. The start state is the one that the entry function sets or calls first. Its line is the `def` or the first line of the function that handles it. If no function handles it, it is the first line that names it.
 - A step is a call to another function or service, with its full name and no arguments, for example `services.mail.post`. A call inside an error handler is no step.
 - A handler around one step gives an error route. A handler around several steps gives a catch route of the state. A handler around the whole flow gives a flow-wide `catch` line. An error that no handler catches is no route, so name it in `Notes`.
-- A branch is `on <condition>`, as the code writes the left side of the test. The value of the last case with no test is `else`.
+- A branch is `on <condition>`, as the code writes the left side of the test. Write a value with no quotes. The value of the last case with no test is `else`.
 
 ## HTML page
 
