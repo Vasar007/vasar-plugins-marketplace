@@ -1,10 +1,10 @@
 ---
-description: If the user asks for a map of the states of a piece of code, the create-html-artifact skill starts.
+description: If the user asks to see the state machine of a piece of code, the create-html-artifact skill starts.
 tags: [triggers, create-html-artifact]
 allowed_tools: [Skill, Read, Glob, Grep]
 ---
 
-Draw me a map of the states in this code, and of how a job moves between them.
+Show me the state machine of this code.
 
 ```python
 def run(job):
