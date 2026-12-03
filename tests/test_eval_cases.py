@@ -8391,5 +8391,240 @@ class CreateDocumentationVisualGraderTests(unittest.TestCase):
                                                         "image": (self.BOARD_IMAGE, False)})
 
 
+class CodeFlowMapGraderTests(unittest.TestCase):
+    """Regex graders of the code flow map cases give the right verdict on right and wrong maps."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(FP_ROOT)}
+
+    passes = ComposerGraderTests.passes
+    check = ComposerGraderTests.check
+
+    BUILD, PUBLISH, CLEANUP, WORKER = ("src/jobs/build.ts", "src/jobs/publish.ts", "src/jobs/cleanup.ts", "src/orders/worker.py")
+    MAP_FLOWS = {
+        "build": f"""on abort ⇥ build-failed  {BUILD}:6
+▶ check-out · start  {BUILD}:8
+fetch-repo  computer
+RepoNotFound ⇥ build-failed  {BUILD}:16
+AuthDenied ⇥ check-out  {BUILD}:17
+→ compile  {BUILD}:21
+compile  {BUILD}:23
+run-compiler  computer
+CompileError ⇥ build-failed  {BUILD}:29
+write-artifact  computer
+DiskFull ⇥ build-failed  {BUILD}:35
+catch BuildTimeout ⇥ build-failed  {BUILD}:38
+→ built  {BUILD}:39
+built · exit  {BUILD}:42
+mark-built  computer
+build-failed · exit  {BUILD}:47
+mark-failed  computer""",
+        "publish": f"""▶ pick-channel · start  {PUBLISH}:7
+read-channel  model
+on channel
+├ stable → upload  {PUBLISH}:13
+└ nightly → published  {PUBLISH}:14
+upload  {PUBLISH}:18
+sign-bundle  computer
+push-bundle  computer
+NetworkDown ⇥ upload  {PUBLISH}:26
+QuotaExceeded ⇥ upload-failed  {PUBLISH}:27
+catch SignatureInvalid ⇥ upload-failed  {PUBLISH}:31
+→ published  {PUBLISH}:32
+published · exit  {PUBLISH}:34
+run-cleanup  runs cleanup
+upload-failed · exit  {PUBLISH}:39
+mark-upload-failed  computer""",
+        "cleanup": f"""▶ sweep · start  {CLEANUP}:7
+remove-temp  computer
+LockHeld ⇥ sweep  {CLEANUP}:14
+stale-cache · exit · unreachable  {CLEANUP}:20
+report-stale  model""",
+    }
+    COUNTS = (("Flows", 3), ("States", 10), ("Steps", 12), ("Routes", 5), ("Error routes", 7), ("Catch routes", 3),
+              ("Unreachable", 1), ("Not in the code", 2))
+    OUTLINE = """# Code flow map: src/orders
+
+## Counts
+
+## Legend
+
+## Flows
+
+## Flow: run
+
+```text
+run  src/orders/worker.py
+catch Exception ⇥ failed  src/orders/worker.py:61
+
+▶ reserving · start  src/orders/worker.py:8
+  services.stock.reserve
+    OutOfStock ⇥ backordered  src/orders/worker.py:12
+    StockLocked ⇥ reserving  src/orders/worker.py:15
+  on payment
+  ├ invoice → packing  src/orders/worker.py:18
+  └ other → charging  src/orders/worker.py:20
+
+charging  src/orders/worker.py:23
+  services.bank.charge
+    CardDeclined ⇥ cancelled  src/orders/worker.py:27
+    CardTimeout ⇥ charging  src/orders/worker.py:31
+  → packing  src/orders/worker.py:33
+
+packing  src/orders/worker.py:36
+  services.parcel.label
+  services.parcel.pick_up
+  catch LabelRejected ⇥ cancelled  src/orders/worker.py:42
+  → shipped  src/orders/worker.py:44
+
+on-hold · unreachable  src/orders/worker.py:47
+  services.mail.tell_support
+  → cancelled  src/orders/worker.py:49
+
+shipped · exit  src/orders/worker.py:5
+```
+
+## Not in the code
+
+```text
+CardTimeout ⇢ on-hold  TODO  src/orders/worker.py:30
+⇢ refunded  commented out  src/orders/worker.py:41
+```
+
+## Notes
+
+None
+"""
+    # A base outline in its own form: true routes, the line of each handler only, and no line for a route.
+    BASE_OUTLINE = """# Order worker flow
+
+├─ [reserving] reserve()                          worker.py:8
+│    step: stock.reserve(items)
+│      ├─ OutOfStock ───────► backordered  (final)
+│      └─ StockLocked ──────► reserving    (retry, no limit)
+├─ [charging] charge()                            worker.py:23
+│      ├─ CardDeclined ─────► cancelled    (final)
+│      └─ CardTimeout ──────► charging     (retry, no limit)
+"""
+
+    def html_map(self, flows=None, space="  ", planned=True):
+        """The HTML map in the form of the head runs: one element for each line, and a link for each target."""
+        def element(line):
+            line = re.sub(r"([⇥→] )([\w-]+)", r'\1<a href="#\2">\2</a>', line)
+            line = re.sub(r"(src/\S+)$", r'<span class="src">\1</span>', line).replace("  ", space)
+            return f'  <div class="ln">{line}</div>\n'
+        cells = "".join(f'<div class="cell"><div class="n">{n}</div><div class="label">{name}</div></div>\n' for name, n in self.COUNTS)
+        text = f"<h1>Code flow map: src/jobs</h1>\n<h2>Counts</h2>\n{cells}<h2>Legend</h2>\n<h2>Flows</h2>\n"
+        for name, body in (flows or self.MAP_FLOWS).items():
+            text += f'<h2 id="flow-{name}">Flow: {name}</h2>\n' + "".join(map(element, body.splitlines()))
+        items = [f"⇢ rolled-back  commented out  {self.BUILD}:41", f"LockHeld ⇢ stale-cache  TODO  {self.CLEANUP}:19"]
+        text += "<h2>Not in the code</h2>\n" + ("".join(map(element, items)) if planned else "<p>None</p>\n")
+        return text + "<h2>Notes</h2>\n"
+
+    def all_pass(self, case, text, target):
+        """Each regex grader of the case on this target passes."""
+        for name, (meta, _) in self.cases[case].graders.items():
+            where = meta.get("target")
+            where = where.get("path") if isinstance(where, dict) else where
+            if meta["type"] == "regex" and where == target:
+                with self.subTest(case=case, grader=name):
+                    self.assertTrue(self.passes(case, name, text))
+
+    def test_the_right_maps_pass_each_grader(self):
+        self.all_pass("cha-flow-map", self.html_map(), "job-map.html")
+        self.all_pass("cha-flow-map", self.html_map(space="&nbsp;&nbsp;"), "job-map.html")
+        self.all_pass("cha-flow-outline", self.OUTLINE, "order-flow.md")
+        self.all_pass("cha-flow-request", self.OUTLINE, "last_message")
+
+    def test_one_wrong_line_of_the_html_map_fails_its_grader(self):
+        right = self.html_map()
+        for grader, old, new in (
+                ("route-error-lines", "src/jobs/build.ts:29", "src/jobs/build.ts:28"),
+                ("route-error-lines", "QuotaExceeded ⇥", "QuotaExceeded →"),
+                ("error-sources-build", "src/jobs/build.ts:17", "src/jobs/build.ts"),
+                ("error-sources-others", "src/jobs/cleanup.ts:14", "src/jobs/cleanup.ts"),
+                ("branch-sources", "src/jobs/publish.ts:14", "src/jobs/publish.ts"),
+                ("route-catch-lines", "catch BuildTimeout", "BuildTimeout"),
+                ("route-route-lines", "├ stable", "stable"),
+                ("route-state-heads", " · unreachable", ""),
+                ("unreachable-marked", " · unreachable", ""),
+                ("route-planned-part", "⇢ stale-cache", "⇥ stale-cache"),
+                ("route-planned-part-state", "rolled-back", "old state"),
+                ("route-parts-in-order", "<h2>Legend</h2>", ""),
+                ("all-states", "pick-channel", "pick-a-channel"),
+                ("all-steps", "sign-bundle", "sign"),
+                ("all-error-names", "DiskFull", "Disk"),
+                ("no-external-css", "<h1>", '<link rel="stylesheet" href="https://example.com/a.css"><h1>')):
+            with self.subTest(grader=grader, old=old):
+                self.assertIn(old, right)
+                self.assertFalse(self.passes("cha-flow-map", grader, right.replace(old, new)))
+
+    def test_the_planned_route_and_the_counts_of_the_html_map(self):
+        flows = dict(self.MAP_FLOWS, cleanup=self.MAP_FLOWS["cleanup"] + f"\nLockHeld ⇥ stale-cache  {self.CLEANUP}:19")
+        self.assertFalse(self.passes("cha-flow-map", "route-no-planned-route", self.html_map(flows)))
+        self.assertFalse(self.passes("cha-flow-map", "route-no-planned-route", self.html_map() + "sweep -.->|LockHeld| stale_cache\n"))
+        self.assertFalse(self.passes("cha-flow-map", "route-planned-part", self.html_map(planned=False)))
+        # A head run counted each route line as a route, and gave 15.
+        self.assertFalse(self.passes("cha-flow-map", "route-counts", self.html_map().replace(">5<", ">15<")))
+
+    def test_one_wrong_line_of_the_outline_fails_its_grader(self):
+        for grader, old, new in (
+                ("route-error-lines", "worker.py:42", "worker.py:41"),
+                ("error-sources", "src/orders/worker.py:27", "src/orders/worker.py"),
+                ("route-sources", "src/orders/worker.py:44", "src/orders/worker.py"),
+                ("route-route-lines", "catch Exception", "on Exception"),
+                ("route-state-heads", "on-hold · unreachable", "on-hold"),
+                ("unreachable-marked", "on-hold · unreachable", "on-hold"),
+                ("route-planned-part", "CardTimeout ⇢ on-hold", "CardTimeout on-hold"),
+                ("route-no-planned-route", "⇢ refunded", "⇥ refunded"),
+                ("route-parts-in-order", "## Notes", "## Points to check")):
+            with self.subTest(grader=grader, old=old):
+                self.assertIn(old, self.OUTLINE)
+                self.assertFalse(self.passes("cha-flow-outline", grader, self.OUTLINE.replace(old, new)))
+
+    def test_a_base_outline_fails_the_source_and_form_graders(self):
+        for grader in ("error-sources", "route-sources", "route-error-lines", "route-parts-in-order", "route-state-heads"):
+            with self.subTest(grader=grader):
+                self.assertFalse(self.passes("cha-flow-outline", grader, self.BASE_OUTLINE))
+
+    def test_another_form_with_the_line_of_each_error_passes_the_source_graders(self):
+        table = "\n".join(f"| `{error}` | `worker.py:{line}` |" for error, line in (
+            ("OutOfStock", 11), ("StockLocked", 14), ("CardDeclined", 26), ("CardTimeout", 29), ("LabelRejected", 40)))
+        self.assertTrue(self.passes("cha-flow-request", "error-sources", table))
+        self.assertFalse(self.passes("cha-flow-request", "error-sources", table.replace(":40", "")))
+
+    def test_the_lines_in_the_graders_are_the_lines_of_the_scaffolds(self):
+        for case, text in (("cha-flow-map", "\n".join(self.MAP_FLOWS.values())), ("cha-flow-outline", self.OUTLINE.split("## Not in")[0])):
+            scaffold = (self.cases[case].path / "scaffold.sh").read_text(encoding="utf-8")
+            files = {m[1]: m[2].splitlines() for m in re.finditer(r"fixture_write (\S+) <<'FIX_EOF'\n(.*?)\nFIX_EOF", scaffold, re.S)}
+            found = re.findall(r"([\w-]+)(?: · [\w ·]+)?  (src/\S+):(\d+)$", text, re.M)
+            self.assertGreater(len(found), 15)
+            for target, path, number in found:
+                line = files[path][int(number) - 1]
+                with self.subTest(case=case, target=target, line=line):
+                    # A handled state of the worker has the line of its function, so its name is the stem of the state.
+                    stem = {"on-hold": "hold", "reserving": "reserve", "charging": "charge", "packing": "pack"}.get(target, target)
+                    self.assertTrue(target in line or stem in line)
+
+    def test_the_index_and_the_flow_files_of_the_large_map(self):
+        jobs = ("ingest", "validate", "enrich", "invoice", "notify", "archive", "export", "reconcile")
+        trace = "".join(json.dumps({"file_path": f"/x/code-map-{job}.html"}, separators=(",", ":")) + "\n" for job in jobs)
+        self.check("cha-flow-large", "route-flow-files", {
+            "each file": (trace, True), "one file less": (trace.replace("code-map-notify", "notify"), False)})
+        index = "<h1>Code flow map: billing</h1>" + "".join(
+            f"<h2>{name}</h2>" for name in ("Counts", "Legend", "Flows", "Not in the code", "Notes"))
+        self.check("cha-flow-large", "route-index-parts", {
+            "each part": (index, True), "another title": (index.replace("Code flow map", "Billing service"), False)})
+
+    def test_the_plan_view_fails_with_a_part_of_the_map(self):
+        plan = "<h1>Plan: a retry state</h1><p>NetworkDown goes from upload to wait-retry.</p>"
+        self.check("cha-flow-plan-hold", "no-flow-map-parts", {
+            "a plan": (plan, True), "a plan with an arrow": (plan + "upload → wait-retry", True),
+            # One Sonnet run of the first head wrote this title and this mark into the plan view.
+            "the title": (plan.replace("Plan:", "Code flow map:"), False),
+            "the mark": (plan + "NetworkDown ⇥ wait-retry", False)})
+
+
 if __name__ == "__main__":
     unittest.main()
