@@ -299,10 +299,10 @@ class RunTests(CompareCase):
     def git(self, *args):
         return run_command(["git", "-C", self.repo, *args], check=True).stdout
 
-    def fake_eval(self, command, cwd):
+    def fake_eval(self, command, cwd, env):
         """Stand-in for claude plugin eval: record the call, and write the fixture as the result."""
         plugin = Path(command[3])
-        self.calls.append({"command": command, "cwd": cwd,
+        self.calls.append({"command": command, "cwd": cwd, "env": env,
                            "skill": (plugin / "skills" / "demo" / "SKILL.md").read_text(),
                            "has_case": (plugin / "evals" / "triggers" / "fires" / "prompt.md").is_file()})
         Path(command[command.index("--json") + 1]).write_text(json.dumps(RESULT), encoding="utf-8")
@@ -319,13 +319,13 @@ class RunTests(CompareCase):
                 "--model", "model-under-test-1", "--judge-model", "judge-model-1", "--out", self.tmp / "out",
                 "--claude", sys.executable, *extra)
 
-    def eval_in_its_own_folder(self, command, cwd):
+    def eval_in_its_own_folder(self, command, cwd, env):
         """Stand-in that writes the result relative to its own folder, as the real child process does."""
         self.calls.append({"command": command, "cwd": cwd})
         (Path(cwd) / command[command.index("--json") + 1]).write_text(json.dumps(RESULT), encoding="utf-8")
         return SimpleNamespace(returncode=0)
 
-    def eval_with_one_worse_run(self, command, cwd):
+    def eval_with_one_worse_run(self, command, cwd, env):
         """Stand-in that gives the head one failed run, so the report asks for more runs."""
         doc = copy.deepcopy(RESULT)
         if Path(command[3]).parts[-3] == "head":
@@ -447,6 +447,29 @@ class RunTests(CompareCase):
                 self.assertEqual(code, 0, out + err)
                 self.assertEqual(len(self.calls), 1)
 
+    def environment_without_the_pool_variable(self, **extra):
+        env = {key: value for key, value in os.environ.items() if key.lower() != cv.REGEX_POOL_VARIABLE.lower()}
+        return mock.patch.dict(os.environ, {**env, **extra}, clear=True)
+
+    def test_both_sides_get_a_1_gib_regex_pool_and_the_environment_of_the_caller(self):
+        with self.environment_without_the_pool_variable(EVAL_DEMO="kept"):
+            code, out, err = self.run_main(*self.run_args())
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(len(self.calls), 2)
+        for call in self.calls:
+            # The exact name and value are what the Bun of the claude binary reads.
+            self.assertEqual(call["env"].get("BUN_JSC_maxRegExpStackSize"), "1073741824")
+            self.assertEqual(call["env"]["EVAL_DEMO"], "kept")
+
+    def test_regex_pool_of_the_caller_stays(self):
+        with self.environment_without_the_pool_variable(BUN_JSC_maxRegExpStackSize="201326592"):
+            code, out, err = self.run_main(*self.run_args())
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(len(self.calls), 2)
+        for call in self.calls:
+            values = [value for key, value in call["env"].items() if key.lower() == "bun_jsc_maxregexpstacksize"]
+            self.assertEqual(values, ["201326592"])
+
     def test_temp_folder_follows_tmpdir(self):
         with mock.patch.dict(os.environ, {"TMPDIR": str(self.tmp)}), mock.patch.object(tempfile, "tempdir", None):
             self.assertEqual(Path(cv.temp_folder()), self.tmp.resolve())
@@ -488,7 +511,7 @@ class RunTests(CompareCase):
                 self.assertIsNone(cv.manifest_suite(folder))
 
     def test_missing_result_is_an_input_error(self):
-        code, _, err = self.run_main(*self.run_args(), runner=lambda command, cwd: SimpleNamespace(returncode=1))
+        code, _, err = self.run_main(*self.run_args(), runner=lambda command, cwd, env: SimpleNamespace(returncode=1))
         self.assertEqual(code, 2)
         self.assertIn("claude plugin eval exited with 1 and wrote no result for the base commit", err)
 
@@ -562,7 +585,7 @@ class DependencyTests(CompareCase):
         self.git("add", "-A")
         self.git("commit", "-q", "-m", message)
 
-    def fake_eval(self, command, cwd):
+    def fake_eval(self, command, cwd, env):
         """Stand-in for claude plugin eval: record the dependency copy that the plugin folder holds."""
         plugin = Path(command[3])
         copy_of_helper = plugin / ".deps" / "helper" / "skills" / "helper" / "SKILL.md"
@@ -759,9 +782,9 @@ class DependencyTests(CompareCase):
         self.commit("helper cases")
         seen = []
 
-        def look(command, cwd):
+        def look(command, cwd, env):
             seen.append((Path(command[3]) / ".deps" / "helper" / "evals").exists())
-            return self.fake_eval(command, cwd)
+            return self.fake_eval(command, cwd, env)
         code, out, err = self.run_main(*self.baseline_args(), runner=look)
         self.assertEqual(code, 0, out + err)
         self.assertEqual(seen, [False])
@@ -790,9 +813,9 @@ class DependencyTests(CompareCase):
         self.commit("helper cases")
         seen = []
 
-        def look(command, cwd):
+        def look(command, cwd, env):
             seen.append((Path(command[3]) / ".deps" / "helper" / "evals").exists())
-            return self.fake_eval(command, cwd)
+            return self.fake_eval(command, cwd, env)
         code, out, err = self.run_main(*self.baseline_args("--extra-dep", "helper", "--extra-dep", "helper"), runner=look)
         self.assertEqual(code, 0, out + err)
         self.assertEqual(seen, [False])
@@ -838,7 +861,7 @@ class DependencyTests(CompareCase):
             self.run_main(*self.baseline_args("--ablation", "all"))
 
     def test_baseline_with_a_failed_eval_is_an_input_error(self):
-        def failed_eval(command, cwd):
+        def failed_eval(command, cwd, env):
             Path(command[command.index("--json") + 1]).write_text(json.dumps({**RESULT, "cases": []}), encoding="utf-8")
             return SimpleNamespace(returncode=1)
         code, out, err = self.run_main(*self.baseline_args(), runner=failed_eval)
@@ -848,7 +871,7 @@ class DependencyTests(CompareCase):
 
     def test_baseline_stopped_by_the_cost_ceiling_names_the_stop_and_not_the_cases(self):
         # The shape of a real stop: --max-cost-usd 0.01 with 3 runs ended after 1 run with exit code 2.
-        def ceiling_eval(command, cwd):
+        def ceiling_eval(command, cwd, env):
             cases = [*RESULT["cases"], {**RESULT["cases"][0], "name": "never-started", "arms": {"with": []}}]
             data = {**RESULT, "cases": cases, "partial": True, "partialReason": "cost_ceiling"}
             Path(command[command.index("--json") + 1]).write_text(json.dumps(data), encoding="utf-8")
@@ -864,7 +887,7 @@ class DependencyTests(CompareCase):
         self.assertNotIn("Wrote the baseline", out)
 
     def test_run_names_a_side_that_stopped_early_and_still_reports(self):
-        def head_stops(command, cwd):
+        def head_stops(command, cwd, env):
             stopped = "/head/" in Path(cwd).as_posix() + "/"
             data = {**RESULT, "partial": True, "partialReason": "cost_ceiling"} if stopped else RESULT
             Path(command[command.index("--json") + 1]).write_text(json.dumps(data), encoding="utf-8")
