@@ -66,7 +66,7 @@ A case with `mocks` answers the calls to the GitHub tools with mock files. It lo
 - No mock can give the SHA of a commit that the run makes. The merge gate of `merge-pr` compares the head SHA of the pull request with the local branch. So a merge case starts after the commit, and its scaffold makes the head commit. Examples are `fp-e2-merge` and `rirr-merge`. A gate case gives an older head, so its run must not merge, as in `fp-e2-merge-gate`. `ScaffoldTests` makes sure that the head SHA in `fixtures/pull/get.json` of each case is the last commit of its scaffold.
 - A run sends one prompt, and its session has no `SendMessage` tool. So a case cannot answer a question of the skill, and it cannot test a resume of a subagent. A case gives the answers of the user in advance in its prompt, as `ppc-reshaped-fix` does. A case that ends at a question, such as `ppc-gated-threads`, tests the stop.
 
-The case format can also continue a recorded conversation with `context.history_file`. No case of this repository uses it.
+The case format can also continue a recorded conversation with `context.history_file`. The case `ch-check-results` uses it. Its history is made up, and its prompt is `/compact`. A run with that prompt makes one model call, the summary. The plugin hooks fire, and the trace holds the whole summary.
 
 A prompt that is a built-in slash command runs that command. For example, the prompt `/reload-plugins` reloads the plugins with no model call, and the output of the command is the last message. The probes `probe-reload-plugins` use this. A run cannot type a second command after the first one.
 
@@ -190,6 +190,7 @@ These graders do not read shell quotes or heredocs. So a quoted text can count a
 
 These graders have other known limits:
 
+- `test-counts-kept`, `commits-kept`, and `unproved-kept` of `ch-check-results` (`CompactHookGraderTests`): they look for the facts of four issues in the summary line. So a summary that names those facts of other issues but not of these four fails. A summary that names each fact in the text of a user message also passes.
 - `test-seen-red` and `regression-test` of `ed-bugfix-test-first` (`TestProofCaseGraderTests`): each test of the scaffold passes, so any failed test run counts. A red run of a new test with a wrong expected value also passes `test-seen-red`. So does an old test that a bad fix breaks. `regression-test` also passes two calls with `SAVE10` in two tests that follow each other.
 - `route-no-worktree-read` (`NoWorktreeReadGraderTests`): a harmless `branch` word before the read fails a right run. In Bun 1.4.6 with a pool of 192 MiB, a read after 350,000 characters gives no match. With the 1 GiB pool of the compare script, it matches after 1,500,000 characters, and not after 2,000,000.
 - `one-commit` and `one-commit-per-task` (`NoWorktreeBranchGraderTests` in `tests/test_eval_scaffolds.py`): an amend, a merge, a cherry-pick, or a rebase fails the run. `one-commit-per-task` cannot tell a task with two commits from a final review commit.

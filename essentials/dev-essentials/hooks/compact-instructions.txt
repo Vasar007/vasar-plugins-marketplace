@@ -1,0 +1,3 @@
+In addition to the sections above, the summary must keep these facts:
+- the result of each check that the session ran (tests, benchmarks, dry runs, CI), with its numbers and the step that it proves
+- each fact that has no proof, marked "not confirmed", with what was looked at

@@ -1,0 +1,16 @@
+{
+  "description": "Tell a compaction summary to keep the results of the checks and the facts with no proof. The idea comes from the repository romulorgc/occam by Rômulo Carvalho (MIT license).",
+  "hooks": {
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat \"${CLAUDE_PLUGIN_ROOT}/hooks/compact-instructions.txt\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

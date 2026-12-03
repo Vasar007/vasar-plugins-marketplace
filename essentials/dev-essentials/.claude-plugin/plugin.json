@@ -1,7 +1,7 @@
 {
   "name": "dev-essentials",
-  "version": "6.18.0",
-  "description": "Cross-stack workflows for everyday development with Claude Code. They help you plan, implement, review, and document changes, and keep git and pull requests in order.",
+  "version": "6.19.0",
+  "description": "Cross-stack workflows for everyday development with Claude Code. They help you plan, implement, review, and document changes, and keep git and pull requests in order. A hook asks each compaction summary to keep the results of the checks and the facts with no proof.",
   "author": {
     "name": "Vasily Vasilyev",
     "email": "vasar007@gmail.com"

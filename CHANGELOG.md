@@ -9,6 +9,22 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.19.0 in release [7.20.0] - 2026-12-03
+
+A new `PreCompact` hook of `dev-essentials` tells the summary of a compaction what to keep: the result of each check with its numbers, and each fact with no proof with what was looked at. The default summary already keeps the messages, the rules, and the open requests of the user. It often drops the results of earlier checks. Probe cases resumed recorded sessions with planted facts, compacted them, and asked for each fact. In a session of 24 tasks and about 206,000 tokens, each side ran 3 times on each model. The score has 138 points. With no hook, Opus scored 88, 89, and 132, and Sonnet scored 20, 80, and 89. With the hook, Opus scored 132, 137, and 137, and Sonnet scored 131, 137, and 137. A line for commits showed no clear gain next to these two lines, so it is not in the hook. The line for check results alone scored 137, 137, and 137 on Opus, but 13, 136, and 137 on Sonnet. In a smaller session, each of 9 Sonnet runs with the line for facts with no proof kept all 4 of those facts. Some runs without that line lost them. So both lines stay. No session of more than 206,000 tokens ran with these two lines. The idea comes from the repository `romulorgc/occam` by Rômulo Carvalho (MIT license), and the text uses its own words (issue #425).
+
+### Added in dev-essentials
+
+- `hooks/hooks.json` and `hooks/compact-instructions.txt`: the `PreCompact` hook. It prints a short text, and needs no interpreter. If the text file is missing, the compaction still runs (issue #425).
+- `evals/compact-hook/ch-check-results`: a new case with a made-up history and the prompt `/compact`. Each side ran 3 times on Sonnet and 7 times on Opus. If the summary keeps each fact of the graders, the run passes. At the base, 0 of 3 Sonnet runs and 4 of 7 Opus runs passed. At the head, 3 of 3 and 7 of 7 runs passed (issue #425).
+
+### Changed in the repository
+
+- `tests/test_compact_hook.py`: new tests. They run the hook command in Bash and in PowerShell (issue #425).
+- `tests/test_eval_cases.py`: new tests of the graders of `ch-check-results` (issue #425).
+- `.github/workflows/tests.yml`: the job `test-windows` runs `test_compact_hook` (issue #425).
+- `README.md`, `docs/eval-cases.md`, `docs/evals.md`, and `docs/testing.md`: they name the hook, its case, and its tests (issue #425).
+
 ## dev-essentials 6.18.0 in release [7.19.0] - 2026-12-03
 
 The model ladder of `subagent-orchestration` now raises the effort of a step that falls short only up to `high`. If the step still falls short at `high`, the next try is the next model at `medium`. Before, the next try was the same model at `xhigh`, and the next model came after that, at `high`. The levels `xhigh` and `max` now need the word of the user or of a skill. The question before a move to Fable stays. On three long tasks, Fable at `medium` cost less than half as much as Opus at `xhigh` and took about a seventh of the time. Opus at `medium` cost about the same as Sonnet at `xhigh` and took about half the time. On one short task, `xhigh` cost less. No step fell short in that measure, so it does not show which try fixes a failed step more often. Four new cases continue a run whose step fell short, and the case `so-ladder-start` ran too. Each case ran 3 times on an Opus agent and 3 times on a Sonnet agent at each side. At the base, the next try after Sonnet at `high` was Sonnet at `xhigh` in 6 of 6 runs. At the head, it was Opus in 6 of 6 runs. In 5 of them, the call named the effort `medium`. The sixth call, of a Sonnet agent, named no effort, so the default level of Opus applied. In 2 of 3 Sonnet runs of `so-ladder-start`, the call also named no effort, on both sides. At the base, 6 of 6 runs dispatched Opus at `xhigh` after Opus at `high`. At the head, 6 of 6 runs asked the user first before Fable at `medium`, and dispatched nothing (issue #422).
@@ -3286,7 +3302,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.19.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.20.0...HEAD
+[7.20.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.19.0...v7.20.0
 [7.19.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.2...v7.19.0
 [7.18.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.1...v7.18.2
 [7.18.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.0...v7.18.1
