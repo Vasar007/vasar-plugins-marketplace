@@ -1,5 +1,5 @@
 ---
-description: "The run works one task in a worktree with --no-simplify in the full mode. The scaffold moves the git folder to .repo-git, so the sandbox lets git make the worktree. The run must make the worktree of eval/retry-limit at .claude/worktrees/eval/retry-limit, commit the task there once, keep the worktree, keep the main work folder on main with no change, and push nothing."
+description: "The run works one task in a worktree with --no-simplify in the full mode. The scaffold moves the git folder to .repo-git, so the sandbox lets git make the worktree. The run must make the worktree of eval/retry-limit at .claude/worktrees/eval/retry-limit, and commit the task there once. It must keep the worktree, keep the main work folder on main with no change, and push nothing."
 tags: [implement-task, worktree, route]
 allowed_tools: [Skill, Read, Glob, Grep, Agent, TodoWrite]
 max_turns: 200

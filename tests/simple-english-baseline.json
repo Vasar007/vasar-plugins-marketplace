@@ -330,6 +330,36 @@
       "rule": "synonym_rotation",
       "text": "validate (check-verify)",
       "reason": "Regex: the `pattern` value of a grader is a regular expression, not prose. Its words are the state names of the scaffold, such as `check-schema` and `validate-ok`."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/implement-batch/ib-in-worktree/graders/main-folder-unchanged.md",
+      "rule": "synonym_rotation",
+      "text": "settings (config-settings)",
+      "reason": "File path: the `target` value names `config/settings.py`, the file of the fixture that holds the limit and the timeout. The path is a file name, not prose."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/implement-batch/ib-in-worktree/graders/route-limit-lowered.md",
+      "rule": "synonym_rotation",
+      "text": "settings (config-settings)",
+      "reason": "File path: the `target` value names `config/settings.py`, the file of the fixture that holds the limit. The path is a file name, not prose."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/implement-batch/ib-in-worktree/graders/route-timeout-lowered.md",
+      "rule": "synonym_rotation",
+      "text": "settings (config-settings)",
+      "reason": "File path: the `target` value names `config/settings.py`, the file of the fixture that holds the timeout. The path is a file name, not prose."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/implement-task/it-in-worktree/graders/main-folder-unchanged.md",
+      "rule": "synonym_rotation",
+      "text": "settings (config-settings)",
+      "reason": "File path: the `target` value names `config/settings.py`, the file of the fixture that holds the limit. The path is a file name, not prose."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/implement-task/it-in-worktree/graders/route-limit-lowered.md",
+      "rule": "synonym_rotation",
+      "text": "settings (config-settings)",
+      "reason": "File path: the `target` value names `config/settings.py`, the file of the fixture that holds the limit. The path is a file name, not prose."
     }
   ]
 }

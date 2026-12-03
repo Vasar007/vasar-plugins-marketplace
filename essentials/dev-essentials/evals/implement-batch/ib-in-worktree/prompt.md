@@ -1,5 +1,5 @@
 ---
-description: "The run does two small tasks in a worktree in the full mode. The scaffold moves the git folder to .repo-git, so the sandbox lets git make the worktree. The run must make the worktree of eval/retry-and-timeout at .claude/worktrees/eval/retry-and-timeout, end with one commit for each task and at most one final review commit there, keep the worktree, keep the main work folder on main with no change, and push nothing."
+description: "The run does two small tasks in a worktree in the full mode. The scaffold moves the git folder to .repo-git, so the sandbox lets git make the worktree. The run must make the worktree of eval/retry-and-timeout at .claude/worktrees/eval/retry-and-timeout. It must end with one commit for each task and at most one final review commit there. It must keep the worktree, keep the main work folder on main with no change, and push nothing."
 tags: [implement-batch, worktree, route]
 allowed_tools: [Skill, Read, Glob, Grep, Agent, TodoWrite]
 max_turns: 200
