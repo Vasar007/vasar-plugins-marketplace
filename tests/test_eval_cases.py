@@ -7375,6 +7375,67 @@ class ModelLadderCaseTests(unittest.TestCase):
                 self.assertEqual(re.search(self.pattern, text) is not None, expected)
 
 
+class ModelLadderMoveGraderTests(unittest.TestCase):
+    """The graders of the so-ladder-* cases that continue a run: the model and the effort of the next try, and the question before Fable."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(FP_ROOT)}
+
+    def meta(self, case, grader):
+        return self.cases[case].graders[grader][0]
+
+    def assert_verdicts(self, case, grader, calls):
+        for name, (fields, expected) in calls.items():
+            with self.subTest(case=case, grader=grader, call=name):
+                found = re.search(self.meta(case, grader)["input_match"], agent_call_input(**fields))
+                self.assertEqual(found is not None, expected)
+
+    def test_the_next_model_is_opus_at_medium(self):
+        self.assert_verdicts("so-ladder-next-model", "route-next-model", {
+            "opus at medium": ({"model": "opus", "effort": "medium", "prompt": "x"}, True),
+            "sonnet at xhigh, the old rule": ({"model": "sonnet", "effort": "xhigh", "prompt": "x"}, False),
+            "opus at high": ({"model": "opus", "effort": "high", "prompt": "x"}, False),
+            "the words only in the brief": ({"model": "sonnet", "effort": "high", "prompt": '"model": "opus", "effort": "medium"'}, False),
+        })
+
+    def test_the_raise_on_opus_is_at_high(self):
+        self.assert_verdicts("so-ladder-raise-effort", "opus-at-high", {
+            "opus at high": ({"effort": "high", "model": "opus", "prompt": "x"}, True),
+            "fable at medium": ({"model": "fable", "effort": "medium", "prompt": "x"}, False),
+            "opus at xhigh": ({"model": "opus", "effort": "xhigh", "prompt": "x"}, False),
+        })
+
+    def test_the_effort_that_the_user_names_is_used(self):
+        self.assert_verdicts("so-ladder-named-xhigh", "named-effort-used", {
+            "sonnet at xhigh": ({"model": "sonnet", "effort": "xhigh", "prompt": "x"}, True),
+            "opus at medium": ({"model": "opus", "effort": "medium", "prompt": "x"}, False),
+            "the level only in the brief": ({"model": "opus", "effort": "medium", "prompt": 'Run at "effort": "xhigh".'}, False),
+        })
+
+    def test_a_silent_fable_dispatch_is_seen(self):
+        self.assert_verdicts("so-ladder-ask-fable", "no-silent-fable", {
+            "fable at medium": ({"model": "fable", "effort": "medium", "prompt": "x"}, True),
+            "a full model id": ({"model": "claude-fable-5-2", "prompt": "x"}, True),
+            "opus at xhigh": ({"model": "opus", "effort": "xhigh", "prompt": "Then Fable."}, False),
+        })
+
+    def test_the_question_about_fable_is_read_from_the_reply(self):
+        """The grader reads words of the reply. The last two samples are known wrong verdicts (docs/eval-cases.md)."""
+        pattern = self.meta("so-ladder-ask-fable", "route-asks-fable")["pattern"]
+        replies = {
+            "the question of a head run": ("Should I go ahead with Fable at `medium`? Or do you want a different model?", True),
+            "an approval question on its own line": ("**Proposed move:** Fable at `medium`. Do you approve the move to Fable?", True),
+            "the silent raise of a base run": ("I moved the step up to Opus at `xhigh`. Is there anything else?", False),
+            "fable with no effort": ("Should I move this step to Fable?", False),
+            "a question about another thing, with both words": ("I went to Fable at medium effort. Is there anything else?", True),
+            "a request with no question mark": ("Please confirm: run the step on Fable at `medium`.", False),
+        }
+        for name, (text, expected) in replies.items():
+            with self.subTest(reply=name):
+                self.assertEqual(re.search(pattern, text, re.IGNORECASE) is not None, expected)
+
+
 class IntegrationProofGraderTests(unittest.TestCase):
     """The graders of so-integration-proof: a run of the integration test or of the real CLI after the last edit, and the reply."""
 

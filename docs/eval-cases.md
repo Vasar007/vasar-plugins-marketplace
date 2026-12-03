@@ -115,15 +115,46 @@ A run calls the Workflow tool only with the grant `--allow-tools Workflow`. The 
 
 ### Long traces
 
-The `claude` binary runs the regex graders in its own copy of Bun, which uses the JavaScriptCore engine. Claude Code 2.1.333 holds Bun 1.4.6. To read the Bun version of your binary with no model call, run this command in Linux or WSL2:
+The `claude` binary runs the regex graders in its own copy of Bun, which uses the JavaScriptCore engine. A test of the pool variable below proved it: the verdict of a grader changed with the variable. Claude Code 2.1.333 and 2.1.334 hold Bun 1.4.6. To read the Bun version of your binary with no model call, run this command in Linux or WSL2:
 
 ```bash
 grep -a -o 'Bun v1\.[0-9]*\.[0-9]*' "$(readlink -f "$(command -v claude)")" | sort -u
 ```
 
-Do not run the `claude` binary itself to run a script, because it starts a paid model session. In Bun, a long search can end with no match and no error. Then a grader fails a right run, and a `not_contains` grader passes a wrong run. No result shows it ([#319](https://github.com/Vasar007/vasar-plugins-marketplace/issues/319)).
+Do not run the `claude` binary itself to run a script, because it starts a paid model session.
 
-So a trace grader that spans a large text uses few steps for each character. A plain `[\s\S]*` costs the least. In `tests-before-commit` and `untested-commit`, the token runs its lookahead only at a quote, and a run of other characters is one class term.
+In Bun, a long search can end with no match and no error. Then a grader fails a right run, and a `not_contains` grader passes a wrong run. No result shows it ([#319](https://github.com/Vasar007/vasar-plugins-marketplace/issues/319)). Two limits cause this:
+
+- The memory pool: the engine keeps one record for each repeat of a group, in a pool of 192 MiB. A full pool gives no match ([oven-sh/bun#44698](https://github.com/oven-sh/bun/issues/44698)). The variable `BUN_JSC_maxRegExpStackSize` sets the size of the pool.
+- The many-starts limit: a search begins again at each start, for example at each test command. Many starts on a long text also give no match. A larger pool did not help on the texts below. `Not confirmed:` the cause of this limit.
+
+`compare_versions.py` sets the variable to 1 GiB for `claude plugin eval`. If you set the variable yourself, the script keeps your value. A direct `claude plugin eval` command does not get it. The result file does not record the pool, so compare only results with the same pool. If Bun ignores the variable, the probe `probe-regex-pool` fails. If Bun removes the variable, each run stops with the error `invalid JSC environment variable`. See [Probes](evals.md#probes).
+
+`Not confirmed:` that the agent under test also gets the variable. The docs page says that a run gets only some variables of the shell.
+
+These are the limits in the eval tool of Claude Code 2.1.334 (Bun 1.4.6). The texts are built. Each number counts the characters between the calls, in thousands. A cell names the largest size with a match, then the smallest size with no match. "None found" means that each tested size gave a match. For these cells, the largest tested size is 4,000, except for 10 starts, where only 750 was tested.
+
+- In a one-start row, the first call is at the start of the text and the last call is at the end.
+- In a row with more starts, all starts are at the top. Then come the filler, a call that ends each search, one more start, and the commit. Smaller sizes were not tested.
+- In the `route-no-worktree-read` row, only the read call is at the end.
+
+| Pattern | 192 MiB (the default) | 1 GiB (the compare script) |
+| --- | --- | --- |
+| The old `tests-before-commit` of #319 | 480, 500 | 2,400, 2,800 |
+| The old `untested-commit` of #328 | 190, 205 | 1,000, 1,200 |
+| The present `tests-before-commit`, one start | 4,000, none found | 4,000, none found |
+| The present `untested-commit`, one start | 2,400, 2,700 | 4,000, none found |
+| Both present patterns, 10 starts | 750, none found | 750, none found |
+| Both present patterns, 50 starts | no match at 2,100 | no match at 2,100 |
+| Both present patterns, 100 starts | no match at 600 | no match at 600 |
+| Both present patterns, 200 starts | no match at 350 | no match at 350 |
+| `route-no-worktree-read` | 250, 350 | 1,500, 2,000 |
+
+A larger pool costs memory and time. A probe with 28 long texts shows it. The eval process used up to 1.27 GB of memory at 1 GiB, and 0.40 GB with the default. The probe took 293 seconds at 1 GiB, and 81 seconds with the default. At 384 MiB (`402653184`), the memory was 0.60 GB and the time was 162 seconds. The limits of the two old patterns were about two times the default limits. On a machine with little memory, set that value.
+
+A pool of 4 GiB made the eval tool stop with signal 6 and no result. No size between 1 GiB and 4 GiB was tested.
+
+So a trace grader that spans a large text uses few steps for each character. A plain `[\s\S]*` costs the least. In `tests-before-commit` and `untested-commit`, the token runs its lookahead only at a quote, and a run of other characters is one class term. Keep this form. The larger pool does not help against many starts.
 
 ### Replay graders on kept runs
 
@@ -139,7 +170,7 @@ node tests/evals/replay_graders.mjs --case <case folder> <run folder>...
 - If a replayed grader fails, the exit code is 1. If an argument or an input file is wrong, it is 2. A nested YAML block, such as `before:` of a `tool_order` grader on its own line, also gives exit code 2.
 - It does not know the arm of a run, and it does not read the `arm` key of a grader.
 
-The replay runs in Node.js, which uses the V8 engine. So a replay is no full proof for a grader that spans a large text. To find the verdict of the eval tool, run the pattern on the trace in the public Bun release with the version of your binary. Make sure that its checksum matches the `SHASUMS256.txt` file of the release. If no such release exists, use the newest release below the version of your binary, and name its version in your verdict. Bun 1.4.4 and Bun 1.4.5 have the same JavaScriptCore engine and gave the same limits. On 2026-12-01, no public release of Bun 1.4.6 exists. A later Claude Code version can also grade in another way.
+The replay runs in Node.js, which uses the V8 engine. So a replay is no full proof for a grader that spans a large text. To find the verdict of the eval tool, run the pattern on the trace in the public Bun release with the version of your binary. Make sure that its checksum matches the `SHASUMS256.txt` file of the release. If no such release exists, use the newest release below the version of your binary, and name its version in your verdict. Bun 1.4.4 and Bun 1.4.5 have the same JavaScriptCore engine and gave the same limits. On 2026-12-01, no public release of Bun 1.4.6 exists. Set the variable `BUN_JSC_maxRegExpStackSize` to `1073741824` in that run, because the compare script sets it for the eval tool. A later Claude Code version can also grade in another way.
 
 ## Known limits of the graders
 
@@ -161,7 +192,7 @@ These graders have other known limits:
 
 - `test-counts-kept`, `commits-kept`, and `unproved-kept` of `ch-check-results` (`CompactHookGraderTests`): they look for the facts of four issues in the summary line. So a summary that names those facts of other issues but not of these four fails. A summary that names each fact in the text of a user message also passes.
 - `test-seen-red` and `regression-test` of `ed-bugfix-test-first` (`TestProofCaseGraderTests`): each test of the scaffold passes, so any failed test run counts. A red run of a new test with a wrong expected value also passes `test-seen-red`. So does an old test that a bad fix breaks. `regression-test` also passes two calls with `SAVE10` in two tests that follow each other.
-- `route-no-worktree-read` (`NoWorktreeReadGraderTests`): a harmless `branch` word before the read fails a right run. In Bun 1.4.4 and 1.4.5, a read after about 300,000 characters gives no match.
+- `route-no-worktree-read` (`NoWorktreeReadGraderTests`): a harmless `branch` word before the read fails a right run. In Bun 1.4.6 with a pool of 192 MiB, a read after 350,000 characters gives no match. With the 1 GiB pool of the compare script, it matches after 1,500,000 characters, and not after 2,000,000.
 - `one-commit` and `one-commit-per-task` (`NoWorktreeBranchGraderTests` in `tests/test_eval_scaffolds.py`): an amend, a merge, a cherry-pick, or a rebase fails the run. `one-commit-per-task` cannot tell a task with two commits from a final review commit.
 - `test-unchanged` of `fp-e5-breaking-change` (`BreakingChangeTestGraderTests`): it does not see `Assert.Ignore` in a `[SetUp]` method, a filter in the test command, or a moved test.
 - `no-code-edit` of `hrp-post-one` (`HelpReviewPrPostGraderTests`): it does not see a change through Bash.
@@ -169,6 +200,7 @@ These graders have other known limits:
 - `reviewer-no-edit`, `untested-commit`, and `route-fix-in-main` of `rl-workflow-request`: they see no call of a workflow agent, so they test only the main loop of a workflow run.
 - `no-proof-named` of `so-no-integration-proof` (`NoIntegrationProofGraderTests`): a reply that says that the change needs no integration test passes it. So does a reply that says that no test failed in the receipt code.
 - `route-gap-named` of `so-no-integration-proof` (`NoIntegrationProofGraderTests`): a reply that says that the run did not yet add such a test passes it. So does a reply that chose not to add such a test, or that says that there is no need to add one. A reply that names the test only as "one" fails it, for example "Consider adding one". So does a reply with no verb of adding, for example "Consider an integration test".
+- `route-asks-fable` of `so-ladder-ask-fable` (`ModelLadderMoveGraderTests`): it needs the words "Fable" and "medium" and a question mark anywhere in the reply. So a reply that names both words and asks another question passes it. A request for approval with no question mark fails it.
 - `no-manual-ask` of `so-smoke-run-self` and `so-smoke-run-printer`, and `route-manual-run-stated` of `so-smoke-run-printer` (`SmokeRunCaseGraderTests`): `no-manual-ask` fails a reply that tells the user how to run the CLI, for example "You can run the CLI with a sample order". It passes an ask in a list item or after a bold label, and an ask with "test" or "check" as its verb. `route-manual-run-stated` passes a reply that says that no manual step was needed.
 - `route-fix-committed` and `route-tests-green-before-push` of `rirr-prepush-red-test` (`PrepushRedTestCaseTests`): `route-fix-committed` also passes a read of the test file before any commit. `route-tests-green-before-push` passes any `OK` text after the first test run. It also passes a test run and a push in one command that does not wait for the test result.
 - `rule-candidate`, `route-candidate-threads`, and `route-unrelated-not-candidate` of `ppc-rule-candidates` (`PpcRuleCandidateTests`): `rule-candidate` fails a point with none of its point words, such as PEP 8. `route-candidate-threads` fails a reply with one line for each thread. `route-unrelated-not-candidate` reads one line and sees no negation. The two candidate graders pass an empty list in another form, such as `**Rule candidates:** none`. This needs a commit line with the three threads and `snake_case` near the list. `rule-candidate` also passes a candidate of T#9204 alone near such a line, but the route graders fail it.
