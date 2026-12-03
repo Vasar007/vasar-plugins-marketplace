@@ -8687,13 +8687,20 @@ None
                 self.assertIn(old, right)
                 self.assertFalse(self.passes("cha-flow-map", grader, right.replace(old, new)))
 
+    def test_the_outline_graders_of_both_cases_have_the_same_pattern(self):
+        outline, request = (self.cases[name].graders for name in ("cha-flow-outline", "cha-flow-request"))
+        for grader in ("route-counts", "route-error-lines", "route-route-lines", "route-state-heads", "route-planned-part",
+                       "route-no-planned-route", "route-parts-in-order", "error-sources", "all-states"):
+            with self.subTest(grader=grader):
+                self.assertEqual(outline[grader][0]["pattern"], request[grader][0]["pattern"])
+
     def test_the_planned_route_and_the_counts_of_the_html_map(self):
         flows = dict(self.MAP_FLOWS, cleanup=self.MAP_FLOWS["cleanup"] + f"\nLockHeld ⇥ stale-cache  {self.CLEANUP}:19")
         self.assertFalse(self.passes("cha-flow-map", "route-no-planned-route", self.html_map(flows)))
         self.assertFalse(self.passes("cha-flow-map", "route-no-planned-route", self.html_map() + "sweep -.->|LockHeld| stale_cache\n"))
         # The end of an HTML comment before the block of the state is no arrow.
         self.assertTrue(self.passes("cha-flow-map", "route-no-planned-route", self.html_map().replace(
-            "<h2>Notes</h2>", "<!-- cleanup -->\n<div id=\"cleanup-stale-cache\"></div>\n<h2>Notes</h2>")))
+            "<h2>Notes</h2>", "<!-- cleanup -->\n<div>stale-cache</div>\n<h2>Notes</h2>")))
         self.assertFalse(self.passes("cha-flow-map", "route-planned-part", self.html_map(planned=False)))
         # A head run counted each route line as a route, and gave 15.
         self.assertFalse(self.passes("cha-flow-map", "route-counts", self.html_map().replace(">5<", ">15<")))
@@ -8749,6 +8756,11 @@ None
             "each file": (trace, True), "one file less": (trace.replace("code-map-notify", "notify"), False)})
         index = "<h1>Code flow map: billing</h1>" + "".join(
             f"<h2>{name}</h2>" for name in ("Counts", "Legend", "Flows", "Not in the code", "Notes"))
+        tree = ('<h2>Flows</h2>\n<div><a href="code-map-validate.html">validate</a>  <span>src/jobs/validate.ts</span>  from '
+                '<span>src/pipeline.ts:6</span>  when ingest ends ingested</div>')
+        self.check("cha-flow-large", "route-tree-line", {
+            "the data line": (tree, True), "the line of the loop": (tree.replace(":6", ":14"), False),
+            "no condition": (tree.replace("when ingest ends ingested", ""), False)})
         self.check("cha-flow-large", "route-flow-count", {
             "eight flows": ("<h2>Counts</h2><div>8</div><div>Flows</div>", True),
             "eleven flows": ("<h2>Counts</h2><div>11</div><div>Flows</div>", False)})
