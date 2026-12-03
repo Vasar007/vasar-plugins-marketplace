@@ -1001,14 +1001,14 @@ class IncludeTests(WorktreeCase):
         self.include("local/\n")
         self.write("local/a.txt", "a\n")
         self.write("local/b.txt", "b\n")
-        copyfile = shutil.copyfile
+        copy = shutil.copy
 
         def fake(source, target):
             if source.endswith("a.txt"):
                 raise OSError("disk full")
-            return copyfile(source, target)
+            return copy(source, target)
 
-        with mock.patch.object(wt.shutil, "copyfile", fake):
+        with mock.patch.object(wt.shutil, "copy", fake):
             code, out = self.in_process("create", REF, "--repo", self.repo)
         self.assertEqual(code, 1, out)
         self.assertRegex(out, r"(?m)^FAILED the copy of local/a\.txt: disk full")
@@ -1020,14 +1020,42 @@ class IncludeTests(WorktreeCase):
         self.write("local/a.txt", "a\n")
         real = wt.git_result
 
-        def fake(cwd, *args):
-            return (128, "", "fatal: broken") if args[0] == "check-ignore" and "--" in args else real(cwd, *args)
+        def fake(cwd, *args, **options):
+            return (128, "", "fatal: broken") if "--stdin" in args else real(cwd, *args, **options)
 
         with mock.patch.object(wt, "git_result", fake):
             code, out = self.in_process("create", REF, "--repo", self.repo)
         self.assertEqual(code, 1, out)
-        self.assertIn("FAILED the ignore check of local/a.txt: fatal: broken", out)
+        self.assertIn("FAILED the ignore test of the files of .worktreeinclude: git check-ignore failed: fatal: broken",
+                      out)
         self.assertFalse((self.path() / "local").exists())
+        self.assertIn("RESULT: CREATED, BUT BOOTSTRAP STEPS FAILED: 1.", out)
+
+    def test_one_git_process_tests_all_files(self):
+        self.include("local/\nscratch.txt\n")
+        self.write("local/a.txt", "a\n")
+        self.write("local/b c.txt", "b\n")
+        self.write("scratch.txt", "untracked and not ignored\n")
+        real, calls = wt.git_result, []
+
+        def fake(cwd, *args, **options):
+            calls.append(args)
+            return real(cwd, *args, **options)
+
+        with mock.patch.object(wt, "git_result", fake):
+            code, out = self.in_process("create", REF, "--repo", self.repo)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len([args for args in calls if "--stdin" in args]), 1, calls)
+        self.assertEqual(self.include_lines(out), ["INCLUDE copied local/a.txt", "INCLUDE copied local/b c.txt",
+                                                   "INCLUDE skipped scratch.txt: git does not ignore it in the worktree"])
+
+    @unittest.skipIf(os.name == "nt", "Windows has no executable bit")
+    def test_copy_keeps_the_executable_bit(self):
+        self.include("local/\n")
+        self.write("local/env.sh", "#!/bin/sh\n")
+        os.chmod(self.repo / "local" / "env.sh", 0o755)
+        self.script("create", REF)
+        self.assertTrue(os.access(self.path() / "local" / "env.sh", os.X_OK))
 
     def test_failed_list_of_the_files_is_a_failed_step(self):
         self.include("local/\n")
@@ -1126,9 +1154,19 @@ class SeparateGitFolderTests(WorktreeCase):
         out = self.script("create", "feature/second", cwd=self.path())
         self.assertIn(f"MADE {self.path('feature/second')}", out)
 
+    def test_git_folder_with_the_name_dot_git_in_another_place(self):
+        # Git then lists the folder above that git folder as the first worktree, and it is no worktree.
+        store = self.tmp / "store" / "proj"
+        store.mkdir(parents=True)
+        run(["git", "init", "-q", f"--separate-git-dir={store / '.git'}"], cwd=self.repo, check=True)
+        out = self.script("create", REF)
+        self.assertIn(f"REPO {self.repo}", out.splitlines())
+        self.assertIn(f"MADE {self.path()}", out)
+        self.assertFalse((store / ".claude").exists())
+
     def test_run_from_the_git_folder_is_a_setup_error(self):
         result = run([sys.executable, "-I", SCRIPT, "prune", "--repo", self.git_folder])
-        self.assertResult(result, 2, "error: git rev-parse failed")
+        self.assertResult(result, 2, "separate git folder", "Give --repo <main worktree>")
 
     def test_linked_worktree_outside_the_main_worktree_is_a_setup_error(self):
         outside = self.tmp / "outside"

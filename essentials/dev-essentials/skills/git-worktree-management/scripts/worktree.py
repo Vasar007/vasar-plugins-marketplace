@@ -120,10 +120,10 @@ def emit_all(kind, items):
         emit(f"{kind} ... {len(items) - MAX_PATHS} more")
 
 
-def git_result(cwd, *args):
-    """Run git with no input and no terminal prompt. Return its exit code, its stdout, and its stderr as one line.
+def git_result(cwd, *args, data=None):
+    """Run git with no terminal prompt. Return its exit code, its stdout, and its stderr as one line.
 
-    A command that talks to the remote gets REMOTE_SECONDS. After that time, git stops, and the exit code is 124.
+    Git gets the bytes of data as its input, or no input. A command that talks to the remote gets REMOTE_SECONDS. After that time, git stops, and the exit code is 124.
     Git also stops an http transfer that gets no data for that time. The output of git is in English.
     """
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", LC_ALL="C", LANGUAGE="C")
@@ -132,8 +132,8 @@ def git_result(cwd, *args):
         # On Windows, the http helper of git holds the pipes, so the timeout alone does not end the wait.
         args = ("-c", "http.lowSpeedLimit=1", "-c", f"http.lowSpeedTime={seconds}", *args)
     try:
-        result = subprocess.run(["git", "-C", str(cwd), *args], stdin=subprocess.DEVNULL, capture_output=True, env=env,
-                                timeout=seconds)
+        source = {"stdin": subprocess.DEVNULL} if data is None else {"input": data}
+        result = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, env=env, timeout=seconds, **source)
     except subprocess.TimeoutExpired:
         return 124, "", f"no answer after {seconds} seconds"
     err = " ".join(result.stderr.decode("utf-8", "replace").split())
@@ -200,19 +200,22 @@ def git_folder_of(folder):
 def main_root(folder, first, common):
     """The folder of the main worktree.
 
-    "git worktree list" names the main worktree first. In a repository with a separate git folder, that
-    entry is the git folder itself, and git prints the main worktree nowhere. Its .git file names the git
-    folder, and each worktree of this script is below it. So the root is the first such folder, from the
-    work tree of the given folder upward.
+    "git worktree list" names the main worktree first. Git makes that entry from the common git folder: it
+    cuts a last part ".git". So in a repository with a separate git folder, the entry is the git folder or
+    the folder above it, and git prints the main worktree nowhere. The .git file of the main worktree names
+    the git folder, and each worktree of this script is below the main worktree. So the root is the first
+    such folder, from the work tree of the given folder upward. With no such folder, the git folder is not
+    separate, and the first entry is the root.
     """
-    if norm(first) != norm(common):
-        return first
-    top = Path(git(folder, "rev-parse", "--path-format=absolute", "--show-toplevel").strip())
-    for candidate in (top, *top.parents):
+    code, out, _ = git_result(folder, "rev-parse", "--path-format=absolute", "--show-toplevel")
+    top = Path(out.strip()) if code == 0 else None  # The command fails in a git folder, which is no work tree.
+    for candidate in (top, *top.parents) if top else ():
         if git_folder_of(candidate) == norm(common):
             return candidate
-    raise Stop(f"the repository has the separate git folder {show(common)}, and no folder from {show(str(top))} "
-               "upward is its main worktree. Give --repo <main worktree>")
+    if norm(first) != norm(common):
+        return first
+    raise Stop(f"the repository has the separate git folder {show(common)}, and no folder from "
+               f"{show(str(top or folder))} upward is its main worktree. Give --repo <main worktree>")
 
 
 class Repo:
@@ -458,6 +461,17 @@ def included_files(repo):
     return names
 
 
+def ignored_names(path, names):
+    """The names that git ignores in the worktree at path. One git process tests all names."""
+    if not names:
+        return set()
+    data = "\0".join(names).encode("utf-8", "surrogateescape")
+    code, out, err = git_result(path, "check-ignore", "-z", "--stdin", data=data)
+    if code not in (0, 1):  # 1 = git ignores none of the names.
+        raise Stop(f"git check-ignore failed: {err}")
+    return {name for name in out.split("\0") if name}
+
+
 def copy_included(repo, path):
     """Copy each file that .worktreeinclude names into the new worktree. Return the number of copies that failed."""
     try:
@@ -479,25 +493,30 @@ def copy_included(repo, path):
         if shown <= MAX_PATHS:
             emit(f"INCLUDE {line}")
 
+    candidates = []
     for name in names:
-        source, target = repo.root / name, path / name
         try:
-            if source.is_symlink() or not source.is_file():
+            if (repo.root / name).is_symlink() or not (repo.root / name).is_file():
                 report(f"skipped {show(name)}: not a regular file")
-                continue
-            if os.path.lexists(str(target)):
+            elif os.path.lexists(str(path / name)):
                 report(f"kept {show(name)}: the branch has its own")
-                continue
-            code, _, err = git_result(path, "check-ignore", "-q", "--", name)
-            if code == 1:
-                report(f"skipped {show(name)}: git does not ignore it in the worktree")
-                continue
-            if code != 0:
-                failed += 1
-                emit(f"FAILED the ignore check of {show(name)}: {err}")
-                continue
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(str(source), str(target))
+            else:
+                candidates.append(name)
+        except OSError as error:
+            failed += 1
+            emit(f"FAILED the copy of {show(name)}: {error}")
+    try:
+        ignored = ignored_names(path, candidates)
+    except Stop as error:
+        emit(f"FAILED the ignore test of the files of {INCLUDE_FILE}: {error}")
+        return failed + 1
+    for name in candidates:
+        if name not in ignored:
+            report(f"skipped {show(name)}: git does not ignore it in the worktree")
+            continue
+        try:
+            (path / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(str(repo.root / name), str(path / name))  # copy() keeps the mode, so a script stays executable.
             report(f"copied {show(name)}")
         except OSError as error:
             failed += 1
