@@ -10,7 +10,7 @@ This skill turns structured content into one self-contained HTML file. Examples 
 
 This skill is not the built-in Artifact publishing of the environment (`artifact-design`, `artifact-diagramming`, and the `Artifact` tool). That tool hosts a shareable web page at a URL that the platform manages. This skill writes a plain `.html` file to disk, into the artifacts folder of the repository or of the task. If the deliverable is a file in the repository, for example an implementation-plan document or a PR-review report, use this skill. Do not send the output of this skill through the `Artifact` tool. If the user asked for a hosted Artifact, do not use this skill.
 
-If the user asks for a map of code flow, for example the states and the routes of a job, follow `references/code-flow-map.md` in place of the section "Core structure". Do not use that file for another artifact.
+If the request itself asks for a map of code flow, follow `references/code-flow-map.md` in place of the section "Core structure". An example is "map the states and the routes of this job". For each other request, such as a plan view or a review of such code, do not read that file.
 
 If the artifact needs a chart, a graph, or a KPI visualization, invoke the `dataviz` skill for the color and form rules. A mermaid flow diagram does not need it. Put the result of `dataviz` into the structure below. `dataviz` is an optional skill from outside this plugin. If it is not installed, draw a plain, restrained chart in the style of the rest of the artifact.
 

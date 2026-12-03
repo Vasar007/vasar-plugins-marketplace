@@ -4,4 +4,4 @@ tags: [triggers, create-html-artifact]
 allowed_tools: [Skill, Read, Glob, Grep]
 ---
 
-How does this function work, and what does it do when the list is empty? `def mean(xs): return sum(xs) / len(xs) if xs else 0`
+How does this function handle an empty list? `def mean(xs): return sum(xs) / len(xs) if xs else 0`

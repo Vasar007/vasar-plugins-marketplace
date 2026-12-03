@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: '^(?=[\s\S]*(?:→|&rarr;)\s*(?:<[^>]*>\s*)*compile\s*(?:<[^>]*>\s*)*src/jobs/build\.ts:21(?!\d))(?=[\s\S]*(?:→|&rarr;)\s*(?:<[^>]*>\s*)*built\s*(?:<[^>]*>\s*)*src/jobs/build\.ts:39(?!\d))(?=[\s\S]*(?:→|&rarr;)\s*(?:<[^>]*>\s*)*published\s*(?:<[^>]*>\s*)*src/jobs/publish\.ts:32(?!\d))(?=[\s\S]*on channel\s*(?:<[^>]*>\s*)*├\s*(?:<[^>]*>\s*)*stable\s*(?:<[^>]*>\s*)*(?:→|&rarr;)\s*(?:<[^>]*>\s*)*upload\s*(?:<[^>]*>\s*)*src/jobs/publish\.ts:13(?!\d))(?=[\s\S]*└\s*(?:<[^>]*>\s*)*nightly\s*(?:<[^>]*>\s*)*(?:→|&rarr;)\s*(?:<[^>]*>\s*)*published\s*(?:<[^>]*>\s*)*src/jobs/publish\.ts:14(?!\d))'
+pattern: '^(?=[\s\S]*(?:→|&rarr\W)(?:\s|&[#\w]+\W|<[^>]*>)*compile(?:\s|&[#\w]+\W|<[^>]*>)*src/jobs/build\.ts:21(?!\d))(?=[\s\S]*(?:→|&rarr\W)(?:\s|&[#\w]+\W|<[^>]*>)*built(?:\s|&[#\w]+\W|<[^>]*>)*src/jobs/build\.ts:39(?!\d))(?=[\s\S]*(?:→|&rarr\W)(?:\s|&[#\w]+\W|<[^>]*>)*published(?:\s|&[#\w]+\W|<[^>]*>)*src/jobs/publish\.ts:32(?!\d))(?=[\s\S]*on channel(?:\s|&[#\w]+\W|<[^>]*>)*├(?:\s|&[#\w]+\W|<[^>]*>)*stable(?:\s|&[#\w]+\W|<[^>]*>)*(?:→|&rarr\W)(?:\s|&[#\w]+\W|<[^>]*>)*upload(?:\s|&[#\w]+\W|<[^>]*>)*src/jobs/publish\.ts:13(?!\d))(?=[\s\S]*└(?:\s|&[#\w]+\W|<[^>]*>)*nightly(?:\s|&[#\w]+\W|<[^>]*>)*(?:→|&rarr\W)(?:\s|&[#\w]+\W|<[^>]*>)*published(?:\s|&[#\w]+\W|<[^>]*>)*src/jobs/publish\.ts:14(?!\d))'
 target: { source: file, path: job-map.html }
 ---
