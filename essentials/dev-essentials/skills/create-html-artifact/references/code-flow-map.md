@@ -19,9 +19,9 @@ Both forms hold the same parts and the same lines.
 
 ## Parts
 
-Use these headings, in this order:
+Use these headings, in this order, and no other headings except the state headers:
 
-1. `Code flow map: <scope>`: the title. One sentence below it says where the structure comes from.
+1. `Code flow map: <scope>`: the title. The scope is only the path of the mapped folder or file, or the name of the repository for the whole code. One sentence below it says where the structure comes from.
 2. `Counts`: one number for each of Flows, States, Steps, Routes, Error routes, Catch routes, Unreachable, and Not in the code, in this order. Routes counts only the `→` lines. Catch routes counts the `catch` lines and the flow-wide lines.
 3. `Legend`: the line `▶ start state · → route · ├ └ branch · ⇥ error route or catch route · ⇢ not in the code`.
 4. `Flows`: a tree of the flows with their files, sorted by path. A flow that another flow runs goes below its first caller. A caller with no states, such as a schedule, gets a line here and no part 5.
