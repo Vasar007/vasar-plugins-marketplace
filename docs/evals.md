@@ -71,7 +71,7 @@ A behavior suite is a set of eval cases that runs a workflow skill on a small pl
 
 | Plugin | Suite tags | Where it runs |
 | --- | --- | --- |
-| `dev-essentials` | The name of each skill or command with a folder in `evals/`, such as `review-loop`, `feature-pipeline`, and `merge-pr`. The tag `composers` covers `compose-pr`, `compose-task`, and the guide draft of `create-documentation`. The tag `create-documentation` selects the other cases of that skill. The tag `compact-hook` selects the case of the `PreCompact` hook | WSL2 or Linux. `create-html-artifact` grants no shell tool, so it also runs on Windows. Its `cha-flow-*` cases need `--scaffold` and `--allow-tools Write Edit` |
+| `dev-essentials` | The name of each skill or command with a folder in `evals/`, such as `review-loop`, `feature-pipeline`, and `merge-pr`. The tag `composers` covers `compose-pr`, `compose-task`, and the guide draft of `create-documentation`. The tag `create-documentation` selects the other cases of that skill. The tag `compact-hook` selects the case of the `PreCompact` hook | WSL2 or Linux. `create-html-artifact` grants no shell tool, so `cha-30-findings` also runs on Windows. Its `cha-flow-*` cases ran only in WSL2, and they need `--scaffold` and `--allow-tools Write Edit` |
 | `dotnet-backend-dev` | `write-tests` | WSL2 or Linux |
 | `doc-styles` | `style-compare-openbsd`, `style-compare-se`, `style-compare-both`, or `style-compare` for all three | WSL2 or Linux, because the hooks need `python3` and `node` |
 

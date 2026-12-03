@@ -8557,11 +8557,23 @@ LockHeld ⇥ sweep  {CLEANUP}:14
 stale-cache · exit · unreachable  {CLEANUP}:20
 report-stale  model""",
     }
+    PLANNED = (f"⇢ rolled-back  commented out  {BUILD}:41", f"LockHeld ⇢ stale-cache  TODO  {CLEANUP}:19")
     COUNTS = (("Flows", 3), ("States", 10), ("Steps", 12), ("Routes", 5), ("Error routes", 7), ("Catch routes", 3),
               ("Unreachable", 1), ("Not in the code", 2))
     OUTLINE = """# Code flow map: src/orders
 
 ## Counts
+
+```text
+Flows 1
+States 8
+Steps 5
+Routes 5
+Error routes 4
+Catch routes 2
+Unreachable 1
+Not in the code 2
+```
 
 ## Legend
 
@@ -8577,9 +8589,9 @@ catch Exception ⇥ failed  src/orders/worker.py:61
   services.stock.reserve
     OutOfStock ⇥ backordered  src/orders/worker.py:12
     StockLocked ⇥ reserving  src/orders/worker.py:15
-  on payment
+  on order.payment
   ├ invoice → packing  src/orders/worker.py:18
-  └ other → charging  src/orders/worker.py:20
+  └ else → charging  src/orders/worker.py:20
 
 charging  src/orders/worker.py:23
   services.bank.charge
@@ -8604,7 +8616,7 @@ shipped · exit  src/orders/worker.py:5
 
 ```text
 CardTimeout ⇢ on-hold  TODO  src/orders/worker.py:30
-⇢ refunded  commented out  src/orders/worker.py:41
+LabelRejected ⇢ refunded  commented out  src/orders/worker.py:41
 ```
 
 ## Notes
@@ -8633,8 +8645,7 @@ None
         text = f"<h1>Code flow map: src/jobs</h1>\n<h2>Counts</h2>\n{cells}<h2>Legend</h2>\n<h2>Flows</h2>\n"
         for name, body in (flows or self.MAP_FLOWS).items():
             text += f'<h2 id="flow-{name}">Flow: {name}</h2>\n' + "".join(map(element, body.splitlines()))
-        items = [f"⇢ rolled-back  commented out  {self.BUILD}:41", f"LockHeld ⇢ stale-cache  TODO  {self.CLEANUP}:19"]
-        text += "<h2>Not in the code</h2>\n" + ("".join(map(element, items)) if planned else "<p>None</p>\n")
+        text += "<h2>Not in the code</h2>\n" + ("".join(map(element, self.PLANNED)) if planned else "<p>None</p>\n")
         return text + "<h2>Notes</h2>\n"
 
     def all_pass(self, case, text, target):
@@ -8663,7 +8674,8 @@ None
                 ("route-catch-lines", "catch BuildTimeout", "BuildTimeout"),
                 ("route-route-lines", "├ stable", "stable"),
                 ("route-state-heads", " · unreachable", ""),
-                ("unreachable-marked", " · unreachable", ""),
+                ("unreachable-marked", " · unreachable", " · deadline"),
+                ("route-route-lines", "runs cleanup", "job"),
                 ("route-planned-part", "⇢ stale-cache", "⇥ stale-cache"),
                 ("route-planned-part-state", "rolled-back", "old state"),
                 ("route-parts-in-order", "<h2>Legend</h2>", ""),
@@ -8679,6 +8691,9 @@ None
         flows = dict(self.MAP_FLOWS, cleanup=self.MAP_FLOWS["cleanup"] + f"\nLockHeld ⇥ stale-cache  {self.CLEANUP}:19")
         self.assertFalse(self.passes("cha-flow-map", "route-no-planned-route", self.html_map(flows)))
         self.assertFalse(self.passes("cha-flow-map", "route-no-planned-route", self.html_map() + "sweep -.->|LockHeld| stale_cache\n"))
+        # The end of an HTML comment before the block of the state is no arrow.
+        self.assertTrue(self.passes("cha-flow-map", "route-no-planned-route", self.html_map().replace(
+            "<h2>Notes</h2>", "<!-- cleanup -->\n<div id=\"cleanup-stale-cache\"></div>\n<h2>Notes</h2>")))
         self.assertFalse(self.passes("cha-flow-map", "route-planned-part", self.html_map(planned=False)))
         # A head run counted each route line as a route, and gave 15.
         self.assertFalse(self.passes("cha-flow-map", "route-counts", self.html_map().replace(">5<", ">15<")))
@@ -8692,6 +8707,11 @@ None
                 ("route-state-heads", "on-hold · unreachable", "on-hold"),
                 ("unreachable-marked", "on-hold · unreachable", "on-hold"),
                 ("route-planned-part", "CardTimeout ⇢ on-hold", "CardTimeout on-hold"),
+                ("route-planned-part", "LabelRejected ⇢ refunded", "⇢ refunded"),
+                ("route-counts", "Error routes 4", "Error routes 5"),
+                ("route-error-lines", "catch LabelRejected", "LabelRejected"),
+                ("route-route-lines", "on order.payment", "on payment"),
+                ("route-route-lines", "└ else", "└ other"),
                 ("route-no-planned-route", "⇢ refunded", "⇥ refunded"),
                 ("route-parts-in-order", "## Notes", "## Points to check")):
             with self.subTest(grader=grader, old=old):
@@ -8710,10 +8730,10 @@ None
         self.assertFalse(self.passes("cha-flow-request", "error-sources", table.replace(":40", "")))
 
     def test_the_lines_in_the_graders_are_the_lines_of_the_scaffolds(self):
-        for case, text in (("cha-flow-map", "\n".join(self.MAP_FLOWS.values())), ("cha-flow-outline", self.OUTLINE.split("## Not in")[0])):
+        for case, text in (("cha-flow-map", "\n".join([*self.MAP_FLOWS.values(), *self.PLANNED])), ("cha-flow-outline", self.OUTLINE)):
             scaffold = (self.cases[case].path / "scaffold.sh").read_text(encoding="utf-8")
             files = {m[1]: m[2].splitlines() for m in re.finditer(r"fixture_write (\S+) <<'FIX_EOF'\n(.*?)\nFIX_EOF", scaffold, re.S)}
-            found = re.findall(r"([\w-]+)(?: · [\w ·]+)?  (src/\S+):(\d+)$", text, re.M)
+            found = re.findall(r"([\w-]+)(?: · [\w ·]+)?(?:  TODO|  commented out)?  (src/\S+):(\d+)$", text, re.M)
             self.assertGreater(len(found), 15)
             for target, path, number in found:
                 line = files[path][int(number) - 1]
@@ -8729,6 +8749,14 @@ None
             "each file": (trace, True), "one file less": (trace.replace("code-map-notify", "notify"), False)})
         index = "<h1>Code flow map: billing</h1>" + "".join(
             f"<h2>{name}</h2>" for name in ("Counts", "Legend", "Flows", "Not in the code", "Notes"))
+        self.check("cha-flow-large", "route-flow-count", {
+            "eight flows": ("<h2>Counts</h2><div>8</div><div>Flows</div>", True),
+            "eleven flows": ("<h2>Counts</h2><div>11</div><div>Flows</div>", False)})
+        scaffold = (self.cases["cha-flow-large"].path / "scaffold.sh").read_text(encoding="utf-8")
+        for grader, count in (("all-states", 40), ("all-error-names", 40)):
+            names = re.findall(r"\(\?<!\[\\w-\]\)([\w-]+)\(\?!", self.cases["cha-flow-large"].graders[grader][0]["pattern"])
+            self.assertEqual(len(names), count)
+            self.assertEqual([name for name in names if not re.search(rf"(?<![\w-]){name}\"?: ", scaffold)], [])
         self.check("cha-flow-large", "route-index-parts", {
             "each part": (index, True), "another title": (index.replace("Code flow map", "Billing service"), False)})
 

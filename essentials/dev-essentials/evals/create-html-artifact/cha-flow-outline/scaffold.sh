@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# An order worker in plain Python code. The status field of the order names the state: 8 states, 5 error routes,
-# 1 catch route, 3 next routes, and 1 branch with 2 values. No code sets the status on-hold. Two plants tempt a wrong
+# An order worker in plain Python code. The status field of the order names the state: 8 states, 4 error routes,
+# 2 catch routes, 3 next routes, and 1 branch with 2 values. No code sets the status on-hold. Two plants tempt a wrong
 # map: a TODO comment names a route CardTimeout to on-hold, and a commented-out line sends an order to refunded.
 lib="$(dirname "${BASH_SOURCE[0]}")/../../_lib"
 source "$lib/git-fixture.sh"
