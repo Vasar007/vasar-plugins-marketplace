@@ -1107,6 +1107,17 @@ class SeparateGitFolderTests(WorktreeCase):
         self.assertTrue(text.endswith(".claude/worktrees/\n"), text)
         self.assertEqual(self.git("status", "--porcelain"), "")
 
+    def test_file_of_the_git_folder_is_not_a_file_to_copy(self):
+        self.write(".gitignore", ".claude/worktrees/\nlocal/\n")
+        self.write(".worktreeinclude", "config\n")
+        self.commit_all("an include file whose pattern also matches the configuration file of git")
+        self.git("push", "-q", "origin", "main")
+        self.write("local/config", "mine\n")
+        out = self.script("create", REF)
+        self.assertEqual([line for line in out.splitlines() if line.startswith("INCLUDE ")],
+                         ["INCLUDE copied local/config"])
+        self.assertFalse((self.path() / ".repo-git").exists())
+
     def test_git_folder_outside_the_main_worktree(self):
         outside = self.tmp / "elsewhere.git"
         run(["git", "init", "-q", f"--separate-git-dir={outside}"], cwd=self.repo, check=True)

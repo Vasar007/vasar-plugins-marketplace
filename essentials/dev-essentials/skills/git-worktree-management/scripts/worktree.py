@@ -227,7 +227,8 @@ class Repo:
         entries = list_worktrees(folder)
         if not entries or entries[0].bare:
             raise Stop("a bare repository has no main worktree")
-        self.root = main_root(folder, entries[0].path, out.rstrip("\n"))
+        self.common = Path(out.rstrip("\n"))
+        self.root = main_root(folder, entries[0].path, str(self.common))
         self.folder = self.root.joinpath(*FOLDER)
         if not inside(self.folder, self.root):
             raise Stop(f"the folder {show(str(self.folder))} is not inside the repository")
@@ -444,13 +445,17 @@ def included_files(repo):
 
     Git reads the patterns, so they have the syntax of .gitignore. The SETTINGS step owns .claude/settings.local.json.
     A name that ends with "/" is a nested repository, for example a linked worktree, and is not a file.
+    Git lists the files of a separate git folder inside the main worktree as untracked, and they are not files to copy.
     """
     source = repo.root / INCLUDE_FILE
     if not source.is_file():
         return None
     out = git(repo.root, "ls-files", "-z", "--others", "--ignored", f"--exclude-from={source}")
     settings = "/".join(SETTINGS)
-    return [name for name in out.split("\0") if name and not name.endswith("/") and name != settings]
+    names = [name for name in out.split("\0") if name and not name.endswith("/") and name != settings]
+    if inside(repo.common, repo.root):
+        names = [name for name in names if not inside(repo.root / name, repo.common)]
+    return names
 
 
 def copy_included(repo, path):
