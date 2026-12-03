@@ -29,6 +29,9 @@ REPO = Path(__file__).resolve().parents[2]
 # The eval stand-ins live outside the plugins, because the claude.ai sync skips a plugin with a nested manifest.
 STUBS = Path("tests/evals/stubs")
 STUB_FOLDER = "eval-stubs"
+# The regex graders run in the Bun of the claude binary. A search that fills this pool ends with no match and no error.
+REGEX_POOL_VARIABLE = "BUN_JSC_maxRegExpStackSize"
+REGEX_POOL_BYTES = str(1024 ** 3)
 
 RULES = """\
 rules:
@@ -495,11 +498,20 @@ def export_plugin(args, tmp, side, revision):
     return plugin, sha
 
 
+def eval_environment():
+    """The environment of claude plugin eval, with a larger memory pool for the regex graders. A value of the caller stays."""
+    env = dict(os.environ)
+    # os.environ ignores the case of a name on Windows, and a plain dict does not.
+    if REGEX_POOL_VARIABLE not in os.environ:
+        env[REGEX_POOL_VARIABLE] = REGEX_POOL_BYTES
+    return env
+
+
 def run_eval(args, side, plugin, sha, result, claude, suite, runner):
     """Run the suite on one copy. Return the exit code of claude plugin eval."""
     print(f"Running the suite on the {side} commit {sha[:12]}.", file=sys.stderr)
     try:
-        code = runner(eval_command(args, plugin, result, claude, suite), cwd=plugin).returncode
+        code = runner(eval_command(args, plugin, result, claude, suite), cwd=plugin, env=eval_environment()).returncode
     except FileNotFoundError as exc:
         raise InputError(f"cannot start {args.claude}: {exc}") from exc
     if not result.is_file():

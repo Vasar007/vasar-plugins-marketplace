@@ -38,6 +38,6 @@ Pass `effort` on each dispatch of a general agent type such as `general-purpose`
 - An agent type whose file sets `effort`, for example `dev-essentials:test-runner`, needs no `effort` parameter. A parameter in the call wins over the file.
 - A fork takes no `effort` parameter.
 
-If the `Agent` tool has no `effort` parameter, or the model has no effort levels, leave it out. Then the ladder makes no move that only raises the effort.
+If the `Agent` tool has no `effort` parameter, or the model has no effort levels, leave it out. Then the ladder makes no move that only raises the effort. A step that falls short moves one model up, and the ladder ends at Fable.
 
 Do not set the effort of the session with the environment variable `CLAUDE_CODE_EFFORT_LEVEL`. It overrides the `effort` parameter and the agent file of every subagent. To set the effort of the session, use `/effort` or the `--effort` flag.

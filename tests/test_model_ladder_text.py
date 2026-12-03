@@ -1,4 +1,4 @@
-"""Tests for the text of the model ladder: Opus at medium effort first, then more effort, then Fable.
+"""Tests for the text of the model ladder: Opus at medium effort first, then high, then Fable at medium.
 
 The section "Model selection" of the skill subagent-orchestration owns the ladder. Fable is a step of the ladder,
 not an exception. These tests fail if a file of a plugin keeps the old rule, for example after a merge.
@@ -16,6 +16,11 @@ OLD_RULES = (
     "pass the level that the task needs",
     "| Keep Opus |",
     "keep Opus (see",
+    "effort before model",
+    "on Opus at `xhigh`",
+    "up to `xhigh`",
+    "Fable at `xhigh`",
+    "one model up at `high`",
 )
 
 

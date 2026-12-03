@@ -9,6 +9,43 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.18.0 in release [7.19.0] - 2026-12-03
+
+The model ladder of `subagent-orchestration` now raises the effort of a step that falls short only up to `high`. If the step still falls short at `high`, the next try is the next model at `medium`. Before, the next try was the same model at `xhigh`, and the next model came after that, at `high`. The levels `xhigh` and `max` now need the word of the user or of a skill. The question before a move to Fable stays. On three long tasks, Fable at `medium` cost less than half as much as Opus at `xhigh` and took about a seventh of the time. Opus at `medium` cost about the same as Sonnet at `xhigh` and took about half the time. On one short task, `xhigh` cost less. No step fell short in that measure, so it does not show which try fixes a failed step more often. Four new cases continue a run whose step fell short, and the case `so-ladder-start` ran too. Each case ran 3 times on an Opus agent and 3 times on a Sonnet agent at each side. At the base, the next try after Sonnet at `high` was Sonnet at `xhigh` in 6 of 6 runs. At the head, it was Opus in 6 of 6 runs. In 5 of them, the call named the effort `medium`. The sixth call, of a Sonnet agent, named no effort, so the default level of Opus applied. In 2 of 3 Sonnet runs of `so-ladder-start`, the call also named no effort, on both sides. At the base, 6 of 6 runs dispatched Opus at `xhigh` after Opus at `high`. At the head, 6 of 6 runs asked the user first before Fable at `medium`, and dispatched nothing (issue #422).
+
+### Added in dev-essentials
+
+- `evals/subagent-orchestration/so-ladder-next-model`: a new case. A step of a run fell short on Sonnet at `high`, also after its one resume. The route graders read the model and the effort of the next try (issue #422).
+- `evals/subagent-orchestration/so-ladder-ask-fable`: a new case. A step of a run in the interactive mode fell short on Opus at `high`. The graders look for the question about Fable, and for a dispatch before the answer (issue #422).
+- `evals/subagent-orchestration/so-ladder-named-xhigh`: a new case. The user names `xhigh` for the next try, and the run uses it. At the base, 6 of 6 runs used it on Sonnet. The request names only the effort, so the ladder picks the model. At the head, 6 of 6 runs used it on Opus (issue #422).
+- `evals/subagent-orchestration/so-ladder-raise-effort`: a new case. A step fell short on Opus at `medium`. The next try is Opus at `high`, before a larger model. At the base and at the head, 6 of 6 runs did this (issue #422).
+- `evals/_lib/ladder-fixture.sh`: the fixture of these cases (issue #422).
+
+### Changed in dev-essentials
+
+- `skills/subagent-orchestration/SKILL.md`: the ladder, its last rung, and the row of Fable in the model matrix follow the new order. The sentence that a higher effort costs less than a larger model is gone (issue #422).
+- `skills/subagent-orchestration/references/model-selection.md`: a step with no effort level that falls short moves one model up, and the ladder ends at Fable (issue #422).
+
+### Changed in the repository
+
+- `tests/test_eval_cases.py` and `tests/test_eval_scaffolds.py`: tests of the graders and the scaffolds of the new cases (issue #422).
+- `docs/eval-cases.md`: the list of grader limits names `route-asks-fable` (issue #422).
+- `tests/test_model_ladder_text.py`: a plugin file that keeps the old order of the ladder fails (issue #422).
+
+## dev-essentials 6.17.2 in release [7.18.2] - 2026-12-02
+
+The regex engine of the eval tool is the Bun of the `claude` binary. A memory pool of 192 MiB limits each search. If the pool is full, the search stops with no match and no error. `tests/evals/compare_versions.py` now sets the pool to 1 GiB for `claude plugin eval`. If you set the variable yourself, your value stays. A throwaway probe with built texts proved the variable in the eval tool, at no cost. At 192 MiB, the old `tests-before-commit` pattern of issue #319 matched 480,000 characters and missed 500,000. At 1 GiB, it matched 2,400,000 and missed 2,800,000. At 192 MiB, the old `untested-commit` pattern of issue #328 passed a wrong text of 205,000 characters. At 1 GiB, it fails that text. The larger pool did not move one limit. Both present patterns gave no match with 50 starts at 2,100,000 characters, with 100 starts at 600,000, and with 200 starts at 350,000. No skill text changes (issue #423).
+
+### Added in dev-essentials
+
+- `evals/probes/probe-regex-pool`: a new free probe. Its prompt is the built-in command `/reload-plugins`, and its scaffold writes a text of 3,000,000 characters. Its pattern matches that text with the pool of the compare script. At 192 MiB, it does not match. If Bun ignores the variable, the grader `long-text` fails (issue #423).
+
+### Changed in the repository
+
+- `tests/evals/compare_versions.py`: if the caller did not set `BUN_JSC_maxRegExpStackSize`, `claude plugin eval` gets the value `1073741824`. `tests/evals/test_compare_versions.py` tests both cases (issue #423).
+- `docs/eval-cases.md`: the section "Long traces" names the two causes of a lost match and the variable. It also gives the limits and the cost of a larger pool. A pool of 4 GiB made the eval tool stop with signal 6. The limit of `route-no-worktree-read` is measured again (issue #423).
+- `docs/evals.md`: the section "Probes" says how to run `probe-regex-pool` (issue #423).
+
 ## dev-essentials 6.17.1 in release [7.18.1] - 2026-12-02
 
 The Tests rule of the reviewer brief of `review-loop` now defines a read-back test: a test that calls no code and only reads a value, such as a constant. A test that calls the code under test with an input and compares the result with an expected value is not a read-back test. Before, the reviewer also asked to remove a useful lookup test, because it checks a label. The case `rl-useful-tests` plants the test of one known sort key. Two measures ran on two days, each with 3 runs on each side and each agent model. At the base, a review row asked to remove that test in 3 of 6 Opus runs and in 4 of 6 Sonnet runs. At the head, it did so in 0 of 6 Opus runs and in 2 of 6 Sonnet runs (issue #412).
@@ -3249,7 +3286,9 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.1...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.19.0...HEAD
+[7.19.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.2...v7.19.0
+[7.18.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.1...v7.18.2
 [7.18.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.18.0...v7.18.1
 [7.18.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.17.0...v7.18.0
 [7.17.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.16.0...v7.17.0
