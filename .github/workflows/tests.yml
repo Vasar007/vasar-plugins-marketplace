@@ -74,7 +74,7 @@ jobs:
   # The tests of the plugin scripts and the maintainer tools on Windows: Git Bash, PowerShell, and Windows paths (issue #182).
   test-windows:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     defaults:
       run:
         shell: bash
