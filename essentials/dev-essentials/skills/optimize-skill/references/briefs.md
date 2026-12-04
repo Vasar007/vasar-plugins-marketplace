@@ -1,8 +1,8 @@
 # Briefs
 
 Fill every placeholder and paste the brief into the `prompt` of the dispatch. Each brief is
-self-contained. The agent does not see this skill. It sees its brief and the `CLAUDE.md`
-files. In each brief, `<common rules>` stands for the common rules block below. Paste it in
+self-contained. The agent does not see this skill. It sees its brief and the instructions
+files that Claude Code loads for the project. In each brief, `<common rules>` stands for the common rules block below. Paste it in
 full. If `{RESUME_NOTE}` or `{DEFECTS}` is empty, leave out its line.
 
 ## Contents
@@ -63,7 +63,7 @@ An earlier agent of this role stopped. Read your progress file first and continu
 Common rules, pasted into every brief:
 
 ```text
-Do this work yourself. Do not dispatch subagents. Never edit a CLAUDE.md file. Before the
+Do this work yourself. Do not dispatch subagents. Never edit an instructions file (AGENTS.md or CLAUDE.md). Before the
 first write, make sure that git -C "{REPO}" rev-parse --abbrev-ref HEAD prints {BRANCH}. If it
 does not, stop and reply. Keep a progress file at
 {REPORT_DIR}/_optimize-skill-progress-{ROLE}.md with a STATUS line, a checklist, a ## Log,

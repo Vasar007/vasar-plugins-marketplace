@@ -60,7 +60,7 @@ The answer decides between B and C:
 - **Cites an external authority → C or D.** The rule rests on something outside the preference of one person. That makes it defensible to a stranger who reads the shipped entity later.
 - **Only asserts a preference, with no external anchor → B.** Leave it as personal taste. Exception: the user names specific evidence that the rule is an established **team** code style, not only their own preference. Then treat that named evidence as the external authority, and reclassify the rule as C/D.
 
-**Apply this tie-breaker per rule, never per section**. One CLAUDE.md section often mixes a B rule and a C rule back to back (see calibration case 2 below). A classification of the whole section by its first or dominant rule gives the other rule of the pair the wrong disposition.
+**Apply this tie-breaker per rule, never per section**. One section of an `AGENTS.md` or `CLAUDE.md` file often mixes a B rule and a C rule back to back (see calibration case 2 below). A classification of the whole section by its first or dominant rule gives the other rule of the pair the wrong disposition.
 
 ## Step 4 — `E` disposition and its marker phrase
 
@@ -70,7 +70,7 @@ The near-certain marker for E is text like **"stopgap until `<plugin>:<entity>` 
 
 The second common path to E is the wrapper-entity landmine (`references/source-inventory.md`, landmine 12). A personal command, agent, or skill states a delta against the shipped entity that it wraps. The diff against the current content of the base entity shows that the delta is a correction. The base entity states something wrong, for example a wrong field name or an outdated command flag. It is not a real personal addition.
 
-**Wrapper-intentionality and E-extraction are orthogonal.** A wrapper can stay personal forever for good reasons: argument forwarding, an opt-out flag, or a preference from the global configuration of the user. The same file can still carry a real correction of the base entity in another section. "The wrapper is intentional" is never a reason to skip the diff against the entity that it wraps. This is the principle "classify per rule, not per file" of Step 3 (calibration case 2). Here it applies to a wrapper file, not to a CLAUDE.md section. The diff decides per DIVERGENCE, not per file. One wrapper can be "keep forever" for one section and "extract this section as E" for another.
+**Wrapper-intentionality and E-extraction are orthogonal.** A wrapper can stay personal forever for good reasons: argument forwarding, an opt-out flag, or a preference from the global configuration of the user. The same file can still carry a real correction of the base entity in another section. "The wrapper is intentional" is never a reason to skip the diff against the entity that it wraps. This is the principle "classify per rule, not per file" of Step 3 (calibration case 2). Here it applies to a wrapper file, not to a section of an instructions file. The diff decides per DIVERGENCE, not per file. One wrapper can be "keep forever" for one section and "extract this section as E" for another.
 
 ### Wrapper divergences use the same rules, no new taxonomy
 

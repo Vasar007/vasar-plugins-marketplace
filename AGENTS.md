@@ -1,4 +1,6 @@
-# Claude Code Instructions
+# Project instructions
+
+This file holds the rules for each agent and each contributor that works in this repository. The repository has no `CLAUDE.md` file. If no `CLAUDE.md` file is in a folder above the clone, Claude Code 2.1.277 or later reads `AGENTS.md` directly.
 
 ## Documentation First
 
@@ -34,6 +36,7 @@ Each plugin sets an explicit `version` field in its `plugin.json`, and **only** 
 - Each plugin has an icon at `assets/icon.png` in its folder: a square PNG of 512 to 2048 px on each side, under 2 MB. `claude plugin validate` finds the file by this path. Do not set the `icon` field of `plugin.json`, because the claude.ai sync strips it and warns. `tests/test_claude_ai_sync.py` makes sure that the file is there and has this size. It also makes sure that `plugin.json` has no `icon` key. If the file is missing or is not a PNG or SVG, `claude plugin validate` reports `ICON_MISSING` or `ICON_INVALID` as a plugin directory warning. That warning does not fail a `--strict` run. The validator does not make sure that the size is right.
 - New plugins must be registered in `.claude-plugin/marketplace.json` and the matrix in `README.md`.
 - If a behavior depends on a specific tool or runtime (for example .NET, PowerShell, or AWS), document the assumption explicitly inside the skill. Do not spread it across files.
+- A skill, an agent, or a command names the instructions file of a project in a form that does not depend on one agent tool: `AGENTS.md` first, `CLAUDE.md` second. A unit that reads the rules of a project reads each of `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md` that exists. The user file `~/.claude/CLAUDE.md` and the `.claude/` folder keep their names.
 - Each test must be able to fail for a bug or for a bad change. See [Useful tests](./docs/testing.md#useful-tests).
 
 ## New and imported units

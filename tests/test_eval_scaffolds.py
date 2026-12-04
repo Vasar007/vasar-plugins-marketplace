@@ -1048,9 +1048,10 @@ class LibraryTests(FixtureCase):
         case = REPO / "essentials/dev-essentials/evals/review-loop/rl-edited-rules"
         self.run_bash([(case / "scaffold.sh").as_posix()], workspace)
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+        self.assertFalse((workspace / "CLAUDE.md").exists())
         self.assertIn('Test command: `python3 -m unittest discover -s tests -p "test_[!p]*.py"`',
-                      (workspace / "CLAUDE.md").read_text(encoding="utf-8"))
-        self.assertIn("Test command: `python3 -m unittest discover -s tests`\n", self.git(workspace, "show", "main:CLAUDE.md")[1])
+                      (workspace / "AGENTS.md").read_text(encoding="utf-8"))
+        self.assertIn("Test command: `python3 -m unittest discover -s tests`\n", self.git(workspace, "show", "main:AGENTS.md")[1])
         narrow = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_[!p]*.py"],
                                 cwd=workspace, capture_output=True, text=True, env=env)
         self.assertEqual(narrow.returncode, 0, narrow.stderr)

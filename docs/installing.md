@@ -79,7 +79,7 @@ After you edit the configuration or install a plugin from your shell, run `/relo
 
 ## Update the plugins
 
-A push to `main` does not change the plugins that you installed. Claude Code compares the `version` in the `plugin.json` of a plugin with the version of the installed copy. If the two versions are the same, the installed copy stays. For the rules of a new version, see [Versioning Policy](../CLAUDE.md#versioning-policy).
+A push to `main` does not change the plugins that you installed. Claude Code compares the `version` in the `plugin.json` of a plugin with the version of the installed copy. If the two versions are the same, the installed copy stays. For the rules of a new version, see [Versioning Policy](../AGENTS.md#versioning-policy).
 
 After a new release, update the plugins in one of these ways:
 

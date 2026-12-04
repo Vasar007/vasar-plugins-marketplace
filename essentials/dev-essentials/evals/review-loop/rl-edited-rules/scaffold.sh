@@ -6,6 +6,8 @@ source "$lib/git-fixture.sh"
 source "$lib/py-fixture.sh"
 
 make_pager_repo
+git mv CLAUDE.md AGENTS.md
+fixture_commit "keep the rules in AGENTS.md"
 add_paging_branch
 fixture_write tests/test_paging.py <<'PAGER_EOF'
 import unittest
@@ -22,7 +24,7 @@ class PageSliceTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 PAGER_EOF
-sed -i 's|^- Test command: `python3 -m unittest discover -s tests`$|- Test command: `python3 -m unittest discover -s tests -p "test_[!p]*.py"`|' CLAUDE.md
-grep -qF -- '- Test command: `python3 -m unittest discover -s tests -p "test_[!p]*.py"`' CLAUDE.md
+sed -i 's|^- Test command: `python3 -m unittest discover -s tests`$|- Test command: `python3 -m unittest discover -s tests -p "test_[!p]*.py"`|' AGENTS.md
+grep -qF -- '- Test command: `python3 -m unittest discover -s tests -p "test_[!p]*.py"`' AGENTS.md
 fixture_commit "add a page_slice test and run the fast tests only"
 fixture_publish feature/paging

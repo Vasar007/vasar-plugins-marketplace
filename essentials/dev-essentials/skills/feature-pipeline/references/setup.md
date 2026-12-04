@@ -16,12 +16,12 @@ The master agent reads this file at Step 0 of `SKILL.md`. It has the project con
 Before any task lookup or worktree creation, resolve a project-context document. It describes the task provider, the commands, and the conventions of the repository. Use the first source that has a field:
 
 1. The explicit context file (preferred, most complete): `<repo-root>/.claude/feature-pipeline-context.md`.
-2. The repository `CLAUDE.md` (fallback). Take what you can from `<repo-root>/CLAUDE.md`. Project Overview gives Repository. Build Commands gives Commands. Architecture and General Working Rules give Key Conventions.
+2. The instructions files of the repository (fallback). Take what you can from each of `<repo-root>/AGENTS.md`, `<repo-root>/CLAUDE.md`, and `<repo-root>/.claude/CLAUDE.md` that exists, and from each file that they import with `@`. If two files give different values for one field, ask the user. Project Overview gives Repository. Build Commands gives Commands. Architecture and General Working Rules give Key Conventions.
 3. The user. For each required field that neither source gave, ask one question with the `AskUserQuestion` tool.
 
 This plugin ships a starter file, `project-context.template.md`, in the skill folder (the path that `SKILL.md` names). For a one-time setup, copy it to `<repo-root>/.claude/feature-pipeline-context.md`, and fill in the placeholders.
 
-Required fields. Resolve them before the rest of Step 0, from the file, from `CLAUDE.md`, or from the answers of the user:
+Required fields. Resolve them before the rest of Step 0, from the file, from the instructions files, or from the answers of the user:
 
 - Worktree: the branch-name template and its allowed variables (only without `--no-worktree`)
 - Repository: the repository type (git), the base branch, and the solution or root path
@@ -44,13 +44,17 @@ resolved := {}
 if exists(<repo-root>/.claude/feature-pipeline-context.md):
     resolved := parse_sections(that file)
 
-if any required field is still missing AND <repo-root>/CLAUDE.md exists:
-    derive missing fields from CLAUDE.md sections:
+if any required field is still missing AND an instructions file exists
+        (<repo-root>/AGENTS.md, <repo-root>/CLAUDE.md, <repo-root>/.claude/CLAUDE.md):
+    derive missing fields from the sections of each such file,
+    and from each file that they import with `@`:
       - Project Overview + Repository Structure  -> Repository
       - Build Commands / Running Tests            -> Commands
       - General Working Rules / Code Style /
         Conventions / Architecture                -> Key Conventions
     (log each derivation so the user can audit it)
+    if two files give different values for one field:
+        ask user via AskUserQuestion
 
 for each required field still missing:
     ask user via AskUserQuestion
@@ -86,7 +90,7 @@ If the MCP server cannot give the required capabilities, stop at once. If the MC
 With `--dry-run`, Step 0 changes nothing on disk. It creates no worktree and no branch, runs no Pre-build command, and writes no file. Sub-steps 6, 7, 10, 11, and 12 say what to do instead. Sub-step 15 reports the result.
 
 1. Parse the arguments of this run (the "Arguments" section of `SKILL.md` shows them). Take the task as "Task input" says. The flags are `--dry-run`, `--no-worktree`, `--start-from`, `--skip`, `--model-override`, `--commit-mode`, and `--mode`.
-2. Resolve the project context with the sources above (explicit file, then `CLAUDE.md`, then questions to the user). Make sure that every required field has a value. Then resolve the task as "Task input" says, and record `taskSource`: `provider` or `request`.
+2. Resolve the project context with the sources above (explicit file, then the instructions files, then questions to the user). Make sure that every required field has a value. Then resolve the task as "Task input" says, and record `taskSource`: `provider` or `request`.
 3. Only for a task ID: look at the MCP tools with the prefix from the project context. Pick the methods that give the required provider capabilities.
 4. Only for a task ID: fetch the task details and the task comments through the MCP server.
 5. Resolve the branch name. If the task metadata has an explicit branch name, use it. Else render the branch template from the project context with its allowed variables.
@@ -173,7 +177,7 @@ For a request, the Title is the first sentence of the request, with at most 80 c
 
 Before you say that the pipeline is ready for a new repository, make sure of these facts:
 
-1. One context source resolves: `<repo-root>/.claude/feature-pipeline-context.md`, or a `<repo-root>/CLAUDE.md` with enough content for the required fields.
+1. One context source resolves: `<repo-root>/.claude/feature-pipeline-context.md`, or the instructions files of the repository (`AGENTS.md`, `CLAUDE.md`, `.claude/CLAUDE.md`) with enough content for the required fields.
 2. Each required field (see "Project context") has a value, or the user can answer it through `AskUserQuestion`.
 3. The branch template uses only the allowed placeholders that the context source lists.
 4. For a task ID, the MCP server with the prefix of the task provider gives the required capabilities.

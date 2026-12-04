@@ -52,7 +52,7 @@ The run never commits, pushes, or writes to GitHub.
 ## Rules for the whole run
 
 These rules apply to the orchestrator. The agent files and the briefs carry them to the
-agents. If a `CLAUDE.md` file conflicts with rule 1 or rule 2, rules 1 and 2 win.
+agents. If an instructions file (`AGENTS.md` or `CLAUDE.md`) conflicts with rule 1 or rule 2, rules 1 and 2 win.
 
 ### 1. The project is read-only
 

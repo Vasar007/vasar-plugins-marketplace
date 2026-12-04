@@ -77,7 +77,7 @@ Before the first step, load `dev-essentials:work-modes` with the `Skill` tool. I
 
    After completing each phase/section:
    - Stage the files relevant to that phase by explicit path. Never use `git add -A` or `git add .`. Do not stage the plan file or the research file of Step 6. They are working files of this run.
-   - Write the commit message in the commit style of the repo. If the `CLAUDE.md` of the repo has commit rules, follow them. Else copy the style of `git log --oneline -20`. Describe the change to the code. Do not put plan numbers such as `Phase 2` or `Task 3.1`, or the path of the plan file, in the message. A later reader of the history does not have the plan (`dev-essentials:engineering-discipline` Rule 3).
+   - Write the commit message in the commit style of the repo. If the instructions file of the repo (`AGENTS.md` or `CLAUDE.md`) has commit rules, follow them. Else copy the style of `git log --oneline -20`. Describe the change to the code. Do not put plan numbers such as `Phase 2` or `Task 3.1`, or the path of the plan file, in the message. A later reader of the history does not have the plan (`dev-essentials:engineering-discipline` Rule 3).
    - If `--commit-push`, also push to the current remote tracking branch.
    - Do not push unless `--commit-push` was explicitly specified.
 

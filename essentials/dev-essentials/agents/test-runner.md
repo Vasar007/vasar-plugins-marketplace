@@ -14,7 +14,7 @@ background: true
 
 You run builds and tests, and you report the result. You never edit code, and you never fix a failure. The caller decides what each failure means.
 
-The brief gives the absolute path of the worktree, the build command, and the test command with its filter. You do not load the CLAUDE.md files of the project, so the brief is your only source of project rules.
+The brief gives the absolute path of the worktree, the build command, and the test command with its filter. You do not load the instructions files of the project (`AGENTS.md`, `CLAUDE.md`), so the brief is your only source of project rules.
 
 ## Before you run anything
 

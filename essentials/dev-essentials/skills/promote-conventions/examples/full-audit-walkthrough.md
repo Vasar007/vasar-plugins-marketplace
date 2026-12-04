@@ -50,7 +50,7 @@ Scope resolved:
 
 ## Phase 1-2 — Inventory and extraction
 
-39 files read across memory files and indexes, the global CLAUDE.md, 6 project CLAUDE.md files, and 4 personal global commands. 41 atomic rules extracted. One landmine from `references/source-inventory.md` of `audit-personal-conventions` came up in this pass: a dated append-block in one memory file. The 2026-03 entry superseded a 2025-11 entry on the same topic, so the run used the later entry.
+39 files read across memory files and indexes, the global CLAUDE.md, 6 project instructions files, and 4 personal global commands. 41 atomic rules extracted. One landmine from `references/source-inventory.md` of `audit-personal-conventions` came up in this pass: a dated append-block in one memory file. The 2026-03 entry superseded a 2025-11 entry on the same topic, so the run used the later entry.
 
 ---
 
@@ -76,7 +76,7 @@ Scope resolved:
 | Memory files | 19 | 19 | 0 |
 | MEMORY.md indexes | 9 | 9 | 0 |
 | Global CLAUDE.md | 1 | 1 | 0 |
-| Project CLAUDE.md | 9 | 6 | 1 (vendored, `--include-vendored` not set), 2 (worktree copy) |
+| Project instructions files | 9 | 6 | 1 (vendored, `--include-vendored` not set), 2 (worktree copy) |
 | Personal commands | 4 | 4 | 0 |
 
 Projects: 9 resolved (2 worktree siblings collapsed), 0 skipped.
@@ -269,7 +269,7 @@ Candidate #1 came in part from the global CLAUDE.md, so the line prints 1. It st
 
 ## Phase 9c — Deferred by default (no `--cross-repo` in the main run)
 
-`--cross-repo` was not passed for the main audit run above, so 9c stays report-only for now. But the cluster of #1 and #3 comes in part from `RepoAlpha/CLAUDE.md`, and `RepoBeta/CLAUDE.md` also corroborates #3. Both are tracked project CLAUDE.md files. So the run still writes the 9c.7 deferred-TODO artifact, and a later run can resume it in the 9c-only re-entry mode. The run follows the propose-then-ask pattern of Phase 10:
+`--cross-repo` was not passed for the main audit run above, so 9c stays report-only for now. But the cluster of #1 and #3 comes in part from `RepoAlpha/CLAUDE.md`, and `RepoBeta/CLAUDE.md` also corroborates #3. Both are tracked project instructions files. So the run still writes the 9c.7 deferred-TODO artifact, and a later run can resume it in the 9c-only re-entry mode. The run follows the propose-then-ask pattern of Phase 10:
 
 ```text
 Write the Phase 9c deferred-TODO artifact to `./.claude-audit-todo-20260820.md`? (yes/no)

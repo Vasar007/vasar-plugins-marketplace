@@ -2,7 +2,7 @@
 
 This page is for a contributor who adds or changes an eval case or a grader. It gives the rules of this repository and the known limits of its graders. To run the cases, read [Evals](evals.md). The docs page [Test plugins with evals](https://code.claude.com/docs/en/plugin-evals) describes the case format.
 
-The section "New and imported units" of [`CLAUDE.md`](../CLAUDE.md) says which cases a new unit needs. Each case must be able to fail for a real defect of its unit.
+The section "New and imported units" of [`AGENTS.md`](../AGENTS.md) says which cases a new unit needs. Each case must be able to fail for a real defect of its unit.
 
 ## Where the cases are
 
