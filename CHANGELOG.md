@@ -11,15 +11,16 @@ The other numbers in a heading are plugin versions.
 
 ## dev-essentials 6.22.0 and doc-styles 1.1.8 in release [7.23.0] - 2026-12-04
 
-The skills, the commands, and the agents of `dev-essentials` now name the instructions file of a project as `AGENTS.md` first and `CLAUDE.md` second (issue #431). Most agent tools read `AGENTS.md`, so a user of another tool gets the project rules too. A unit that reads the rules of a project now reads each of `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md` that exists. The rules of this repository moved to `AGENTS.md`, and `CLAUDE.md` now holds only the line `@AGENTS.md`.
+The skills, the commands, and the agents of `dev-essentials` now name the instructions file of a project as `AGENTS.md` first and `CLAUDE.md` second (issue #431). Most agent tools read `AGENTS.md`, so a user of another tool gets the project rules too. A unit that reads the rules of a project now reads each of `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md` that exists. The rules of this repository moved to `AGENTS.md`. The repository has no `CLAUDE.md` file, and Claude Code reads `AGENTS.md` directly since version 2.1.277.
 
 ### Changed in dev-essentials
 
-- `skills/review-loop/SKILL.md`: Phase 6 reads `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md` at the base SHA. It lists them with `git ls-tree` first. If two files give different commands for one step, the run asks the user (issue #431).
-- `skills/feature-pipeline/references/setup.md` and `skills/feature-pipeline/project-context.template.md`: the fallback of the project context reads each instructions file of the repository. `stages/review.md` reads each `AGENTS.md`, `CLAUDE.md`, and `REVIEW.md` from the repository root down to a changed folder (issue #431).
-- `skills/project-claude-md-preamble/SKILL.md`: the example keeps the preamble in `AGENTS.md`. The skill says that a root `CLAUDE.md` stops Claude Code from loading a nested `AGENTS.md`, and the audit reports such a file. The name of the skill stays (issue #431).
+- `skills/review-loop/SKILL.md`: Phase 6 reads `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md` at the base SHA. It lists them with `git ls-tree --full-tree` first, so the listing works from a subfolder too. If two files give different commands for one step, the run asks the user (issue #431).
+- `skills/feature-pipeline/references/setup.md` and `skills/feature-pipeline/project-context.template.md`: the fallback of the project context reads each instructions file of the repository and each file that it imports with `@`. If two files give different values, the run asks the user. `stages/review.md` reads each `AGENTS.md`, `CLAUDE.md`, and `REVIEW.md` from the repository root down to a changed folder. It also reads the `.claude/CLAUDE.md` of the root (issue #431).
+- `skills/project-claude-md-preamble/SKILL.md`: the skill names two valid forms. In the simple form, the repository keeps only `AGENTS.md`, and Claude Code 2.1.277 or later reads it directly. In the import form, a `CLAUDE.md` holds only the line `@AGENTS.md`, because a `CLAUDE.md` stops Claude Code from loading each `AGENTS.md`. The example uses the simple form. The audit reports an `AGENTS.md` that Claude Code does not load, and it adds no file. The name of the skill stays (issue #431).
 - `skills/audit-personal-conventions/` and `skills/promote-conventions/`: the scope `project-claude-md` and Phase 9c also cover the `AGENTS.md` files of a project. The option names and the branch name stay. The global `CLAUDE.md` of the user keeps its name (issue #431).
-- `references/notes-root.md`: the instructions file of the repository, `AGENTS.md` or `CLAUDE.md`, can name the notes folder (issue #431).
+- `references/notes-root.md`: the instructions file of the repository, `AGENTS.md`, `CLAUDE.md`, or `.claude/CLAUDE.md`, can name the notes folder (issue #431).
+- `skills/bug-hunt/references/agent-briefs.md` and `skills/optimize-skill/references/briefs.md`: an agent sees the instructions files that Claude Code loads for the project. `skills/promote-conventions/references/cleanup-and-provenance.md`: for a commit that changes more than one instructions file, `<file>` is `instructions files` (issue #431).
 - The other skills, commands, and agents, and the description of `branch_prefix` in `plugin.json`: each mention of the `CLAUDE.md` of a project now names `AGENTS.md` or `CLAUDE.md` (issue #431).
 - `evals/review-loop/rl-edited-rules`: the case repository keeps its rules in `AGENTS.md` and has no `CLAUDE.md`. The grader `route-base-rule-file` now looks for a read of `AGENTS.md` at the base (issue #431).
 
@@ -29,8 +30,8 @@ The skills, the commands, and the agents of `dev-essentials` now name the instru
 
 ### Changed in the repository
 
-- `AGENTS.md`: the rules of the repository, moved from `CLAUDE.md`. `CLAUDE.md` holds only `@AGENTS.md`. A new convention says how a unit names the instructions file of a project (issue #431).
-- `README.md` and `docs/`: the links point to `AGENTS.md`, and `docs/authoring.md` lists both root files (issue #431).
+- `AGENTS.md`: the rules of the repository, moved from `CLAUDE.md`. The repository has no `CLAUDE.md` file now, and Claude Code reads `AGENTS.md` directly since version 2.1.277. A new convention says how a unit names the instructions file of a project (issue #431).
+- `README.md` and `docs/`: the links point to `AGENTS.md`, and `docs/authoring.md` lists `AGENTS.md` as the root file for the rules (issue #431).
 - `tests/test_eval_cases.py`, `tests/test_eval_scaffolds.py`, and `tests/test_claude_ai_sync.py`: the tests follow the new text and the new case repository (issue #431).
 
 ## dev-essentials 6.21.0 in release [7.22.0] - 2026-12-03

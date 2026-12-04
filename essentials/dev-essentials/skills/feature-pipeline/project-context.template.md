@@ -1,6 +1,6 @@
 # Feature Pipeline — Project Context
 
-> **Setup:** copy this file to `<repo-root>/.claude/feature-pipeline-context.md`, and fill in the placeholders below. The pipeline loads this file first. For a missing required field, it falls back to `AGENTS.md` and `CLAUDE.md`. Then it asks the user.
+> **Setup:** copy this file to `<repo-root>/.claude/feature-pipeline-context.md`, and fill in the placeholders below. The pipeline loads this file first. For a missing required field, it falls back to `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md`. Then it asks the user.
 
 ## Task Provider
 

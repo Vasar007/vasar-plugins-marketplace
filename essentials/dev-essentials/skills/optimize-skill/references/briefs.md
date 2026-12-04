@@ -2,7 +2,7 @@
 
 Fill every placeholder and paste the brief into the `prompt` of the dispatch. Each brief is
 self-contained. The agent does not see this skill. It sees its brief and the instructions
-files of the project (`AGENTS.md`, `CLAUDE.md`). In each brief, `<common rules>` stands for the common rules block below. Paste it in
+files that Claude Code loads for the project. In each brief, `<common rules>` stands for the common rules block below. Paste it in
 full. If `{RESUME_NOTE}` or `{DEFECTS}` is empty, leave out its line.
 
 ## Contents

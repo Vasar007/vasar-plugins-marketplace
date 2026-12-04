@@ -29,18 +29,24 @@ own. This holds also for two copies that still match today. Two verbatim
 copies do not stay identical: if the rules change, one copy gets the edit, and
 the other does not.
 
-If the root has both `AGENTS.md` and `CLAUDE.md`, keep the preamble in
-`AGENTS.md` and make `CLAUDE.md` import it with a line `@AGENTS.md`. When
-both exist, Claude Code reads only `CLAUDE.md` by default. So a preamble in
-`AGENTS.md` without the import does not load. The import is not a second copy.
+A repo has one of two valid forms. Which one applies depends on whether a
+`CLAUDE.md` exists.
 
-A `CLAUDE.md` at the root also stops Claude Code from loading a nested
-`AGENTS.md` by default. So in such a repo, put a `CLAUDE.md` next to each
-nested `AGENTS.md`. It holds only the line `@AGENTS.md`.
+1. The simple form. The repo keeps only `AGENTS.md`, at the root and in each
+   nested folder, and has no `CLAUDE.md`. Claude Code 2.1.277 or later reads
+   each `AGENTS.md` directly. This form needs a repo with no `CLAUDE.md`,
+   `.claude/CLAUDE.md`, or `CLAUDE.local.md` in the repo root or in a folder
+   above it.
+2. The import form. A `CLAUDE.md` exists: the root has both files, a folder
+   above the repo has one, or the team needs a Claude Code older than 2.1.277.
+   Then Claude Code ignores each `AGENTS.md` by default. Keep the preamble in
+   `AGENTS.md`, and put a `CLAUDE.md` next to it that holds only the line
+   `@AGENTS.md`. The import is not a second copy. In this form, each nested
+   `AGENTS.md` needs the same one-line `CLAUDE.md` next to it.
 
 ### Worked example
 
-Root `AGENTS.md` (the root `CLAUDE.md` holds only `@AGENTS.md`):
+Root `AGENTS.md` (the repo has no `CLAUDE.md`):
 
 ```markdown
 ## General conventions
@@ -54,7 +60,7 @@ Root `AGENTS.md` (the root `CLAUDE.md` holds only `@AGENTS.md`):
 - Commit and branch-naming conventions: see `docs/contributing.md`.
 ```
 
-Correct nested `backend/AGENTS.md`, with a pointer instead of a copy. Next to it, `backend/CLAUDE.md` holds only `@AGENTS.md`:
+Correct nested `backend/AGENTS.md`, with a pointer instead of a copy:
 
 ```markdown
 # backend/AGENTS.md
@@ -67,6 +73,9 @@ this file only adds what's specific to `backend/`.
 
 - ...
 ```
+
+In the import form, the root `CLAUDE.md` and `backend/CLAUDE.md` each hold
+only the line `@AGENTS.md`.
 
 The failure that this skill prevents is a nested `backend/AGENTS.md` that
 holds its own `## General conventions` section with the root bullets pasted
@@ -149,6 +158,9 @@ menu lists it.
 4. Report drift for each file, not as one pass or fail. A nested file that
    lacks a bullet because the bullet does not apply to its subfolder is not
    drift. Two files with the same bullet in different words are drift.
-5. If the root has a `CLAUDE.md`, find each nested `AGENTS.md` with no
-   `CLAUDE.md` next to it. Claude Code does not load such a file by default.
-   Report it, and add the `CLAUDE.md` with the line `@AGENTS.md`.
+5. Check that Claude Code loads each `AGENTS.md`. Report a root `AGENTS.md`
+   next to a root `CLAUDE.md` that does not import it. In a repo with a root
+   `CLAUDE.md`, also report each nested `AGENTS.md` with no `CLAUDE.md` next to
+   it. Claude Code does not load such a file by default. Name the two ways to
+   repair it: remove the `CLAUDE.md` that blocks the load, or import the file
+   with a `CLAUDE.md` that holds the line `@AGENTS.md`. The audit adds no file.

@@ -9,7 +9,7 @@ Find the notes folder before the first read or write in it, and use the same fol
 Take the first item of this list that gives a folder:
 
 1. The request. The user can name a folder for the notes, the plans, or the reports of the task. The user names it in words or with an option, for example `--notes-dir` of `implement-task`. A folder for one kind of file only, for example `--plan-dir` of `implement-batch`, holds that kind only.
-2. The instructions file of the repository: `AGENTS.md` or `CLAUDE.md`. It can name a folder for notes. A folder that it names for one kind of file only, for example plans or reports, holds that kind only. The other files take the next items of this list.
+2. The instructions file of the repository: `AGENTS.md`, `CLAUDE.md`, or `.claude/CLAUDE.md`. It can name a folder for notes. A folder that it names for one kind of file only, for example plans or reports, holds that kind only. The other files take the next items of this list.
 3. A KB clone. A knowledge base (KB) clone is a local git clone of a set of notes about many repositories. The test for a KB clone has two parts: the variable `KB_DIR` holds a full path, and that folder holds `_claude/RULES.md`. This command prints the folder of the clone, or nothing:
 
    ```bash

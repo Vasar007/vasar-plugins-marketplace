@@ -1,6 +1,6 @@
 # Project instructions
 
-This file holds the rules for each agent and each contributor that works in this repository. `CLAUDE.md` imports it with the line `@AGENTS.md`, so Claude Code loads it too.
+This file holds the rules for each agent and each contributor that works in this repository. The repository has no `CLAUDE.md` file, and Claude Code reads `AGENTS.md` directly since version 2.1.277.
 
 ## Documentation First
 

@@ -1,7 +1,7 @@
 # Agent briefs
 
 Fill every placeholder and paste the brief into the `prompt` of the dispatch. Each brief is
-self-contained. The agent does not see this skill. It sees its brief and the instructions files of the project (`AGENTS.md`, `CLAUDE.md`).
+self-contained. The agent does not see this skill. It sees its brief and the instructions files that Claude Code loads for the project.
 A plugin agent also sees its agent file. A general-purpose helper has no agent file, so its brief
 carries its own rules. The hunter, verifier, and auditor have the read-only rules and the
 progress-file rules in their agent files. Their briefs hold only the values for the run.

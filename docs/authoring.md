@@ -15,7 +15,6 @@ These items at the repository root are not part of a plugin:
 | `.github/workflows/tests.yml` | The CI workflow. See [Testing](testing.md) |
 | `.markdownlint.jsonc` | The markdownlint rules for the `.md` files |
 | `AGENTS.md` | The rules for agents and contributors: the versioning policy, the repository conventions, and the steps for a new unit |
-| `CLAUDE.md` | The line `@AGENTS.md`, so that Claude Code loads `AGENTS.md` |
 | `docs/` | The guides for contributors and the permission rules for users |
 | `tools/` | The scripts of the maintainers. See [Maintainer tools](tools.md) |
 | `tests/` | The tests of the repository, and the stand-in plugins of the eval cases in `tests/evals/stubs/` |

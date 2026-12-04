@@ -46,12 +46,15 @@ if exists(<repo-root>/.claude/feature-pipeline-context.md):
 
 if any required field is still missing AND an instructions file exists
         (<repo-root>/AGENTS.md, <repo-root>/CLAUDE.md, <repo-root>/.claude/CLAUDE.md):
-    derive missing fields from the sections of each such file:
+    derive missing fields from the sections of each such file,
+    and from each file that they import with `@`:
       - Project Overview + Repository Structure  -> Repository
       - Build Commands / Running Tests            -> Commands
       - General Working Rules / Code Style /
         Conventions / Architecture                -> Key Conventions
     (log each derivation so the user can audit it)
+    if two files give different values for one field:
+        ask user via AskUserQuestion
 
 for each required field still missing:
     ask user via AskUserQuestion
