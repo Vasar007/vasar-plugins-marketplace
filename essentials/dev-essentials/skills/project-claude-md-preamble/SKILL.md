@@ -1,12 +1,12 @@
 ---
 name: project-claude-md-preamble
-description: Keeps one copy of the preamble of a repo in the root CLAUDE.md or AGENTS.md. It also makes nested instructions files point at it instead of a copy.
-when_to_use: Use it to write a root CLAUDE.md or AGENTS.md, to add a nested instructions file, or to audit a repo for preamble drift. Use it also for "create a CLAUDE.md for this repo" or "audit our CLAUDE.md files for drift".
+description: Keeps one copy of the preamble of a repo in the root AGENTS.md or CLAUDE.md. It also makes nested instructions files point at it instead of a copy.
+when_to_use: Use it to write a root AGENTS.md or CLAUDE.md, to add a nested instructions file, or to audit a repo for preamble drift. Use it also for "create an AGENTS.md for this repo", "create a CLAUDE.md for this repo", or "audit our CLAUDE.md files for drift".
 ---
 
-# Project CLAUDE.md Preamble
+# Project Instructions Preamble
 
-Root instructions files (`CLAUDE.md`, `AGENTS.md`) usually open with a short
+Root instructions files (`AGENTS.md`, `CLAUDE.md`) usually open with a short
 **preamble**: a few general rules on behavior that apply everywhere in the
 repo. Examples: how to respond, the boundary between asking and proceeding,
 and where the real conventions live. Nested instructions files often get a
@@ -21,7 +21,7 @@ already exists.
 **A repo holds exactly one copy of its preamble, at the root**. A nested
 instructions file must **point at** the preamble of the root file instead of a
 copy of its text. Use a one-line reference, for example: "See the preamble of
-the root `CLAUDE.md` for general conventions. This file adds only what is
+the root `AGENTS.md` for general conventions. This file adds only what is
 specific to `<subfolder>`".
 
 A second full copy of the preamble anywhere in the repo is a finding on its
@@ -29,14 +29,18 @@ own. This holds also for two copies that still match today. Two verbatim
 copies do not stay identical: if the rules change, one copy gets the edit, and
 the other does not.
 
-If the root has both `CLAUDE.md` and `AGENTS.md`, keep the preamble in
+If the root has both `AGENTS.md` and `CLAUDE.md`, keep the preamble in
 `AGENTS.md` and make `CLAUDE.md` import it with a line `@AGENTS.md`. When
-both exist, Claude Code reads only `CLAUDE.md`. So a preamble in `AGENTS.md`
-without the import does not load. The import is not a second copy.
+both exist, Claude Code reads only `CLAUDE.md` by default. So a preamble in
+`AGENTS.md` without the import does not load. The import is not a second copy.
+
+A `CLAUDE.md` at the root also stops Claude Code from loading a nested
+`AGENTS.md` by default. So in such a repo, put a `CLAUDE.md` next to each
+nested `AGENTS.md`. It holds only the line `@AGENTS.md`.
 
 ### Worked example
 
-Root `CLAUDE.md`:
+Root `AGENTS.md` (the root `CLAUDE.md` holds only `@AGENTS.md`):
 
 ```markdown
 ## General conventions
@@ -50,12 +54,12 @@ Root `CLAUDE.md`:
 - Commit and branch-naming conventions: see `docs/contributing.md`.
 ```
 
-Correct nested `backend/CLAUDE.md`, with a pointer instead of a copy:
+Correct nested `backend/AGENTS.md`, with a pointer instead of a copy. Next to it, `backend/CLAUDE.md` holds only `@AGENTS.md`:
 
 ```markdown
-# backend/CLAUDE.md
+# backend/AGENTS.md
 
-See the root `CLAUDE.md`'s **General conventions** section for how to
+See the root `AGENTS.md`'s **General conventions** section for how to
 respond, when to ask versus proceed, tooling preference, and verification —
 this file only adds what's specific to `backend/`.
 
@@ -64,7 +68,7 @@ this file only adds what's specific to `backend/`.
 - ...
 ```
 
-The failure that this skill prevents is a nested `backend/CLAUDE.md` that
+The failure that this skill prevents is a nested `backend/AGENTS.md` that
 holds its own `## General conventions` section with the root bullets pasted
 in. Such a file is a verbatim fork. After the next edit of a root bullet, the
 copy falls behind, and nothing in the repo flags it.
@@ -145,3 +149,6 @@ menu lists it.
 4. Report drift for each file, not as one pass or fail. A nested file that
    lacks a bullet because the bullet does not apply to its subfolder is not
    drift. Two files with the same bullet in different words are drift.
+5. If the root has a `CLAUDE.md`, find each nested `AGENTS.md` with no
+   `CLAUDE.md` next to it. Claude Code does not load such a file by default.
+   Report it, and add the `CLAUDE.md` with the line `@AGENTS.md`.

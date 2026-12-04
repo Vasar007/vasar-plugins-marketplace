@@ -84,7 +84,7 @@ Give these facts for each main project, from the output of the script:
 
 Say clearly whether this was a **dry run** (nothing changed, see "Modes and safety gate") or an **applied** run (the run executed the approved plan). Keep the report short. It is a routine maintenance report.
 
-Add this line to the report: "No skill or command of dev-essentials reads a memory topic file as a rule. Keep each rule in a CLAUDE.md file or in a KB clone."
+Add this line to the report: "No skill or command of dev-essentials reads a memory topic file as a rule. Keep each rule in an AGENTS.md or CLAUDE.md file, or in a KB clone."
 
 ## Hard rules
 

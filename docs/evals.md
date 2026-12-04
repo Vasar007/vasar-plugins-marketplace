@@ -151,7 +151,7 @@ If the ceiling stops a `compare_versions.py baseline` command, the script names 
 
 ## Run the main cases on a new model
 
-When a new model comes out, [`CLAUDE.md`](../CLAUDE.md) asks for this run. The run shows which units start for the wrong request or fail on that model. It compares no two commits, so it needs no base.
+When a new model comes out, [`AGENTS.md`](../AGENTS.md) asks for this run. The run shows which units start for the wrong request or fail on that model. It compares no two commits, so it needs no base.
 
 The main cases are:
 

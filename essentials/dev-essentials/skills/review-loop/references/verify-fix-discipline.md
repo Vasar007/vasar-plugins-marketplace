@@ -44,7 +44,7 @@ Before you apply a fix, or a part of a fix, cite one of these sources:
 - **(a) Official docs** of the library, framework, or tool: schema pages, API references, changelog entries.
 - **(b) A known working example** in this repository or a sibling repository: a file that already does the thing and passes CI.
 - **(c) A throwaway test**: a change on a scratch branch or in a copy of the cache that shows the behavior before you touch the source.
-- **(d) The CLAUDE.md of the repository**, for a finding about a convention or a versioning rule of the repository.
+- **(d) The instructions files of the repository** (`AGENTS.md`, `CLAUDE.md`), for a finding about a convention or a versioning rule of the repository.
 - **(e) The skill, spec, or artifact under review**, for a finding about the stated rules of that artifact.
 
 These do not count:

@@ -36,7 +36,7 @@ If arguments are ambiguous or missing the path, use **AskUserQuestion** to clari
 
 2. **Review**
 
-   Each role agent is an Agent with subagent_type: `general-purpose` and the prompt below. Do not use `Explore` or `dev-essentials:code-locator` for a role. They only find code, and they do not load the CLAUDE.md files of the repository.
+   Each role agent is an Agent with subagent_type: `general-purpose` and the prompt below. Do not use `Explore` or `dev-essentials:code-locator` for a role. They only find code, and they do not load the instructions files of the repository (`AGENTS.md`, `CLAUDE.md`).
 
    ```md
    Review the following artifacts or design from the point of view of a **{role name}**.

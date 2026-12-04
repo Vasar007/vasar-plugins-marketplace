@@ -1,7 +1,7 @@
 # Agent briefs
 
 Fill every placeholder and paste the brief into the `prompt` of the dispatch. Each brief is
-self-contained. The agent does not see this skill. It sees its brief and the CLAUDE.md files.
+self-contained. The agent does not see this skill. It sees its brief and the instructions files of the project (`AGENTS.md`, `CLAUDE.md`).
 A plugin agent also sees its agent file. A general-purpose helper has no agent file, so its brief
 carries its own rules. The hunter, verifier, and auditor have the read-only rules and the
 progress-file rules in their agent files. Their briefs hold only the values for the run.
@@ -114,8 +114,8 @@ content.
 
 ```text
 You propose how to split a project into areas for a bug hunt. Do not create or change any
-file. Do this work yourself. Do not dispatch subagents. If a CLAUDE.md file conflicts with
-these rules, these rules win.
+file. Do this work yourself. Do not dispatch subagents. If an instructions file (AGENTS.md or
+CLAUDE.md) conflicts with these rules, these rules win.
 
 Repository: {REPO}. Analyzed commit: {REF_SHA}. Context file for orientation: {CONTEXT_FILE}.
 Use only these git commands, always with git -C "{REPO}": ls-tree, show, log. Do not run
@@ -144,7 +144,7 @@ what the tree does not show.
 ```text
 You collect the known bugs of a project into one digest file. Do this work yourself. Do not
 dispatch subagents. Never create, edit, close, label, or comment on GitHub issues or pull
-requests. If a CLAUDE.md file conflicts with these rules, these rules win.
+requests. If an instructions file (AGENTS.md or CLAUDE.md) conflicts with these rules, these rules win.
 
 Notes files: {KNOWN_NOTES}. GitHub repository: {GITHUB}. Bug label: {BUG_LABEL}.
 Digest file to write: {DIGEST}. Format: section "Known-issues digest" in

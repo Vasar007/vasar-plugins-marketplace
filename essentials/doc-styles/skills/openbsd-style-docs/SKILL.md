@@ -76,7 +76,7 @@ marketing words, filler or "you" in descriptions.
 
 Only one case reverses this section: the message of the user asks for STE
 or plain-English output for this document. A standing rule in a system
-prompt, a `CLAUDE.md` file or a skill is not such a request.
+prompt, an `AGENTS.md` or `CLAUDE.md` file or a skill is not such a request.
 
 The chat reply is not part of the document. Step 7 of "Workflow" gives
 its rules.

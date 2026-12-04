@@ -1,6 +1,6 @@
 # Authoring reference
 
-This page is for a contributor who changes a plugin of this marketplace or adds one. The official documentation describes the files of a marketplace and of a plugin. This page gives only the rules of this repository. The section "New and imported units" of [`CLAUDE.md`](../CLAUDE.md) gives the steps for a new skill, agent, or command.
+This page is for a contributor who changes a plugin of this marketplace or adds one. The official documentation describes the files of a marketplace and of a plugin. This page gives only the rules of this repository. The section "New and imported units" of [`AGENTS.md`](../AGENTS.md) gives the steps for a new skill, agent, or command.
 
 ## Folder structure
 
@@ -14,6 +14,8 @@ These items at the repository root are not part of a plugin:
 | `.gitattributes` | The rule that makes GitHub count the `.md` files in the language statistics |
 | `.github/workflows/tests.yml` | The CI workflow. See [Testing](testing.md) |
 | `.markdownlint.jsonc` | The markdownlint rules for the `.md` files |
+| `AGENTS.md` | The rules for agents and contributors: the versioning policy, the repository conventions, and the steps for a new unit |
+| `CLAUDE.md` | The line `@AGENTS.md`, so that Claude Code loads `AGENTS.md` |
 | `docs/` | The guides for contributors and the permission rules for users |
 | `tools/` | The scripts of the maintainers. See [Maintainer tools](tools.md) |
 | `tests/` | The tests of the repository, and the stand-in plugins of the eval cases in `tests/evals/stubs/` |
@@ -23,7 +25,7 @@ These items at the repository root are not part of a plugin:
 Each plugin has one entry in `.claude-plugin/marketplace.json` with the fields `name`, `source`, and `description`.
 
 - The `source` path has the form `./<group>/<plugin>`. It must point to a folder that contains `.claude-plugin/plugin.json`.
-- Do not set `version` here. The version is only in `plugin.json` (see [Versioning Policy](../CLAUDE.md#versioning-policy)).
+- Do not set `version` here. The version is only in `plugin.json` (see [Versioning Policy](../AGENTS.md#versioning-policy)).
 - To remove a plugin, delete its entry and add `"<plugin>": null` to the top-level `renames` map. Do not delete an entry of `renames`, because Claude Code reads the map to move the users of old names.
 
 For all fields of the file, see the [Marketplace reference](https://code.claude.com/docs/en/plugins/marketplace-reference).

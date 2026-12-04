@@ -6,7 +6,7 @@ Phase 9 of `SKILL.md` reads this file. It holds, in this order: the matrix of su
 
 - Default-on vs. opt-in matrix
 - 9a: Standardized heading and bullet template
-- 9c: Cross-repo project CLAUDE.md files, full mechanism
+- 9c: Cross-repo project instructions files, full mechanism
 - 9d: Personal entities (commands/agents/skills) cleanup
 
 ---
@@ -17,7 +17,7 @@ Phase 9 of `SKILL.md` reads this file. It holds, in this order: the matrix of su
 | --- | --- | --- | --- |
 | 9a, personal memory files | On (mode = `stub`) | `--cleanup-mode=annotate\|none` changes the mode. No flag turns off the index extension of 9a. | The non-repo configuration of the user under `<claude-root>` |
 | 9b, global CLAUDE.md | Off (report-only) | `--update-global-claude-md` | The single global `<claude-root>/CLAUDE.md` |
-| 9c, cross-repo project CLAUDE.md | Off (report-only) | `--cross-repo=all\|<repo>[,<repo>...]` | Tracked CLAUDE.md files in OTHER repos, through a branch and a PR |
+| 9c, cross-repo project instructions files | Off (report-only) | `--cross-repo=all\|<repo>[,<repo>...]` | Tracked instructions files (`AGENTS.md`, `CLAUDE.md`) in OTHER repos, through a branch and a PR |
 | 9d, personal entities (commands, agents, skills) | Report-only | `--delete-personal-entities` | The personal global `commands/`, `agents/`, and `skills/` of the user under `<claude-root>` |
 
 Phase 9 of `SKILL.md` gives the risk order of 9a to 9c. 9d sits between 9a and 9b. Like 9a, it touches only the non-repo configuration of the user. But a deletion is harder to undo than a stub of a memory file. So its opt-in path adds gates before it removes anything (see 9d below).
@@ -84,7 +84,7 @@ Touch nothing at all for that item: no stub, no annotation, and no `MEMORY.md` i
 
 ---
 
-## 9c — Cross-repo project CLAUDE.md files, full mechanism
+## 9c — Cross-repo project instructions files, full mechanism
 
 This is the long form of the Phase 9c summary in `SKILL.md`. Read it before you run any part of 9c.
 
@@ -113,7 +113,7 @@ Outside the 9c-only re-entry mode, the run ignores `--cross-repo` with a warning
 | Precondition | Check | Failure behavior |
 | --- | --- | --- |
 | **A: the target marketplace side is published** | See "Precondition A" below. | Skip this repo. Defer it (9c.7). |
-| **B: repo B can load the plugin** | Grep the tracked `.claude/settings.json` of repo B, or its own CLAUDE.md "Prerequisites" section, or both. Look for the target marketplace name and the owning plugin, registered or enabled. | Skip this repo. Report that the plugin needs a separate prerequisite PR in that repo, out of scope for a docs-only cleanup. Defer it (9c.7). |
+| **B: repo B can load the plugin** | Grep the tracked `.claude/settings.json` of repo B, or the "Prerequisites" section of its instructions file, or both. Look for the target marketplace name and the owning plugin, registered or enabled. | Skip this repo. Report that the plugin needs a separate prerequisite PR in that repo, out of scope for a docs-only cleanup. Defer it (9c.7). |
 | **C: the pointer is not orphaned** | `Load-bearing terms` is a comma-separated list (9c.7). Match each term as a **fixed string**, never as a regex. Terms can hold `.`, `[`, `*`, or a leading `-`. Run one grep for each term, at the same ref that Precondition A resolved and fetched: `git -C <marketplace-root> grep -n -F -e '<term>' origin/<default-branch> -- <entity-path>`. **Every** term must match. Quote one matching line for each term for the later push-gate display. | Skip this repo. Defer it (9c.7). |
 
 Phase 6 picks the terms that each rule needs. The rule for them is in the section `Load-bearing terms` of `references/entity-authoring-conventions.md`. Precondition C and step 1 of 9d read the terms from the run state and from the TODO entry (9c.7).
@@ -133,7 +133,7 @@ Phase 6 picks the terms that each rule needs. The rule for them is in the sectio
    - The remote changed after Phase 0 resolved it.
    - Phase 0 did no remote check (step 3, with no `--marketplace=` override).
 
-The reason for B: the run can remove a rule from the CLAUDE.md of repo B although repo B cannot load the replacement. Then the other users of repo B lose the rule, and they have no way to load the plugin that now documents it.
+The reason for B: the run can remove a rule from the instructions file of repo B although repo B cannot load the replacement. Then the other users of repo B lose the rule, and they have no way to load the plugin that now documents it.
 
 If a precondition fails for a repo, skip that repo, record it in the deferred TODO (9c.7), and continue with the other repos.
 
@@ -161,10 +161,10 @@ Process the repos one after the other, in ascending order of absolute path. The 
 2. **Branch name**. `<branch-prefix>/chores/claude-md-promotion-<YYYYMMDD>` (see `--branch-prefix` in the Arguments table of `SKILL.md`). Every repo of this run gets the same branch name. The prefix `chores/` fits better than `researches/`, because this is routine maintenance in the product repo of someone else, not exploratory work.
 3. **Worktree creation**. If the target marketplace has its own worktree-management skill, delegate to it. In this marketplace, that skill is `dev-essentials:git-worktree-management`, with its pipeline mode. The `--cross-repo` flag and the 9c.3 sequencing gate already count as the approval, so the worktree skill needs no second question. Tell the worktree skill that `.gitignore` of repo B is off limits. If `.claude/worktrees/` is not ignored, use the local exclude file of repo B without a question, even in the interactive mode. Its path is `$(git -C <repo-B-root> rev-parse --path-format=absolute --git-common-dir)/info/exclude`, so the line goes into repo B and not into the calling repo. If the target marketplace has no such skill, create the worktree directly with `git worktree add`, with the same path convention (`<repo-root>/.claude/worktrees/<branch>/`). Note the degraded path explicitly in the report.
 4. **Surgical edit**. Remove the promoted section. Insert or extend the pointer with the 9c.5 template below. Touch nothing else. Before the commit, run `git status --porcelain`. It must show exactly the target file or files.
-5. **Commit**. One commit for each repo. Stage with an explicit `git add <path>`, never with `-A` or `.`. The commit message names the target marketplace, the plugin, the skill, and the version. Take the marketplace name from the resolved `--marketplace` value. Never hardcode it:
+5. **Commit**. One commit for each repo. Stage with an explicit `git add <path>`, never with `-A` or `.`. The commit message names the target marketplace, the plugin, the skill, and the version. Take the marketplace name from the resolved `--marketplace` value. Never hardcode it. `<file>` is the name of the changed instructions file, for example `AGENTS.md`:
 
    ```text
-   Point CLAUDE.md at <plugin>:<entity> (v<plugin-version>) in <marketplace-name>
+   Point <file> at <plugin>:<entity> (v<plugin-version>) in <marketplace-name>
 
    Removed the local "<removed-section-heading>" section; replaced with a pointer bullet
    under "Cross-project rules — migrated to marketplace skills".
@@ -180,7 +180,7 @@ Process the repos one after the other, in ascending order of absolute path. The 
 
    For any other host, use the manual path. Report the pushed branch and the composed PR title and body, ready to paste. Add a "create PR" URL pattern for the host, where you can derive one. Else, say "open a PR through your hosting provider".
 
-   The PR body of this step does not take the form of `dev-essentials:compose-pr`. The PR changes only the CLAUDE.md text of the repository: the promoted sections and the pointer of 9c.5. It holds no code and no test, so most sections of that form stay empty.
+   The PR body of this step does not take the form of `dev-essentials:compose-pr`. The PR changes only the text of the instructions files of the repository: the promoted sections and the pointer of 9c.5. It holds no code and no test, so most sections of that form stay empty.
 
 ### 9c.5 — Pointer template
 
@@ -190,7 +190,7 @@ Extend a `## Cross-project rules — migrated to marketplace skills` heading, an
 - **<Rule title>** (<one-line gist, 5-15 words>) -> `<plugin>:<entity>`
 ```
 
-Append `Rule N` or `§ section` as needed, by the same convention as 9a above. The one-line gist is required. It helps a reader of the CLAUDE.md of repo B whose plugin is not updated yet. That reader still gets the gist of the rule without the marketplace entity. Use an inline stub in place (keep the heading, and replace only its body with a short pointer blockquote) in one case only: other files of the repo refer to the removed heading text. Grep for that text first, before you assume that the extension of the index is safe.
+Append `Rule N` or `§ section` as needed, by the same convention as 9a above. The one-line gist is required. It helps a reader of the instructions file of repo B whose plugin is not updated yet. That reader still gets the gist of the rule without the marketplace entity. Use an inline stub in place (keep the heading, and replace only its body with a short pointer blockquote) in one case only: other files of the repo refer to the removed heading text. Grep for that text first, before you assume that the extension of the index is safe.
 
 ### 9c.6 — Dirty-repo handling matrix
 
@@ -209,7 +209,7 @@ Never force-push. Never amend or rebase the branch of repo B. Never stash a file
 
 Write one Markdown artifact in the CALLING repo, the repo where the user invoked this skill. Use the propose-then-ask pattern of Phase 10 for this artifact too. Propose a default path: next to the place where `--report=<path>` puts its report. If no such convention exists, use a sensible default like `.claude-audit-todo-<date>.md` in the current working directory. Ask before you write. If the user declines a file, print the full TODO content in chat instead, with the same content and format as the entry template below. `--resume=<path>` reads only a file. Print it with an explicit note: the user must save that block word for word to a file and pass its path as `--resume=<path>`. Until the user does that, this deferred promotion cannot resume.
 
-**Write the TODO file each time that a repo is skipped or deferred, for any reason**. This includes the case where `--cross-repo` was `off` (the default) for a promoted rule from a tracked project CLAUDE.md file. It is not only for a set flag that failed a gate. The file makes the 9c-only re-entry mode (9c.1) usable in a later, separate run.
+**Write the TODO file each time that a repo is skipped or deferred, for any reason**. This includes the case where `--cross-repo` was `off` (the default) for a promoted rule from a tracked project instructions file. It is not only for a set flag that failed a gate. The file makes the 9c-only re-entry mode (9c.1) usable in a later, separate run.
 
 Write one entry for each pending repo. Inside it, write one `### <plugin>:<entity>@<version>` block for each pending edit. Repeat the block for every promoted section that lands in that repo, by the batching rule of 9c.9:
 
@@ -268,7 +268,7 @@ Then ask explicitly:
 
 - The `--cross-repo` flag does not approve anything in advance. Each repo still gets its own push-gate `yes`.
 - Sequencing (the 9c.2 preconditions and the 9c.3 gate) is absolute. There is no exception for a change that is "only docs".
-- One repo means one worktree, one branch, one commit, and one PR. Several promoted sections for the CLAUDE.md of one repo go into the single commit of that repo.
+- One repo means one worktree, one branch, one commit, and one PR. Several promoted sections for the instructions files of one repo go into the single commit of that repo.
 - Never force past a dirty product repo.
 - No hard dependency on the tools of a specific host. Always keep a manual fallback: report the pushed branch and the composed PR text, and say "open a PR through your hosting provider".
 - Worktrees stay until the PR merges, by the lifecycle rule of the worktree skill (see `dev-essentials:git-worktree-management` in the target marketplace, where it exists).
@@ -285,7 +285,7 @@ Then ask explicitly:
 
 ### Default — report-only
 
-List each superseded personal file in the "Manual TODOs" list of the Phase 10 report, with a suggested manual action. The action is one of these: edit the file to point to the new marketplace entity instead of its own duplicated content, or delete the file outright. The list has the same shape as the entry for a project-repo CLAUDE.md file while `--cross-repo` is off:
+List each superseded personal file in the "Manual TODOs" list of the Phase 10 report, with a suggested manual action. The action is one of these: edit the file to point to the new marketplace entity instead of its own duplicated content, or delete the file outright. The list has the same shape as the entry for an instructions file of a project repo while `--cross-repo` is off:
 
 ```markdown
 - `<claude-root>/commands/<name>.md` — superseded by `<plugin>:<entity>`. Suggested action: delete

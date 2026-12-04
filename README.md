@@ -48,7 +48,7 @@ All plugins need Claude Code. These plugins need more:
 
 ## Updating the plugins
 
-A push to `main` does not change the plugins that you installed. Only a new `version` in the `plugin.json` of a plugin reaches you, and automatic updates are off by default. See [Versioning Policy](./CLAUDE.md#versioning-policy).
+A push to `main` does not change the plugins that you installed. Only a new `version` in the `plugin.json` of a plugin reaches you, and automatic updates are off by default. See [Versioning Policy](./AGENTS.md#versioning-policy).
 
 After a new release, open the "Marketplaces" tab of `/plugin`, select `vasar-plugins-marketplace`, and select "Update marketplace". Or run `claude plugin update <plugin>@vasar-plugins-marketplace` in your shell. Then run `/reload-plugins`. The page [Installing and updating](./docs/installing.md#update-the-plugins) gives the details.
 

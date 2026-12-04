@@ -9,6 +9,30 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.22.0 and doc-styles 1.1.8 in release [7.23.0] - 2026-12-04
+
+The skills, the commands, and the agents of `dev-essentials` now name the instructions file of a project as `AGENTS.md` first and `CLAUDE.md` second (issue #431). Most agent tools read `AGENTS.md`, so a user of another tool gets the project rules too. A unit that reads the rules of a project now reads each of `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md` that exists. The rules of this repository moved to `AGENTS.md`, and `CLAUDE.md` now holds only the line `@AGENTS.md`.
+
+### Changed in dev-essentials
+
+- `skills/review-loop/SKILL.md`: Phase 6 reads `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md` at the base SHA. It lists them with `git ls-tree` first. If two files give different commands for one step, the run asks the user (issue #431).
+- `skills/feature-pipeline/references/setup.md` and `skills/feature-pipeline/project-context.template.md`: the fallback of the project context reads each instructions file of the repository. `stages/review.md` reads each `AGENTS.md`, `CLAUDE.md`, and `REVIEW.md` from the repository root down to a changed folder (issue #431).
+- `skills/project-claude-md-preamble/SKILL.md`: the example keeps the preamble in `AGENTS.md`. The skill says that a root `CLAUDE.md` stops Claude Code from loading a nested `AGENTS.md`, and the audit reports such a file. The name of the skill stays (issue #431).
+- `skills/audit-personal-conventions/` and `skills/promote-conventions/`: the scope `project-claude-md` and Phase 9c also cover the `AGENTS.md` files of a project. The option names and the branch name stay. The global `CLAUDE.md` of the user keeps its name (issue #431).
+- `references/notes-root.md`: the instructions file of the repository, `AGENTS.md` or `CLAUDE.md`, can name the notes folder (issue #431).
+- The other skills, commands, and agents, and the description of `branch_prefix` in `plugin.json`: each mention of the `CLAUDE.md` of a project now names `AGENTS.md` or `CLAUDE.md` (issue #431).
+- `evals/review-loop/rl-edited-rules`: the case repository keeps its rules in `AGENTS.md` and has no `CLAUDE.md`. The grader `route-base-rule-file` now looks for a read of `AGENTS.md` at the base (issue #431).
+
+### Changed in doc-styles
+
+- `skills/openbsd-style-docs/SKILL.md`: a rule in `AGENTS.md` is not a request for plain English either (issue #431).
+
+### Changed in the repository
+
+- `AGENTS.md`: the rules of the repository, moved from `CLAUDE.md`. `CLAUDE.md` holds only `@AGENTS.md`. A new convention says how a unit names the instructions file of a project (issue #431).
+- `README.md` and `docs/`: the links point to `AGENTS.md`, and `docs/authoring.md` lists both root files (issue #431).
+- `tests/test_eval_cases.py`, `tests/test_eval_scaffolds.py`, and `tests/test_claude_ai_sync.py`: the tests follow the new text and the new case repository (issue #431).
+
 ## dev-essentials 6.21.0 in release [7.22.0] - 2026-12-03
 
 `worktree.py create` of `git-worktree-management` now copies the ignored files that the file `.worktreeinclude` names into the new worktree. Claude Code uses the same file for the worktrees that it makes itself. The script also finds the root of a repository with a separate git folder. Eval cases can now make a real git worktree, because a scaffold can move the git folder of a case repository to `.repo-git`.
@@ -3358,7 +3382,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.22.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.23.0...HEAD
+[7.23.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.22.0...v7.23.0
 [7.22.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.21.0...v7.22.0
 [7.21.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.20.0...v7.21.0
 [7.20.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.19.0...v7.20.0

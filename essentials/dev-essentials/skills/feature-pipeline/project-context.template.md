@@ -1,6 +1,6 @@
 # Feature Pipeline — Project Context
 
-> **Setup:** copy this file to `<repo-root>/.claude/feature-pipeline-context.md`, and fill in the placeholders below. The pipeline loads this file first. For a missing required field, it falls back to `CLAUDE.md`, and then it asks the user.
+> **Setup:** copy this file to `<repo-root>/.claude/feature-pipeline-context.md`, and fill in the placeholders below. The pipeline loads this file first. For a missing required field, it falls back to `AGENTS.md` and `CLAUDE.md`. Then it asks the user.
 
 ## Task Provider
 
@@ -37,7 +37,7 @@ Optional. Without this section, the pipeline runs every task as a plain request 
 ## Guidance Files
 
 <!-- Repo-relative paths to the guidance docs that the pipeline reads with the task description. -->
-- `CLAUDE.md`
+- <the instructions file of the repository: `AGENTS.md` or `CLAUDE.md`>
 - <more paths, or none>
 
 ## Architecture Docs
@@ -52,7 +52,7 @@ Optional. Without this section, the pipeline runs every task as a plain request 
 
 ## Key Conventions
 
-<!-- Short bullets. Anything that the pipeline agents must know and that is not already in CLAUDE.md. -->
+<!-- Short bullets. Anything that the pipeline agents must know and that is not already in AGENTS.md or CLAUDE.md. -->
 - <for example "All PRs must reference the tracking issue URL in the PR body">
 - <for example "Commit messages use the format `#<task-id> - <summary>`">
 - <more conventions, as needed>

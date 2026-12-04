@@ -46,8 +46,8 @@ Load the TODO file first. If the TODO has no `Marketplace remote` field, stop, o
 | `--marketplace=<path>` | none | With `--resume=<path>`: the clone of the marketplace repo that the TODO file names (see "Phase 0 for a resume run"). Without `--resume`: the Start rule passes it to the audit, where it is the root of the target marketplace. |
 | `--cleanup-mode=stub\|annotate\|none` | `stub` | Applies to fully promoted memory files only. `none` touches nothing for that item, also not its bullet in the `MEMORY.md` index. Details in Phase 9a. |
 | `--update-global-claude-md` | off (bare) | **Opt-in.** Without it, Phase 9b only reports which rules of the global CLAUDE.md can become a pointer, and how to re-run to apply them. It edits nothing. With it, Phase 9b asks for each file before it writes (see Phase 9b for the exact question). |
-| `--cross-repo=off\|all\|<repo>[,<repo>...]` | `off` | **Opt-in.** Turns on Phase 9c, which edits the tracked CLAUDE.md files of OTHER repos. Bare `--cross-repo` means `--cross-repo=all`. If this run promoted nothing and no `--resume` TODO file is given, the run ignores the flag with a warning. See the 9c-only re-entry mode in Phase 9c and `references/cleanup-and-provenance.md`. |
-| `--branch-prefix=<prefix>` | derive from context, else ask | The prefix of the branch name for Phase 9c branches (`<branch-prefix>/chores/claude-md-promotion-<YYYYMMDD>`). Default: use the first of these that gives a prefix: a branch-naming rule in the CLAUDE.md file of the project, the configured branch prefix, a branch-naming rule in the global CLAUDE.md. If none gives a prefix, ask the user once for each run, before the first cross-repo branch. |
+| `--cross-repo=off\|all\|<repo>[,<repo>...]` | `off` | **Opt-in.** Turns on Phase 9c, which edits the tracked instructions files (`AGENTS.md`, `CLAUDE.md`) of OTHER repos. Bare `--cross-repo` means `--cross-repo=all`. If this run promoted nothing and no `--resume` TODO file is given, the run ignores the flag with a warning. See the 9c-only re-entry mode in Phase 9c and `references/cleanup-and-provenance.md`. |
+| `--branch-prefix=<prefix>` | derive from context, else ask | The prefix of the branch name for Phase 9c branches (`<branch-prefix>/chores/claude-md-promotion-<YYYYMMDD>`). Default: use the first of these that gives a prefix: a branch-naming rule in the instructions file of the project, the configured branch prefix, a branch-naming rule in the global CLAUDE.md. If none gives a prefix, ask the user once for each run, before the first cross-repo branch. |
 | `--delete-personal-entities` | off (bare) | **Opt-in.** Lets Phase 9d delete personal global command, agent, and skill files that an entity supersedes. That entity is either promoted in this run, or already shipped (then Phase 3 classifies the file F-stale). The checks and questions of Phase 9d still gate each deletion. Without the flag, Phase 9d only reports the superseded files with a suggested manual action. |
 | `--resume=<path>` | none | Resumes a deferred Phase 9c cleanup from its TODO file, without a new audit. This is the 9c-only re-entry mode (Phase 9c.1). See "Phase 0 for a resume run". |
 | `--report=chat\|<path>` | `chat` | Where the final report goes. |
@@ -77,7 +77,7 @@ Each Phase 9 gate runs only with its opt-in flag. The tests before each gate sti
 ## Guardrails
 
 - An **E** disposition is never a new entity. It is always a fix to an existing shipped entity, and then the run prunes the source.
-- Never auto-edit a project-repo CLAUDE.md without `--cross-repo`.
+- Never auto-edit an instructions file of a project repo without `--cross-repo`.
 - Never push without an explicit per-repo yes, even with `--cross-repo` set. The full mode counts as that yes.
 - Never push the commits of the target marketplace either, unless the user explicitly says so elsewhere in the session.
 - Never delete a personal entity file without all of these: `--delete-personal-entities`, its automated check of publication and local load, the once-per-run marketplace-publish gate, and its own per-file question. The full mode counts as the publish gate and the per-file yes. The automated check still runs.
@@ -144,7 +144,7 @@ After the version bump, record the new HEAD SHA of the target marketplace repo, 
 
 Read `references/cleanup-and-provenance.md` before any part of Phase 9. It holds the templates, the full 9c and 9d mechanics, the exact questions, and the dirty-repo matrix.
 
-Each sub-phase of Phase 9 has its own gate, because the risk grows from 9a to 9c. **9a (personal memory files) is on by default.** It touches only private files of the user, outside any repo. `--cleanup-mode` controls it (`stub` by default). **9b, 9c, and 9d each need an explicit opt-in flag**. 9b edits the global CLAUDE.md, 9c edits project CLAUDE.md files in other repos, and 9d deletes personal entities. They also ask again before they write or delete. **Nothing in any OTHER repository changes without `--cross-repo`.**
+Each sub-phase of Phase 9 has its own gate, because the risk grows from 9a to 9c. **9a (personal memory files) is on by default.** It touches only private files of the user, outside any repo. `--cleanup-mode` controls it (`stub` by default). **9b, 9c, and 9d each need an explicit opt-in flag**. 9b edits the global CLAUDE.md, 9c edits the instructions files of projects in other repos, and 9d deletes personal entities. They also ask again before they write or delete. **Nothing in any OTHER repository changes without `--cross-repo`.**
 
 In the full mode, no gate of Phase 9 stops. This covers the 9a stub question, the 9b per-file question, and the 9c.3 sequencing gate. It also covers the 9c.8 push gate (push and open the PR) and the 9d questions. At the 9c.6 question about unrelated dirt, take its default: skip. At the 9c.7 path question, take the proposed path. The tests before each gate still run: Preconditions A, B, and C, and the hard stops of 9c.6. A failed test still skips or defers its repo or file. The final report lists each gate that passed and each push, PR, and deletion.
 
@@ -154,7 +154,7 @@ In the full mode, no gate of Phase 9 stops. This covers the 9a stub question, th
 
 - A **fully promoted** file: `stub` replaces the body with a one-line pointer. `annotate` puts a pointer above the body and keeps the body. `none` touches nothing for that item: no stub, no annotation, and no `MEMORY.md` index bullet for it. List it as a manual TODO. The other items of the run that use `stub` or `annotate` still get their index bullets.
 - A **partially promoted** file: never stub it. Annotate only the promoted section, and keep the rest of the file as it is.
-- An approved **F** item in a memory file or a `MEMORY.md` index: remove only the stale line or reference (with `--cleanup-mode=annotate`, annotate it). It falls under the same once-per-run question as `stub`. An E source in the global CLAUDE.md goes through 9b, one in a project CLAUDE.md through 9c, and a personal entity through 9d. An F item in a CLAUDE.md has no promotion, so 9b and 9c cannot process it. Keep it report-only: list it in the "Manual TODOs" of the report.
+- An approved **F** item in a memory file or a `MEMORY.md` index: remove only the stale line or reference (with `--cleanup-mode=annotate`, annotate it). It falls under the same once-per-run question as `stub`. An E source in the global CLAUDE.md goes through 9b, one in a project instructions file through 9c, and a personal entity through 9d. An F item in an instructions file has no promotion, so 9b and 9c cannot process it. Keep it report-only: list it in the "Manual TODOs" of the report.
 - A source in a KB clone stays report-only. List it in the Manual TODOs of the report, because the rules of the KB own its notes.
 
 Outside the interactive mode, no user reply at Phase 5 approved the cleanup, and `stub` deletes the body of personal memory files. So list the files that `stub` changes, and ask once before you write. In the full mode, list them in the report, and write without the question. This question stays, although 9a is on by default, because no user reply approved the deletion. `annotate` and `none` need no question.
@@ -171,7 +171,7 @@ Global CLAUDE.md — N rule(s) could be replaced with a pointer; re-run with `--
 
 With the flag, show the exact diff (the removed text and the pointer) for each promoted rule from the global CLAUDE.md. Then ask for each file: "Replace this section of your global CLAUDE.md with a pointer to `<plugin>:<entity>`? (yes/no)". Never apply the changes in a batch without the question for each file, because this file loads into every session. In the full mode, apply each replacement without the question, and list each one in the report.
 
-#### 9c — Cross-repo project CLAUDE.md files (opt-in via `--cross-repo=`)
+#### 9c — Cross-repo project instructions files (opt-in via `--cross-repo=`)
 
 Read sections 9c.0 to 9c.9 of `references/cleanup-and-provenance.md` before any part of 9c. They hold the exact commands, questions, and templates. The steps:
 

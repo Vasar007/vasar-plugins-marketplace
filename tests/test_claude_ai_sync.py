@@ -144,7 +144,7 @@ class ClaudeAiSyncTest(unittest.TestCase):
 
 
 class PluginIconTest(unittest.TestCase):
-    """Each plugin has the icon file that CLAUDE.md asks for: a square PNG of 512 to 2048 px, under 2 MB.
+    """Each plugin has the icon file that AGENTS.md asks for: a square PNG of 512 to 2048 px, under 2 MB.
 
     claude plugin validate finds assets/icon.png by its path. So plugin.json does not name it.
     """

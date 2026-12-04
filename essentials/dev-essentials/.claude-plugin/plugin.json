@@ -1,6 +1,6 @@
 {
   "name": "dev-essentials",
-  "version": "6.21.0",
+  "version": "6.22.0",
   "description": "Cross-stack workflows for everyday development with Claude Code. They help you plan, implement, review, and document changes, and keep git and pull requests in order. A hook asks each compaction summary to keep the results of the checks and the facts with no proof.",
   "author": {
     "name": "Vasily Vasilyev",
@@ -12,7 +12,7 @@
     "branch_prefix": {
       "type": "string",
       "title": "Branch prefix",
-      "description": "The first segment of the task branches that the implement workflows create, for example jdoe. Leave it empty to use the branch-naming rule of a CLAUDE.md file.",
+      "description": "The first segment of the task branches that the implement workflows create, for example jdoe. Leave it empty to use the branch-naming rule of an AGENTS.md or CLAUDE.md file.",
       "default": ""
     }
   }
