@@ -1,6 +1,6 @@
 # Project instructions
 
-This file holds the rules for each agent and each contributor that works in this repository. The repository has no `CLAUDE.md` file, and Claude Code reads `AGENTS.md` directly since version 2.1.277.
+This file holds the rules for each agent and each contributor that works in this repository. The repository has no `CLAUDE.md` file. If no `CLAUDE.md` file is in a folder above the clone, Claude Code 2.1.277 or later reads `AGENTS.md` directly.
 
 ## Documentation First
 

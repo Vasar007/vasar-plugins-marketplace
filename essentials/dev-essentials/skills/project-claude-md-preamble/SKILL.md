@@ -36,13 +36,13 @@ A repo has one of two valid forms. Which one applies depends on whether a
    nested folder, and has no `CLAUDE.md`. Claude Code 2.1.277 or later reads
    each `AGENTS.md` directly. This form needs a repo with no `CLAUDE.md`,
    `.claude/CLAUDE.md`, or `CLAUDE.local.md` in the repo root or in a folder
-   above it.
-2. The import form. A `CLAUDE.md` exists: the root has both files, a folder
-   above the repo has one, or the team needs a Claude Code older than 2.1.277.
-   Then Claude Code ignores each `AGENTS.md` by default. Keep the preamble in
-   `AGENTS.md`, and put a `CLAUDE.md` next to it that holds only the line
-   `@AGENTS.md`. The import is not a second copy. In this form, each nested
-   `AGENTS.md` needs the same one-line `CLAUDE.md` next to it.
+   above it. The global `CLAUDE.md` of the user does not count.
+2. The import form. A `CLAUDE.md` exists: the root has both files, or a folder
+   above the repo has one. Then Claude Code ignores each `AGENTS.md` by
+   default. Keep the preamble in `AGENTS.md`, and put a `CLAUDE.md` next to it
+   that holds only the line `@AGENTS.md`. The import is not a second copy. In
+   this form, each nested `AGENTS.md` needs the same one-line `CLAUDE.md` next
+   to it. A team with a Claude Code older than 2.1.277 also needs this form.
 
 ### Worked example
 
@@ -158,9 +158,10 @@ menu lists it.
 4. Report drift for each file, not as one pass or fail. A nested file that
    lacks a bullet because the bullet does not apply to its subfolder is not
    drift. Two files with the same bullet in different words are drift.
-5. Check that Claude Code loads each `AGENTS.md`. Report a root `AGENTS.md`
-   next to a root `CLAUDE.md` that does not import it. In a repo with a root
-   `CLAUDE.md`, also report each nested `AGENTS.md` with no `CLAUDE.md` next to
-   it. Claude Code does not load such a file by default. Name the two ways to
-   repair it: remove the `CLAUDE.md` that blocks the load, or import the file
-   with a `CLAUDE.md` that holds the line `@AGENTS.md`. The audit adds no file.
+5. Make sure that Claude Code loads each `AGENTS.md`. A `CLAUDE.md`,
+   `.claude/CLAUDE.md`, or `CLAUDE.local.md` in the repo root blocks the load
+   by default. In such a repo, report each `AGENTS.md` that no `CLAUDE.md`
+   next to it imports. Name the two ways to repair it. Move the rules of the
+   blocking file into `AGENTS.md`, and then remove that file. Or import the
+   `AGENTS.md` with the line `@AGENTS.md` in a `CLAUDE.md` next to it. The
+   audit adds no file.
