@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Changed in the repository
+
+- `.github/workflows/tests.yml`: the job `test-windows` has a time limit of 20 minutes, not 10. The job took 9 to 10 minutes, and GitHub cancelled it on a slow runner (issue #433).
+
 ## dev-essentials 6.22.0 and doc-styles 1.1.8 in release [7.23.0] - 2026-12-04
 
 The skills, the commands, and the agents of `dev-essentials` now name the instructions file of a project as `AGENTS.md` first and `CLAUDE.md` second (issue #431). Most agent tools read `AGENTS.md`, so a user of another tool gets the project rules too. A unit that reads the rules of a project now reads each of `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md` that exists. The rules of this repository moved to `AGENTS.md`. The repository has no `CLAUDE.md` file, and Claude Code reads `AGENTS.md` directly since version 2.1.277.
