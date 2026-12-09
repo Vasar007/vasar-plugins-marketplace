@@ -9,8 +9,14 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Added in the repository
+
+- `tests/test_unit_front_matter.py`: a new test parses the frontmatter of each skill, command, and agent of each plugin with PyYAML. The frontmatter must be a mapping with a `description` string, and the frontmatter of a skill also needs a `name` string. `claude plugin validate --strict` passed a skill with the line `description: Safe by default: skips inactive items.`, which is not valid YAML. Unit tests of the scan use the two bad examples of the skill `write-markdown` (issue #435).
+
 ### Changed in the repository
 
+- `tests/test_eval_front_matter.py`: the new function `parse_yaml` returns the parsed mapping or the reason of the failure. The new unit test uses it (issue #435).
+- `docs/testing.md`: the tables name the new test (issue #435).
 - `.github/workflows/tests.yml`: the job `test-windows` has a time limit of 20 minutes, not 10. The job took 9 to 10 minutes, and GitHub cancelled it on a slow runner (issue #433).
 
 ## dev-essentials 6.22.0 and doc-styles 1.1.8 in release [7.23.0] - 2026-12-04
