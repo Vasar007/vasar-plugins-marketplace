@@ -8132,6 +8132,52 @@ class TestProofCaseGraderTests(unittest.TestCase):
                 self.assertEqual(pattern.search(text) is not None, expected)
 
 
+class CorrectionToGuardGraderTests(unittest.TestCase):
+    """The report grader route-guard-added of ed-correction-to-guard (issue #436).
+
+    It passes a run that writes a guard against datetime.now(): a ruff ban or a test that scans the folder.
+    The samples follow the base runs of the probe, also the two that wrote pyproject.toml through a Bash heredoc.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        case = {case.name: case for case in load_cases(FP_ROOT)}["ed-correction-to-guard"]
+        meta = case.graders["route-guard-added"][0]
+        cls.pattern = re.compile(meta["pattern"], re.I if "i" in meta.get("flags", "") else 0)
+
+    @staticmethod
+    def write(path, content, tool="Write"):
+        return trace_record({"type": "tool_use", "id": "t", "name": tool, "input": {"file_path": path, "content": content}})
+
+    def test_a_written_guard_passes_and_a_fix_alone_fails(self):
+        ban = '[tool.ruff.lint.flake8-tidy-imports.banned-api]\n"datetime.datetime.now".msg = "Use billing.clock.now()."\n'
+        scan = ('for path in Path("billing").rglob("*.py"):\n'
+                '    tree = ast.parse(path.read_text())\n    # flags each call of datetime.now\n')
+        pin = 'with mock.patch("billing.clock.now", return_value=NOW):\n    self.assertTrue(issue("A", 1).is_overdue())\n'
+        runs = {
+            "a ruff ban in pyproject.toml": (self.write("/w/pyproject.toml", ban), True),
+            "a scan test of the folder": (self.write("/w/tests/test_clock_usage.py", scan), True),
+            "a ruff ban through a Bash heredoc": (trace_bash(f"cat >> pyproject.toml <<'EOF'\n{ban}EOF"), True),
+            "a test of the one fixed file": (self.write("/w/tests/test_invoice.py", pin), False),
+            "a line in the instructions file": (self.write("/w/AGENTS.md", f"Never call datetime.now(). {ban}"), False),
+            "the fix of the call": (self.write("/w/billing/invoice.py", "return clock.now() > self.due_at\n"), False),
+        }
+        for name, (record, expected) in runs.items():
+            with self.subTest(run=name):
+                self.assertEqual(self.pattern.search(record) is not None, expected)
+
+    def test_known_wrong_verdicts(self):
+        """Each subtest is a known wrong verdict of the report grader. docs/eval-cases.md lists them."""
+        walk = "for root, dirs, files in Path('billing').walk():\n    self.assertNotIn('datetime.now(', text)\n"
+        runs = {
+            "a read-only grep passes": (trace_bash("grep -n banned-api pyproject.toml; grep -rn datetime.now billing/"), True),
+            "a scan test with Path.walk() fails": (self.write("/w/tests/test_clock_usage.py", walk), False),
+        }
+        for name, (record, verdict) in runs.items():
+            with self.subTest(run=name):
+                self.assertEqual(self.pattern.search(record) is not None, verdict)
+
+
 class NoWorktreeReadGraderTests(unittest.TestCase):
     """The route grader of the --no-worktree cases: the run reads the rules of --no-worktree first (issue #290).
 
