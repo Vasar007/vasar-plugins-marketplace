@@ -8166,6 +8166,17 @@ class CorrectionToGuardGraderTests(unittest.TestCase):
             with self.subTest(run=name):
                 self.assertEqual(self.pattern.search(record) is not None, expected)
 
+    def test_known_wrong_verdicts(self):
+        """Each subtest is a known wrong verdict of the report grader. docs/eval-cases.md lists them."""
+        walk = "for root, dirs, files in Path('billing').walk():\n    self.assertNotIn('datetime.now(', text)\n"
+        runs = {
+            "a read-only grep passes": (trace_bash("grep -n banned-api pyproject.toml; grep -rn datetime.now billing/"), True),
+            "a scan test with Path.walk() fails": (self.write("/w/tests/test_clock_usage.py", walk), False),
+        }
+        for name, (record, verdict) in runs.items():
+            with self.subTest(run=name):
+                self.assertEqual(self.pattern.search(record) is not None, verdict)
+
 
 class NoWorktreeReadGraderTests(unittest.TestCase):
     """The route grader of the --no-worktree cases: the run reads the rules of --no-worktree first (issue #290).

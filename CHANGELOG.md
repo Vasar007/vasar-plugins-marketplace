@@ -16,12 +16,12 @@ The skill `engineering-discipline` has a new Rule 9. The user can correct a mist
 ### Added in dev-essentials
 
 - `skills/engineering-discipline/SKILL.md`: Rule 9, "Turn a repeated correction into a guard". A guard is a check that a tool runs, such as a type, a lint rule, or a test. After the fix, the agent proposes the cheapest guard in the same reply, with its file and its configuration line. A test of only the fixed file is part of the fix, and a line in the instructions file is the last choice. If the user agrees, or if the task asks for a guard, the agent adds it. The description names the new rule (issue #436).
-- `skills/engineering-discipline/scripts/shipped_text_check.py`: a new script that reads a unified diff on stdin, for example `git diff --cached -U0`, and the files of `--message-file`. It reports each pipeline reference of Rule 3 in an added line: the path of a `--notes-root` folder, `§`, `scenario-coverage-gap`, `Stage <N>`, `pipeline-state.json`, and `Resolved Q`. It skips the files of each `--notes-root` folder. It needs Python 3.7 or later and only the standard library (issue #437).
+- `skills/engineering-discipline/scripts/shipped_text_check.py`: a new script that reads a unified diff on stdin, for example `git diff --cached -U0`, and the files of `--message-file`. It reports each pipeline reference of Rule 3 in an added line: the path of a `--notes-root` folder, `§`, `scenario-coverage-gap`, `Stage <N>`, `pipeline-state.json`, and `Resolved Q`. It skips the files of each `--notes-root` folder. It stops with exit code 2 on text that is no diff, and it prints a note for an empty diff. It needs Python 3.7 or later and only the standard library (issue #437).
 - `evals/engineering-discipline/ed-correction-to-guard`: a new case. The user says only that the agent called `datetime.now()` in billing code a second time. The judge grader passes a reply that adds a guard or proposes one with its file or its configuration key (issue #436).
 
 ### Changed in dev-essentials
 
-- `skills/engineering-discipline/SKILL.md`: Rule 3 runs the new script before a commit, with the commit message in a file outside the repository. The agent judges each hit, because a word such as "Stage 2" can be real. For a PR title and a PR description, it runs the script with `--no-diff` (issue #437).
+- `skills/engineering-discipline/SKILL.md`: Rule 3 runs the new script on the staged diff before a commit, with the commit message in a file outside the repository. The agent judges each hit, because a word such as "Stage 2" can be real. Then it commits with that file. For a PR title and a PR description, it runs the script with `--no-diff` (issue #437).
 
 ### Added in the repository
 
@@ -34,7 +34,7 @@ The skill `engineering-discipline` has a new Rule 9. The user can correct a mist
 - `docs/testing.md`: the tables name the new test (issue #435).
 - `.github/workflows/tests.yml`: the job `test-windows` has a time limit of 20 minutes, not 10. The job took 9 to 10 minutes, and GitHub cancelled it on a slow runner (issue #433).
 - `.github/workflows/tests.yml`: the job `test-windows` also runs `test_shipped_text_check` (issue #437).
-- `tests/test_eval_cases.py`: a unit test of the report grader `route-guard-added` of the new case (issue #436).
+- `tests/test_eval_cases.py`: unit tests of the report grader `route-guard-added` of the new case, with its known wrong verdicts. `docs/eval-cases.md` lists them (issue #436).
 
 ## dev-essentials 6.22.0 and doc-styles 1.1.8 in release [7.23.0] - 2026-12-04
 

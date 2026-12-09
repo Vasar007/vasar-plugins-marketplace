@@ -33,7 +33,7 @@ def added(path, lines, start=1):
 
 
 def hit_lines(stdout):
-    return [line for line in stdout.splitlines() if not line.startswith(("RESULT:", "MORE:"))]
+    return [line for line in stdout.splitlines() if not line.startswith(("RESULT:", "MORE:", "NOTE:"))]
 
 
 class ShippedTextCase(ScratchCase):
@@ -80,6 +80,10 @@ class RuleTests(ShippedTextCase):
         rules = [hit.split(": ")[1] for hit in hit_lines(result.stdout)]
         self.assertEqual(rules, ["notes-path", "section-sign", "stage-name"])
 
+    def test_a_folder_path_before_a_full_stop_is_a_hit(self):
+        result = self.check(added("a.md", [f"The plan is in {NOTES}.", f"{NOTES}.md is another file"]), code=1)
+        self.assertEqual(hit_lines(result.stdout), [f"a.md:1: notes-path: The plan is in {NOTES}."])
+
 
 class NotesRootTests(ShippedTextCase):
     def test_an_absolute_notes_root_inside_the_folder_skips_its_files_and_matches_both_slashes(self):
@@ -98,12 +102,34 @@ class NotesRootTests(ShippedTextCase):
                      cwd=work)
         self.assertEqual(result.returncode, 1, result.stderr)
 
+    def test_an_absolute_notes_root_inside_the_folder_matches_as_a_path_from_the_folder(self):
+        diff = added("src/a.py", ["# see notes/plan.md"])
+        result = run([sys.executable, "-I", SCRIPT, "--notes-root", self.tmp / "notes"], stdin=diff, cwd=self.tmp)
+        self.assertEqual(hit_lines(result.stdout), ["src/a.py:1: notes-path: # see notes/plan.md"])
+
+    def test_a_drive_path_also_matches_in_its_git_bash_form(self):
+        diff = added("a.md", ["Plan: /c/kb/tasks/7/plan.md", "Plan: /d/kb/tasks/7/plan.md"])
+        result = run([sys.executable, "-I", SCRIPT, "--notes-root", "C:/kb/tasks/7"], stdin=diff, cwd=self.tmp)
+        self.assertEqual(hit_lines(result.stdout), ["a.md:1: notes-path: Plan: /c/kb/tasks/7/plan.md"])
+
+    def test_the_current_folder_as_a_notes_root_is_a_usage_error(self):
+        result = self.check(added("a.md", ["run ./gradlew build"]), "--notes-root", ".", code=2)
+        self.assertIn("names no folder", result.stderr)
+
     @unittest.skipUnless(os.name == "nt", "only Windows has a drive letter")
     def test_a_notes_root_on_another_drive_skips_no_file(self):
         drive = "Z:" if not str(self.tmp).upper().startswith("Z:") else "Y:"
         diff = added("notes/a.md", [f"See {drive}/kb/notes/a.md"])
         result = run([sys.executable, "-I", SCRIPT, "--notes-root", f"{drive}/kb/notes"], stdin=diff, cwd=self.tmp)
         self.assertEqual(hit_lines(result.stdout), [f"notes/a.md:1: notes-path: See {drive}/kb/notes/a.md"])
+
+    def test_a_notes_root_in_its_tilde_form_matches_the_full_path(self):
+        home = self.tmp / "home"
+        env = dict(os.environ, HOME=str(home), USERPROFILE=str(home))
+        full = (home / "claude-notes" / "app" / "main").as_posix()
+        result = run([sys.executable, "-I", SCRIPT, "--notes-root", "~/claude-notes/app/main"],
+                     stdin=added("a.md", [f"See {full}/plan.md"]), cwd=self.tmp, env=env)
+        self.assertEqual(hit_lines(result.stdout), [f"a.md:1: notes-path: See {full}/plan.md"])
 
     def test_a_home_folder_path_also_matches_in_its_tilde_form(self):
         home = self.tmp / "home"
@@ -127,13 +153,18 @@ class DiffFormTests(ShippedTextCase):
         result = self.check(diff, code=1)
         self.assertEqual(hit_lines(result.stdout), ["a.md:3: stage-name: Stage 4"])
 
-    def test_a_deleted_file_and_a_no_newline_line_give_no_hit(self):
-        diff = ("--- a/old.md\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-Stage 3\n-§4\n"
-                "--- a/a.md\n+++ b/a.md\n@@ -1 +1 @@\n-x\n+y\n\\ No newline at end of file\n")
+    def test_a_deleted_file_gives_no_hit(self):
+        diff = "--- a/old.md\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-Stage 3\n-§4\n--- a/a.md\n+++ b/a.md\n@@ -1 +1 @@\n-x\n+y\n"
         self.assertEqual(self.check(diff, code=0).stdout, "RESULT: CLEAN\n")
 
+    def test_added_lines_after_a_no_newline_marker_are_read(self):
+        diff = ("--- a/a.md\n+++ b/a.md\n@@ -1 +1,2 @@\n-last\n\\ No newline at end of file\n"
+                "+last\n+Stage 6\n\\ No newline at end of file\n")
+        result = self.check(diff, code=1)
+        self.assertEqual(hit_lines(result.stdout), ["a.md:2: stage-name: Stage 6"])
+
     def test_a_form_feed_or_a_line_separator_in_a_line_keeps_the_count(self):
-        diff = "--- a/a.md\n+++ b/a.md\n@@ -0,0 +1,2 @@\n+page\x0cbreak here\n+Stage 5\r\n"
+        diff = "--- a/a.md\n+++ b/a.md\n@@ -0,0 +1,2 @@\n+page\x0cbreak\u2028here\n+Stage 5\r\n"
         result = self.check(diff, code=1)
         self.assertEqual(hit_lines(result.stdout), ["a.md:2: stage-name: Stage 5"])
 
@@ -145,6 +176,12 @@ class MessageFileTests(ShippedTextCase):
         result = self.check("", "--message-file", str(message), code=1)
         self.assertEqual(hit_lines(result.stdout), [f"{message}:3: resolved-question: See Resolved Question #2."])
 
+    def test_a_notes_path_in_a_message_file_is_a_hit(self):
+        message = self.tmp / "msg.txt"
+        message.write_text(f"Fix the limit\n\nPlan: {NOTES}/plan.md\n", encoding="utf-8")
+        result = self.check(added("a.md", ["x"]), "--message-file", str(message), code=1)
+        self.assertEqual(hit_lines(result.stdout), [f"{message}:3: notes-path: Plan: {NOTES}/plan.md"])
+
     def test_with_no_diff_only_the_message_files_are_read(self):
         message = self.tmp / "pr.md"
         message.write_text("Stage 3 of the plan\n", encoding="utf-8")
@@ -152,7 +189,9 @@ class MessageFileTests(ShippedTextCase):
         self.assertIsNotNone(result, "With --no-diff, the script waited for stdin.")
         code, stdout, stderr = result
         self.assertEqual(code, 1, stderr)
-        self.assertEqual(stdout.splitlines(), [f"{message}:1: stage-name: Stage 3 of the plan", "RESULT: HITS 1"])
+        self.assertEqual(stdout.splitlines(), [
+            "NOTE: no --notes-root, so the script does not search for the path of a notes folder.",
+            f"{message}:1: stage-name: Stage 3 of the plan", "RESULT: HITS 1"])
 
     def test_a_missing_message_file_is_a_usage_error(self):
         result = self.check("", "--message-file", str(self.tmp / "none.txt"), code=2)
@@ -167,10 +206,30 @@ class OutputTests(ShippedTextCase):
         self.assertEqual(len(hit_lines(result.stdout)), 100)
         self.assertEqual(lines[-2:], ["MORE: 30 hits not shown", "RESULT: HITS 130"])
 
-    def test_a_long_line_is_cut(self):
-        result = self.check(added("a.md", ["Stage 3 " + "x" * 300]), code=1)
-        text = hit_lines(result.stdout)[0].split(": ", 2)[2]
-        self.assertEqual((len(text), text[-3:]), (160, "..."))
+    def test_a_long_line_is_cut_around_its_match(self):
+        result = self.check(added("a.md", ["Stage 3 " + "x" * 300, "word " * 60 + "see Stage 4 here" + " tail" * 40]), code=1)
+        first, second = (line.split(": ", 2)[2] for line in hit_lines(result.stdout))
+        self.assertEqual((len(first), first[:8], first[-3:]), (160, "Stage 3 ", "..."))
+        self.assertEqual((len(second), second[:3], second[-3:]), (160, "...", "..."))
+        self.assertIn("see Stage 4 here", second)
+
+    def test_the_hit_lines_stay_inside_a_budget_of_characters(self):
+        long_line = "Stage 1 and §2 in scenario-coverage-gap " + "x" * 200
+        result = self.check(added("a" * 100 + ".md", [long_line] * 120), code=1)
+        hits = hit_lines(result.stdout)
+        self.assertLess(len(hits), 100)
+        self.assertLessEqual(sum(len(line) + 1 for line in hits), 20000)
+        self.assertEqual(result.stdout.splitlines()[-2:], [f"MORE: {360 - len(hits)} hits not shown", "RESULT: HITS 360"])
+
+    def test_text_that_is_no_diff_is_a_usage_error(self):
+        result = self.check(" a.md | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)\n", code=2)
+        self.assertIn("not a unified diff", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_an_empty_diff_prints_a_note(self):
+        result = self.check("", code=0)
+        self.assertEqual(result.stdout, "NOTE: the diff on stdin is empty. If the commit has changes, stage them first.\n"
+                                        "RESULT: CLEAN\n")
 
     def test_an_empty_notes_root_is_a_usage_error(self):
         result = self.check("", "--notes-root", "/", code=2)
@@ -194,7 +253,7 @@ class GitDiffTests(ShippedTextCase):
         (repo / "notes").mkdir()
         (repo / "notes" / "plan.md").write_text("Stage 1\n", encoding="utf-8")
         run(["git", "-C", repo, "add", "-A"], check=True)
-        diff = run(["git", "-C", repo, "-c", "core.quotepath=true", "diff", "--cached", "-U0"], check=True).stdout
+        diff = run(["git", "-C", repo, "-c", "core.quotepath=true", "diff", "--cached", "-U0", "--no-color", "--no-ext-diff"], check=True).stdout
         result = run([sys.executable, "-I", SCRIPT, "--notes-root", "notes"], stdin=diff, cwd=repo)
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertEqual(sorted(hit_lines(result.stdout)), [
