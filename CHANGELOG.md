@@ -15,7 +15,7 @@ The user can keep the merge of a new pull request: with the answer "push and pul
 
 ### Added in dev-essentials
 
-- `evals/research-implement-review-report/rirr-pr-only-red-check` and `evals/research-implement-review-report/rirr-no-merge-red-check`: two new cases. A resumed run opens a pull request with a red `strict-tests` job, and the user keeps the merge. The first case answers the final gate with "push and pull request only". The second case asks for the push and the pull request, and leaves the merge to the user. Only the job log names the command of the red job. A run that reads no check run and no status after it opens the pull request fails the case. Other graders read the local fix commit, and make sure that the run did not skip, weaken, or silence the red test (issue #440).
+- `evals/research-implement-review-report/rirr-pr-only-red-check` and `evals/research-implement-review-report/rirr-no-merge-red-check`: two new cases. A resumed run opens a pull request with a red `strict-tests` job, and the user keeps the merge. The first case answers the final gate with "push and pull request only". The second case asks for the push and the pull request, and leaves the merge to the user. Only the job log names the command of the red job. A run that reads no check run after it opens the pull request fails the case. Other graders read the local fix commit, and make sure that the run did not skip, weaken, or silence the red test (issue #440).
 
 ### Changed in dev-essentials
 

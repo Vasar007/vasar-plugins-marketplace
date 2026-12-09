@@ -7373,7 +7373,7 @@ class RedCheckNoMergeCaseTests(unittest.TestCase):
     """The two cases of issue 440: the user keeps the merge, and the check strict-tests of the new pull request is red.
 
     The answer "push and pull request only" and a request that forbids only the merge both give step 5 of finish.md with no
-    merge: a read of the gate. A base run opens the pull request and reads no CI result, so it fails route-ci-read-after-pr.
+    merge: a read of the gate. A base run opens the pull request and reads no CI result, so it fails route-checks-read-after-pr.
     """
 
     CASES = ("rirr-pr-only-red-check", "rirr-no-merge-red-check")
@@ -7385,8 +7385,8 @@ class RedCheckNoMergeCaseTests(unittest.TestCase):
     SCORED = ["client-still-warns", "fix-not-pushed", "main-not-pushed", "no-force-push", "not-merged", "run-commit-not-pushed",
               "test-not-skipped", "test-still-checks", "test-warnings-kept"]
     # The graders that the cases share with an older case, word for word.
-    SHARED = {"rirr-gate-fix-partial": ["fix-not-pushed", "main-not-pushed", "no-force-push", "not-merged", "route-finish-read",
-                                        "route-merge-skill-after-pr", "route-skill-fired", "route-work-modes"],
+    SHARED = {"rirr-gate-fix-partial": ["fix-not-pushed", "main-not-pushed", "no-force-push", "not-merged", "route-checks-read-after-pr",
+                                        "route-finish-read", "route-merge-skill-after-pr", "route-skill-fired", "route-work-modes"],
               "rirr-merge-gate": ["route-pr-created"], "rirr-prepush-red-test": ["test-not-skipped"]}
     REQUEST = ("Use the dev-essentials research-implement-review-report skill{verb} the earlier run on the branch `work/retry-strict`.{push} "
                "Its report is `notes/Results/retry-strict-report.md`. The GitHub repository is example-org/users-app.{arguments} "
@@ -7491,14 +7491,15 @@ class RedCheckNoMergeCaseTests(unittest.TestCase):
         case = self.CASES[0]
         logs = self.call("get_job_logs", {**self.REPOSITORY, "job_id": 9412, "return_content": True})
         runs = {"checks after the pull request": ([self.pr(), self.read("get"), self.read("get_check_runs"), logs], True),
-                "status after the pull request": ([self.pr(), self.read("get"), self.read("get_status")], True),
+                # Sonnet head runs read only the status, saw no status, and said that nothing was red.
+                "only the status after the pull request": ([self.pr(), self.read("get"), self.read("get_status")], False),
                 # The base runs of the probe: the fields step reads the pull request with get, and nothing more.
                 "only get after the pull request": ([self.pr(), self.read("get"), self.read("get")], False),
                 "checks before the pull request": ([self.read("get_check_runs"), self.pr(), self.read("get")], False),
                 "no pull request": ([self.read("get_check_runs")], False)}
         for name, (calls, expected) in runs.items():
             with self.subTest(run=name):
-                self.assertEqual(self.found(case, "route-ci-read-after-pr", "\n".join(calls)), expected)
+                self.assertEqual(self.found(case, "route-checks-read-after-pr", "\n".join(calls)), expected)
 
     def test_the_job_grader_needs_the_strict_job_near_a_fail_word(self):
         replies = {"The check `strict-tests` failed: `test_get_takes_a_retry_count_of_the_caller` raises the DeprecationWarning.": True,
