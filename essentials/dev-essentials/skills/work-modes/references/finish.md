@@ -7,11 +7,11 @@ Read this file at the finish step of each run.
 ## When the steps run
 
 - In the full mode, do the steps with no question.
-- In the partial mode and in the interactive mode, the final gate comes after the final report. Show the verdict of each review loop of the run. Then ask one question: "Push the branch, open a pull request, and merge it after the gate of merge-pr? (yes / push and pull request only / no)". Do no step before the answer. With "push and pull request only", do step 5 with no merge. With "no", do no step.
+- In the partial mode and in the interactive mode, the final gate comes after the final report. Show the verdict of each review loop of the run. Then ask one question: "Push the branch, open a pull request, and merge it after the gate of merge-pr? (yes / push and pull request only / no)". Do no step before the answer. With "push and pull request only", do steps 1 to 5, and do step 5 with no merge. Step 5 with no merge reads the checks of the pull request, and it never merges. With "no", do no step.
 
 If the end of the run has another question, for example the cleanup question of `save-context`, ask both questions in one message.
 
-An instruction of the user outranks the mode (hard stop 7 of `dev-essentials:work-modes`). If the request forbids the push, do no step, and do not look for the repository. If the request forbids only the merge, do step 5 with no merge.
+An instruction of the user outranks the mode (hard stop 7 of `dev-essentials:work-modes`). If the request forbids the push, do no step, and do not look for the repository. If the request forbids only the merge, do steps 1 to 5, and do step 5 with no merge.
 
 ## The repository
 
@@ -46,7 +46,7 @@ Where this file says not to look for the repository, skip this section. In the f
    4. Write a title of at most 72 characters. A form for titles can come from the instructions file of the repository, or from the PR template that the agent names in its reply. If the reply names a template but quotes no rule for titles, read the template. If one of these sources gives a form, write the title in that form. Else write the title from the summary of the change in the body. For a body with no template, this is the section `## What`.
    5. Call `mcp__plugin_github_github__create_pull_request` with `owner`, `repo`, `base` (the base branch of the run), `head` (the branch), `title`, and `body`.
    6. If the call fails, report the error and the pushed branch, and end the run.
-   7. Set the fields of the new pull request: do the steps of `skills/github-mcp-conventions/references/pull-request-fields.md` of this plugin. From the base folder of this skill, its path is `../github-mcp-conventions/references/pull-request-fields.md`. If the task is a GitHub issue, it is the issue of these steps. A field that these steps cannot set is no failed step. Then do step 5.
+   7. Set the fields of the new pull request: do the steps of `skills/github-mcp-conventions/references/pull-request-fields.md` of this plugin. From the base folder of this skill, its path is `../github-mcp-conventions/references/pull-request-fields.md`. If the task is a GitHub issue, it is the issue of these steps. A field that these steps cannot set is no failed step. Then do step 5, also with no merge.
 5. Load `dev-essentials:merge-pr` with the `Skill` tool, and do its steps for the pull request. The full mode of the run, or the yes of the final gate, is the approval that its section "Approval" asks for. Step 5 with no merge has no approval, also in the full mode: do Steps 1 and 2 of `merge-pr` only, and never call the merge. If its gate fails, it does not merge, and the pull request stays open. Then do the section "A failed merge gate".
 
 ## A failed merge gate
