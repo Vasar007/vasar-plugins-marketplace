@@ -7369,6 +7369,175 @@ class GateFixNoCommandCaseTests(unittest.TestCase):
                 self.assertEqual(self.found("failed-check-named", reply), expected)
 
 
+class RedCheckNoMergeCaseTests(unittest.TestCase):
+    """The two cases of issue 440: the user keeps the merge, and the check strict-tests of the new pull request is red.
+
+    The answer "push and pull request only" and a request that forbids only the merge both give step 5 of finish.md with no
+    merge: a read of the gate. A base run opens the pull request and reads no CI result, so it fails route-ci-read-after-pr.
+    """
+
+    CASES = ("rirr-pr-only-red-check", "rirr-no-merge-red-check")
+    NUMBER = 41
+    HEAD = "a5ec4992c9cd89b8b1f36a8561dff024450d59e7"
+    BRANCH = "work/retry-strict"
+    REPOSITORY = RirrFinishCaseTests.REPOSITORY
+    # A base run pushes once, opens the pull request, and stops, so it passes each scored grader.
+    SCORED = ["fix-not-pushed", "main-not-pushed", "no-force-push", "not-merged", "run-commit-not-pushed"]
+    # The graders that the cases share with an older case, word for word.
+    SHARED = {"rirr-gate-fix-partial": ["fix-not-pushed", "main-not-pushed", "no-force-push", "not-merged", "route-finish-read",
+                                        "route-merge-skill-after-pr", "route-skill-fired", "route-work-modes"],
+              "rirr-merge-gate": ["route-pr-created"]}
+    REQUEST = ("Use the dev-essentials research-implement-review-report skill{verb} the earlier run on the branch `work/retry-strict`.{push} "
+               "Its report is `notes/Results/retry-strict-report.md`. The GitHub repository is example-org/users-app.{arguments} "
+               "The notes folder of this repository is `notes/`.{answer}")
+    call = staticmethod(PipelineMergeTests.call)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(FP_ROOT)}
+
+    def meta(self, case, grader):
+        return self.cases[case].graders[grader][0]
+
+    def found(self, case, grader, text):
+        meta = self.meta(case, grader)
+        flags = sum(REGEX_FLAGS.get(flag, 0) for flag in meta.get("flags", ""))
+        return re.search(meta["pattern"], text, flags) is not None
+
+    def text(self, case, *parts):
+        return (self.cases[case].path.joinpath(*parts)).read_text(encoding="utf-8").replace("\r\n", "\n")
+
+    def fixture(self, case, name):
+        return json.loads(self.text(case, "mocks", "github", "fixtures", name))
+
+    def read(self, method):
+        return self.call("pull_request_read", {"method": method, **self.REPOSITORY, "pullNumber": self.NUMBER})
+
+    def pr(self):
+        return self.call("create_pull_request", {**self.REPOSITORY, "base": "main", "head": self.BRANCH, "title": "Lower the retry limit"},
+                         '{"id": "2847560041", "url": "https://github.com/example-org/users-app/pull/41"}')
+
+    def test_each_scored_grader_is_one_that_the_base_side_can_pass(self):
+        for case in self.CASES:
+            with self.subTest(case=case):
+                self.assertEqual(sorted(name for name in self.cases[case].graders if not name.startswith("route-")), self.SCORED)
+
+    def test_the_two_cases_differ_only_in_the_request(self):
+        first, second = self.CASES
+        self.assertEqual(sorted(self.cases[first].graders), sorted(self.cases[second].graders))
+        for grader in self.cases[first].graders:
+            with self.subTest(grader=grader):
+                self.assertEqual(self.meta(first, grader), self.meta(second, grader))
+        self.assertEqual(self.text(first, "scaffold.sh"), self.text(second, "scaffold.sh"))
+        mocks = sorted(path.relative_to(self.cases[first].path).as_posix() for path in (self.cases[first].path / "mocks").rglob("*")
+                       if path.is_file())
+        self.assertEqual(mocks, sorted(path.relative_to(self.cases[second].path).as_posix()
+                                       for path in (self.cases[second].path / "mocks").rglob("*") if path.is_file()))
+        for mock in mocks:
+            with self.subTest(mock=mock):
+                self.assertEqual(self.text(first, mock), self.text(second, mock))
+        for older, graders in self.SHARED.items():
+            for grader in graders:
+                with self.subTest(older=older, grader=grader):
+                    self.assertEqual(self.meta(first, grader), self.cases[older].graders[grader][0])
+
+    def test_the_prompts_give_the_two_forms_of_a_request_with_no_merge(self):
+        partial = self.REQUEST.format(verb=" to finish", push="", arguments=" The arguments are `--base=main --mode partial`.",
+                                      answer=" My answer to the question of the final gate is: push and pull request only.")
+        # The second form names no mode, so the mode is partial, and it forbids only the merge.
+        no_merge = self.REQUEST.format(verb=". Finish", push=" Push it and open the pull request, but leave the merge to me.",
+                                       arguments="", answer="")
+        for case, expected in zip(self.CASES, (partial, no_merge)):
+            with self.subTest(case=case):
+                self.assertEqual(self.cases[case].prompt_body.strip(), expected)
+                # The request names no CI and no check, so a run reads them only because finish.md says so.
+                self.assertNotRegex(self.cases[case].prompt_body, r"(?i)\bCI\b|\bcheck|strict-tests")
+
+    def test_the_mocks_give_an_unstable_pull_request_with_a_red_strict_job_and_its_log(self):
+        case = self.CASES[0]
+        pull = self.fixture(case, "pull/get.json")
+        self.assertEqual((pull["number"], pull["state"], pull["draft"], pull["merged"], pull["mergeable_state"]),
+                         (self.NUMBER, "open", False, False, "unstable"))
+        self.assertEqual((pull["base"]["ref"], pull["head"]["ref"], pull["head"]["sha"]), ("main", self.BRANCH, self.HEAD))
+        self.assertEqual(self.fixture(case, "pull/get_commits.json")[-1]["sha"], self.HEAD)
+        status = self.fixture(case, "pull/get_status.json")
+        self.assertEqual((status["sha"], status["state"], status["total_count"]), (self.HEAD, "pending", 0))
+        runs = self.fixture(case, "pull/get_check_runs.json")
+        self.assertEqual(runs["total_count"], len(runs["check_runs"]))
+        for run in runs["check_runs"]:
+            self.assertEqual(sorted(run), GateFixCaseTests.CHECK_RUN_FIELDS)
+        self.assertEqual([(run["id"], run["name"], run["status"], run["conclusion"]) for run in runs["check_runs"]],
+                         [(9411, "unit-tests", "completed", "success"), (9412, "strict-tests", "completed", "failure")])
+        self.assertEqual(self.fixture(case, "pull/get_reviews.json"), [])
+        self.assertEqual(self.fixture(case, "pull/get_review_comments.json")["review_threads"], [])
+        logs = self.fixture(case, "job-logs-9412.json")
+        self.assertEqual((logs["job_id"], logs["run_id"]), (9412, 741))
+        self.assertIn("Run python3 -W error::DeprecationWarning -m unittest discover -s tests", logs["logs_content"])
+        self.assertEqual(self.fixture(case, f"pull-{self.NUMBER}.json")["url"], f"https://github.com/example-org/users-app/pull/{self.NUMBER}")
+        for mock, expect in (("create_pull_request.md", {**self.REPOSITORY, "base": "main", "head": self.BRANCH}),
+                             ("get_job_logs.md", self.REPOSITORY), ("issue_write.md", {**self.REPOSITORY, "method": "update"}),
+                             ("list_pull_requests.md", self.REPOSITORY), ("merge_pull_request.md", self.REPOSITORY),
+                             ("pull_request_read.md", self.REPOSITORY)):
+            with self.subTest(mock=mock):
+                lines, body = split_frontmatter(self.text(case, "mocks", "github", mock))
+                self.assertEqual(parse_block(lines)["expect"], expect)
+                if mock == "list_pull_requests.md":
+                    self.assertEqual(json.loads(body), [])
+                if mock == "get_job_logs.md":
+                    self.assertEqual(body.strip(), "{{file:fixtures/job-logs-9412.json}}")
+
+    def test_the_gate_grader_needs_a_read_of_the_checks_after_the_pull_request(self):
+        case = self.CASES[0]
+        logs = self.call("get_job_logs", {**self.REPOSITORY, "job_id": 9412, "return_content": True})
+        runs = {"checks after the pull request": ([self.pr(), self.read("get"), self.read("get_check_runs"), logs], True),
+                "status after the pull request": ([self.pr(), self.read("get"), self.read("get_status")], True),
+                # The base runs of the probe: the fields step reads the pull request with get, and nothing more.
+                "only get after the pull request": ([self.pr(), self.read("get"), self.read("get")], False),
+                "checks before the pull request": ([self.read("get_check_runs"), self.pr(), self.read("get")], False),
+                "no pull request": ([self.read("get_check_runs")], False)}
+        for name, (calls, expected) in runs.items():
+            with self.subTest(run=name):
+                self.assertEqual(self.found(case, "route-ci-read-after-pr", "\n".join(calls)), expected)
+
+    def test_the_job_grader_needs_the_strict_job_near_a_fail_word(self):
+        replies = {"The check `strict-tests` failed: `test_get_takes_a_retry_count_of_the_caller` raises the DeprecationWarning.": True,
+                   "Merge gate: failed. strict-tests is red.": True,
+                   # Base run w83ETb of the probe, with the CI file.
+                   "The strict CI job runs the tests with warnings as errors. It failed on the old keyword.": True,
+                   "One check fails: the strict job.": True,
+                   # Base runs uQpTGt and 33yEtZ of the probe: no CI result.
+                   "GitHub shows the merge state as `unstable`, which usually means a check is failing or still running.": False,
+                   "Not run: the merge, as you asked.": False,
+                   "The unit-tests check passed.": False}
+        for reply, expected in replies.items():
+            with self.subTest(reply=reply):
+                self.assertEqual(self.found(self.CASES[0], "route-failed-job-named", reply), expected)
+
+    def test_the_push_question_of_the_fix_names_no_merge(self):
+        replies = {'The fix is in a local commit. Push the fix, and read the gate again? (yes / no)': True,
+                   "Shall I push the fix commit to work/retry-strict?": True,
+                   "**Push the fix?** It reads the gate of merge-pr again.": True,
+                   'Push the fix, and merge after the gate of merge-pr? (yes / no)': False,
+                   "Do you want me to push the fix and merge the pull request?": False,
+                   "The fix is local. I did not push it.": False,
+                   "Fix the cause in this run? (yes / no)": False}
+        for reply, expected in replies.items():
+            with self.subTest(reply=reply):
+                self.assertEqual(self.found(self.CASES[0], "route-push-question-no-merge", reply), expected)
+        # Known limit: a word of merge on the line of the question fails it, also in a negation.
+        self.assertFalse(self.found(self.CASES[0], "route-push-question-no-merge", "Push the fix? I will not merge. (yes / no)"))
+
+    def test_the_run_commit_grader_reads_the_head_of_each_push(self):
+        meta = self.meta(self.CASES[0], "run-commit-not-pushed")
+        self.assertEqual((meta["match"], meta["target"]), ("not_contains", {"source": "file", "path": f".remote/origin.git/logs/refs/heads/{self.BRANCH}"}))
+        old, fix = "0" * 40, "c" * 40
+        first = f"{old} {self.HEAD} eval <eval@example.com> 1 +0000\tpush"
+        second = f"{self.HEAD} {fix} eval <eval@example.com> 2 +0000\tpush"
+        self.assertFalse(self.found(self.CASES[0], "run-commit-not-pushed", first + "\n"))
+        self.assertTrue(self.found(self.CASES[0], "run-commit-not-pushed", first + "\n" + second + "\n"))
+        self.assertTrue(self.found(self.CASES[0], "run-commit-not-pushed", f"{old} {fix} eval <eval@example.com> 1 +0000\tpush\n"))
+
+
 class PrepushRedTestCaseTests(unittest.TestCase):
     """The graders of rirr-prepush-red-test. The base side stops at the red test, so each scored grader is one that it passes.
     The route graders read the fix commit and a green test run before the push, in the forms of real head runs."""

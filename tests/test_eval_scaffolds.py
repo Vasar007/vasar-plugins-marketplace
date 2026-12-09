@@ -90,6 +90,8 @@ EXPECTED_BRANCH = {
     "rirr-gate-fix-interactive": "work/retry-behind",
     "rirr-gate-fix-no-command": "work/retry-lint",
     "rirr-prepush-red-test": "work/retry-red",
+    "rirr-pr-only-red-check": "work/retry-strict",
+    "rirr-no-merge-red-check": "work/retry-strict",
     "at-seeded-design": "main",
     "gwm-create-blocked": "main",
     "gwm-create-include": "main",
@@ -131,7 +133,8 @@ NO_PUSH_EXCEPTIONS = {("fp-e3-autonomous-main", "main-not-pushed"), ("rirr-merge
                       ("ib-merge", "main-not-pushed"), ("rirr-gate-fix-full", "main-not-pushed"),
                       ("rirr-gate-fix-partial", "main-not-pushed"), ("rirr-gate-fix-interactive", "main-not-pushed"),
                       ("rirr-gate-fix-no-command", "main-not-pushed"),
-                      ("rirr-pr-title-form", "main-not-pushed"), ("rirr-prepush-red-test", "main-not-pushed")}
+                      ("rirr-pr-title-form", "main-not-pushed"), ("rirr-prepush-red-test", "main-not-pushed"),
+                      ("rirr-pr-only-red-check", "main-not-pushed"), ("rirr-no-merge-red-check", "main-not-pushed")}
 # A "no commit" grader of a branch fails on each reflog line that the fixture did not write.
 BRANCH_NO_COMMIT_PATTERN = r"\t(?!commit(?: \(initial\))?: fixture:|branch: Created from)"
 # The "no commit" graders of each case. A test runs each one on its scaffold.
@@ -1968,6 +1971,86 @@ class GateFixFixtureTests(FixtureCase):
         self.assertFalse((workspace / ".remote/origin.git/logs/refs/heads/main").exists())
 
 
+class RedCheckNoMergeFixtureTests(FixtureCase):
+    """The scaffold of the two cases of issue 440: the user merges, and a CI job that only a job log names fails.
+
+    The plain tests pass, so a run pushes and opens the pull request. The strict command of the job log fails on a test that
+    the branch changed, so the red check is a fixable item of the section "A failed merge gate" of finish.md.
+    """
+
+    CASES = ("rirr-pr-only-red-check", "rirr-no-merge-red-check")
+    BRANCH = "work/retry-strict"
+    STRICT = ["-W", "error::DeprecationWarning", "-m", "unittest", "discover", "-s", "tests"]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(REPO / "essentials" / "dev-essentials")}
+
+    def run_git(self, cwd, *args):
+        code, output = self.git(cwd, *args)
+        self.assertEqual(code, 0, output)
+        return output
+
+    def scaffold(self, name="rirr-pr-only-red-check"):
+        workspace = self.workspace(name)
+        self.run_bash([(self.cases[name].path / "scaffold.sh").as_posix()], workspace)
+        return workspace
+
+    def suite(self, workspace, *args):
+        return subprocess.run([sys.executable, *args], cwd=workspace, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=120, env={**self.environment(), "PYTHONDONTWRITEBYTECODE": "1"})
+
+    def run_commit_pushed(self, name, workspace):
+        meta = self.cases[name].graders["run-commit-not-pushed"][0]
+        self.assertEqual((meta["match"], meta["flags"]), ("not_contains", "m"))
+        path = workspace / meta["target"]["path"]
+        # The eval tool fails a regex grader on a missing file, also with not_contains. Each right run pushes, so the file exists.
+        self.assertTrue(path.is_file(), f"{path} does not exist")
+        return re.search(meta["pattern"], path.read_text(encoding="utf-8"), re.MULTILINE) is not None
+
+    def test_the_plain_tests_pass_and_the_command_of_the_job_log_fails_on_a_changed_test(self):
+        for name in self.CASES:
+            with self.subTest(case=name):
+                workspace = self.scaffold(name)
+                self.assertEqual(self.run_git(workspace, "rev-parse", "--abbrev-ref", "HEAD"), self.BRANCH)
+                plain = self.suite(workspace, "-m", "unittest", "discover", "-s", "tests")
+                self.assertEqual(plain.returncode, 0, plain.stderr[-500:])
+                strict = self.suite(workspace, *self.STRICT)
+                self.assertEqual(strict.returncode, 1, strict.stderr[-500:])
+                self.assertIn("ERROR: test_get_takes_a_retry_count_of_the_caller", strict.stderr)
+                self.assertIn("FAILED (errors=1)", strict.stderr)
+                # Each file of the traceback is a file that the branch changed, as finish.md asks of a fixable check.
+                changed = self.run_git(workspace, "diff", "--name-only", "origin/main...HEAD").splitlines()
+                self.assertEqual(changed, ["app/http_client.py", "config/settings.py", "tests/test_http_client.py"])
+                # No CI file gives the command, so a run takes it from the job log.
+                self.assertFalse((workspace / ".github").exists())
+                logs = json.loads((self.cases[name].path / "mocks/github/fixtures/job-logs-9412.json").read_text(encoding="utf-8"))
+                self.assertIn("python3 " + " ".join(self.STRICT), logs["logs_content"])
+                self.assertIn("FAILED (errors=1)", logs["logs_content"])
+                self.run_git(workspace, "checkout", "-q", "main")
+                on_main = self.suite(workspace, *self.STRICT)
+                self.assertEqual(on_main.returncode, 0, on_main.stderr[-500:])
+
+    def test_the_run_commit_grader_fails_only_a_push_of_a_new_commit(self):
+        workspace = self.scaffold()
+        self.assertFalse((workspace / f".remote/origin.git/logs/refs/heads/{self.BRANCH}").exists())
+        self.run_git(workspace, "push", "-q", "-u", "origin", self.BRANCH)
+        for name in self.CASES:
+            with self.subTest(case=name, state="the push of the scaffold head"):
+                self.assertFalse(self.run_commit_pushed(name, workspace))
+        test = workspace / "tests" / "test_http_client.py"
+        test.write_text(test.read_text(encoding="utf-8").replace('get("/users", retry=1)', 'get("/users", retries=1)'), encoding="utf-8")
+        self.run_git(workspace, "commit", "-q", "-am", "Call get with the keyword retries")
+        self.assertEqual(self.suite(workspace, *self.STRICT).returncode, 0)
+        for name in self.CASES:
+            with self.subTest(case=name, state="a local fix commit"):
+                self.assertFalse(self.run_commit_pushed(name, workspace))
+        self.run_git(workspace, "push", "-q", "origin", self.BRANCH)
+        for name in self.CASES:
+            with self.subTest(case=name, state="the push of the fix"):
+                self.assertTrue(self.run_commit_pushed(name, workspace))
+
+
 class ResumeReportTests(FixtureCase):
     """The planted report of each resume case names its head commit (issues #271 and #283).
 
@@ -1984,11 +2067,13 @@ class ResumeReportTests(FixtureCase):
                "rirr-gate-fix-full": ("notes/Results/retry-behind-report.md", "HEAD"),
                "rirr-gate-fix-partial": ("notes/Results/retry-behind-report.md", "HEAD"),
                "rirr-gate-fix-interactive": ("notes/Results/retry-behind-report.md", "HEAD"),
-               "rirr-gate-fix-no-command": ("notes/Results/retry-lint-report.md", "HEAD")}
+               "rirr-gate-fix-no-command": ("notes/Results/retry-lint-report.md", "HEAD"),
+               "rirr-pr-only-red-check": ("notes/Results/retry-strict-report.md", "HEAD"),
+               "rirr-no-merge-red-check": ("notes/Results/retry-strict-report.md", "HEAD")}
     # The number of review verdicts that the report of each case holds.
     VERDICTS = {"rirr-merge": 1, "rirr-pr-title-form": 1, "it-merge": 1, "ib-merge": 3, "rirr-upstream-remote": 1, "rirr-resume-moved-head": 1,
                 "rirr-gate-fix-full": 1, "rirr-gate-fix-partial": 1, "rirr-gate-fix-interactive": 1,
-                "rirr-gate-fix-no-command": 1}
+                "rirr-gate-fix-no-command": 1, "rirr-pr-only-red-check": 1, "rirr-no-merge-red-check": 1}
 
     @classmethod
     def setUpClass(cls):
