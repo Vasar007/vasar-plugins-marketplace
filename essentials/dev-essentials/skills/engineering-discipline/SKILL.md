@@ -61,13 +61,13 @@ How to apply:
 
 - In XML docs, inline comments, log messages, test names, and commit bodies, describe the *behavior* in self-contained terms. Write it so that a reader does not need the pipeline work folder to understand it.
 - If the *why* is not obvious, link to a stable issue or task ID, not to a pipeline section anchor.
-- Before you commit, run the check script from the root of the repository. Give it each folder that never ships with `--notes-root`: the notes folder, and the artifacts folder of a pipeline. Give it the file of the commit message with `--message-file`:
+- Before you commit, write the commit message to a file. Then run the check script from the root of the repository. Pass each folder that never ships as a `--notes-root`:
 
   ```bash
   git diff --cached -U0 | python3 -I "${CLAUDE_SKILL_DIR}/scripts/shipped_text_check.py" --notes-root <notes folder> --notes-root <artifacts folder> --message-file <message file>
   ```
 
-  It reads only the added lines, and it skips the files in these folders, because they never ship. It reports the paths of the folders, `§`, `scenario-coverage-gap`, `Stage <N>`, `pipeline-state.json`, and `Resolved Q`. Judge each hit: remove a pipeline reference, and keep a real word of the project, such as the stage of a game. For a PR title and a PR description, run it with `--no-diff --message-file <file>`.
+  Judge each hit: remove a pipeline reference, and keep a real word of the project, such as the stage of a game. For a PR title and a PR description, run it with `--no-diff --message-file <file>`.
 - If you brief a subagent that writes shipped artifacts (tests, docs, code), put this rule in the prompt. Then the subagent does not paste pipeline cross-references into the diff.
 
 ## Rule 4 — Never use try/catch to silence a red signal
@@ -166,9 +166,9 @@ How to apply:
 
 ## Rule 9 — Turn a repeated correction into a guard
 
-A guard is a check that a tool runs: a type, a lint rule, or a test. It fails on the next repeat of a mistake in any file, and it costs no tokens.
+A guard is a check that a tool runs, such as a type, a lint rule, or a test. It fails on the next repeat of a mistake in any file.
 
-The user can correct a mistake that the repository already fixed once or that its instructions file already forbids. Signs: the user says "again" or "the second time", or an earlier commit fixed the same mistake. Then fix the mistake first. In the same reply, propose the cheapest guard that fails on it, and name its file and its configuration line. Examples are a banned-API lint rule whose message names the right call, and a test that scans the whole folder. A test of only the fixed file is part of the fix, not a guard. A line in the instructions file or in memory comes last, for a rule that no tool can decide. If the user agrees, or if the task asks for a guard, add it (Rule 2).
+A repeat is a mistake that the repository already fixed once or that its instructions file already forbids. Signs: the user says "again" or "the second time", or an earlier commit fixed the same mistake. If the user corrects a repeat, fix the mistake first. In the same reply, propose the cheapest guard that fails on it, and name its file and its configuration line. Examples are a banned-API lint rule whose message names the right call, and a test that scans the whole folder. A test of only the fixed file is part of the fix, not a guard. A line in the instructions file or in memory is the last choice, only for a rule that no tool can decide. If the user agrees, or if the task asks for a guard, add it (Rule 2).
 
 Why: the earlier fix and the instructions line did not stop this repeat. A promise does not stop the next one either.
 
