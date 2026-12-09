@@ -61,7 +61,13 @@ How to apply:
 
 - In XML docs, inline comments, log messages, test names, and commit bodies, describe the *behavior* in self-contained terms. Write it so that a reader does not need the pipeline work folder to understand it.
 - If the *why* is not obvious, link to a stable issue or task ID, not to a pipeline section anchor.
-- Before you commit, grep the staged diff for these texts: the path of the notes folder, the path of the artifacts folder, `§`, `scenario-coverage-gap`, `Stage <N>`, `pipeline-state.json`, and `Resolved Q`. Remove every match. A file in one of these folders never ships, so a match there can stay.
+- Before you commit, run the check script from the root of the repository. Give it each folder that never ships with `--notes-root`: the notes folder, and the artifacts folder of a pipeline. Give it the file of the commit message with `--message-file`:
+
+  ```bash
+  git diff --cached -U0 | python3 -I "${CLAUDE_SKILL_DIR}/scripts/shipped_text_check.py" --notes-root <notes folder> --notes-root <artifacts folder> --message-file <message file>
+  ```
+
+  It reads only the added lines, and it skips the files in these folders, because they never ship. It reports the paths of the folders, `§`, `scenario-coverage-gap`, `Stage <N>`, `pipeline-state.json`, and `Resolved Q`. Judge each hit: remove a pipeline reference, and keep a real word of the project, such as the stage of a game. For a PR title and a PR description, run it with `--no-diff --message-file <file>`.
 - If you brief a subagent that writes shipped artifacts (tests, docs, code), put this rule in the prompt. Then the subagent does not paste pipeline cross-references into the diff.
 
 ## Rule 4 — Never use try/catch to silence a red signal
