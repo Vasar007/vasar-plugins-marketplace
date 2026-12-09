@@ -1,6 +1,6 @@
 ---
 name: engineering-discipline
-description: "Rules against the urge to defer, dismiss, or decide alone. Own every red signal, and make no critical decision that the spec does not cover. Keep pipeline artifacts out of shipped text, and never silence a failure with try/catch. Claim nothing as verified without proof, report overblown code first, finish the refactor direction of the user, and write only useful tests."
+description: "Rules against the urge to defer, dismiss, or decide alone. Own every red signal, and make no critical decision that the spec does not cover. Keep pipeline artifacts out of shipped text, and never silence a failure with try/catch. Claim nothing as verified without proof, report overblown code first, finish the refactor direction of the user, and write only useful tests. Turn a repeated correction into a guard."
 when_to_use: "Use it in any session that writes, reviews, or commits code. Examples: 'implement this spec', 'fix tests', or 'process PR comments'."
 ---
 
@@ -157,6 +157,14 @@ How to apply:
 
 - Before you write a test, name the bug or the bad change that makes it fail. If you cannot name one, do not write the test.
 - In a review, report each bad test as a finding.
+
+## Rule 9 — Turn a repeated correction into a guard
+
+A guard is a check that a tool runs: a type, a lint rule, or a test. It fails on the next repeat of a mistake in any file, and it costs no tokens.
+
+The user can correct a mistake that the repository already fixed once or that its instructions file already forbids. Signs: the user says "again" or "the second time", or an earlier commit fixed the same mistake. Then fix the mistake first. In the same reply, propose the cheapest guard that fails on it, and name its file and its configuration line. Examples are a banned-API lint rule whose message names the right call, and a test that scans the whole folder. A test of only the fixed file is part of the fix, not a guard. A line in the instructions file or in memory comes last, for a rule that no tool can decide. If the user agrees, or if the task asks for a guard, add it (Rule 2).
+
+Why: the earlier fix and the instructions line did not stop this repeat. A promise does not stop the next one either.
 
 ## How these rules relate
 
