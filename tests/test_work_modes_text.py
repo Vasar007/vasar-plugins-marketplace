@@ -366,7 +366,7 @@ class FinishStepTests(unittest.TestCase):
         for sentence in ('With "push and pull request only", do steps 1 to 5, and do step 5 with no merge. '
                          "Step 5 with no merge reads the checks of the pull request, and it never merges. "
                          'With "no", do no step.',
-                         "If the request forbids only the merge, do steps 1 to 5, and do step 5 with no merge. "
+                         "If the request forbids only the merge, do step 5 with no merge. "
                          "A user who merges later needs the result of the checks too.",
                          "Step 5 with no merge has no approval, also in the full mode: do Steps 1 and 2 of `merge-pr` only, "
                          "and never call the merge.",
@@ -541,7 +541,8 @@ class PullRequestFieldTests(unittest.TestCase):
         merge = steps.index("5. Load `dev-essentials:merge-pr` with the `Skill` tool")
         self.assertLess(created, fields)
         self.assertLess(fields, merge)
-        self.assertIn("A field that these steps cannot set is no failed step. Then do step 5, also with no merge.", steps)
+        self.assertIn("A field that these steps cannot set is no failed step. Then do step 5. "
+                      "This holds for step 5 with no merge too.", steps)
         self.assertIn("- Each field of the pull request that the run did not set, with the reason.", read(FINISH))
 
 

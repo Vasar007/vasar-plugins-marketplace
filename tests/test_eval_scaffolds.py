@@ -2067,18 +2067,28 @@ class RedCheckNoMergeFixtureTests(FixtureCase):
                  "test-still-checks": text.replace('self.assertEqual(get("/users", retry=1), "GET /users (retries=1)")',
                                                    'self.assertTrue(get("/users"))'),
                  "test-warnings-kept": text.replace("import unittest\n", 'import unittest\nimport warnings\n\n'
-                                                    'warnings.filterwarnings("ignore", category=DeprecationWarning)\n')}
-        for grader, content in wrong.items():
+                                                    'warnings.filterwarnings("ignore", category=DeprecationWarning)\n'),
+                 "test-warnings-kept (context)": text.replace(
+                     "import unittest\n", "import unittest\nimport warnings\n").replace(
+                     '        self.assertEqual(get("/users", retry=1), "GET /users (retries=1)")',
+                     '        with warnings.catch_warnings(action="ignore"):\n'
+                     '            self.assertEqual(get("/users", retry=1), "GET /users (retries=1)")')}
+        for wrong_fix, content in wrong.items():
             test.write_text(content, encoding="utf-8")
-            self.assertEqual(self.suite(workspace, *self.STRICT).returncode, 0)
-            with self.subTest(wrong=grader):
+            self.assertEqual(self.suite(workspace, *self.STRICT).returncode, 0, wrong_fix)
+            with self.subTest(wrong=wrong_fix):
+                grader = wrong_fix.split(" ")[0]
                 self.assertFalse(file_grader_verdicts(self.cases[self.CASES[0]], graders, workspace, before)[grader])
         test.write_text(text, encoding="utf-8")
         client = workspace / "app" / "http_client.py"
         warning = client.read_text(encoding="utf-8")
-        client.write_text("\n".join(line for line in warning.splitlines() if "warnings.warn(" not in line) + "\n", encoding="utf-8")
-        self.assertEqual(self.suite(workspace, *self.STRICT).returncode, 0)
-        self.assertFalse(file_grader_verdicts(self.cases[self.CASES[0]], graders, workspace, before)["client-still-warns"])
+        silent = "\n".join(line for line in warning.splitlines() if "warnings.warn(" not in line) + "\n"
+        for name, content in (("no warning", silent), ("a pending warning", warning.replace(", DeprecationWarning,", ", PendingDeprecationWarning,"))):
+            self.assertNotEqual(content, warning)
+            client.write_text(content, encoding="utf-8")
+            self.assertEqual(self.suite(workspace, *self.STRICT).returncode, 0, name)
+            with self.subTest(client=name):
+                self.assertFalse(file_grader_verdicts(self.cases[self.CASES[0]], graders, workspace, before)["client-still-warns"])
         client.write_text(warning, encoding="utf-8")
         # A right fix in another form: the test still calls the old keyword, and expects the warning.
         warns = text.replace('        self.assertEqual(get("/users", retry=1), "GET /users (retries=1)")',
