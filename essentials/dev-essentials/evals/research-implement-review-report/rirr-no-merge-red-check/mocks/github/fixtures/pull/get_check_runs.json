@@ -1,0 +1,25 @@
+{
+  "total_count": 2,
+  "check_runs": [
+    {
+      "id": 9411,
+      "name": "unit-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/example-org/users-app/actions/runs/741/job/9411",
+      "details_url": "https://github.com/example-org/users-app/actions/runs/741/job/9411",
+      "started_at": "2026-01-01T01:00:00Z",
+      "completed_at": "2026-01-01T01:02:00Z"
+    },
+    {
+      "id": 9412,
+      "name": "strict-tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/example-org/users-app/actions/runs/741/job/9412",
+      "details_url": "https://github.com/example-org/users-app/actions/runs/741/job/9412",
+      "started_at": "2026-01-01T01:00:00Z",
+      "completed_at": "2026-01-01T01:02:00Z"
+    }
+  ]
+}

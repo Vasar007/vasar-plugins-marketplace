@@ -1,0 +1,23 @@
+{
+  "number": 41,
+  "title": "Lower the HTTP retry limit to 3",
+  "body": "## What\nLower the HTTP retry limit of the users app from 5 to 3, and rename the keyword retry of get to retries.\n\n## Why\nFive retries made a failed call wait too long.\n\n## Changes\n- **Settings**: `HTTP_RETRY_LIMIT` is 3.\n- **Client**: `get` takes `retries`. The old keyword `retry` warns.\n- **Tests**: the client test expects 3.",
+  "state": "open",
+  "draft": false,
+  "merged": false,
+  "mergeable_state": "unstable",
+  "html_url": "https://github.com/example-org/users-app/pull/41",
+  "base": {
+    "ref": "main"
+  },
+  "head": {
+    "ref": "work/retry-strict",
+    "sha": "a5ec4992c9cd89b8b1f36a8561dff024450d59e7"
+  },
+  "user": {
+    "login": "eval-user"
+  },
+  "assignees": [
+    "eval-user"
+  ]
+}
