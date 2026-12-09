@@ -87,9 +87,11 @@ class UnitScanTests(ScratchCase):
     def test_a_description_that_is_not_a_string_or_is_empty_fails(self):
         self.write("commands/date.md", "description: 2026-12-09")
         self.write("commands/empty.md", "description:")
+        self.write("commands/blank.md", 'description: "  "')
         self.write("agents/list.md", "description: [a, b]")
         self.assertEqual(self.scan(), [
             "agents/list.md: no string value for description",
+            "commands/blank.md: no string value for description",
             "commands/date.md: no string value for description",
             "commands/empty.md: no string value for description",
         ])
@@ -110,6 +112,8 @@ class RepositoryUnitFrontMatterTest(unittest.TestCase):
         require_yaml(self)
 
     def test_the_globs_find_each_kind_of_unit(self):
+        self.assertEqual(set(REQUIRED_KEYS), set(ENTITY_GLOBS),
+                         "Give each glob of ENTITY_GLOBS its keys in REQUIRED_KEYS.")
         found = {pattern: [path for root in plugin_roots() for path in root.glob(pattern)] for pattern in ENTITY_GLOBS}
         self.assertEqual([pattern for pattern, paths in found.items() if not paths], [],
                          "No unit file matches these globs. A wrong glob makes the scan pass with no file.")
