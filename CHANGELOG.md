@@ -11,7 +11,7 @@ The other numbers in a heading are plugin versions.
 
 ### Added in the repository
 
-- `tests/test_unit_front_matter.py`: a new test parses the frontmatter of each skill, command, and agent of each plugin with PyYAML. The frontmatter must be a mapping with a `description` string, and the frontmatter of a skill also needs a `name` string. `claude plugin validate --strict` passed a skill with the line `description: Safe by default: skips inactive items.`, which is not valid YAML. Unit tests of the scan use the two bad examples of the skill `write-markdown` (issue #435).
+- `tests/test_unit_front_matter.py`: a new test parses the frontmatter of each skill, command, and agent of each plugin with PyYAML. The frontmatter must be a mapping with a `description` string, and the frontmatter of a skill or an agent also needs a `name` string. `claude plugin validate --strict` passed a skill with the line `description: Safe by default: skips inactive items.`, which is not valid YAML. Unit tests of the scan use the two bad examples of the skill `write-markdown` (issue #435).
 
 ### Changed in the repository
 

@@ -11,7 +11,7 @@ from test_eval_front_matter import parse_yaml, require_yaml
 from testkit import ScratchCase
 
 # The keys that a frontmatter must hold as a string that is not empty, for each glob of ENTITY_GLOBS.
-REQUIRED_KEYS = {"skills/*/SKILL.md": ("name", "description"), "agents/*.md": ("description",),
+REQUIRED_KEYS = {"skills/*/SKILL.md": ("name", "description"), "agents/*.md": ("name", "description"),
                  "commands/*.md": ("description",)}
 
 
@@ -80,15 +80,18 @@ class UnitScanTests(ScratchCase):
         self.assertEqual(len(problems), 1)
         self.assertRegex(problems[0], r"^commands/two\.md: line 3: ")
 
-    def test_a_skill_with_no_name_fails(self):
+    def test_a_skill_or_an_agent_with_no_name_fails(self):
         self.write("skills/one/SKILL.md", "description: One.")
-        self.assertEqual(self.scan(), ["skills/one/SKILL.md: no string value for name"])
+        self.write("agents/three.md", "description: Find code.")
+        self.write("commands/two.md", "description: Two.")
+        self.assertEqual(self.scan(), ["skills/one/SKILL.md: no string value for name",
+                                       "agents/three.md: no string value for name"])
 
     def test_a_description_that_is_not_a_string_or_is_empty_fails(self):
         self.write("commands/date.md", "description: 2026-12-09")
         self.write("commands/empty.md", "description:")
         self.write("commands/blank.md", 'description: "  "')
-        self.write("agents/list.md", "description: [a, b]")
+        self.write("agents/list.md", "name: list\ndescription: [a, b]")
         self.assertEqual(self.scan(), [
             "agents/list.md: no string value for description",
             "commands/blank.md: no string value for description",
