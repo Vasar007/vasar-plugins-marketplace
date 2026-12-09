@@ -7525,6 +7525,8 @@ class RedCheckNoMergeCaseTests(unittest.TestCase):
                    # Head runs with an Opus agent: a note on the merge after the question.
                    "Push the fix, and read the merge check again? (yes / no)": True,
                    "Push the fix, and read the merge checks again? (yes / no)": True,
+                   "**Question:** push the fix (`171f821`) to `work/retry-strict`, then read the merge gate again with no merge? (yes / no)": True,
+                   "Push the fix and read the gate, but not merge? (yes / no)": True,
                    "**Push the fix commit `d46d9b5` to the PR and re-check the merge gate? (yes / no)** "
                    "I'll still leave the merge to you either way.": True,
                    "**Push commit `3503fae`, update the PR description (6 tests, the strict run, the new test of the old keyword), "
