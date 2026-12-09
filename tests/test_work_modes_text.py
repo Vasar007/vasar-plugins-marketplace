@@ -366,7 +366,8 @@ class FinishStepTests(unittest.TestCase):
         for sentence in ('With "push and pull request only", do steps 1 to 5, and do step 5 with no merge. '
                          "Step 5 with no merge reads the checks of the pull request, and it never merges. "
                          'With "no", do no step.',
-                         "If the request forbids only the merge, do steps 1 to 5, and do step 5 with no merge.",
+                         "If the request forbids only the merge, do steps 1 to 5, and do step 5 with no merge. "
+                         "A user who merges later needs the result of the checks too.",
                          "Step 5 with no merge has no approval, also in the full mode: do Steps 1 and 2 of `merge-pr` only, "
                          "and never call the merge.",
                          "- The result of each step: the build and the tests, the push, the pull request with its number and its URL, "

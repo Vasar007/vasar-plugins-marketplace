@@ -11,7 +11,7 @@ Read this file at the finish step of each run.
 
 If the end of the run has another question, for example the cleanup question of `save-context`, ask both questions in one message.
 
-An instruction of the user outranks the mode (hard stop 7 of `dev-essentials:work-modes`). If the request forbids the push, do no step, and do not look for the repository. If the request forbids only the merge, do steps 1 to 5, and do step 5 with no merge.
+An instruction of the user outranks the mode (hard stop 7 of `dev-essentials:work-modes`). If the request forbids the push, do no step, and do not look for the repository. If the request forbids only the merge, do steps 1 to 5, and do step 5 with no merge. A user who merges later needs the result of the checks too.
 
 ## The repository
 
