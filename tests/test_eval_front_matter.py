@@ -50,25 +50,32 @@ def yaml_error_text(exc):
     return f"line {mark.line + 1}: {problem}"
 
 
-def yaml_problem(path):
+def parse_yaml(path):
     """
-    None if the YAML of the file parses to a mapping, else the reason.
-    A line number in the reason counts from the first line of the file.
+    (mapping, None) if the YAML of the file parses to a mapping, else (None, the reason).
+    For a .md file, the YAML is the frontmatter. A line number in the reason counts from the first line of the file.
     """
     text = path.read_text(encoding="utf-8")
     if path.suffix == ".md":
         try:
             lines, _body = split_frontmatter(text)
         except YamlError as exc:
-            return str(exc)
+            return None, str(exc)
         text = "\n" + "\n".join(lines)
     try:
         data = yaml.safe_load(text)
     except (yaml.YAMLError, ValueError) as exc:
-        return yaml_error_text(exc)
+        return None, yaml_error_text(exc)
     if not isinstance(data, dict):
-        return NOT_A_MAPPING
-    return None
+        return None, NOT_A_MAPPING
+    return data, None
+
+
+def yaml_problem(path):
+    """
+    None if the YAML of the file parses to a mapping, else the reason.
+    """
+    return parse_yaml(path)[1]
 
 
 def yaml_problems(files, base=REPO):

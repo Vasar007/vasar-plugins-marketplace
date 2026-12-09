@@ -47,7 +47,7 @@ jobs:
         with:
           python-version: "3.13"
 
-      # tests/test_eval_front_matter.py parses the eval case files with PyYAML.
+      # tests/test_eval_front_matter.py and tests/test_unit_front_matter.py parse YAML with PyYAML.
       - name: Install PyYAML
         run: python3 -m pip install PyYAML==6.0.3
 
