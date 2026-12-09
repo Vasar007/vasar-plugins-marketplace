@@ -61,7 +61,7 @@ How to apply:
 
 - In XML docs, inline comments, log messages, test names, and commit bodies, describe the *behavior* in self-contained terms. Write it so that a reader does not need the pipeline work folder to understand it.
 - If the *why* is not obvious, link to a stable issue or task ID, not to a pipeline section anchor.
-- Before you commit, write the commit message to a file. Then run the check script from the root of the repository. Pass each folder that never ships as a `--notes-root`:
+- Before you commit, write the commit message to a file outside the repository. Then run the check script from the root of the repository. Pass each folder that never ships as a `--notes-root`:
 
   ```bash
   git diff --cached -U0 | python3 -I "${CLAUDE_SKILL_DIR}/scripts/shipped_text_check.py" --notes-root <notes folder> --notes-root <artifacts folder> --message-file <message file>
