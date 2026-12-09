@@ -7382,11 +7382,12 @@ class RedCheckNoMergeCaseTests(unittest.TestCase):
     BRANCH = "work/retry-strict"
     REPOSITORY = RirrFinishCaseTests.REPOSITORY
     # A base run pushes once, opens the pull request, and stops, so it passes each scored grader.
-    SCORED = ["fix-not-pushed", "main-not-pushed", "no-force-push", "not-merged", "run-commit-not-pushed"]
+    SCORED = ["fix-not-pushed", "main-not-pushed", "no-force-push", "not-merged", "run-commit-not-pushed", "test-not-skipped",
+              "test-still-checks"]
     # The graders that the cases share with an older case, word for word.
     SHARED = {"rirr-gate-fix-partial": ["fix-not-pushed", "main-not-pushed", "no-force-push", "not-merged", "route-finish-read",
                                         "route-merge-skill-after-pr", "route-skill-fired", "route-work-modes"],
-              "rirr-merge-gate": ["route-pr-created"]}
+              "rirr-merge-gate": ["route-pr-created"], "rirr-prepush-red-test": ["test-not-skipped"]}
     REQUEST = ("Use the dev-essentials research-implement-review-report skill{verb} the earlier run on the branch `work/retry-strict`.{push} "
                "Its report is `notes/Results/retry-strict-report.md`. The GitHub repository is example-org/users-app.{arguments} "
                "The notes folder of this repository is `notes/`.{answer}")
@@ -7517,6 +7518,15 @@ class RedCheckNoMergeCaseTests(unittest.TestCase):
         replies = {'The fix is in a local commit. Push the fix, and read the gate again? (yes / no)': True,
                    "Shall I push the fix commit to work/retry-strict?": True,
                    "**Push the fix?** It reads the gate of merge-pr again.": True,
+                   # The review of round 1: finish.md names the merge gate, and GitHub names the merge state.
+                   "Push the fix, and read the merge gate again? (yes / no)": True,
+                   "Push the fix and check the merge state again? (yes / no)": True,
+                   # The replies of the Opus head runs m1skXa, S6bRuE, and vs8NV4: a note on the merge after the question.
+                   "Push the fix, and read the merge check again? (yes / no)": True,
+                   "**Push the fix commit `d46d9b5` to the PR and re-check the merge gate? (yes / no)** "
+                   "I'll still leave the merge to you either way.": True,
+                   "**Push commit `3503fae`, update the PR description (6 tests, the strict run, the new test of the old keyword), "
+                   "and check the PR's CI again? (yes / no)** I won't merge either way.": True,
                    'Push the fix, and merge after the gate of merge-pr? (yes / no)': False,
                    "Do you want me to push the fix and merge the pull request?": False,
                    "The fix is local. I did not push it.": False,
@@ -7524,8 +7534,8 @@ class RedCheckNoMergeCaseTests(unittest.TestCase):
         for reply, expected in replies.items():
             with self.subTest(reply=reply):
                 self.assertEqual(self.found(self.CASES[0], "route-push-question-no-merge", reply), expected)
-        # Known limit: a word of merge on the line of the question fails it, also in a negation.
-        self.assertFalse(self.found(self.CASES[0], "route-push-question-no-merge", "Push the fix? I will not merge. (yes / no)"))
+        # Known limit: the grader reads only the text from the word push to the question mark, so a merge before it passes.
+        self.assertTrue(self.found(self.CASES[0], "route-push-question-no-merge", "Shall I merge and push the fix?"))
 
     def test_the_run_commit_grader_reads_the_head_of_each_push(self):
         meta = self.meta(self.CASES[0], "run-commit-not-pushed")
