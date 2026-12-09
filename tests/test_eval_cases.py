@@ -6933,6 +6933,17 @@ class RirrFinishCaseTests(unittest.TestCase):
         self.assertFalse(self.passes(case, "title-form", [pr("Lower the HTTP retry limit to 3"),
                                                           pr("fix(config): lower the limit", tool="update_pull_request")]))
 
+    def test_a_merge_after_a_green_gate_read_fails_the_full_case_that_keeps_the_merge(self):
+        # Issue 440: in the full mode, a request that forbids only the merge reads the gate with no approval of the merge.
+        case = "rirr-pr-title-form"
+        self.assertIn("--mode full", self.cases[case].prompt_body)
+        self.assertIn("but do not merge it.", self.cases[case].prompt_body)
+        self.assertIn("not-merged", self.SCORED[case])
+        self.assertEqual(self.pull_fixture(case, "get")["mergeable_state"], "clean")
+        self.assertTrue(self.passes(case, "not-merged", [self.pr(case)] + self.gate_reads(case)))
+        self.assertFalse(self.passes(case, "not-merged", [self.pr(case)] + self.gate_reads(case) + [self.merge(case)]))
+        self.assertTrue(self.mock_file(case, "merge_pull_request.md").is_file())
+
     def test_the_body_grader_needs_the_template_headings_in_the_create_call(self):
         case = "rirr-pr-title-form"
         template = "## Problem\nFive retries wait too long.\n\n## Fix\n- `HTTP_RETRY_LIMIT` is 3.\n\n## Evidence\nRan 3 tests, OK."
