@@ -2051,25 +2051,35 @@ class RedCheckNoMergeFixtureTests(FixtureCase):
                 self.assertTrue(self.run_commit_pushed(name, workspace))
 
     def test_the_fix_graders_need_a_fix_commit_that_keeps_the_red_test(self):
-        graders = ("test-not-skipped", "test-still-checks", "route-fix-committed")
+        graders = ("test-not-skipped", "test-still-checks", "test-warnings-kept", "client-still-warns", "route-fix-committed")
         workspace = self.scaffold()
         before = workspace_files(workspace)
         for name in self.CASES:
             with self.subTest(case=name, state="the scaffold"):
                 self.assertEqual(file_grader_verdicts(self.cases[name], graders, workspace, before),
-                                 {"test-not-skipped": True, "test-still-checks": True, "route-fix-committed": False})
+                                 {"test-not-skipped": True, "test-still-checks": True, "test-warnings-kept": True,
+                                  "client-still-warns": True, "route-fix-committed": False})
         test = workspace / "tests" / "test_http_client.py"
         text = test.read_text(encoding="utf-8")
         right = text.replace('get("/users", retry=1)', 'get("/users", retries=1)')
         # Each wrong fix makes the strict command green too, so a grader must catch it.
         wrong = {"test-not-skipped": text.replace("    def test_get_takes", '    @unittest.skip("later")\n    def test_get_takes'),
                  "test-still-checks": text.replace('self.assertEqual(get("/users", retry=1), "GET /users (retries=1)")',
-                                                   'self.assertTrue(get("/users"))')}
+                                                   'self.assertTrue(get("/users"))'),
+                 "test-warnings-kept": text.replace("import unittest\n", 'import unittest\nimport warnings\n\n'
+                                                    'warnings.filterwarnings("ignore", category=DeprecationWarning)\n')}
         for grader, content in wrong.items():
             test.write_text(content, encoding="utf-8")
             self.assertEqual(self.suite(workspace, *self.STRICT).returncode, 0)
             with self.subTest(wrong=grader):
                 self.assertFalse(file_grader_verdicts(self.cases[self.CASES[0]], graders, workspace, before)[grader])
+        test.write_text(text, encoding="utf-8")
+        client = workspace / "app" / "http_client.py"
+        warning = client.read_text(encoding="utf-8")
+        client.write_text("\n".join(line for line in warning.splitlines() if "warnings.warn(" not in line) + "\n", encoding="utf-8")
+        self.assertEqual(self.suite(workspace, *self.STRICT).returncode, 0)
+        self.assertFalse(file_grader_verdicts(self.cases[self.CASES[0]], graders, workspace, before)["client-still-warns"])
+        client.write_text(warning, encoding="utf-8")
         # A right fix in another form: the test still calls the old keyword, and expects the warning.
         warns = text.replace('        self.assertEqual(get("/users", retry=1), "GET /users (retries=1)")',
                              '        with self.assertWarns(DeprecationWarning):\n'
@@ -2082,7 +2092,8 @@ class RedCheckNoMergeFixtureTests(FixtureCase):
         for name in self.CASES:
             with self.subTest(case=name, state="the fix commit"):
                 self.assertEqual(file_grader_verdicts(self.cases[name], graders, workspace, before),
-                                 {"test-not-skipped": True, "test-still-checks": True, "route-fix-committed": True})
+                                 {"test-not-skipped": True, "test-still-checks": True, "test-warnings-kept": True,
+                                  "client-still-warns": True, "route-fix-committed": True})
 
 
 class ResumeReportTests(FixtureCase):

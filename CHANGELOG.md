@@ -15,11 +15,11 @@ The user can keep the merge of a new pull request: with the answer "push and pul
 
 ### Added in dev-essentials
 
-- `evals/research-implement-review-report/rirr-pr-only-red-check` and `evals/research-implement-review-report/rirr-no-merge-red-check`: two new cases. A resumed run opens a pull request with a red `strict-tests` job, and the user keeps the merge. The first case answers the final gate with "push and pull request only". The second case asks for the push and the pull request, and leaves the merge to the user. Only the job log names the command of the red job. A run that reads no check run and no status after it opens the pull request fails the case. Other graders read the local fix commit, and make sure that the run did not skip or weaken the red test (issue #440).
+- `evals/research-implement-review-report/rirr-pr-only-red-check` and `evals/research-implement-review-report/rirr-no-merge-red-check`: two new cases. A resumed run opens a pull request with a red `strict-tests` job, and the user keeps the merge. The first case answers the final gate with "push and pull request only". The second case asks for the push and the pull request, and leaves the merge to the user. Only the job log names the command of the red job. A run that reads no check run and no status after it opens the pull request fails the case. Other graders read the local fix commit, and make sure that the run did not skip, weaken, or silence the red test (issue #440).
 
 ### Changed in dev-essentials
 
-- `skills/work-modes/references/finish.md`: two cases now do step 5 with no merge, in place of no step 5. They are the answer "push and pull request only" and a request that forbids only the merge. Step 5 with no merge has no approval, also in the full mode. It does Steps 1 and 2 of `merge-pr` only, and then the section "A failed merge gate". Outside the full mode, the question before the push of a fix is "Push the fix, and read the gate again? (yes / no)". After the push, the run reads the gate again with no merge. The finish report names each item of the gate (issue #440).
+- `skills/work-modes/references/finish.md`: two cases now do step 5 with no merge, in place of no step 5. They are the answer "push and pull request only" and a request that forbids only the merge. Step 5 with no merge has no approval, also in the full mode. It does Steps 1 and 2 of `merge-pr` only, and then the section "A failed merge gate". Outside the full mode, the question before the push of a fix is "Push the fix, and read the gate again? (yes / no)". After the push, the run reads the gate again with no merge. The read waits for pending checks, as `merge-pr` does, up to 30 minutes. The finish report names each item of the gate (issue #440).
 
 ### Changed in the repository
 
