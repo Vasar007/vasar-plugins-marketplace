@@ -14,6 +14,8 @@ The hard stops hold in every mode. They are data loss, a change of pushed histor
 
 A merge gate can fail on a cause of the branch. Examples are a red check that a local run shows, and a merge state `behind` or `dirty`. Then `research-implement-review-report`, `implement-task`, and `implement-batch` fix it, at most 2 times. The full mode pushes the fix. The other modes ask before the push, and the interactive mode also asks before the fix. Each other failed item stops the run. A call of `merge-pr` alone never fixes a cause. The fix of a failed merge gate comes only after the push. Before the push, a red build or test of the branch gets a fix round only in the full mode, at most 2 times. The other modes end the run there.
 
+You can keep the merge for yourself. Answer "push and pull request only" to the question at the end, or forbid only the merge in your request. Then `research-implement-review-report`, `implement-task`, and `implement-batch` still read the merge gate of the new pull request with `merge-pr`, and they never merge. A failed gate gets the same fix round, and the report names each item of the gate.
+
 Your request can name an unknown mode, or a flag that the workflow does not define. Then the workflow asks you which mode to use before it starts.
 
 Some runs have no GitHub repository: the request names none, and no remote of the clone is on `github.com`. Then `research-implement-review-report`, `implement-task`, and `implement-batch` open no pull request and merge nothing, in every mode. They also ask no question about these steps.

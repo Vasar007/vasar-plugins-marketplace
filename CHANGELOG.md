@@ -9,6 +9,24 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.24.0 in release [7.25.0] - 2026-12-09
+
+The user can keep the merge of a new pull request: with the answer "push and pull request only" at the final gate, or with a request that forbids only the merge. The finish steps of `research-implement-review-report`, `implement-task`, and `implement-batch` now still read the merge gate of that pull request. They never merge, and a red check that a local run can fix gets the fix round (issue #440).
+
+### Added in dev-essentials
+
+- `evals/research-implement-review-report/rirr-pr-only-red-check` and `evals/research-implement-review-report/rirr-no-merge-red-check`: two new cases. A resumed run opens a pull request with a red `strict-tests` job, and the user keeps the merge. The first case answers the final gate with "push and pull request only". The second case asks for the push and the pull request, and leaves the merge to the user. Only the job log names the command of the red job. A run that reads no check run and no status after it opens the pull request fails the case (issue #440).
+
+### Changed in dev-essentials
+
+- `skills/work-modes/references/finish.md`: two cases now do step 5 with no merge, in place of no step 5. They are the answer "push and pull request only" and a request that forbids only the merge. Step 5 with no merge has no approval, also in the full mode. It does Steps 1 and 2 of `merge-pr` only, and then the section "A failed merge gate". Outside the full mode, the question before the push of a fix is "Push the fix, and read the gate again? (yes / no)". After the push, the run reads the gate again with no merge. The finish report names each item of the gate (issue #440).
+
+### Changed in the repository
+
+- `tests/test_work_modes_text.py`: the text tests hold the new sentences of `finish.md`, and no "skip step 5" (issue #440).
+- `tests/test_eval_cases.py` and `tests/test_eval_scaffolds.py`: unit tests of the graders, the mocks, the prompts, and the scaffold of the two new cases (issue #440).
+- `docs/workflows.md` and `docs/permissions.md`: a run with no merge still reads the merge gate with `merge-pr`. `docs/eval-cases.md` lists the known limits of the new graders (issue #440).
+
 ## dev-essentials 6.23.0 in release [7.24.0] - 2026-12-09
 
 The skill `engineering-discipline` has a new Rule 9. The user can correct a mistake that the repository already fixed once. Then the agent fixes it and proposes a guard that fails on the next repeat (issue #436). A new script now holds the search list of Rule 3, and the agent judges each hit (issue #437).
@@ -3410,7 +3428,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.24.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.25.0...HEAD
+[7.25.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.24.0...v7.25.0
 [7.24.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.23.0...v7.24.0
 [7.23.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.22.0...v7.23.0
 [7.22.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.21.0...v7.22.0

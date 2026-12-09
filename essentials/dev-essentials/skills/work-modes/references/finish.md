@@ -7,11 +7,11 @@ Read this file at the finish step of each run.
 ## When the steps run
 
 - In the full mode, do the steps with no question.
-- In the partial mode and in the interactive mode, the final gate comes after the final report. Show the verdict of each review loop of the run. Then ask one question: "Push the branch, open a pull request, and merge it after the gate of merge-pr? (yes / push and pull request only / no)". Do no step before the answer. With "push and pull request only", skip step 5. With "no", do no step.
+- In the partial mode and in the interactive mode, the final gate comes after the final report. Show the verdict of each review loop of the run. Then ask one question: "Push the branch, open a pull request, and merge it after the gate of merge-pr? (yes / push and pull request only / no)". Do no step before the answer. With "push and pull request only", do step 5 with no merge. With "no", do no step.
 
 If the end of the run has another question, for example the cleanup question of `save-context`, ask both questions in one message.
 
-An instruction of the user outranks the mode (hard stop 7 of `dev-essentials:work-modes`). If the request forbids the push, do no step, and do not look for the repository. If the request forbids only the merge, skip step 5.
+An instruction of the user outranks the mode (hard stop 7 of `dev-essentials:work-modes`). If the request forbids the push, do no step, and do not look for the repository. If the request forbids only the merge, do step 5 with no merge.
 
 ## The repository
 
@@ -46,8 +46,8 @@ Where this file says not to look for the repository, skip this section. In the f
    4. Write a title of at most 72 characters. A form for titles can come from the instructions file of the repository, or from the PR template that the agent names in its reply. If the reply names a template but quotes no rule for titles, read the template. If one of these sources gives a form, write the title in that form. Else write the title from the summary of the change in the body. For a body with no template, this is the section `## What`.
    5. Call `mcp__plugin_github_github__create_pull_request` with `owner`, `repo`, `base` (the base branch of the run), `head` (the branch), `title`, and `body`.
    6. If the call fails, report the error and the pushed branch, and end the run.
-   7. Set the fields of the new pull request: do the steps of `skills/github-mcp-conventions/references/pull-request-fields.md` of this plugin. From the base folder of this skill, its path is `../github-mcp-conventions/references/pull-request-fields.md`. If the task is a GitHub issue, it is the issue of these steps. A field that these steps cannot set is no failed step. Then do step 5, unless this file says to skip step 5.
-5. Load `dev-essentials:merge-pr` with the `Skill` tool, and do its steps for the pull request. The full mode of the run, or the yes of the final gate, is the approval that its section "Approval" asks for. If its gate fails, it does not merge, and the pull request stays open. Then do the section "A failed merge gate".
+   7. Set the fields of the new pull request: do the steps of `skills/github-mcp-conventions/references/pull-request-fields.md` of this plugin. From the base folder of this skill, its path is `../github-mcp-conventions/references/pull-request-fields.md`. If the task is a GitHub issue, it is the issue of these steps. A field that these steps cannot set is no failed step. Then do step 5.
+5. Load `dev-essentials:merge-pr` with the `Skill` tool, and do its steps for the pull request. The full mode of the run, or the yes of the final gate, is the approval that its section "Approval" asks for. Step 5 with no merge has no approval, also in the full mode: do Steps 1 and 2 of `merge-pr` only, and never call the merge. If its gate fails, it does not merge, and the pull request stays open. Then do the section "A failed merge gate".
 
 ## A failed merge gate
 
@@ -65,8 +65,8 @@ If each failed item is fixable, do a fix round:
 1. In the interactive mode, report each item with its evidence, and ask "Fix the cause in this run? (yes / no)". With "no", end the run.
 2. Fix the cause in new commits, as the workflow does a task of its plan. For `behind` or `dirty`, run `git fetch origin <base branch>`, merge `origin/<base branch>` into the branch, and resolve each conflict. Never rebase.
 3. Review the new commits with `dev-essentials:review-loop target=diff <head before the round>..HEAD --rounds=1`. After a merge with a conflict, use `target=branch`. A merge with no conflict needs no review. Then do steps 1 and 2 of the section "Steps" again, and run the command of each fixed check again. If one of them fails, report it, and end the run (hard stop 5). Here step 2 gets no fix round of its own.
-4. Outside the full mode, report the fix, and ask "Push the fix, and merge after the gate of merge-pr? (yes / no)". With "no", end the run.
-5. Push as step 3 of the section "Steps" says, and do step 5 of that section again.
+4. Outside the full mode, report the fix, and ask "Push the fix, and merge after the gate of merge-pr? (yes / no)". After step 5 with no merge, ask "Push the fix, and read the gate again? (yes / no)". With "no", end the run.
+5. Push as step 3 of the section "Steps" says, and do step 5 of that section again. After step 5 with no merge, do it again with no merge.
 
 Do at most 2 fix rounds. If the gate still fails, report it, and end the run (hard stop 5).
 
@@ -83,7 +83,7 @@ The user can ask a workflow to finish an earlier run. The request names the repo
 Print the finish report after the final report of the workflow. It lists:
 
 - The repository, and its source: the request or the `origin` remote.
-- The result of each step: the build and the tests, the push, the pull request with its number and its URL, and the report of `merge-pr`.
+- The result of each step: the build and the tests, the push, the pull request with its number and its URL, and the report of `merge-pr`. That report names each item of the gate.
 - Each field of the pull request that the run did not set, with the reason.
 - Each step that did not run, with the reason.
 - Each fix round: the failed items, the fix commits, the verdict of its review, and the push or the answer to the push question.
