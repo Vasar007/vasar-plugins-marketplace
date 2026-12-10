@@ -1,0 +1,25 @@
+{
+  "id": 1231,
+  "events": [
+    {
+      "date": "2026-08-18",
+      "by": "Alex Doe",
+      "change": "created",
+      "state": "New"
+    },
+    {
+      "date": "2026-08-19",
+      "by": "Alex Doe",
+      "change": "state",
+      "from": "New",
+      "to": "Active"
+    },
+    {
+      "date": "2026-08-24",
+      "by": "Alex Doe",
+      "change": "state",
+      "from": "Active",
+      "to": "Closed"
+    }
+  ]
+}

@@ -47,7 +47,7 @@ RULE_5_PARTS = (
 
 def plugin_files():
     """The Markdown files of the plugins, as test_model_ladder_text.py reads them."""
-    return [p for base in ("essentials", "dotnet", "knowledge") for p in (REPO / base).rglob("*.md")]
+    return [p for base in ("essentials", "dotnet", "knowledge", "workplace") for p in (REPO / base).rglob("*.md")]
 
 
 def section(text, start, end=r"^## "):

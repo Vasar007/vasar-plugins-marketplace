@@ -1,6 +1,6 @@
 {
   "name": "vasar-plugins-marketplace",
-  "description": "Personal Claude Code plugins for everyday development: generic developer workflows with a gated task pipeline, a writing style for technical documents, and a .NET backend toolkit.",
+  "description": "Personal Claude Code plugins for everyday development: generic developer workflows with a gated task pipeline, a writing style for technical documents, a .NET backend toolkit, the wiring for a knowledge base, and meeting preparation.",
   "owner": {
     "name": "Vasily Vasilyev",
     "email": "vasar007@gmail.com"
@@ -25,6 +25,11 @@
       "name": "kb",
       "source": "./knowledge/kb",
       "description": "Wiring for a personal knowledge base kept in git: session hooks, a write guard, and capture and close skills."
+    },
+    {
+      "name": "meetings",
+      "source": "./workplace/meetings",
+      "description": "Prepare a work meeting in the format that you pick, and write its follow-up. It covers team meetings, 1:1s, a look back on a period, assessment talks, and other people meetings."
     }
   ],
   "renames": {

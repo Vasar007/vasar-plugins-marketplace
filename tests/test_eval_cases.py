@@ -80,7 +80,7 @@ PAIR_STYLE_PHRASE = "In the OpenBSD man-page style, "
 PAIR_STYLE_PHRASE_ID_PREFIX = "d"
 
 LIBRARY_COPIES = {
-    "git-fixture.sh": ["essentials/dev-essentials", "dotnet/dotnet-backend-dev"],
+    "git-fixture.sh": ["essentials/dev-essentials", "dotnet/dotnet-backend-dev", "workplace/meetings"],
     "dotnet-fixture.sh": ["essentials/dev-essentials", "dotnet/dotnet-backend-dev"],
 }
 
@@ -1067,10 +1067,9 @@ class CaseCheckTests(CaseFiles):
         self.assertTrue(any("git mode is 100644" in p for p in mode_problems), mode_problems)
 
     def test_copies_must_be_equal(self):
-        for root in ("essentials/dev-essentials", "dotnet/dotnet-backend-dev"):
-            for name in LIBRARY_COPIES:
-                if root in LIBRARY_COPIES[name]:
-                    self.write(f"_lib/{name}", "same\n", plugin=self.tmp / root)
+        for name, roots in LIBRARY_COPIES.items():
+            for root in roots:
+                self.write(f"_lib/{name}", "same\n", plugin=self.tmp / root)
         self.assertEqual(copy_problems(self.tmp), [])
         self.write("_lib/git-fixture.sh", "different\n", plugin=self.tmp / "dotnet/dotnet-backend-dev")
         self.assertEqual(len(copy_problems(self.tmp)), 1)

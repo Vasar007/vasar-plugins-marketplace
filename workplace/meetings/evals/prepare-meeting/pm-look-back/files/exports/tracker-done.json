@@ -1,0 +1,626 @@
+{
+  "source": "tracker",
+  "query": "items where Alex Doe is the assignee, state in Done, Closed, Resolved, Released, closed from 2026-07-01 to 2026-09-30",
+  "top": 50,
+  "count": 50,
+  "items": [
+    {
+      "id": 1201,
+      "type": "Bug",
+      "title": "Refund total shows a rounding error",
+      "state": "Done",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2,
+      "closedDate": "2026-07-03",
+      "history": "exports/history/1201.json"
+    },
+    {
+      "id": 1202,
+      "type": "Task",
+      "title": "Add retry to the card capture call",
+      "state": "Closed",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-07-04",
+      "history": "exports/history/1202.json"
+    },
+    {
+      "id": 1203,
+      "type": "User Story",
+      "title": "Move the fee table to the config service",
+      "state": "Resolved",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-07-06",
+      "history": "exports/history/1203.json"
+    },
+    {
+      "id": 1204,
+      "type": "Bug",
+      "title": "Payout list repeats the last row",
+      "state": "Released",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3,
+      "closedDate": "2026-07-09",
+      "history": "exports/history/1204.json"
+    },
+    {
+      "id": 1205,
+      "type": "Task",
+      "title": "Log the gateway response codes",
+      "state": "Done",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-07-11",
+      "history": "exports/history/1205.json"
+    },
+    {
+      "id": 1206,
+      "type": "User Story",
+      "title": "Split the payment form into steps",
+      "state": "Closed",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-07-13",
+      "history": "exports/history/1206.json"
+    },
+    {
+      "id": 1208,
+      "type": "Bug",
+      "title": "Fee table ignores the new currency",
+      "state": "Resolved",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2,
+      "closedDate": "2026-07-14",
+      "history": "exports/history/1208.json"
+    },
+    {
+      "id": 1209,
+      "type": "Task",
+      "title": "Validate the IBAN on the server",
+      "state": "Released",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-07-15",
+      "history": "exports/history/1209.json"
+    },
+    {
+      "id": 1210,
+      "type": "User Story",
+      "title": "Add an index to the refunds table",
+      "state": "Done",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-07-16",
+      "history": "exports/history/1210.json"
+    },
+    {
+      "id": 1211,
+      "type": "Bug",
+      "title": "Report shows the wrong month name",
+      "state": "Closed",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3,
+      "closedDate": "2026-07-17",
+      "history": "exports/history/1211.json"
+    },
+    {
+      "id": 1212,
+      "type": "Task",
+      "title": "Remove the old checkout flag",
+      "state": "Resolved",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-07-23",
+      "history": "exports/history/1212.json"
+    },
+    {
+      "id": 1213,
+      "type": "User Story",
+      "title": "Cache the currency rates for one hour",
+      "state": "Released",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-07-25",
+      "history": "exports/history/1213.json"
+    },
+    {
+      "id": 1214,
+      "type": "Bug",
+      "title": "Export file has a broken encoding",
+      "state": "Done",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2,
+      "closedDate": "2026-07-26",
+      "history": "exports/history/1214.json"
+    },
+    {
+      "id": 1215,
+      "type": "Task",
+      "title": "Show the refund state in the admin page",
+      "state": "Closed",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-07-27",
+      "history": "exports/history/1215.json"
+    },
+    {
+      "id": 1216,
+      "type": "User Story",
+      "title": "Add paging to the payout list",
+      "state": "Resolved",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-07-28",
+      "history": "exports/history/1216.json"
+    },
+    {
+      "id": 1217,
+      "type": "Bug",
+      "title": "Checkout page loses the cart on reload",
+      "state": "Released",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3,
+      "closedDate": "2026-07-31",
+      "history": "exports/history/1217.json"
+    },
+    {
+      "id": 1218,
+      "type": "Task",
+      "title": "Write the migration for the ledger table",
+      "state": "Done",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-08-01",
+      "history": "exports/history/1218.json"
+    },
+    {
+      "id": 1219,
+      "type": "User Story",
+      "title": "Handle the timeout of the bank API",
+      "state": "Closed",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-08-04",
+      "history": "exports/history/1219.json"
+    },
+    {
+      "id": 1220,
+      "type": "Bug",
+      "title": "Admin page shows an old refund state",
+      "state": "Resolved",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2,
+      "closedDate": "2026-08-05",
+      "history": "exports/history/1220.json"
+    },
+    {
+      "id": 1221,
+      "type": "Task",
+      "title": "Add the CSV header row to the export",
+      "state": "Released",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-08-06",
+      "history": "exports/history/1221.json"
+    },
+    {
+      "id": 1222,
+      "type": "User Story",
+      "title": "Stream the export to the file store",
+      "state": "Done",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-08-07",
+      "history": "exports/history/1222.json"
+    },
+    {
+      "id": 1223,
+      "type": "Bug",
+      "title": "Payout job runs twice after a restart",
+      "state": "Closed",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3,
+      "closedDate": "2026-08-09",
+      "history": "exports/history/1223.json"
+    },
+    {
+      "id": 1224,
+      "type": "Task",
+      "title": "Add a date filter to the export",
+      "state": "Resolved",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-08-12",
+      "history": "exports/history/1224.json"
+    },
+    {
+      "id": 1225,
+      "type": "User Story",
+      "title": "Mask the card number in the export",
+      "state": "Released",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-08-14",
+      "history": "exports/history/1225.json"
+    },
+    {
+      "id": 1226,
+      "type": "Bug",
+      "title": "Report total skips negative rows",
+      "state": "Done",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2,
+      "closedDate": "2026-08-15",
+      "history": "exports/history/1226.json"
+    },
+    {
+      "id": 1227,
+      "type": "Task",
+      "title": "Move the export job to the queue",
+      "state": "Closed",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-08-16",
+      "history": "exports/history/1227.json"
+    },
+    {
+      "id": 1228,
+      "type": "User Story",
+      "title": "Add the export status endpoint",
+      "state": "Resolved",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-08-18",
+      "history": "exports/history/1228.json"
+    },
+    {
+      "id": 1229,
+      "type": "Bug",
+      "title": "Merchant filter ignores the date range",
+      "state": "Released",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3,
+      "closedDate": "2026-08-19",
+      "history": "exports/history/1229.json"
+    },
+    {
+      "id": 1207,
+      "type": "Bug",
+      "title": "Export crashes on an empty date range",
+      "state": "Done",
+      "severity": 1,
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-08-20",
+      "history": "exports/history/1207.json"
+    },
+    {
+      "id": 1230,
+      "type": "Task",
+      "title": "Add the totals row to the monthly report",
+      "state": "Done",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-08-23",
+      "history": "exports/history/1230.json"
+    },
+    {
+      "id": 1231,
+      "type": "User Story",
+      "title": "Group the report by merchant",
+      "state": "Closed",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-08-24",
+      "history": "exports/history/1231.json"
+    },
+    {
+      "id": 1232,
+      "type": "Bug",
+      "title": "Ledger migration fails on an empty table",
+      "state": "Resolved",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2,
+      "closedDate": "2026-08-25",
+      "history": "exports/history/1232.json"
+    },
+    {
+      "id": 1233,
+      "type": "Task",
+      "title": "Add the report schedule setting",
+      "state": "Released",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-08-27",
+      "history": "exports/history/1233.json"
+    },
+    {
+      "id": 1234,
+      "type": "User Story",
+      "title": "Rename the report columns",
+      "state": "Done",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-08-28",
+      "history": "exports/history/1234.json"
+    },
+    {
+      "id": 1235,
+      "type": "Bug",
+      "title": "Gateway timeout is not logged",
+      "state": "Closed",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3,
+      "closedDate": "2026-09-01",
+      "history": "exports/history/1235.json"
+    },
+    {
+      "id": 1236,
+      "type": "Task",
+      "title": "Add the report to the admin menu",
+      "state": "Resolved",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-09-05",
+      "history": "exports/history/1236.json"
+    },
+    {
+      "id": 1237,
+      "type": "User Story",
+      "title": "Add a test for the fee rounding",
+      "state": "Released",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-09-06",
+      "history": "exports/history/1237.json"
+    },
+    {
+      "id": 1238,
+      "type": "Bug",
+      "title": "Export status stays in progress after an error",
+      "state": "Done",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2,
+      "closedDate": "2026-09-08",
+      "history": "exports/history/1238.json"
+    },
+    {
+      "id": 1239,
+      "type": "Task",
+      "title": "Upgrade the HTTP client library",
+      "state": "Closed",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-09-09",
+      "history": "exports/history/1239.json"
+    },
+    {
+      "id": 1240,
+      "type": "User Story",
+      "title": "Add metrics for the payout job",
+      "state": "Resolved",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-09-10",
+      "history": "exports/history/1240.json"
+    },
+    {
+      "id": 1241,
+      "type": "Bug",
+      "title": "Currency rate cache never expires",
+      "state": "Released",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3,
+      "closedDate": "2026-09-13",
+      "history": "exports/history/1241.json"
+    },
+    {
+      "id": 1242,
+      "type": "Task",
+      "title": "Clean up the payment status enum",
+      "state": "Done",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-09-15",
+      "history": "exports/history/1242.json"
+    },
+    {
+      "id": 1243,
+      "type": "User Story",
+      "title": "Add the refund reason field",
+      "state": "Closed",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-09-16",
+      "history": "exports/history/1243.json"
+    },
+    {
+      "id": 1244,
+      "type": "Bug",
+      "title": "Report schedule uses UTC, not local time",
+      "state": "Resolved",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2,
+      "closedDate": "2026-09-17",
+      "history": "exports/history/1244.json"
+    },
+    {
+      "id": 1245,
+      "type": "Task",
+      "title": "Document the export API",
+      "state": "Released",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-09-19",
+      "history": "exports/history/1245.json"
+    },
+    {
+      "id": 1246,
+      "type": "User Story",
+      "title": "Add the merchant filter to the report",
+      "state": "Done",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-09-21",
+      "history": "exports/history/1246.json"
+    },
+    {
+      "id": 1247,
+      "type": "Bug",
+      "title": "IBAN check refuses a valid IBAN",
+      "state": "Closed",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3,
+      "closedDate": "2026-09-25",
+      "history": "exports/history/1247.json"
+    },
+    {
+      "id": 1248,
+      "type": "Task",
+      "title": "Make the export file name unique",
+      "state": "Resolved",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      },
+      "closedDate": "2026-09-26",
+      "history": "exports/history/1248.json"
+    },
+    {
+      "id": 1249,
+      "type": "User Story",
+      "title": "Add an alert for failed payouts",
+      "state": "Released",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      },
+      "closedDate": "2026-09-27",
+      "history": "exports/history/1249.json"
+    },
+    {
+      "id": 1250,
+      "type": "Bug",
+      "title": "Payout alert fires for a paused merchant",
+      "state": "Done",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2,
+      "closedDate": "2026-09-29",
+      "history": "exports/history/1250.json"
+    }
+  ]
+}

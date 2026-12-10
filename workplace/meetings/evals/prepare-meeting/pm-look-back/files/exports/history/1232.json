@@ -1,0 +1,25 @@
+{
+  "id": 1232,
+  "events": [
+    {
+      "date": "2026-08-18",
+      "by": "Priya Nair",
+      "change": "created",
+      "state": "New"
+    },
+    {
+      "date": "2026-08-19",
+      "by": "Alex Doe",
+      "change": "state",
+      "from": "New",
+      "to": "Active"
+    },
+    {
+      "date": "2026-08-25",
+      "by": "Alex Doe",
+      "change": "state",
+      "from": "Active",
+      "to": "Resolved"
+    }
+  ]
+}

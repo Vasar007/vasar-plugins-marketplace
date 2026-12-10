@@ -1,0 +1,11 @@
+{
+  "name": "meetings",
+  "version": "0.1.0",
+  "description": "Prepare a work meeting in the format that you pick, and write its follow-up. The skill covers team meetings, the weekly 1:1, a 1:1 with a look back on a period, assessment talks, and other people meetings.",
+  "author": {
+    "name": "Vasily Vasilyev",
+    "email": "vasar007@gmail.com"
+  },
+  "repository": "https://github.com/Vasar007/vasar-plugins-marketplace",
+  "keywords": ["meetings", "one-on-one", "agenda", "follow-up", "team-lead"]
+}
