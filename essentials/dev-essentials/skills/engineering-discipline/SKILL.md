@@ -1,7 +1,7 @@
 ---
 name: engineering-discipline
 description: "Rules against the urge to defer, dismiss, or decide alone. Own every red signal, and make no critical decision that the spec does not cover. Keep pipeline artifacts out of shipped text, and never silence a failure with try/catch. Claim nothing as verified without proof, report overblown code first, finish the refactor direction of the user, and write only useful tests. Turn a repeated correction into a guard."
-when_to_use: "Load it before the first code edit of a session, even for a quick bug fix or a failing test. Use it also to review or commit code. Examples: 'implement this spec', 'fix tests', or 'process PR comments'."
+when_to_use: "Load it first in any task that can change code, even a quick bug fix or a failing test. Use it also to review or commit code. Examples: 'implement this spec', 'fix tests', or 'process PR comments'."
 ---
 
 # Engineering Discipline
