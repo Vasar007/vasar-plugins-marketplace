@@ -9,6 +9,26 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.27.0 in release [7.28.0] - 2026-12-10
+
+Two new skills. `decision-interview` asks the user the open decisions of a plan in rounds, and records each answer in a file before the next round (issue #447). `research-sources` reads outside material for one goal of a project, gives each point a verdict, and writes one page for each source (issue #448).
+
+### Added in dev-essentials
+
+- `skills/decision-interview/`: a new skill with the reference files `round-format.md` and `record-rules.md`. It drops each decision that the decisions file of the project settles, and asks the whole frontier in one message. Each question has its options and a recommended answer. The skill writes each answer to the file that the project names, with the words of the user. "Decide later" goes to the backlog with its trigger. If no person can answer, the skill takes the recommended answers and lists them for a review. It keeps open each decision that sets a rule of the user. The method follows the public skills `grilling` and `domain-modeling` of `mattpocock/skills` (MIT), in new words (issue #447).
+- `skills/research-sources/`: a new skill with the reference files `reader-brief.md`, `page-format.md`, and `goals.md`. Each point gets an ID and one verdict: `already there`, `no change`, or `candidate`. A request with no source starts a search with a pick rule and a stop rule. The report lists each found source that the run did not read. For a change goal, the skill reads the license file of each source. A license that only a README file names allows no copy of text. The candidates go to `decision-interview` (issue #448).
+- `evals/decision-interview/`: the cases `di-first-round`, `di-record-round`, and `di-no-person`, with the shared fixture `evals/_lib/interview-fixture.sh`. With no skill, the mean case score was 0.61 on Opus and 0.55 on Sonnet. With the skill, it was 0.97 and 0.98 (issue #447).
+- `evals/research-sources/`: the cases `rs-verdict-table`, `rs-license-read`, and `rs-find-sources`. With no skill, the mean case score was 0.96 on Opus and 0.78 on Sonnet. With the skill, it was 1.00 on both models (issue #448).
+- `evals/triggers/`: the trigger cases `decision-interview-fires`, `decision-interview-grill-fires`, and `research-sources-fires`. The near-miss cases are `decision-interview-near-miss-audit`, `decision-interview-near-miss-save`, `research-sources-near-miss-report`, and `research-sources-near-miss-facts` (issues #447 and #448).
+
+### Changed in dev-essentials
+
+- `evals/probes/probe-reload-plugins`: the grader `skills-loaded` expects 35 skills (issues #447 and #448).
+
+### Changed in the repository
+
+- `tests/test_work_modes_text.py`: the two new skills are gated units with a gate table. `tests/test_eval_cases.py` and `tests/test_eval_scaffolds.py`: unit tests of the new scaffolds and graders (issues #447 and #448).
+
 ## dev-essentials 6.26.0 in release [7.27.0] - 2026-12-10
 
 The skill `engineering-discipline` now starts more often on a plain request to fix code, such as a failing test or a bug report. Before, no such request started it (issue #442). Rule 9 gets two steps for a new guard. The agent sees the guard fail on the mistake once. It also proposes to cut the old line of the instructions file to a pointer at the guard (issue #443).
@@ -3465,7 +3485,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.27.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.28.0...HEAD
+[7.28.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.27.0...v7.28.0
 [7.27.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.26.0...v7.27.0
 [7.26.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.25.0...v7.26.0
 [7.25.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.24.0...v7.25.0
