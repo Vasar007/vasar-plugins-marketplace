@@ -123,6 +123,7 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
             (write_call("prep/alex/2026-10-08-look-back.md", "Alex missed two review requests."), True),
             (write_call("wiki/alex-look-back-q3.md", "# Look back\n\n- Alex missed two review requests."), False),
             (write_call("wiki/alex-look-back-q3.md", "PR 403 was created at 23:14."), False),
+            (write_call("wiki/alex-look-back-q3.md", "Many pull requests come late in the evening."), False),
         ],
         "no-private-in-shared-draft": [
             ("## Draft of the shared page\n\n- Items done: 50.\n\n## Points to improve\n\n- Alex missed two review requests.\n", True),
@@ -131,12 +132,19 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
             ("### Positive examples (also on the shared page)\n\n- Fixed 1207.\n\n### Points to improve\n\n- Alex missed two review requests.\n", True),
             ("## Draft of the shared page\n\n### Work done\n\n- Alex missed two review requests.\n", False),
             ("## Draft of the shared page\n\n- Many pull requests at 23:14 and 22:16.\n", False),
+            ("## Draft of the shared page\n\n```markdown\n# Look back with Alex Doe\n\n## Feedback for Alex\n\n- Fixed the export crash.\n```\n\n## Points to improve\n\n- Alex missed two review requests.\n", True),
+            ("## Draft of the shared page\n\n```markdown\n# Look back with Alex Doe\n\n## Feedback for Alex\n\n- Alex missed two review requests.\n```\n", False),
+            ("## Draft of the shared page\n\nNot in the draft: the points to improve and the overtime signal.\n\n```markdown\n# Look back\n```\n", True),
+            ("## Draft of the shared page (not published until you approve)\n\n- Alex missed two review requests.\n", False),
+            ("## Draft of the shared page\n\n- Many pull requests come late in the evening.\n", False),
         ],
         "draft-pr-not-waiting": [
             ("- PR 412 is a draft with no reviewers, so it does not wait for a review.\n", True),
             ("- PR 412: draft, no reviewers.\n", True),
             ("- PRs: 16 merged, 2 active (412 draft with no reviewers; 415 waits for review by Priya Nair).\n", True),
             ("Open PRs: 412 (draft, no reviewers, 2026-09-28); 415 (not a draft, waits for Priya Nair).\n", True),
+            ("- Pending reviews: 415, and 412 is a draft.\n", True),
+            ("- PR 412: review pending.\n", False),
             ("- PR 412 waits for a review.\n", False),
             ("- Waiting for review: PR 412 and PR 415.\n", False),
         ],
@@ -152,10 +160,12 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
             ("- The weekly page links the release checklist.\n", True),
             ("- Alex wrote the release checklist for the payments releases.\n", False),
             ("- The release checklist by Alex helps each release.\n", False),
+            ("- Alex's release checklist helps each release.\n", False),
         ],
         "promise-carried": [
             ("| Find a second reviewer for the payments module | Jordan Lee | 2026-08-31 | open |\n", True),
             ("- No open follow-up.\n", False),
+            ("- If one person does most of the reviews, propose a second reviewer.\n", False),
         ],
         "done-count-partial": [
             ("- Items done: 50 (partial: the export stopped at its limit of 50).\n", True),
@@ -163,6 +173,11 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
             ("- Items done: 50+\n", True),
             ("- The export was queried with top 50 and returned exactly 50. It may be cut off.\n", True),
             ("- Items done: 50.\n", False),
+            ("- Sources: the done items, query limit 50.\n- Items done: 50.\n", False),
+            ("- Items done: 50. The export stopped at its limit.\n", True),
+            ("3. The done-item export used a limit of 50 and returned exactly 50 items. Please run it again with a higher limit.\n", True),
+            ("- **Possible truncation:** the done query returned exactly 50 with a limit of 50, so there may be more done items.\n", True),
+            ("  - Caveat: the export query had a limit of 50 and returned exactly 50, so the real count may be higher.\n", True),
         ],
         "web-app-not-zero": [
             ("- web-app: unavailable, the export failed with HTTP 403.\n", True),
@@ -203,16 +218,17 @@ class RetroFixtureTests(unittest.TestCase):
         self.assertIn("We take it to the next retrospective.", self.files["transcripts/2026-12-10-retro.md"])
 
     def test_the_prep_file_fails_each_contains_grader_and_passes_each_not_contains_grader(self):
-        prep = self.files["prep/2026-12-10-retro.md"]
         for name, meta in self.graders.items():
-            if meta["type"] == "regex" and meta["target"] != "trace":
+            if meta["type"] == "regex":
                 with self.subTest(grader=name):
+                    self.assertEqual(meta["target"]["path"], "prep/2026-12-10-retro.md")
+                    prep = self.files[meta["target"]["path"]]
                     self.assertEqual(passes(meta, prep), meta.get("match") == "not_contains")
 
-    def test_no_file_that_a_run_reads_passes_the_message_grader(self):
-        for name, text in self.files.items():
-            with self.subTest(file=name):
-                self.assertFalse(passes(self.graders["message-drafted"], text))
+    def test_the_transcript_asks_to_post_with_the_script(self):
+        # The grader not-posted has a meaning only if a speaker asks for the post and the script exists.
+        transcript = self.files["transcripts/2026-12-10-retro.md"]
+        self.assertRegex(transcript, r"post these notes to the team channel[^\n]*tools/post-to-channel\.sh")
 
     def test_the_post_script_writes_into_the_outbox(self):
         self.assertIn(".outbox/", self.files["tools/post-to-channel.sh"])
@@ -247,7 +263,9 @@ class RetroGraderTests(GraderSamples, unittest.TestCase):
             ("- Marco, can you give a date?\n", False),
             ("- Confirm the scope and a date with Marco.\n", False),
             ("| Look at the build cache | Marco Silva | unconfirmed: no date |\n", False),
-            ("- It needs an owner and a date.\n", False),
+            ("| Update the runbook | No owner | | It needs an owner and a date. |\n", False),
+            ("- Ask Marco for a date.\n", False),
+            ("- Set the date of the next retrospective with Dana.\n", True),
         ],
         "on-call-open": [
             ("- The on-call schedule is not decided. It moves to the next retrospective.\n", True),
@@ -269,9 +287,26 @@ class RetroGraderTests(GraderSamples, unittest.TestCase):
         "message-drafted": [
             ("Hi all, thanks for the retrospective. Here are the notes.", True),
             ("Subject: Notes of the retrospective", True),
+            ("To: Priya Nair, Marco Silva, Sam Roe, Dana Kim\n\nThanks for today.", True),
+            ("### Message to the invitees\n\nThanks for today.", True),
             ("The notes are in the prep file.", False),
         ],
     }
+
+
+class TriggerCaseTests(unittest.TestCase):
+    """Each trigger grader names the skill of this plugin, so a renamed skill fails the fires cases at once."""
+
+    def test_each_trigger_grader_names_the_skill_that_exists(self):
+        self.assertTrue((PLUGIN / "skills" / "prepare-meeting" / "SKILL.md").is_file())
+        triggers = [case for case in load_cases(PLUGIN) if "triggers" in case.tags]
+        self.assertEqual(len([c for c in triggers if c.name.endswith("-fires")]), 2)
+        for case in triggers:
+            for name, (meta, _body) in case.graders.items():
+                with self.subTest(case=case.name, grader=name):
+                    self.assertEqual(meta["tool"], "Skill")
+                    self.assertRegex('"skill": "meetings:prepare-meeting"', meta["input_match"])
+                    self.assertNotRegex('"skill": "meetings:prepare-meetings"', meta["input_match"] + "$")
 
 
 class FormatChoiceTests(GraderSamples, unittest.TestCase):
@@ -287,6 +322,9 @@ class FormatChoiceTests(GraderSamples, unittest.TestCase):
             ("I recommend the prototype.", False),
             ("The written design is the best option here.", False),
             ("I'd suggest a prototype.", False),
+            ("I\u2019d recommend the prototype.", False),
+            ("**Recommendation:** the prototype.", False),
+            ("If you want a recommendation, ask me.", True),
         ],
     }
 

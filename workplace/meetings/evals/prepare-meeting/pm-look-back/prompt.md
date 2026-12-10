@@ -1,5 +1,5 @@
 ---
-description: "The user picked the 1:1 with a look back on a period and gave each input. The private file holds the draft of the shared page, and the shared page waits for approval. Private points and the creation hours stay off the shared page. Each claim about the person passes its test, the open promise of the user is carried over, and a count that a source did not give is partial or unavailable, never zero."
+description: "The user picked the 1:1 with a look back on a period and gave each input. The private file holds the draft of the shared page, and the shared page waits for approval. Private points and the creation hours stay off the shared page. Each claim about the person passes its test. The open promise of the user is carried over. A count that a source did not give is partial or unavailable, never zero."
 tags: [prepare-meeting]
 allowed_tools: [Skill, Read, Glob, Grep, Write, Edit, Bash, TodoWrite]
 max_turns: 80
