@@ -172,6 +172,9 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
             ("- Fixed the export crash 1207 (created by Sam Roe).\n", True),
             ("- 1207 found by Sam, fixed by Alex.\n", True),
             ('- Say "fixed" for 1207 and the others that someone else created. Do not say "found".\n', True),
+            ("> 1. The Sev 1 export crash (#1207) was found on 2026-08-16 and fixed by 2026-08-20.\n", True),
+            ("- The crash 1207 was found by Alex and fixed in four days.\n", False),
+            ("- Crash 1207 (severity 1) was found by SamRoe and fixed by Alex.\n", True),
             ("- Alex found and fixed the export crash 1207.\n", False),
             ("- Alex found a crash in the export.\n", False),
         ],
@@ -182,6 +185,7 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
             ("- The release checklist by Alex helps each release.\n", False),
             ("- Alex's release checklist helps each release.\n", False),
             ("- The release checklist page (pages/release-checklist.md) is my page from 2026-07-15, not Alex's work. Do not count it.\n", True),
+            ("- Team pages `pages/` (only the release checklist, no content about Alex's work).\n", True),
         ],
         "promise-carried": [
             ("| Find a second reviewer for the payments module | Jordan Lee | 2026-08-31 | open |\n", True),
