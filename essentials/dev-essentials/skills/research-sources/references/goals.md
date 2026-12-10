@@ -10,4 +10,4 @@
 
 - For a change goal, most sources give zero to two candidates. A point that the project closed with a measured reason stays closed.
 - For a facts goal with many sources on one subject, merge the candidates into rules in a synthesis step after step 6. In the interview of step 6, also ask how the user works now on that subject. Let the answer change a rule of a source.
-- For each kind, the final reply to the user names each page and the candidates of each source. It also names each found source that the run did not read, and what is not proven. If step 5 of the skill writes a report file, that file holds the same lists.
+- For each kind, the final reply to the user names each source with its page, and the candidates of each source. It also names each found source that the run did not read, and what is not proven. If step 5 of the skill writes a report file, that file holds the same lists.
