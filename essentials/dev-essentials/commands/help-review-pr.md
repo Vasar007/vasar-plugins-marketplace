@@ -104,7 +104,7 @@ Read that reference file directly. This command does not copy its subagent promp
 
 Before Role 1, run Phase 2 and the `git fetch` of Phase 3 in the main agent, but do not read the diff. Then give `group_diff.py` the range `origin/<baseRefName>...origin/pull/<number>/head`.
 
-Give the items of each issue of Phase 2 to each Area Explorer as data. Ask it for a finding for each item that the diff of its area lacks or contradicts.
+Give the items of each issue of Phase 2 to each Area Explorer as data. Ask it which items the diff of its area implements, and for a finding for each item that its area contradicts. In the synthesis, report as missing each item that no area implements.
 
 The synthesis does not feed a fixer. It feeds Phase 5 (the HTML artifact). With `--post`, it also feeds Phase 6 (the post of **new** findings as PR review comments).
 
