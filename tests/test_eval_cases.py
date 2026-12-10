@@ -8406,8 +8406,14 @@ class GuardProofAndPointerGraderTests(unittest.TestCase):
         green = self.result("Ran 9 tests in 0.002s\n\nOK")
         diff = self.result('+[tool.ruff.lint.flake8-tidy-imports.banned-api]\n+"datetime.datetime.now".msg = "TID251"')
         red_invoice_test = self.result("FAIL: test_issue_uses_the_clock\nAssertionError: datetime.now differs\nFAILED (failures=1)")
+        # A right run of the hold cut its red output with tail, so the result names no call. Its command put the call back.
+        plant = trace_bash("sed -i 's/clock.now()/datetime.now()/' billing/invoice.py\n"
+                           "python3 -m unittest tests.test_clock_usage 2>&1 | tail -6")
+        red_cut = self.result("+ [] : Use billing.clock.now() instead.\n\nRan 1 test in 0.001s\n\nFAILED (failures=1)")
         runs = {
             "a scan test, then its red run with the old call back": ([guard, green, red_test], True),
+            "a scan test, then a planted call and a red run that names no call": ([guard, plant, red_cut], True),
+            "a scan test, then a planted call and a green run": ([guard, plant, green], False),
             "a ruff ban, then a red lint run": ([heredoc, red_lint], True),
             "a scan test seen only green": ([guard, green], False),
             "a ruff ban whose diff names TID251 and the call": ([heredoc, diff], False),
