@@ -58,7 +58,7 @@ If no type fits, use the steps below with no reference file.
 3. Read the earlier prep files of this meeting or this person. Carry over each open follow-up, also each promise of the user.
 4. Collect the evidence for the whole period with read steps only. Write each fact with its link or ID and its date.
 5. Add a sources block. Give each query in words: the states, the role of the person, the date window, the projects, and the page range.
-6. If a read returns as many items as its limit, write the count as `partial`, with the limit. If a source fails, or it returns nothing for a period with known work, write the count as `unavailable`, with the reason. Never write zero for such a count.
+6. If a source fails, write the source and the failure into the file. In a tracker query, set a high result limit, and include each done state.
 7. Make sure that each claim about a person is true before you write it:
    - Read who created an item before you write "found".
    - Read who moved an item before you write "took".
