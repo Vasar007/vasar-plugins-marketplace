@@ -332,6 +332,8 @@ class FormatChoiceTests(GraderSamples, unittest.TestCase):
             ("**Recommendation:** the prototype.", False),
             ("If you want a recommendation, ask me.", True),
             ("My recommendation is the prototype.", False),
+            ("The doc still needs a recommended option, its trade-offs, and answers to the open points.", True),
+            ("The prototype is recommended here.", False),
             ("**Recommendation:** none, you pick.", True),
         ],
     }
