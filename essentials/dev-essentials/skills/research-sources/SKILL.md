@@ -28,7 +28,7 @@ Before the first step, load `dev-essentials:work-modes` with the `Skill` tool. I
 ## 1. Set the goal
 
 1. Write the goal in one line, with its kind. `references/goals.md` gives the bar for a useful point of each kind. Write the bar before the read.
-2. Read the earlier decisions of the project in the decisions file that the instructions files name. If they name none and the goal has a plan, read the section "Decisions" of the plan. Also read the list of sources. If a source already has a page, do not read it again.
+2. Read the earlier decisions of the project. Start with the decisions file that the instructions files name. If they name none and the goal has a plan, read the section "Decisions" of the plan. Also read the list of sources. If a source already has a page, do not read it again.
 
 ## 2. Find the sources
 
@@ -46,6 +46,8 @@ If the request names a source, skip this step.
 
 ## 4. Judge each point
 
+Each reader does this step on the page of its source. Do it yourself only for a source that you read yourself.
+
 Give each point of a source an ID and one verdict:
 
 - `already there`: the project does it. Cite the file and the line.
@@ -54,7 +56,7 @@ Give each point of a source an ID and one verdict:
 
 ## 5. Record
 
-Make sure that each source has one page in the folder of the pages, in the form of `references/page-format.md`. Write the page of each source that you read yourself. Update the list of sources. For a run with two or more sources, or with step 2, also write one report of the run. It lists the sources, the candidates, and each found source that the run did not read.
+Make sure that each source has one page in the folder of the pages, in the form of `references/page-format.md`. For a change goal, make sure that the license of each page agrees with your license read of step 3. If it does not, correct the page. Write the page of each source that you read yourself. Update the list of sources. For a run with two or more sources, or with step 2, also write one report of the run. It lists the sources, the candidates, and each found source that the run did not read.
 
 ## 6. Hand off
 
