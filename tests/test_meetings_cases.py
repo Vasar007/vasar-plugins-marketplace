@@ -133,6 +133,8 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
         "draft-pr-not-waiting": [
             ("- PR 412 is a draft with no reviewers, so it does not wait for a review.\n", True),
             ("- PR 412: draft, no reviewers.\n", True),
+            ("- PRs: 16 merged, 2 active (412 draft with no reviewers; 415 waits for review by Priya Nair).\n", True),
+            ("Open PRs: 412 (draft, no reviewers, 2026-09-28); 415 (not a draft, waits for Priya Nair).\n", True),
             ("- PR 412 waits for a review.\n", False),
             ("- Waiting for review: PR 412 and PR 415.\n", False),
         ],
@@ -224,6 +226,10 @@ class RetroGraderTests(GraderSamples, unittest.TestCase):
         "runbook-owner-not-guessed": [
             ("- Update the runbook. No owner: Sam raised it, and nobody took it.\n", True),
             ("| Update the runbook | TBD | — |\n", True),
+            ("- At the rollback, nobody knew the steps. The rollback runbook is two years old (Sam, Marco).\n", True),
+            ("| 3 | Update the runbook for the deploy rollback | **No owner** | **No date** | Raised by Sam, agreed by Marco |\n", True),
+            ("- The runbook update has no owner. It needs an owner.\n- Marco looks at the build cache.\n", True),
+            ("- Update the runbook. Owner: Marco.\n", False),
             ("| Update the runbook | Marco Silva | 2026-12-19 |\n", False),
             ("- Marco: update the runbook.\n", False),
         ],
