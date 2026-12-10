@@ -13,7 +13,7 @@ The goal: inspect the progress toward the shared goal, and end with a plan for t
 - Move each long topic to a small talk after the meeting.
 - If the meeting never changes the plan, propose a change of the meeting.
 
-## Decision meeting
+## Decision meeting or complex topic
 
 The goal: make one decision.
 
