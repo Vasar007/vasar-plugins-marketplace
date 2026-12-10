@@ -28,6 +28,8 @@ Two new skills. `decision-interview` asks the user the open decisions of a plan 
 ### Changed in the repository
 
 - `tests/test_work_modes_text.py`: the two new skills are gated units with a gate table. `tests/test_eval_cases.py` and `tests/test_eval_scaffolds.py`: unit tests of the new scaffolds and graders (issues #447 and #448).
+- `tests/test_plugin_cli.py`: the listing budget of `dev-essentials` grows from 4785 to 5010 tokens for the two new skills (issues #447 and #448).
+- `docs/eval-cases.md`: the known limits of the grader `no-copy-of-a` (issue #448).
 
 ## dev-essentials 6.26.0 in release [7.27.0] - 2026-12-10
 
