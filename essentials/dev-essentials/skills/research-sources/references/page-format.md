@@ -6,11 +6,11 @@ Write one page for each source, with these sections in this order:
 2. What the source is: the author, the date, the link, the commit or the version, the license for a change goal, and the subject in one paragraph. Also list the sources that it names.
 3. The point table.
 4. The candidates.
-5. Outside the goal: each point that has a use for the user but does not fit the goal.
+5. Outside the goal: each point that has a use for the user but does not fit the goal, with a target: a rule, a note, an issue of another repository, or a new idea. The point keeps its `no change` row in the point table.
 6. The text of the key frames, for a video.
 7. What is not proven, and where you looked.
 
-A page with no candidate is still a result, because it prevents a second analysis of the same source.
+If a source has no candidate, write its page too.
 
 ## The point table
 
@@ -33,4 +33,4 @@ For each candidate, write:
 
 ## A public page
 
-If a page goes to a public place, it names no private note, no private path, and no internal ID of the user.
+If a page goes to a public place, it names no private note and no private path. It also names no internal ID of the user from outside the page, such as a decision ID. The point IDs of the page stay.

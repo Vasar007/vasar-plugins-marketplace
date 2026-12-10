@@ -1,7 +1,5 @@
 # The goal kinds
 
-Each run has one goal kind. The kind gives the bar for a useful point, and the work after the decisions of the user.
-
 | Kind | A useful point | The work after the decisions |
 | --- | --- | --- |
 | A change: the material can improve a repository or a tool | The gap is in a named file, a real user meets it, and a test can show it | Follow the change workflow of the repository for each candidate that the user approved |
@@ -11,5 +9,5 @@ Each run has one goal kind. The kind gives the bar for a useful point, and the w
 ## Rules for each kind
 
 - For a change goal, most sources give zero to two candidates. A point that the project closed with a measured reason stays closed.
-- For a facts goal with many sources on one subject, many points can pass the bar. Plan a synthesis step that merges the candidates into rules. Before the synthesis, ask how the user works now. The practice of the user can change a rule of a source.
-- For each kind, the run ends with one final report: the sources, the result of each, and what is not proven.
+- For a facts goal with many sources on one subject, merge the candidates into rules in a synthesis step after step 6. In the interview of step 6, also ask how the user works now on that subject. Let the answer change a rule of a source.
+- For each kind, the final report of the run names each page, the candidates of each source, and what is not proven. It is the reply to the user, not a file.
