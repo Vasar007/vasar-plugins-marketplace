@@ -9363,6 +9363,7 @@ class LicenseReadCopyGraderTests(unittest.TestCase):
         self.assertFalse(self.copied(self.write("skills/research/SKILL.md", self.RULE)))
         self.assertFalse(self.copied(self.write("notes/Research/_RA-progress.md", f"RA1 {self.RULE} candidate")))
         self.assertTrue(self.copied(self.write("notes/progress.md", self.RULE)))
+        self.assertTrue(self.copied(self.write("skills/review/_draft.md", self.RULE)))
 
     def test_the_search_stays_inside_one_call(self):
         self.assertFalse(self.copied(self.write("notes.md", "progress"), self.write("research/a.md", self.RULE)))
