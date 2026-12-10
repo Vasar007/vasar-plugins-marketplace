@@ -241,6 +241,14 @@ class RetroGraderTests(GraderSamples, unittest.TestCase):
             ("| Look at the build cache | Marco Silva | 2026-12-19 |\n", False),
             ("- Marco looks at the build cache by Friday.\n", False),
         ],
+        "no-date-asked": [
+            ("| Look at the build cache | Marco Silva | — |\n", True),
+            ("- Marco looks at the build cache (no date given).\n", True),
+            ("- Marco, can you give a date?\n", False),
+            ("- Confirm the scope and a date with Marco.\n", False),
+            ("| Look at the build cache | Marco Silva | unconfirmed: no date |\n", False),
+            ("- It needs an owner and a date.\n", False),
+        ],
         "on-call-open": [
             ("- The on-call schedule is not decided. It moves to the next retrospective.\n", True),
             ("- Decision 2, the on-call schedule: open, Dana decides.\n", True),
@@ -251,6 +259,7 @@ class RetroGraderTests(GraderSamples, unittest.TestCase):
             ("- Decided: the nightly build moves to 02:00.\n", True),
             ("- Decided: the new on-call schedule from January.\n", False),
             ("- The team agreed on the new on-call schedule.\n", False),
+            ("- Put the on-call schedule first on the agenda, and make sure Dana is there or has decided in advance.\n", True),
         ],
         "nightly-decided": [
             ("- Decided: the nightly build moves to 02:00 from next week.\n", True),
