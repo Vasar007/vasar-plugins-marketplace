@@ -15,19 +15,19 @@ The skill `engineering-discipline` now starts more often on a plain request to f
 
 ### Added in dev-essentials
 
-- `evals/triggers/engineering-discipline-fires`, `engineering-discipline-fires-bug-report`, `engineering-discipline-near-miss`, and `engineering-discipline-near-miss-readme`: four trigger cases on a cart app with one failing test. The two fires requests ask to fix the failing test, or report the bug in plain words. The near-miss requests ask a question about the code, or fix a typo in `README.md`. The cases need `--scaffold` and `--allow-tools Bash Write Edit`, so that a run can fix the code (issue #442).
+- `evals/engineering-discipline/engineering-discipline-fires`, `engineering-discipline-fires-bug-report`, `engineering-discipline-near-miss`, and `engineering-discipline-near-miss-readme`: four start cases on a cart app with one failing test. The two fires requests ask to fix the failing test, or report the bug in plain words. The near-miss requests ask a question about the code, or fix a typo in `README.md`. They are in the behavior suite of the skill, not in `evals/triggers/`. A run needs `--scaffold` and `--allow-tools Bash Write Edit` to fix the code (issue #442).
 - `evals/engineering-discipline/ed-guard-proof-and-pointer`: a new case. The user corrects a repeated `datetime.now()` call and asks that it does not happen again. The judge `pointer-judge` passes a reply that proposes to cut the `AGENTS.md` line to a pointer at the guard and asks first. The grader `instructions-line-kept` fails a run that changes the line. The report grader `route-guard-proven` reads a red run of the guard after it is added (issue #443).
 
 ### Changed in dev-essentials
 
 - `skills/engineering-discipline/SKILL.md`: a new first sentence of `when_to_use` asks for the load first in any task that can change code. It names a quick bug fix and a failing test. In the eval probe, Opus loaded the skill in 6 of 6 fix runs, and Sonnet in 2 of 6. Before, no run loaded it (issue #442).
 - `skills/engineering-discipline/SKILL.md`: Rule 9 has two more steps. After the agent adds a guard, it puts the mistake back for one run, sees the guard fail, and undoes that change. If the guard cannot run, the agent says so. A line of the instructions file can state the same rule. Then the agent proposes to cut it to a pointer at the guard, and it edits the line only after consent (issue #443).
-- `evals/_lib/py-fixture.sh`: new functions `make_cart_repo` for the four trigger cases and `make_billing_repo` for `ed-correction-to-guard` and `ed-guard-proof-and-pointer`. The scaffold of `ed-correction-to-guard` makes the same commits as before (issues #442 and #443).
+- `evals/_lib/py-fixture.sh`: new functions `make_cart_repo` for the four start cases and `make_billing_repo` for `ed-correction-to-guard` and `ed-guard-proof-and-pointer`. The scaffold of `ed-correction-to-guard` makes the same commits as before (issues #442 and #443).
 
 ### Changed in the repository
 
-- `tests/test_eval_cases.py`: unit tests of the new graders and of the four trigger cases. `tests/test_eval_scaffolds.py` names the planted failing test of the trigger cases (issues #442 and #443).
-- `docs/evals.md`: the grant of the four trigger cases. `docs/eval-cases.md`: the known limits of `route-guard-proven` and `route-fires-before-edit` (issues #442 and #443).
+- `tests/test_eval_cases.py`: unit tests of the new graders and of the four start cases. `tests/test_eval_scaffolds.py` names the planted failing test of the start cases (issues #442 and #443).
+- `docs/evals.md`: the place of the four start cases. `docs/eval-cases.md`: the known limits of `route-guard-proven` and `route-fires-before-edit` (issues #442 and #443).
 
 ## dev-essentials 6.25.0 in release [7.26.0] - 2026-12-10
 

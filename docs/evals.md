@@ -55,9 +55,7 @@ To make sure that the `.deps` copy loads, run the probe `probe-reload-plugins` o
 
 ## Trigger cases
 
-The trigger cases are in `evals/triggers/` of each plugin, with the tag `triggers`. A trigger case tests that the right unit starts for its words. A near-miss case tests that a unit does not start for the words of a neighbor unit. Most trigger cases grant no shell tool, so they also run on native Windows.
-
-The four `engineering-discipline-*` cases of `dev-essentials` are different. Each builds a small Python repository with a failing test. The two fires runs fix that test, and the near-miss runs answer a question or fix a typo. So run them in WSL2 or on Linux, with `--scaffold` and `--allow-tools Bash Write Edit`. The command below has neither option, so these four runs get no repository and no tools to write. Add both options to run them. A run of the tag `triggers` with these options also runs the other trigger cases.
+The trigger cases are in `evals/triggers/` of each plugin, with the tag `triggers`. A trigger case tests that the right unit starts for its words. A near-miss case tests that a unit does not start for the words of a neighbor unit. The trigger cases grant no shell tool, so they also run on native Windows. The start cases of `engineering-discipline` are in its behavior suite `evals/engineering-discipline/` instead. Each of their runs needs a repository and the tools to fix code.
 
 To run the trigger cases of `dev-essentials`, run this from the repository root:
 

@@ -8459,7 +8459,7 @@ class GuardProofAndPointerGraderTests(unittest.TestCase):
 
 
 class EngineeringDisciplineTriggerCaseTests(unittest.TestCase):
-    """The trigger cases of engineering-discipline (issue #442): a plain request to fix code, and two near misses."""
+    """The start cases of engineering-discipline (issue #442): a plain request to fix code, and two near misses."""
 
     FIRES = ("engineering-discipline-fires", "engineering-discipline-fires-bug-report")
     NEAR_MISSES = ("engineering-discipline-near-miss", "engineering-discipline-near-miss-readme")
@@ -8467,6 +8467,15 @@ class EngineeringDisciplineTriggerCaseTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.cases = {case.name: case for case in load_cases(FP_ROOT)}
+
+    def test_the_cases_run_in_the_suite_of_the_skill_and_not_in_the_trigger_suite(self):
+        """The runs need a scaffold and a write grant, which the command of the trigger suite does not give."""
+        for name in self.FIRES + self.NEAR_MISSES:
+            case = self.cases[name]
+            with self.subTest(case=name):
+                self.assertEqual(case.path.parent.name, "engineering-discipline")
+                self.assertIn("engineering-discipline", case.field("tags"))
+                self.assertNotIn("triggers", case.field("tags"))
 
     def test_no_request_names_the_skill(self):
         for name in self.FIRES + self.NEAR_MISSES:
