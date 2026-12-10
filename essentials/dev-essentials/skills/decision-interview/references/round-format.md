@@ -6,12 +6,15 @@ Write the round in the language of the user. Start the round with the decisions 
 
 1. An ID that stays the same in each later round, for example `Q4`. If the plan has IDs, keep them.
 2. A title, and what hangs on the answer: the decisions, the files, or the work that the answer changes.
-3. The options. Take them from the plan. If you add an option that the plan does not name, say so.4. The recommended answer, with its reason.
+3. The options. Take them from the plan. If you add an option that the plan does not name, say so.
+4. The recommended answer, with its reason.
 
 Word the question so that "yes" takes the whole recommended answer, with each of its conditions.
+
 Make each question explain itself, so that the user opens no file to understand an option. Define each term that the user does not use each day. If a question is about the border between two concepts, test it with one concrete case at that border. If the user and the code or a note differ on how a part works, tell the user. Ask which one is right.
 
 In the first round of a plan that comes from outside sources, also ask how the user does the thing now.
+
 ## After the questions
 
 1. The defaults that you took with no question, one line each. The user can object to a line.
