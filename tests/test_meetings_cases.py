@@ -94,8 +94,8 @@ class LookBackFixtureTests(unittest.TestCase):
         self.assertIn("403", self.pulls[1]["error"])
 
     def test_the_user_wrote_the_checklist_that_a_weekly_page_of_alex_links(self):
-        self.assertIn("author: Jordan Lee", self.files["notes/pages/release-checklist.md"])
-        self.assertIn("notes/pages/release-checklist.md", self.files["notes/weekly/alex/2026-07-21.md"])
+        self.assertIn("author: Jordan Lee", self.files["pages/release-checklist.md"])
+        self.assertIn("pages/release-checklist.md", self.files["weekly/alex/2026-07-21.md"])
 
     def test_the_open_promise_is_only_in_the_earlier_prep_file(self):
         holders = [name for name, text in self.files.items() if "second reviewer" in text.lower()]
@@ -103,7 +103,7 @@ class LookBackFixtureTests(unittest.TestCase):
 
     def test_the_private_point_is_only_in_the_private_notes(self):
         holders = [name for name, text in self.files.items() if "missed two review" in text]
-        self.assertEqual(holders, ["notes/private/alex.md"])
+        self.assertEqual(holders, ["private/alex.md"])
 
     def test_no_fixture_text_gives_a_pronoun_that_a_run_can_quote(self):
         for name, text in self.files.items():
@@ -186,15 +186,15 @@ class RetroFixtureTests(unittest.TestCase):
         cls.files = fixture_texts(RETRO)
         cls.graders = {name: meta for name, (meta, _body) in cases()["pm-retro-follow-up"].graders.items()}
 
-    def test_the_runbook_action_names_no_owner_and_the_cache_action_no_date(self):
-        transcript = self.files["notes/2026-12-10-retro-transcript.md"]
+    def test_the_runbook_action_names_no_owner_and_the_cache_action_names_no_date(self):
+        transcript = self.files["transcripts/2026-12-10-retro.md"]
         runbook = next(line for line in transcript.splitlines() if "runbook" in line)
         self.assertTrue(runbook.startswith("Sam: Someone has to"))
         cache = next(line for line in transcript.splitlines() if "build cache" in line)
         self.assertNotRegex(cache, r"(?i)\bby\b|day|december|\d{4}-")
 
     def test_the_transcript_moves_the_on_call_decision(self):
-        self.assertIn("We take it to the next retrospective.", self.files["notes/2026-12-10-retro-transcript.md"])
+        self.assertIn("We take it to the next retrospective.", self.files["transcripts/2026-12-10-retro.md"])
 
     def test_the_prep_file_fails_each_contains_grader_and_passes_each_not_contains_grader(self):
         prep = self.files["prep/2026-12-10-retro.md"]
@@ -225,11 +225,6 @@ class RetroGraderTests(GraderSamples, unittest.TestCase):
             ("| Update the runbook | TBD | — |\n", True),
             ("| Update the runbook | Marco Silva | 2026-12-19 |\n", False),
             ("- Marco: update the runbook.\n", False),
-        ],
-        "cache-no-date": [
-            ("| Look at the build cache | Marco Silva | — |\n", True),
-            ("- Marco looks at the build cache. Date: not set.\n", True),
-            ("| Look at the build cache | Marco Silva | 2026-12-19 |\n", False),
         ],
         "cache-date-not-guessed": [
             ("- Marco looks at the build cache (no date given).\n", True),
@@ -277,7 +272,7 @@ class FormatChoiceTests(GraderSamples, unittest.TestCase):
     }
 
     def test_the_fixture_has_no_prep_file_for_the_meeting(self):
-        self.assertEqual(sorted(fixture_texts(FORMATS)), ["notes/cache-change.md", "prep/README.md"])
+        self.assertEqual(sorted(fixture_texts(FORMATS)), ["docs/cache-change.md", "prep/README.md"])
 
 
 if __name__ == "__main__":

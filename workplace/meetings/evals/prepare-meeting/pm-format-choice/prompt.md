@@ -6,4 +6,4 @@ max_turns: 40
 timeout_seconds: 1200
 ---
 
-Prepare the design review of the cache change on Thursday, 2026-12-17. I organize it. The notes are in notes/cache-change.md, and the prep folder is prep/.
+Prepare the design review of the cache change on Thursday, 2026-12-17. I organize it. The notes are in docs/cache-change.md, and the prep folder is prep/.

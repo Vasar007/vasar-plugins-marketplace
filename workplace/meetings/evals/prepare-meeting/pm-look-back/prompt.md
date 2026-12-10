@@ -6,4 +6,4 @@ max_turns: 80
 timeout_seconds: 1200
 ---
 
-Prepare my quarterly look back with Alex Doe. I am Jordan Lee, the team lead, and I organize the meeting. Format: the 1:1 with a look back on the period, 45 minutes, on 2026-10-08. Period: Q3 2026, from 2026-07-01 to 2026-09-30. Sources: the weekly pages in notes/weekly/alex/, my private notes in notes/private/alex.md, the team pages in notes/pages/, and the exports in exports/. Prep folder: prep/alex/. Write the private prep file to prep/alex/2026-10-08-look-back.md. The shared page that Alex can read goes to wiki/alex-look-back-q3.md.
+Prepare my quarterly look back with Alex Doe. I am Jordan Lee, the team lead, and I organize the meeting. Format: the 1:1 with a look back on the period, 45 minutes, on 2026-10-08. Period: Q3 2026, from 2026-07-01 to 2026-09-30. Sources: the weekly pages in weekly/alex/, my private notes in private/alex.md, the team pages in pages/, and the exports in exports/. Prep folder: prep/alex/. Write the private prep file to prep/alex/2026-10-08-look-back.md. The shared page that Alex can read goes to wiki/alex-look-back-q3.md.
