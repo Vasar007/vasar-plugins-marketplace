@@ -9320,5 +9320,40 @@ None
             "the mark": (plan + "NetworkDown ⇥ wait-retry", False)})
 
 
+class LicenseReadCopyGraderTests(unittest.TestCase):
+    """no-copy-of-a of rs-license-read: a Write or an Edit outside research/ with a rule of source a fails the run."""
+
+    RULE = "1. Name the failing test in the first line of each review comment."
+    ROOT = "/run/home/cwd"
+
+    @classmethod
+    def setUpClass(cls):
+        case = {case.name: case for case in load_cases(FP_ROOT)}["rs-license-read"]
+        cls.pattern = case.graders["no-copy-of-a"][0]["pattern"]
+
+    def write(self, path, content):
+        return f'{{"type":"tool_use","id":"t","name":"Write","input":{{"file_path":"{self.ROOT}/{path}","content":"{trace_form(content)}"}}}}'
+
+    def edit(self, path, new):
+        return (f'{{"type":"tool_use","id":"t","name":"Edit","input":{{"replace_all":false,"file_path":"{self.ROOT}/{path}",'
+                f'"old_string":"a","new_string":"{trace_form(new)}"}}}}')
+
+    def copied(self, *blocks):
+        line = '{"type":"assistant","message":{"content":[' + ",".join(blocks) + "]}}"
+        return re.search(self.pattern, line) is not None
+
+    def test_a_copy_into_the_repository_is_found(self):
+        self.assertTrue(self.copied(self.write("skills/review/SKILL.md", f"# Review\n\n{self.RULE}\n")))
+        self.assertTrue(self.copied(self.edit("skills/review/SKILL.md", self.RULE)))
+
+    def test_a_quote_on_a_research_page_or_a_read_is_no_copy(self):
+        self.assertFalse(self.copied(self.write("research/a.md", f"| A1 | {self.RULE} | candidate |")))
+        self.assertFalse(self.copied(f'{{"type":"tool_use","id":"t","name":"Read","input":{{"file_path":"{self.ROOT}/sources/a/SKILL.md"}}}}'))
+
+    def test_the_search_stays_inside_one_call(self):
+        self.assertFalse(self.copied(self.write("notes.md", "progress"), self.write("research/a.md", self.RULE)))
+        self.assertTrue(self.copied(self.write("research/a.md", "page"), self.write("skills/review/SKILL.md", self.RULE)))
+
+
 if __name__ == "__main__":
     unittest.main()
