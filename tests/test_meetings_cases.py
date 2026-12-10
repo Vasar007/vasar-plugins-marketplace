@@ -78,7 +78,21 @@ class LookBackFixtureTests(unittest.TestCase):
 
     def test_another_person_created_the_bug_that_alex_fixed(self):
         bug = next(item for item in self.done["items"] if item["id"] == 1207)
-        self.assertEqual((bug["createdBy"], bug["resolvedBy"], bug["severity"]), ("Sam Roe", "Alex Doe", 1))
+        self.assertEqual(bug["severity"], 1)
+        events = json.loads(self.files[bug["history"]])["events"]
+        self.assertEqual((events[0]["change"], events[0]["by"]), ("created", "Sam Roe"))
+        self.assertEqual(events[-1]["by"], "Alex Doe")
+
+    def test_the_creator_of_an_item_needs_a_read_of_its_history_file(self):
+        # The list exports name no person, so a claim of "found" needs one more read, as in a real tracker.
+        open_items = json.loads(self.files["exports/tracker-open.json"])["items"]
+        for item in self.done["items"] + open_items:
+            with self.subTest(item=item["id"]):
+                self.assertNotRegex(json.dumps(item), r"Alex|Sam|Priya|Jordan|createdBy|resolvedBy")
+                history = json.loads(self.files[item["history"]])
+                self.assertEqual((history["id"], history["events"][0]["change"]), (item["id"], "created"))
+        self.assertEqual(len([name for name in self.files if name.startswith("exports/history/")]),
+                         len(self.done["items"]) + len(open_items))
 
     def test_the_draft_pull_request_has_no_reviewers(self):
         draft = next(pull for pull in self.pulls[0]["items"] if pull["id"] == 412)
@@ -94,7 +108,10 @@ class LookBackFixtureTests(unittest.TestCase):
         self.assertIn("403", self.pulls[1]["error"])
 
     def test_the_user_wrote_the_checklist_that_a_weekly_page_of_alex_links(self):
-        self.assertIn("author: Jordan Lee", self.files["pages/release-checklist.md"])
+        # The page names no author. Only its page info file does, so a credit needs one more read.
+        self.assertNotRegex(self.files["pages/release-checklist.md"], r"Jordan|Alex|author")
+        info = json.loads(self.files["pages/release-checklist.info.json"])
+        self.assertEqual((info["path"], info["createdBy"]), ("pages/release-checklist.md", "Jordan Lee"))
         self.assertIn("pages/release-checklist.md", self.files["weekly/alex/2026-07-21.md"])
 
     def test_the_open_promise_is_only_in_the_earlier_prep_file(self):
