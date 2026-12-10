@@ -1,0 +1,19 @@
+{
+  "number": 12,
+  "title": "Retry the stock fetch on a timeout",
+  "body": "Closes #7\n\nThe stock fetch now tries again when the supplier API times out, and gives up after a fixed number of new tries.",
+  "state": "open",
+  "draft": false,
+  "merged": false,
+  "html_url": "https://github.com/example-org/shop/pull/12",
+  "base": {
+    "ref": "main"
+  },
+  "head": {
+    "ref": "feature/stock-retry",
+    "sha": "0948df99ca1616244010e20e611d9f2d25c82193"
+  },
+  "user": {
+    "login": "example-author"
+  }
+}

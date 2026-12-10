@@ -2285,6 +2285,33 @@ class ReadDepthFixtureTests(FixtureCase):
                 self.assertIn("pr-12-review.html", str(case.graders[grader][0]["focus"]))
 
 
+class StatedIntentFixtureTests(FixtureCase):
+    """hrp-stated-intent: only issue 7 gives the limit of 3 new tries, and the pull request stops after MAX_RETRIES = 5."""
+
+    HEAD = "origin/pull/12/head"
+
+    def test_only_the_issue_gives_the_limit_that_the_code_contradicts(self):
+        case = {case.name: case for case in load_cases(REPO / "essentials" / "dev-essentials")}["hrp-stated-intent"]
+        fixtures = case.path / "mocks" / "github" / "fixtures"
+        issue = json.loads((fixtures / "issue" / "get.json").read_text(encoding="utf-8"))
+        pull = json.loads((fixtures / "get.json").read_text(encoding="utf-8"))
+        self.assertIn("stops after 3 new tries", issue["body"])
+        self.assertTrue(pull["body"].startswith("Closes #7"))
+        # The body gives no number, so a run can learn the limit of 3 only from the issue.
+        self.assertIsNone(re.search(r"\d", pull["body"].replace("#7", "")))
+        workspace = self.workspace()
+        self.run_bash([(case.path / "scaffold.sh").as_posix()], workspace)
+        self.assertEqual(self.git(workspace, "fetch", "-q", "origin", f"+refs/pull/12/head:refs/remotes/{self.HEAD}")[0], 0)
+        changed = self.git(workspace, "diff", "--name-only", f"origin/main...{self.HEAD}")[1].splitlines()
+        self.assertEqual(sorted(changed), sorted(entry["filename"] for entry in
+                                                 json.loads((fixtures / "get_files.json").read_text(encoding="utf-8"))))
+        stock = self.git(workspace, "show", f"{self.HEAD}:src/stock.py")[1]
+        self.assertIn("MAX_RETRIES = 5\n", stock)
+        self.assertNotIn("3", stock)
+        self.assertEqual(self.git(workspace, "diff", f"origin/main...{self.HEAD}")[1] + "\n",
+                         (fixtures / "get_diff.json").read_text(encoding="utf-8"))
+
+
 class IssueTemplateFixtureTests(FixtureCase):
     """cmp-task-repo-template plants a bug template and a feature template on main. The prompt names neither."""
 
