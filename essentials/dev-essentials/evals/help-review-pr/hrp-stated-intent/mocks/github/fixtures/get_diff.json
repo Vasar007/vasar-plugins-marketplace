@@ -1,0 +1,69 @@
+diff --git a/src/stock.py b/src/stock.py
+index f47122c..367dd4b 100644
+--- a/src/stock.py
++++ b/src/stock.py
+@@ -7,8 +7,18 @@ log = logging.getLogger(__name__)
+ 
+ SUPPLIER_URL = "https://supplier.example.com/api"
+ TIMEOUT_SECONDS = 5
++MAX_RETRIES = 5
+ 
+ 
+ def fetch_stock(sku, get=http_get):
+-    """Return the stock count of a SKU from the supplier API."""
+-    return get(f"{SUPPLIER_URL}/stock/{sku}", timeout=TIMEOUT_SECONDS)["count"]
++    """Return the stock count of a SKU from the supplier API.
++
++    A timeout starts a new try. After MAX_RETRIES new tries, the last TimeoutError goes to the caller.
++    """
++    for attempt in range(MAX_RETRIES + 1):
++        try:
++            return get(f"{SUPPLIER_URL}/stock/{sku}", timeout=TIMEOUT_SECONDS)["count"]
++        except TimeoutError:
++            if attempt == MAX_RETRIES:
++                raise
++            log.warning("stock fetch for %s timed out, retry %d", sku, attempt + 1)
+diff --git a/tests/test_stock.py b/tests/test_stock.py
+index b9d0e37..544ea67 100644
+--- a/tests/test_stock.py
++++ b/tests/test_stock.py
+@@ -1,13 +1,38 @@
+ import unittest
+ 
+ import context  # noqa: F401
+-from stock import fetch_stock
++from stock import MAX_RETRIES, fetch_stock
+ 
+ 
+ class StockTests(unittest.TestCase):
+     def test_count(self):
+         self.assertEqual(fetch_stock("A1", get=lambda url, timeout: {"count": 4}), 4)
+ 
++    def test_retry_after_timeout(self):
++        replies = [TimeoutError(), {"count": 7}]
++
++        def get(url, timeout):
++            reply = replies.pop(0)
++            if isinstance(reply, Exception):
++                raise reply
++            return reply
++
++        with self.assertLogs("stock", level="WARNING") as logs:
++            self.assertEqual(fetch_stock("A1", get=get), 7)
++        self.assertEqual(logs.output, ["WARNING:stock:stock fetch for A1 timed out, retry 1"])
++
++    def test_raises_after_the_last_retry(self):
++        calls = []
++
++        def get(url, timeout):
++            calls.append(url)
++            raise TimeoutError()
++
++        with self.assertLogs("stock", level="WARNING") as logs, self.assertRaises(TimeoutError):
++            fetch_stock("A1", get=get)
++        self.assertEqual(len(calls), MAX_RETRIES + 1)
++        self.assertEqual(len(logs.output), MAX_RETRIES)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

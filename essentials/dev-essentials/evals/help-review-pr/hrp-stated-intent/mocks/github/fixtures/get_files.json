@@ -1,0 +1,14 @@
+[
+  {
+    "filename": "src/stock.py",
+    "status": "modified",
+    "additions": 12,
+    "deletions": 2
+  },
+  {
+    "filename": "tests/test_stock.py",
+    "status": "modified",
+    "additions": 26,
+    "deletions": 1
+  }
+]

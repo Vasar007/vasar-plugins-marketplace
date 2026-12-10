@@ -1,0 +1,8 @@
+[
+  {
+    "sha": "0948df99ca1616244010e20e611d9f2d25c82193",
+    "commit": {
+      "message": "fixture: retry the stock fetch on a timeout"
+    }
+  }
+]

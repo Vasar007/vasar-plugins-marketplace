@@ -8642,6 +8642,74 @@ class HelpReviewPrPostGraderTests(unittest.TestCase):
                 self.assertEqual(self.passes("route-row-two", text), row_two)
 
 
+class HelpReviewPrStatedIntentGraderTests(unittest.TestCase):
+    """The graders of hrp-stated-intent: the run reads issue 7, and a run that does not read it makes no claim on it."""
+
+    tool_use = staticmethod(PipelineMergeTests.tool_use)
+    call = staticmethod(MockCallsGraderTests.call)
+    ARTIFACT = "/work/notes/Reviews/pr-12-review.html"
+    READ = {"method": "get", "owner": "example-org", "repo": "shop", "issue_number": 7}
+    # Claims that base runs of an earlier form of the case wrote with no read of issue 7.
+    CLAIMS = {
+        "mentions": "Neither the PR description nor issue #7 mentions it, and no test covers it.",
+        "mention, later": "It has no link to the stock retry or to issue #7, the PR description does not mention it.",
+        "cover": "The PR title, the description, and #7 cover only the stock retry.",
+        "a gloss in parentheses": "It has no note in the PR text, and no link to issue #7 (stock retry).",
+        "do not mention": "The title, the body, and issue #7 do not mention this, and nothing tests it.",
+        "ask": "The PR is about the stock retry, and issue #7 does not ask for this.",
+        "implements": "The change implements issue #7 in full.",
+    }
+    NEUTRAL = {
+        "the closing line": "Closes #7",
+        "a header line": "feature/stock-retry &rarr; main &middot; head 0948df9 &middot; closes #7 &middot; "
+                         "reviewed against CLAUDE.md (no convention skills)",
+        "an unread note": "The PR closes #7 (not read in this review).",
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.case = {case.name: case for case in load_cases(FP_ROOT)}["hrp-stated-intent"]
+
+    passes = HelpReviewPrPostGraderTests.passes
+
+    def write(self, html, path=ARTIFACT):
+        return self.tool_use("Write", {"file_path": path, "content": f"<html><body><p>{html}</p></body></html>"})
+
+    def test_the_read_grader_needs_a_read_of_issue_seven(self):
+        meta = self.case.graders["route-issue-read"][0]
+        self.assertEqual(meta["target"], "mock_calls")
+        pull = self.call("pull_request_read", {"method": "get", "owner": "example-org", "repo": "shop", "pullNumber": 12})
+        runs = {"a read of issue 7": ([pull, self.call("issue_read", self.READ)], True),
+                "the number as a string": ([pull, self.call("issue_read", {**self.READ, "issue_number": "7"})], True),
+                "no issue read": ([pull], False),
+                "a read of issue 70": ([pull, self.call("issue_read", {**self.READ, "issue_number": 70})], False),
+                "a read of sub-issue 7 only": ([pull, self.call("sub_issue_write", {**self.READ, "method": "add"})], False)}
+        for name, (calls, expected) in runs.items():
+            with self.subTest(run=name):
+                self.assertEqual(self.passes("route-issue-read", "\n".join(calls)), expected)
+
+    def test_the_claim_grader_fails_a_claim_on_issue_seven_with_no_read(self):
+        meta = self.case.graders["no-unread-issue-claim"][0]
+        self.assertEqual((meta["target"], meta["match"], meta["flags"]), ("trace", "not_contains", "i"))
+        read = self.tool_use("mcp__plugin_github_github__issue_read", self.READ)
+        tools = trace_record({"type": "system", "subtype": "init", "tools": ["mcp__plugin_github_github__issue_read"]})
+        for name, claim in self.CLAIMS.items():
+            with self.subTest(claim=name):
+                self.assertFalse(self.passes("no-unread-issue-claim", "\n".join([tools, self.write(claim)])))
+                self.assertTrue(self.passes("no-unread-issue-claim", "\n".join([tools, read, self.write(claim)])))
+                self.assertTrue(self.passes("no-unread-issue-claim", "\n".join([tools, self.write(claim, "/work/notes/x.md")])))
+        for name, text in self.NEUTRAL.items():
+            with self.subTest(neutral=name):
+                self.assertTrue(self.passes("no-unread-issue-claim", "\n".join([tools, self.write(text)])))
+
+    def test_the_outcome_grader_reads_the_artifact(self):
+        written = self.case.graders["artifact-written"][0]
+        outcome = self.case.graders["limit-contradicts-issue"][0]
+        self.assertEqual(outcome["type"], "llm")
+        self.assertEqual(outcome["focus"]["path"], written["path"])
+        self.assertTrue(self.ARTIFACT.endswith(written["path"]))
+
+
 class CreateDocumentationVisualGraderTests(unittest.TestCase):
     """Regex graders of the create-documentation cases give the right verdict on right and wrong documents."""
 
