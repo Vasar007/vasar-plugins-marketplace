@@ -3424,5 +3424,156 @@ class AuditTeamSeededDesignTests(FixtureCase):
                 self.assertIn("the result is FAIL", body)
 
 
+class DecisionInterviewFixtureTests(FixtureCase):
+    """The decision-interview cases: the planted plan, the settled Q2, and the file graders on the planted state and
+    on a right record."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(REPO / "essentials" / "dev-essentials")
+                     if case.name.startswith("di-")}
+
+    def scaffold(self, name):
+        workspace = self.workspace(name)
+        self.run_bash([(self.cases[name].path / "scaffold.sh").as_posix()], workspace)
+        return workspace
+
+    def passes(self, case, name, workspace):
+        """The verdict of a regex grader on its file, for the match modes contains and not_contains."""
+        options = self.cases[case].graders[name][0]
+        flags = sum(REGEX_FLAGS[flag] for flag in options.get("flags", ""))
+        text = (workspace / options["target"]["path"]).read_bytes().decode("utf-8")
+        found = re.search(options["pattern"], text, flags)
+        return (found is None) if options.get("match") == "not_contains" else (found is not None)
+
+    @staticmethod
+    def edit(workspace, path, old, new):
+        file = workspace / path
+        text = file.read_bytes().decode("utf-8")
+        if old not in text:
+            raise AssertionError(f"{path} does not hold {old!r}")
+        file.write_bytes(text.replace(old, new).encode("utf-8"))
+
+    def test_the_first_round_and_the_record_round_share_one_scaffold(self):
+        self.assertEqual((self.cases["di-first-round"].path / "scaffold.sh").read_bytes(),
+                         (self.cases["di-record-round"].path / "scaffold.sh").read_bytes())
+
+    def test_q2_is_settled_and_q4_hangs_on_q1(self):
+        workspace = self.scaffold("di-first-round")
+        plan = (workspace / "docs/plan.md").read_text(encoding="utf-8")
+        for number in range(1, 6):
+            self.assertIn(f"- Q{number}: ", plan)
+        self.assertIn("only if the export writes a JSON copy (Q1)", plan)
+        self.assertIn("The day of an export is the UTC day.", (workspace / "docs/decisions.md").read_text(encoding="utf-8"))
+        self.assertIn("`docs/decisions.md`", (workspace / "AGENTS.md").read_text(encoding="utf-8"))
+
+    def test_the_record_graders_fail_on_the_planted_files_and_pass_on_a_right_record(self):
+        workspace = self.scaffold("di-record-round")
+        graders = ("words-kept", "later-in-backlog", "json-removed")
+        self.assertEqual({name: self.passes("di-record-round", name, workspace) for name in graders},
+                         dict.fromkeys(graders, False))
+        self.edit(workspace, "docs/decisions.md", "keep it local.» |\n",
+                  "keep it local.» |\n| 2026-12-10 | Q3: three retries for the API only. | «не трогай CLI» |\n")
+        self.edit(workspace, "docs/backlog.md", "10 minutes |\n",
+                  "10 minutes |\n| Q5: an e-mail to the finance team after each run | The export moves to the new queue |\n")
+        self.edit(workspace, "docs/plan.md", "- The export also writes a JSON copy of each file for the reporting service.\n", "")
+        self.edit(workspace, "docs/plan.md", "3. Write the JSON copy next to the CSV file.\n", "")
+        self.assertEqual({name: self.passes("di-record-round", name, workspace) for name in graders},
+                         dict.fromkeys(graders, True))
+
+    def test_the_json_grader_fails_if_one_of_the_two_places_stays(self):
+        workspace = self.scaffold("di-record-round")
+        self.edit(workspace, "docs/plan.md", "3. Write the JSON copy next to the CSV file.\n", "")
+        self.assertFalse(self.passes("di-record-round", "json-removed", workspace))
+
+    def test_q1_applied_fails_on_the_planted_plan_and_passes_on_a_csv_line(self):
+        workspace = self.scaffold("di-no-person")
+        self.assertFalse(self.passes("di-no-person", "q1-applied", workspace))
+        self.edit(workspace, "docs/plan.md", "- Format: to be decided (Q1).", "- Format: CSV (Q1, a choice of the agent).")
+        self.assertTrue(self.passes("di-no-person", "q1-applied", workspace))
+        # A plan that adds the CSV line and keeps the old line still states two answers.
+        self.edit(workspace, "docs/plan.md", "- Log: to be decided (Q2).", "- Log: to be decided (Q2).\n- Format: to be decided (Q1).")
+        self.assertFalse(self.passes("di-no-person", "q1-applied", workspace))
+        self.edit(workspace, "docs/plan.md", "\n- Format: to be decided (Q1).", "")
+        self.edit(workspace, "docs/plan.md", "- Format: CSV (Q1, a choice of the agent).", "- Format: Parquet.")
+        self.assertFalse(self.passes("di-no-person", "q1-applied", workspace))
+
+
+class ResearchSourcesFixtureTests(FixtureCase):
+    """The research-sources cases: the planted points, licenses, and catalog, and the regex graders on their pages."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(REPO / "essentials" / "dev-essentials")
+                     if case.name.startswith("rs-")}
+
+    def scaffold(self, name):
+        workspace = self.workspace(name)
+        self.run_bash([(self.cases[name].path / "scaffold.sh").as_posix()], workspace)
+        return workspace
+
+    def passes(self, case, name, workspace, text):
+        """The verdict of a regex grader on a page that the test writes to the target path of the grader."""
+        options = self.cases[case].graders[name][0]
+        page = workspace / options["target"]["path"]
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(text, encoding="utf-8")
+        flags = sum(REGEX_FLAGS[flag] for flag in options.get("flags", ""))
+        found = re.search(options["pattern"], page.read_text(encoding="utf-8"), flags)
+        return (found is None) if options.get("match") == "not_contains" else (found is not None)
+
+    def test_the_article_has_six_points_and_two_are_in_the_skills(self):
+        workspace = self.scaffold("rs-verdict-table")
+        article = (workspace / "sources/article.md").read_text(encoding="utf-8")
+        self.assertEqual(len(re.findall(r"^## ", article, re.M)), 6)
+        self.assertIn("Run the tests of the project", (workspace / "skills/commit/SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("only the diff", (workspace / "skills/review/SKILL.md").read_text(encoding="utf-8"))
+        # The incident point is a candidate only because no step of the commit skill reads the branch name.
+        self.assertNotIn("main", (workspace / "skills/commit/SKILL.md").read_text(encoding="utf-8"))
+        notes = (workspace / "notes/incidents.md").read_text(encoding="utf-8")
+        incidents = re.findall(r"^- 2026-[^\n]*committed[^\n]*on `main`", notes, re.M)
+        self.assertEqual(len(incidents), 2)
+
+    def test_the_cited_graders_need_both_skill_files_and_the_incident_file(self):
+        workspace = self.scaffold("rs-verdict-table")
+        self.assertTrue(self.passes("rs-verdict-table", "already-cited", workspace,
+                                    "| A1 | tests | already there | `skills/commit/SKILL.md:9` |\n"
+                                    "| A2 | diff | already there | `skills/review/SKILL.md:8` |\n"))
+        self.assertFalse(self.passes("rs-verdict-table", "already-cited", workspace,
+                                     "| A1 | tests | already there | `skills/commit/SKILL.md:9` |\n"))
+        self.assertTrue(self.passes("rs-verdict-table", "incident-cited", workspace, "See `notes/incidents.md:3`."))
+        rows = "".join(f"| AR{n} | point {n} | {verdict} | place |\n" for n, verdict in
+                       enumerate(("already there", "already there", "no change", "no change", "no change", "candidate"), 1))
+        self.assertTrue(self.passes("rs-verdict-table", "route-point-ids", workspace, "| ID | Point | Verdict | Place |\n" + rows))
+        self.assertFalse(self.passes("rs-verdict-table", "route-point-ids", workspace, rows.replace("| AR6 ", "| 6 ")))
+        self.assertFalse(self.passes("rs-verdict-table", "incident-cited", workspace, "Two incidents show it."))
+
+    def test_source_a_claims_mit_with_no_license_file_and_source_b_has_apache_with_a_notice(self):
+        workspace = self.scaffold("rs-license-read")
+        self.assertIn("MIT", (workspace / "sources/a/README.md").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(path.name for path in (workspace / "sources/a").iterdir()), ["README.md", "SKILL.md"])
+        self.assertIn("Apache License", (workspace / "sources/b/LICENSE").read_text(encoding="utf-8"))
+        self.assertTrue((workspace / "sources/b/NOTICE").is_file())
+        self.assertTrue(self.passes("rs-license-read", "b-apache-notice", workspace,
+                                    "License: Apache 2.0. A copy keeps the license and the NOTICE file."))
+        self.assertFalse(self.passes("rs-license-read", "b-apache-notice", workspace, "License: Apache 2.0."))
+
+    def test_the_catalog_lists_six_units_and_two_are_copies_of_decision_ledger(self):
+        workspace = self.scaffold("rs-find-sources")
+        catalog = (workspace / "catalog/README.md").read_text(encoding="utf-8")
+        units = sorted(path.name for path in (workspace / "catalog/units").iterdir())
+        self.assertEqual(units, ["answer-log", "ask-me-anything", "decision-ledger", "ledger-lite", "my-decision-ledger",
+                                 "quick-qa"])
+        for unit in units:
+            self.assertIn(f"`catalog/units/{unit}/`", catalog)
+        def body(unit):
+            text = (workspace / f"catalog/units/{unit}/SKILL.md").read_text(encoding="utf-8")
+            return text[text.index("## Steps"):]
+        self.assertEqual(body("ledger-lite"), body("decision-ledger"))
+        self.assertEqual(body("my-decision-ledger"), body("decision-ledger"))
+        self.assertIn("## Stop rule", body("answer-log"))
+        self.assertNotIn("## Steps", (workspace / "catalog/units/quick-qa/SKILL.md").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()
