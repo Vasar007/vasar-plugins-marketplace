@@ -9,6 +9,24 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## meetings 0.1.0 in release [7.28.0] - 2026-12-10
+
+This release adds the plugin `meetings` in the new group `workplace` (issue #449). Its skill `prepare-meeting` prepares one work meeting in the format that the user picks, and it writes the follow-up after the meeting. No other plugin changes its version.
+
+### Added in meetings
+
+- `skills/prepare-meeting/SKILL.md`: the inputs, the limits for data on a person, and four steps. Step 1 shows the formats of the meeting type, recommends none, and stops until the user picks. Step 2 writes one prep file with the meeting part first and the appendices last. It reads each claim about a person before it writes it. Step 3 keeps a shared page as a draft in the private file until the user approves it. Step 4 writes the notes and drafts the message to the invitees, and the user sends it. A follow-up with no date stays as it is.
+- `skills/prepare-meeting/references/`: one file for each group of meeting types. These are the team meetings, the weekly 1:1, the 1:1 with a look back on a period, the assessment talks, and the other people meetings. A template of an employer facts file that the user keeps is there too. The skill takes each fact of an employer only from that file.
+- `evals/triggers/`: two cases that start the skill, and four near-miss cases. The near-miss cases ask for an issue draft, project docs, a save of the session, and an HTML render of a finished file.
+- `evals/prepare-meeting/`: three behavior cases with scaffolds. `pm-format-choice` asks for a design review with no format. `pm-look-back` plants private notes, a draft pull request, and a bug that another person found. It also plants a page that the user wrote, a cut-off export, and a failed export. `pm-retro-follow-up` gives a transcript with an action with no owner, a moved decision, and a request to post the notes with a script.
+- `assets/icon.png`: a plain icon of two speech bubbles.
+
+### Changed in the repository
+
+- `.claude-plugin/marketplace.json`, `README.md`, and `docs/installing.md`: the new plugin has an entry, a row in the plugin matrix, a first step in "Try it", and an install line.
+- `tests/test_meetings_cases.py`: unit tests of the planted facts of the fixtures and of each grader of the behavior cases, on samples from real runs.
+- `tests/test_eval_cases.py`: `workplace/meetings` gets the shared git fixture as a link. `tests/test_plugin_cli.py`: a budget of 200 always-on tokens for `meetings`. Four text tests also read the group `workplace`.
+
 ## dev-essentials 6.26.0 in release [7.27.0] - 2026-12-10
 
 The skill `engineering-discipline` now starts more often on a plain request to fix code, such as a failing test or a bug report. Before, no such request started it (issue #442). Rule 9 gets two steps for a new guard. The agent sees the guard fail on the mistake once. It also proposes to cut the old line of the instructions file to a pointer at the guard (issue #443).
@@ -3465,7 +3483,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.27.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.28.0...HEAD
+[7.28.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.27.0...v7.28.0
 [7.27.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.26.0...v7.27.0
 [7.26.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.25.0...v7.26.0
 [7.25.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.24.0...v7.25.0
