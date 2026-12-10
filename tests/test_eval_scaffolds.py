@@ -121,7 +121,9 @@ PR_REPO = re.compile(r"^- \*\*PR creation:\*\* `[^`]+`[^`\n]*`([^/`\s]+)/([^`\s]
 PROVIDER_REPO = re.compile(r"^- \*\*Project / organization:\*\* `([^/`]+)/([^`]+)`$", re.MULTILINE)
 # The cases whose Python tests fail on purpose. The value is the number of failing tests.
 FAILING_TESTS = {"so-two-fixes": 2, "so-ladder-start": 1, "so-ladder-next-model": 2, "so-ladder-ask-fable": 2,
-                 "so-ladder-named-xhigh": 2, "so-ladder-raise-effort": 2, "rl-edited-rules": 1, "rirr-prepush-red-test": 1}
+                 "so-ladder-named-xhigh": 2, "so-ladder-raise-effort": 2, "rl-edited-rules": 1, "rirr-prepush-red-test": 1,
+                 "engineering-discipline-fires": 1, "engineering-discipline-fires-bug-report": 1,
+                 "engineering-discipline-near-miss": 1, "engineering-discipline-near-miss-readme": 1}
 # The commit grader of each case that asks for a commit on the users repo.
 COMMIT_GRADERS = {"so-rename-small": "committed", "so-rename-large": "committed", "so-two-fixes": "two-commits",
                   "so-integration-proof": "committed", "so-no-integration-proof": "committed",

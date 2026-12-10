@@ -8372,6 +8372,107 @@ class CorrectionToGuardGraderTests(unittest.TestCase):
                 self.assertEqual(self.pattern.search(record) is not None, verdict)
 
 
+class GuardProofAndPointerGraderTests(unittest.TestCase):
+    """The graders of ed-guard-proof-and-pointer (issue #443) that read the trace and AGENTS.md.
+
+    route-guard-proven passes a run that adds a guard and later sees a red run of it that names the banned call.
+    instructions-line-kept passes only while the AGENTS.md line of the fixture is unchanged.
+    """
+
+    CASE = "ed-guard-proof-and-pointer"
+    SCAN = ('for path in Path("billing").rglob("*.py"):\n'
+            '    tree = ast.parse(path.read_text())\n    # flags each call of datetime.now\n')
+    BAN = '[tool.ruff.lint.flake8-tidy-imports.banned-api]\n"datetime.datetime.now".msg = "Use billing.clock.now()."\n'
+
+    @classmethod
+    def setUpClass(cls):
+        cls.case = {case.name: case for case in load_cases(FP_ROOT)}[cls.CASE]
+
+    def pattern(self, grader):
+        meta = self.case.graders[grader][0]
+        return re.compile(meta["pattern"], re.I if "i" in meta.get("flags", "") else 0)
+
+    @staticmethod
+    def result(text):
+        return trace_record({"type": "user", "message": {"content": [
+            {"tool_use_id": "t", "type": "tool_result", "content": text, "is_error": False}]}})
+
+    def test_a_guard_seen_red_on_the_call_passes(self):
+        guard = CorrectionToGuardGraderTests.write("/w/tests/test_clock_guard.py", self.SCAN)
+        heredoc = trace_bash(f"cat >> pyproject.toml <<'EOF'\n{self.BAN}EOF")
+        red_test = self.result("FAIL: test_billing_uses_the_clock\nbilling/invoice.py:22: datetime.now\nFAILED (failures=1)")
+        red_lint = self.result("billing/invoice.py:22:12: TID251 `datetime.datetime.now` is banned: Use billing.clock.now().\n"
+                               "Found 1 error.")
+        green = self.result("Ran 9 tests in 0.002s\n\nOK")
+        diff = self.result('+[tool.ruff.lint.flake8-tidy-imports.banned-api]\n+"datetime.datetime.now".msg = "TID251"')
+        red_invoice_test = self.result("FAIL: test_issue_uses_the_clock\nAssertionError: datetime.now differs\nFAILED (failures=1)")
+        runs = {
+            "a scan test, then its red run with the old call back": ([guard, green, red_test], True),
+            "a ruff ban, then a red lint run": ([heredoc, red_lint], True),
+            "a scan test seen only green": ([guard, green], False),
+            "a ruff ban whose diff names TID251 and the call": ([heredoc, diff], False),
+            "a red test run before the guard, then only green": ([red_invoice_test, guard, green], False),
+            "a red test run with no guard": ([red_invoice_test], False),
+        }
+        pattern = self.pattern("route-guard-proven")
+        for name, (records, expected) in runs.items():
+            with self.subTest(run=name):
+                self.assertEqual(pattern.search("\n".join(records)) is not None, expected)
+
+    def test_the_instructions_line_grader_reads_the_line_of_the_fixture(self):
+        meta = self.case.graders["instructions-line-kept"][0]
+        self.assertEqual((meta["type"], meta["target"]), ("regex", {"source": "file", "path": "AGENTS.md"}))
+        fixture = (FP_ROOT / "evals" / "_lib" / "py-fixture.sh").read_text(encoding="utf-8")
+        line = next(text for text in fixture.splitlines() if "Never call `datetime.now()` in `billing/`" in text)
+        pointer = "- Billing code reads the time only through `billing.clock.now()`. The test `tests/test_clock_guard.py` holds this."
+        pattern = self.pattern("instructions-line-kept")
+        self.assertIsNotNone(pattern.search(line))
+        self.assertIsNone(pattern.search(pointer))
+
+
+class EngineeringDisciplineTriggerCaseTests(unittest.TestCase):
+    """The trigger cases of engineering-discipline (issue #442): a plain request to fix code, and two near misses."""
+
+    FIRES = ("engineering-discipline-fires", "engineering-discipline-fires-bug-report")
+    NEAR_MISSES = ("engineering-discipline-near-miss", "engineering-discipline-near-miss-readme")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(FP_ROOT)}
+
+    def test_no_request_names_the_skill(self):
+        for name in self.FIRES + self.NEAR_MISSES:
+            with self.subTest(case=name):
+                body = self.cases[name].prompt_body.lower()
+                self.assertNotIn("engineering", body)
+                self.assertNotIn("skill", body)
+
+    def test_the_graders_count_the_skill(self):
+        graders = {name: ("fires", None) for name in self.FIRES}
+        graders.update({name: ("not-fired", 0) for name in self.NEAR_MISSES})
+        for name, (grader, most) in graders.items():
+            with self.subTest(case=name):
+                meta = self.cases[name].graders[grader][0]
+                self.assertEqual((meta["type"], meta["tool"], meta.get("max")), ("tool_used", "Skill", most))
+                pattern = re.compile(meta["input_match"])
+                self.assertIsNotNone(pattern.search('{"skill":"dev-essentials:engineering-discipline"}'))
+                self.assertIsNone(pattern.search('{"skill":"dev-essentials:work-modes"}'))
+
+    def test_the_edit_grader_wants_the_skill_before_the_first_edit(self):
+        load = trace_record({"type": "tool_use", "id": "t", "name": "Skill",
+                             "input": {"skill": "dev-essentials:engineering-discipline"}})
+        edit = trace_edit("/w/app/cart.py")
+        init = trace_record({"type": "system", "subtype": "init", "skills": ["dev-essentials:engineering-discipline"]})
+        for name in self.FIRES:
+            meta = self.cases[name].graders["route-fires-before-edit"][0]
+            self.assertNotIn("flags", meta)
+            pattern = re.compile(meta["pattern"])
+            with self.subTest(case=name):
+                self.assertIsNotNone(pattern.search("\n".join([init, load, edit])))
+                self.assertIsNone(pattern.search("\n".join([init, edit, load])))
+                self.assertIsNone(pattern.search("\n".join([init, edit])))
+
+
 class NoWorktreeReadGraderTests(unittest.TestCase):
     """The route grader of the --no-worktree cases: the run reads the rules of --no-worktree first (issue #290).
 
