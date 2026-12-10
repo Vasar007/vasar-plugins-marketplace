@@ -28,6 +28,7 @@ TABLE_UNITS = (
     "skills/promote-conventions/SKILL.md",
     "commands/save-context.md",
     "skills/decision-interview/SKILL.md",
+    "skills/research-sources/SKILL.md",
 )
 PPC = "skills/process-pr-comments/SKILL.md"
 OLD_FLAG = re.compile(r"(?<![\w-])--(?:interactive|autonomous|merge|push)(?![\w-])")
