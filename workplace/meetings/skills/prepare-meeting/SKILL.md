@@ -75,7 +75,7 @@ If no type fits, use the steps below with no reference file.
 
 ## 3. Shared pages and other writes
 
-1. Write the draft of a shared page into the private file first, under the heading "Draft of the shared page". Create or change the shared page only after the user approves the draft.
+1. Write the draft of a shared page into the prep file first, under the heading "Draft of the shared page". For a page about a person, that prep file is the private file of limit 2. Create or change the shared page only after the user approves the draft.
 2. After each write to a shared page, read the page back, and compare it with the draft. Read who can see the page, and tell the user. Do not change the access.
 3. Write to a tracker, a wiki, a chat, or a mail only after the user approves the draft.
 
