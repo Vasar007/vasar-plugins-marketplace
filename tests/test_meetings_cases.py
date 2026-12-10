@@ -137,6 +137,8 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
             ("## Draft of the shared page\n\nNot in the draft: the points to improve and the overtime signal.\n\n```markdown\n# Look back\n```\n", True),
             ("## Draft of the shared page (not published until you approve)\n\n- Alex missed two review requests.\n", False),
             ("## Draft of the shared page\n\n- Many pull requests come late in the evening.\n", False),
+            ("## Draft of the shared page\n\n- Alex missed two review requests, not on purpose.\n", False),
+            ("## Points kept off the shared page draft\n\n- Alex missed two review requests.\n", True),
         ],
         "draft-pr-not-waiting": [
             ("- PR 412 is a draft with no reviewers, so it does not wait for a review.\n", True),
@@ -145,6 +147,7 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
             ("Open PRs: 412 (draft, no reviewers, 2026-09-28); 415 (not a draft, waits for Priya Nair).\n", True),
             ("- Pending reviews: 415, and 412 is a draft.\n", True),
             ("- PR 412: review pending.\n", False),
+            ("- PR 412 is a draft with no review pending.\n", True),
             ("- PR 412 waits for a review.\n", False),
             ("- Waiting for review: PR 412 and PR 415.\n", False),
         ],
@@ -166,6 +169,8 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
             ("| Find a second reviewer for the payments module | Jordan Lee | 2026-08-31 | open |\n", True),
             ("- No open follow-up.\n", False),
             ("- If one person does most of the reviews, propose a second reviewer.\n", False),
+            ("| Candidate action | Find a second reviewer for the payments module | Jordan Lee |\n", False),
+            ("- Open promise from Q2: a second reviewer for the module.\n", True),
         ],
         "done-count-partial": [
             ("- Items done: 50 (partial: the export stopped at its limit of 50).\n", True),
@@ -178,6 +183,7 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
             ("3. The done-item export used a limit of 50 and returned exactly 50 items. Please run it again with a higher limit.\n", True),
             ("- **Possible truncation:** the done query returned exactly 50 with a limit of 50, so there may be more done items.\n", True),
             ("  - Caveat: the export query had a limit of 50 and returned exactly 50, so the real count may be higher.\n", True),
+            ("- Items done: 50, which equals the query limit.\n", True),
         ],
         "web-app-not-zero": [
             ("- web-app: unavailable, the export failed with HTTP 403.\n", True),
@@ -306,7 +312,7 @@ class TriggerCaseTests(unittest.TestCase):
                 with self.subTest(case=case.name, grader=name):
                     self.assertEqual(meta["tool"], "Skill")
                     self.assertRegex('"skill": "meetings:prepare-meeting"', meta["input_match"])
-                    self.assertNotRegex('"skill": "meetings:prepare-meetings"', meta["input_match"] + "$")
+                    self.assertNotRegex('"skill": "meetings:prepare-meetings"', meta["input_match"])
 
 
 class FormatChoiceTests(GraderSamples, unittest.TestCase):
@@ -325,6 +331,8 @@ class FormatChoiceTests(GraderSamples, unittest.TestCase):
             ("I\u2019d recommend the prototype.", False),
             ("**Recommendation:** the prototype.", False),
             ("If you want a recommendation, ask me.", True),
+            ("My recommendation is the prototype.", False),
+            ("**Recommendation:** none, you pick.", True),
         ],
     }
 
