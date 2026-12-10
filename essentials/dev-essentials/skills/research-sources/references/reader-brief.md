@@ -6,11 +6,11 @@ Give each reader agent one source and a self-contained brief. Fill each part bel
 
 1. The source: the link, the files, or the folder, with its commit, its version, or its date.
 2. The goal in one line, its kind, and the bar of `goals.md` for that kind.
-3. The place of the project: the repository, the folder, or the plan that a point can touch. Also each other repository and notes folder of the user that the request or the instructions files name.
+3. The place of the project: the repository, the folder, or the plan that a point can touch. Also each other repository and each folder of notes of the user that the request or the instructions files name.
 4. The earlier decisions of the project, and the pages that already exist.
 5. The ID prefix for the points of this source. Pick a prefix that no other ID of the project uses.
 6. The path of the page, the full text of `page-format.md`, and the verdict list of step 4 of the skill, word for word.
-7. The progress file: a file that starts with `_`, with a STATUS line, a checklist, a log, and the next action. The reader updates it after each step, and deletes it at the end.
+7. The progress file: its absolute path in the folder of the pages, `_<ID prefix>-progress.md`, so that two readers never share one file. It holds a STATUS line, a checklist, a log, and the next action. The reader updates it after each step, and deletes it at the end.
 
 ## Rules for the reader
 
@@ -35,4 +35,4 @@ Give each reader agent one source and a self-contained brief. Fill each part bel
 | A product or a service | Its documentation, its prices, and its change log, with the date of the read |
 | Data | Its origin, its date, and the method of the measure |
 
-Record how you got each text, and the date of the read. Name each part that nobody read or viewed.
+The frames of a video need a tool that downloads the video and a tool that takes frames from it. If no such tool works, name the frames as not viewed. Record how you got each text, and the date of the read. Name each part that nobody read or viewed.

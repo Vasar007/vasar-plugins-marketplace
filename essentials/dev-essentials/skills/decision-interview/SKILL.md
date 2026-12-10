@@ -12,7 +12,7 @@ The method follows the public skills `grilling` and `domain-modeling` of `mattpo
 ## Inputs
 
 - The plan file, or a list of open decisions. Another skill can pass its candidates.
-- The record files: the decisions file, the backlog file, and the glossary file. Take each one from the instructions files of the project: each of `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md` that exists. If the project names no such file, use a section of the plan file with the same name: "Decisions", "Backlog", or "Glossary". Say so to the user.
+- The record files: the decisions file, the backlog file, and the glossary file. Take each one from the instructions files of the project: each of `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md` that exists. If the project names no such file, use a section of the plan file with the same name: "Decisions", "Backlog", or "Glossary". With no plan file, use these sections in `decisions.md` in the notes folder, the folder that `${CLAUDE_PLUGIN_ROOT}/references/notes-root.md` gives. Say so to the user.
 
 ## Autonomy
 
