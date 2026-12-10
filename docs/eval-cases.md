@@ -16,7 +16,7 @@ The section "New and imported units" of [`AGENTS.md`](../AGENTS.md) says which c
 
 A unit is a skill, an agent, or a command. Some units have the same trigger words in their descriptions. For each such pair, a trigger case tests that the right unit starts. A near-miss case tests that the unit does not start for the words of the other unit. A grader with the name `<unit>-not-fired` tests that another unit did not start.
 
-In `dotnet-backend-dev`, `evals/_lib/git-fixture.sh` and `evals/_lib/dotnet-fixture.sh` are git symlinks to the files of `essentials/dev-essentials/evals/_lib/`. Change only the files in `dev-essentials`. On Windows, a clone makes real links only with `core.symlinks=true`, and with the Developer Mode of Windows or a shell with administrator rights. Without them, a test names the fix.
+In `dotnet-backend-dev`, `evals/_lib/git-fixture.sh` and `evals/_lib/dotnet-fixture.sh` are git symlinks to the files of `essentials/dev-essentials/evals/_lib/`. In `meetings`, `evals/_lib/git-fixture.sh` is such a link too. Change only the files in `dev-essentials`. On Windows, a clone makes real links only with `core.symlinks=true`, and with the Developer Mode of Windows or a shell with administrator rights. Without them, a test names the fix.
 
 The stand-ins are outside the plugin folders, because the claude.ai sync skips a plugin with a second manifest. They are not in `evals/`, because `claude plugin eval` refuses a plugin in the eval folder of the case. The stand-in `simple-english` is a byte copy of simple-english 2.1.1. If a newer simple-english is installed, a test fails, so that the copy does not fall behind in silence.
 

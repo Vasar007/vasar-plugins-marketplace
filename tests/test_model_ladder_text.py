@@ -26,7 +26,7 @@ OLD_RULES = (
 
 class ModelLadderTextTests(unittest.TestCase):
     def test_no_plugin_file_keeps_the_old_fable_rule(self):
-        files = [p for base in ("essentials", "dotnet", "knowledge") for p in (REPO / base).rglob("*.md")]
+        files = [p for base in ("essentials", "dotnet", "knowledge", "workplace") for p in (REPO / base).rglob("*.md")]
         self.assertTrue(files)
         for path in files:
             text = path.read_text(encoding="utf-8")

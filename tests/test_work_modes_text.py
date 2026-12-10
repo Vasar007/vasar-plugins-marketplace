@@ -93,7 +93,7 @@ def autonomy(text):
 
 def text_files():
     """Each Markdown file of each plugin, each eval prompt, the docs pages, and the root README, but the two files of work-modes."""
-    files = [p for base in ("essentials", "dotnet", "knowledge") for p in (REPO / base).rglob("*.md")
+    files = [p for base in ("essentials", "dotnet", "knowledge", "workplace") for p in (REPO / base).rglob("*.md")
              if "/graders/" not in p.as_posix() and "/results/" not in p.as_posix()]
     files += sorted((REPO / "docs").glob("*.md")) + [REPO / "README.md"]
     return [p for p in files if p not in (WORK_MODES, FINISH) and "/mocks/" not in p.as_posix()]
