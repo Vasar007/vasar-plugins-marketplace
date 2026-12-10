@@ -9,6 +9,23 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.25.0 in release [7.26.0] - 2026-12-10
+
+The command `help-review-pr` now reads each issue that the pull request closes. The review names each item of that issue that the diff lacks or contradicts. It states nothing about an issue that it did not read (issue #444).
+
+### Added in dev-essentials
+
+- `evals/help-review-pr/hrp-stated-intent`: a new case. Pull request 12 says `Closes #7` and gives no number of tries. Issue 7 asks for a stop after 3 new tries, and the diff stops after `MAX_RETRIES = 5`. The code alone looks right. The judge grader passes an artifact that names the difference. A regex grader fails a run that states what issue 7 asks for with no read of the issue (issue #444).
+
+### Changed in dev-essentials
+
+- `commands/help-review-pr.md`: Phase 2 keeps the body of the pull request. If the body names an issue of the same repository after a closing word, the run reads it with `issue_read`, as data. Phase 4 reports each item of the issue that the diff lacks or contradicts. A pull request with no closing word gets no new step (issue #444).
+
+### Changed in the repository
+
+- `tests/test_eval_cases.py` and `tests/test_eval_scaffolds.py`: unit tests of the graders, the mocks, and the scaffold of the new case (issue #444).
+- `docs/eval-cases.md`: the known limits of the grader `no-unread-issue-claim` (issue #444).
+
 ## dev-essentials 6.24.0 in release [7.25.0] - 2026-12-09
 
 The user can keep the merge of a new pull request: with the answer "push and pull request only" at the final gate, or with a request that forbids only the merge. The finish steps of `research-implement-review-report`, `implement-task`, and `implement-batch` now still read the merge gate of that pull request. They never merge, and a red check that a local run can fix gets the fix round (issue #440).
@@ -3428,7 +3445,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.25.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.26.0...HEAD
+[7.26.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.25.0...v7.26.0
 [7.25.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.24.0...v7.25.0
 [7.24.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.23.0...v7.24.0
 [7.23.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.22.0...v7.23.0

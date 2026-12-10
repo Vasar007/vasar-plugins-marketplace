@@ -1,0 +1,11 @@
+{
+  "number": 7,
+  "title": "The stock fetch fails when the supplier API is slow",
+  "state": "open",
+  "html_url": "https://github.com/example-org/shop/issues/7",
+  "user": {
+    "login": "example-owner"
+  },
+  "labels": [],
+  "body": "The supplier API sometimes times out, and then the stock page shows an error.\n\n## Acceptance\n\n- [ ] A timeout of the supplier API starts a new try of the stock fetch.\n- [ ] Each new try writes one log line with the SKU and the number of the try.\n- [ ] The fetch stops after 3 new tries and raises the last TimeoutError.\n"
+}
