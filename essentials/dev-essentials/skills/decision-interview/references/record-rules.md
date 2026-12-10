@@ -1,7 +1,5 @@
 # Record rules
 
-Write the answers of a round before you ask the next round. A session can end at any time, so do not collect the answers for the end.
-
 ## What to write for each answer
 
 1. The question, with its ID.
@@ -11,7 +9,7 @@ Write the answers of a round before you ask the next round. A session can end at
 
 ## Which file
 
-Take each file from the instructions of the project. A project rule wins over this list.
+A project rule wins over this table.
 
 | Kind of answer | File |
 | --- | --- |
@@ -24,11 +22,7 @@ Give a decision a file of its own only for these three properties together. It i
 
 ## Answers that do not fit the question
 
-- A comment and the chosen option differ: if the comment is clear, follow the comment. Record both the option and the comment.
+- A comment and the chosen option differ: record both.
 - A quote of the question with no comment is no answer. Ask that question again in the next round.
 - A question back, for example "which server?": answer with the fact, and keep the decision open for the next round.
 - An answer to another question: say how you read it, apply that reading, and ask the first question again.
-
-## After the record
-
-Rewrite each place of the plan that the answer changes. Leave no line that states the old option. Search the plan for the words of each rejected option before you build the next round.

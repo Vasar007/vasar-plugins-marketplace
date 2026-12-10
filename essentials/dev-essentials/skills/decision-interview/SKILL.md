@@ -7,14 +7,12 @@ argument-hint: "<plan file or list of decisions> [--mode interactive|partial|ful
 
 # Decision Interview
 
-Ask the user each open decision of a plan, an idea, or a research run. Record each answer in a file before you ask the next round. A fact is your job. A decision is the job of the user.
-
 The method follows the public skills `grilling` and `domain-modeling` of `mattpocock/skills` (MIT), in new words.
 
 ## Inputs
 
 - The plan file, or a list of open decisions. Another skill can pass its candidates.
-- The record files. Take each one from the instructions of the project (`AGENTS.md` first, `CLAUDE.md` second): the decisions file, the backlog file, and the glossary file. If the project names no decisions file, record the answers in a section "Decisions" of the plan file, and say so.
+- The record files: the decisions file, the backlog file, and the glossary file. Take each one from the instructions files of the project: each of `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md` that exists. If the project names no such file, use a section of the plan file with the same name: "Decisions", "Backlog", or "Glossary". Say so to the user.
 
 ## Autonomy
 
@@ -28,7 +26,7 @@ Before the first step, load `dev-essentials:work-modes` with the `Skill` tool. I
 ## 1. Build the tree
 
 1. Collect the open decisions: the open questions of the plan, the candidates of a research run, and each point of the user that has no question yet.
-2. Read the decisions file and the current files. Drop each decision that they already settle, because a plan goes out of date in days. Name each dropped decision in the round, with the place that settles it.
+2. Read the decisions file, and the files that each decision touches as they are now. Drop each decision that they already settle. Name each dropped decision in the round, with the place that settles it.
 3. Find each fact yourself, with a read or a subagent. Never ask the user a fact.
 4. For each decision, note the decisions that it needs first. The frontier is each decision whose earlier decisions are all settled.
 5. If a small decision has a clear default, take the default, and do not ask it.
@@ -36,9 +34,7 @@ Before the first step, load `dev-essentials:work-modes` with the `Skill` tool. I
 
 ## 2. Ask a round
 
-Ask the whole frontier in one chat message. Do not ask one question at a time, and do not use a tool that asks questions. `references/round-format.md` holds the form of a question and an example.
-
-After the questions, list each default that you took and each decision that you dropped as settled. Then wait. A question that hangs on an answer of this round goes to a later round.
+Ask the whole frontier in one chat message. Do not ask one question at a time, and do not use a tool that asks questions. Read `references/round-format.md` for the form of a round and an example. Then wait.
 
 ## 3. Record each round
 

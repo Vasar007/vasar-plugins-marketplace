@@ -1,46 +1,45 @@
 # The form of a round
 
-A round is one chat message in the language of the user. It asks each question of the frontier.
+Write the round in the language of the user. Start the round with the decisions that you dropped as settled, each with the place that settles it.
 
 ## Each question
 
 1. An ID that stays the same in each later round, for example `Q4`. If the plan has IDs, keep them.
 2. A title, and what hangs on the answer: the decisions, the files, or the work that the answer changes.
-3. The options. Take them from the plan. If you add an option that the plan does not name, say so. The user can always answer in their own words, or with "decide later".
-4. The recommended answer, with its reason.
+3. The options. Take them from the plan. If you add an option that the plan does not name, say so.4. The recommended answer, with its reason.
 
-Word the question so that "yes" takes the whole recommended answer, with each of its conditions. A condition that you leave out turns a "yes" into a wrong answer.
+Word the question so that "yes" takes the whole recommended answer, with each of its conditions.
+Make each question explain itself, so that the user opens no file to understand an option. Define each term that the user does not use each day. If a question is about the border between two concepts, test it with one concrete case at that border. If the user and the code or a note differ on how a part works, tell the user. Ask which one is right.
 
-Make each question explain itself. The user must not open a file to understand an option. Define each term that the user does not use each day. If a question is about the border between two concepts, test it with one concrete case at that border. The user can say how a part works, and the code or a note can say a different thing. Then tell the user, and ask which one is right.
-
-In the first round of a plan that comes from outside sources, also ask how the user does the thing now. The practice of the user can change a rule that came from a source.
-
+In the first round of a plan that comes from outside sources, also ask how the user does the thing now.
 ## After the questions
 
 1. The defaults that you took with no question, one line each. The user can object to a line.
-2. The decisions that you dropped as settled, each with the file and the line that settles it.
-3. The decisions that wait for an answer of this round, each with the question that it waits for.
-
-A reading of an earlier answer can go into this list as a marked line, not as a new question. A marked line costs the user less than a round for one question.
+2. The decisions that wait for an answer of this round, each with the question that it waits for.
+3. Each reading of an earlier answer that does not fit its question, as a line that starts with "My reading:". Do not ask it as a new question.
+4. One line that says the user can answer in their own words, or with "decide later".
 
 ## Example
 
 ```markdown
-Two questions are open now. Q2 is settled: `docs/decisions.md` says that the day of an export is the UTC day.
+Settled: Q2. `design/decision-log.md` says that each member is 16 or older.
 
-**Q1. Does the export also write a JSON copy of each file?**
-The answer decides step 3 of the plan and question Q4 (the JSON schema).
-- (a) CSV only.
-- (b) CSV and a JSON copy.
-Recommended: (a). The reporting service reads CSV files since its last release, so no reader needs the JSON copy. "Yes" removes the JSON copy from the Scope and from step 3, and closes Q4.
+Two questions are open now.
 
-**Q3. How does a failed export run again?**
-The answer decides the retry code of the two entry points, the API and the CLI.
-- (a) No retry. The user starts the export again.
-- (b) Three retries with a backoff, in the API and in the CLI.
-- (c) A retry queue. The plan does not name this option. It needs a queue service.
-Recommended: (b). A nightly job that fails at 02:00 has no user to start it again. "Yes" adds the retries to both entry points.
+**Q1. Does the sign-up form ask for a phone number?**
+The answer decides the fields of the form and question Q4 (the country codes that the phone check accepts).
+- (a) No phone field.
+- (b) A phone field that each new member must fill.
+Recommended: (a). The club sends each notice in its newsletter, so no step needs a phone number. "Yes" removes the phone field from the form and from step 2, and closes Q4.
 
-Defaults that I took: the log line keeps the format of the other jobs.
-Waits for Q1: Q4, the JSON schema. It holds only if the export keeps the JSON copy.
+**Q3. What does the form do with a weak password?**
+The answer decides the password check of two pages: the sign-up page and the page that changes a password.
+- (a) Show a warning, and accept the password.
+- (b) Block the sign-up, and show what a strong password needs.
+- (c) A strength meter that changes as the member types. The plan does not name this option. It needs a new script on both pages.
+Recommended: (b). A weak password puts the account of the member at risk. "Yes" adds the block and the text on a strong password to both pages.
+
+Defaults that I took: the error texts keep the style of the other forms of the site.
+Waits for Q1: Q4, the country codes. It holds only if the form keeps the phone field.
+You can answer in your own words, or with "decide later".
 ```
