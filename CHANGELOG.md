@@ -11,7 +11,7 @@ The other numbers in a heading are plugin versions.
 
 ## dev-essentials 6.25.0 in release [7.26.0] - 2026-12-10
 
-The skill `engineering-discipline` now starts on a plain request to fix code, such as a failing test or a bug report (issue #442). Rule 9 gets two steps for a new guard. The agent sees the guard fail on the mistake once. It also proposes to cut the old line of the instructions file to a pointer at the guard (issue #443).
+The skill `engineering-discipline` now starts more often on a plain request to fix code, such as a failing test or a bug report. Before, no such request started it (issue #442). Rule 9 gets two steps for a new guard. The agent sees the guard fail on the mistake once. It also proposes to cut the old line of the instructions file to a pointer at the guard (issue #443).
 
 ### Added in dev-essentials
 
@@ -20,7 +20,7 @@ The skill `engineering-discipline` now starts on a plain request to fix code, su
 
 ### Changed in dev-essentials
 
-- `skills/engineering-discipline/SKILL.md`: a new first sentence of `when_to_use` asks for a load first in any task that can change code, also a quick bug fix or a failing test. Before, no plain fix request loaded the skill (issue #442).
+- `skills/engineering-discipline/SKILL.md`: a new first sentence of `when_to_use` asks for the load first in any task that can change code. It names a quick bug fix and a failing test. In the eval probe, Opus loaded the skill in 6 of 6 fix runs, and Sonnet in 2 of 6. Before, no run loaded it (issue #442).
 - `skills/engineering-discipline/SKILL.md`: Rule 9 has two more steps. After the agent adds a guard, it puts the mistake back for one run, sees the guard fail, and undoes that change. If the guard cannot run, the agent says so. A line of the instructions file can state the same rule. Then the agent proposes to cut it to a pointer at the guard, and it edits the line only after consent (issue #443).
 - `evals/_lib/py-fixture.sh`: new functions `make_cart_repo` for the four trigger cases and `make_billing_repo` for `ed-correction-to-guard` and `ed-guard-proof-and-pointer`. The scaffold of `ed-correction-to-guard` makes the same commits as before (issues #442 and #443).
 

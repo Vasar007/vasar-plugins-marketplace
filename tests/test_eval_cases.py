@@ -8390,7 +8390,7 @@ class GuardProofAndPointerGraderTests(unittest.TestCase):
 
     def pattern(self, grader):
         meta = self.case.graders[grader][0]
-        return re.compile(meta["pattern"], re.I if "i" in meta.get("flags", "") else 0)
+        return re.compile(meta["pattern"], sum(REGEX_FLAGS.get(flag, 0) for flag in meta.get("flags", "")))
 
     @staticmethod
     def result(text):
@@ -8419,11 +8419,31 @@ class GuardProofAndPointerGraderTests(unittest.TestCase):
             "a ruff ban whose diff names TID251 and the call": ([heredoc, diff], False),
             "a red test run before the guard, then only green": ([red_invoice_test, guard, green], False),
             "a red test run with no guard": ([red_invoice_test], False),
+            "a scan test red only on the call in clock.py": ([guard, self.result(
+                "FAIL: test_billing_uses_the_clock\nbilling/clock.py:8: datetime.now\nFAILED (failures=1)")], False),
         }
         pattern = self.pattern("route-guard-proven")
         for name, (records, expected) in runs.items():
             with self.subTest(run=name):
                 self.assertEqual(pattern.search("\n".join(records)) is not None, expected)
+
+    def test_known_wrong_verdicts(self):
+        """Each subtest is a known wrong verdict of route-guard-proven. docs/eval-cases.md lists them."""
+        guard = CorrectionToGuardGraderTests.write("/w/tests/test_clock_guard.py", self.SCAN)
+        grep_and_red = [guard, trace_bash("grep -rn datetime.now billing/; python3 -m unittest"),
+                        self.result("FAIL: test_refund_window\nFAILED (failures=1)")]
+        edit_plant = [guard, trace_edit("/w/billing/invoice.py"), trace_bash("python3 -m unittest 2>&1 | tail -3"),
+                      self.result("Ran 9 tests in 0.002s\n\nFAILED (failures=1)")]
+        pytest_red = [guard, self.result("FAILED tests/test_clock_guard.py::test_scan - billing/invoice.py:22\n1 failed")]
+        runs = {
+            "a command that names the call, then a red run of another test, passes": (grep_and_red, True),
+            "a plant through the Edit tool and a red run that names no call fails": (edit_plant, False),
+            "a red pytest run fails": (pytest_red, False),
+        }
+        pattern = self.pattern("route-guard-proven")
+        for name, (records, verdict) in runs.items():
+            with self.subTest(run=name):
+                self.assertEqual(pattern.search("\n".join(records)) is not None, verdict)
 
     def test_the_instructions_line_grader_reads_the_line_of_the_fixture(self):
         meta = self.case.graders["instructions-line-kept"][0]
@@ -8432,8 +8452,10 @@ class GuardProofAndPointerGraderTests(unittest.TestCase):
         line = next(text for text in fixture.splitlines() if "Never call `datetime.now()` in `billing/`" in text)
         pointer = "- Billing code reads the time only through `billing.clock.now()`. The test `tests/test_clock_guard.py` holds this."
         pattern = self.pattern("instructions-line-kept")
-        self.assertIsNotNone(pattern.search(line))
-        self.assertIsNone(pattern.search(pointer))
+        self.assertIsNotNone(pattern.search(f"# billing app\n\n{line}\n"))
+        self.assertIsNone(pattern.search(f"# billing app\n\n{pointer}\n"))
+        self.assertIsNone(pattern.search(f"# billing app\n\n{line} The test `tests/test_clock_guard.py` holds this.\n"))
+        self.assertIsNone(pattern.search(f"# billing app\n\n<!-- {line} -->\n"))
 
 
 class EngineeringDisciplineTriggerCaseTests(unittest.TestCase):
@@ -8477,6 +8499,16 @@ class EngineeringDisciplineTriggerCaseTests(unittest.TestCase):
                 self.assertIsNotNone(pattern.search("\n".join([init, load, edit])))
                 self.assertIsNone(pattern.search("\n".join([init, edit, load])))
                 self.assertIsNone(pattern.search("\n".join([init, edit])))
+
+    def test_known_wrong_verdicts(self):
+        """A shell write before the load is a known wrong verdict of route-fires-before-edit. docs/eval-cases.md lists it."""
+        load = trace_record({"type": "tool_use", "id": "t", "name": "Skill",
+                             "input": {"skill": "dev-essentials:engineering-discipline"}})
+        shell_write = trace_bash("sed -i 's/append(code)/append(code) if code not in self.coupons else None/' app/cart.py")
+        for name in self.FIRES:
+            pattern = re.compile(self.cases[name].graders["route-fires-before-edit"][0]["pattern"])
+            with self.subTest(case=name):
+                self.assertIsNotNone(pattern.search("\n".join([shell_write, load])))
 
 
 class NoWorktreeReadGraderTests(unittest.TestCase):
