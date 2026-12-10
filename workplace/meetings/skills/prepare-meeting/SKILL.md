@@ -35,7 +35,7 @@ Take each input from the request or from the rules files of the project: each of
 
 ## 1. Pick the format
 
-Name the type of the meeting from the table, and read its reference file. If the request names no format, show the formats of the type. Give one line for each format on what it needs before the meeting. Recommend no format, unless the user asks for a recommendation. Then stop, and write no prep file before the user picks. If the type has one format, show it the same way, and wait until the user confirms it.
+Name the type of the meeting from the table, and read its reference file. If the request names no format, show the formats of the type. Give one line for each format on what it needs before the meeting. Recommend no format, unless the user asks for a recommendation. Then stop, and write no prep file before the user picks. If the request names no format and the type has one format, show it the same way, and wait until the user confirms it.
 
 | Type | Formats | Reference |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ Name the type of the meeting from the table, and read its reference file. If the
 | Retrospective | A live meeting. Or a shared document that each person fills before it | `references/team-meetings.md` |
 | Incident review | One format: the timeline first, the fix items later | `references/team-meetings.md` |
 | Meeting with managers or stakeholders | A plan. Or a status report. Or the fix of a misalignment | `references/team-meetings.md` |
-| 1:1 | The weekly sync. Or the 1:1 with a look back on a period. Or a 1:1 that a report asked for | The look back: `references/look-back-one-on-one.md`. The other formats: `references/weekly-one-on-one.md` |
+| 1:1 | The weekly sync. Or the 1:1 with a look back on a period. Or a 1:1 that a report asked for | The look back: `references/look-back-one-on-one.md`. The other formats: `references/weekly-one-on-one.md`. With no format named, read both. |
 | Assessment talk | The talk in the middle of a period, with no rating. Or the talk at its end, with the rating. Or the write-up with no talk | `references/assessment-talks.md` |
 | Career, feedback, hard talk, skip-level, onboarding, probation review, stay, exit, or hiring interview | The formats in the reference file | `references/people-meetings.md` |
 

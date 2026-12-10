@@ -16,7 +16,7 @@ This 1:1 looks back on a period, for example a quarter. It is not the weekly syn
 
 ## The private prep file
 
-Use this order. The meeting part comes first and stays short, because it is the plan of the user for the meeting. Add a line at the top that says that the meeting part ends before Appendix A.
+Use this order. The meeting part comes first and stays short, because it is the plan of the user for the meeting. After item 10, add a line that says that the rest of the file is reference material.
 
 1. Title, and the line that the file is private and must not be committed or published.
 2. The link to the shared page, the goal line, and the date of the meeting. Then the period and how you found it, and the earlier prep files.

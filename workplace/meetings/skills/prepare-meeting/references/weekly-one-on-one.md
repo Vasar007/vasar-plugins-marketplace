@@ -48,4 +48,4 @@ Draft neutral notes for the shared page, and put the private points into the pri
 
 ## A 1:1 that a report asks for
 
-If the person asks for a 1:1, the user holds it. The prep file holds the topic of the person, the facts that the user has on it, and the questions to ask. If the user is the report, the file holds the topic of the user and the question of the user on it. The topic is more than a status update. It also holds the facts that the user sees in the work.
+If the person asks for a 1:1, the user holds it. The prep file holds the topic of the person, the facts that the user has on it, and the questions to ask. If the user is the report, the file holds the topic of the user and the question of the user on it. The topic is more than a status update. The file also holds the facts that the user sees in the work.
