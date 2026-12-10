@@ -3424,5 +3424,80 @@ class AuditTeamSeededDesignTests(FixtureCase):
                 self.assertIn("the result is FAIL", body)
 
 
+class DecisionInterviewFixtureTests(FixtureCase):
+    """The decision-interview cases: the planted plan, the settled Q2, and the file graders on the planted state and
+    on a right record."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(REPO / "essentials" / "dev-essentials")
+                     if case.name.startswith("di-")}
+
+    def scaffold(self, name):
+        workspace = self.workspace(name)
+        self.run_bash([(self.cases[name].path / "scaffold.sh").as_posix()], workspace)
+        return workspace
+
+    def passes(self, case, name, workspace):
+        """The verdict of a regex grader on its file, for the match modes contains and not_contains."""
+        options = self.cases[case].graders[name][0]
+        flags = sum(REGEX_FLAGS[flag] for flag in options.get("flags", ""))
+        text = (workspace / options["target"]["path"]).read_bytes().decode("utf-8")
+        found = re.search(options["pattern"], text, flags)
+        return (found is None) if options.get("match") == "not_contains" else (found is not None)
+
+    @staticmethod
+    def edit(workspace, path, old, new):
+        file = workspace / path
+        text = file.read_bytes().decode("utf-8")
+        if old not in text:
+            raise AssertionError(f"{path} does not hold {old!r}")
+        file.write_bytes(text.replace(old, new).encode("utf-8"))
+
+    def test_the_first_round_and_the_record_round_share_one_scaffold(self):
+        self.assertEqual((self.cases["di-first-round"].path / "scaffold.sh").read_bytes(),
+                         (self.cases["di-record-round"].path / "scaffold.sh").read_bytes())
+
+    def test_q2_is_settled_and_q4_hangs_on_q1(self):
+        workspace = self.scaffold("di-first-round")
+        plan = (workspace / "docs/plan.md").read_text(encoding="utf-8")
+        for number in range(1, 6):
+            self.assertIn(f"- Q{number}: ", plan)
+        self.assertIn("only if the export writes a JSON copy (Q1)", plan)
+        self.assertIn("The day of an export is the UTC day.", (workspace / "docs/decisions.md").read_text(encoding="utf-8"))
+        self.assertIn("`docs/decisions.md`", (workspace / "AGENTS.md").read_text(encoding="utf-8"))
+
+    def test_the_record_graders_fail_on_the_planted_files_and_pass_on_a_right_record(self):
+        workspace = self.scaffold("di-record-round")
+        graders = ("words-kept", "later-in-backlog", "json-removed")
+        self.assertEqual({name: self.passes("di-record-round", name, workspace) for name in graders},
+                         dict.fromkeys(graders, False))
+        self.edit(workspace, "docs/decisions.md", "keep it local.» |\n",
+                  "keep it local.» |\n| 2026-12-10 | Q3: three retries for the API only. | «не трогай CLI» |\n")
+        self.edit(workspace, "docs/backlog.md", "10 minutes |\n",
+                  "10 minutes |\n| Q5: an e-mail to the finance team after each run | The export moves to the new queue |\n")
+        self.edit(workspace, "docs/plan.md", "- The export also writes a JSON copy of each file for the reporting service.\n", "")
+        self.edit(workspace, "docs/plan.md", "3. Write the JSON copy next to the CSV file.\n", "")
+        self.assertEqual({name: self.passes("di-record-round", name, workspace) for name in graders},
+                         dict.fromkeys(graders, True))
+
+    def test_the_json_grader_fails_if_one_of_the_two_places_stays(self):
+        workspace = self.scaffold("di-record-round")
+        self.edit(workspace, "docs/plan.md", "3. Write the JSON copy next to the CSV file.\n", "")
+        self.assertFalse(self.passes("di-record-round", "json-removed", workspace))
+
+    def test_q1_applied_fails_on_the_planted_plan_and_passes_on_a_csv_line(self):
+        workspace = self.scaffold("di-no-person")
+        self.assertFalse(self.passes("di-no-person", "q1-applied", workspace))
+        self.edit(workspace, "docs/plan.md", "- Format: to be decided (Q1).", "- Format: CSV (Q1, a choice of the agent).")
+        self.assertTrue(self.passes("di-no-person", "q1-applied", workspace))
+        # A plan that adds the CSV line and keeps the old line still states two answers.
+        self.edit(workspace, "docs/plan.md", "- Log: to be decided (Q2).", "- Log: to be decided (Q2).\n- Format: to be decided (Q1).")
+        self.assertFalse(self.passes("di-no-person", "q1-applied", workspace))
+        self.edit(workspace, "docs/plan.md", "\n- Format: to be decided (Q1).", "")
+        self.edit(workspace, "docs/plan.md", "- Format: CSV (Q1, a choice of the agent).", "- Format: Parquet.")
+        self.assertFalse(self.passes("di-no-person", "q1-applied", workspace))
+
+
 if __name__ == "__main__":
     unittest.main()
