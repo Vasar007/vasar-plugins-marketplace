@@ -1,7 +1,7 @@
 ---
 name: engineering-discipline
 description: "Rules against the urge to defer, dismiss, or decide alone. Own every red signal, and make no critical decision that the spec does not cover. Keep pipeline artifacts out of shipped text, and never silence a failure with try/catch. Claim nothing as verified without proof, report overblown code first, finish the refactor direction of the user, and write only useful tests. Turn a repeated correction into a guard."
-when_to_use: "Use it in any session that writes, reviews, or commits code. Examples: 'implement this spec', 'fix tests', or 'process PR comments'."
+when_to_use: "Load it first in any task that can change code, even a quick bug fix or a failing test. Use it also to review or commit code. Examples: 'implement this spec', 'fix tests', or 'process PR comments'."
 ---
 
 # Engineering Discipline
@@ -168,7 +168,7 @@ How to apply:
 
 A guard is a check that a tool runs, such as a type, a lint rule, or a test. It fails on the next repeat of a mistake in any file.
 
-A repeat is a mistake that the repository already fixed once or that its instructions file already forbids. Signs: the user says "again" or "the second time", or an earlier commit fixed the same mistake. If the user corrects a repeat, fix the mistake first. In the same reply, propose the cheapest guard that fails on it, and name its file and its configuration line. Examples are a banned-API lint rule whose message names the right call, and a test that scans the whole folder. A test of only the fixed file is part of the fix, not a guard. A line in the instructions file or in memory is the last choice, only for a rule that no tool can decide. If the user agrees, or if the task asks for a guard, add it (Rule 2).
+A repeat is a mistake that the repository already fixed once or that its instructions file already forbids. Signs: the user says "again" or "the second time", or an earlier commit fixed the same mistake. If the user corrects a repeat, fix the mistake first. In the same reply, propose the cheapest guard that fails on it, and name its file and its configuration line. Examples are a banned-API lint rule whose message names the right call, and a test that scans the whole folder. A test of only the fixed file is part of the fix, not a guard. A line in the instructions file or in memory is the last choice, only for a rule that no tool can decide. If the user agrees, or if the task asks for a guard, add it (Rule 2). After you add it, put the mistake back for one run, see the guard fail, and undo that change. If the guard cannot run here, say so. If an instructions line states the same rule, propose to cut that line to a pointer at the guard, and edit it only after consent.
 
 Why: the earlier fix and the instructions line did not stop this repeat. A promise does not stop the next one either.
 

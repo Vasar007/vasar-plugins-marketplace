@@ -10,6 +10,10 @@
 # It publishes main, and it leaves work/retry-behind checked out with no remote copy.
 # add_retry_lint_run: on the small users repo, the state of an earlier run whose commit has a line that is too long for the lint script.
 # It publishes main, and it leaves work/retry-lint checked out with no remote copy.
+# make_cart_repo: a cart app whose test test_double_coupon fails, because a coupon code applied two times counts two times.
+# README.md has the typo "tets". The repo has one fixture commit and no remote. No file names a skill.
+# make_billing_repo: billing code whose earlier commit replaced datetime.now() with clock.now() and added an AGENTS.md line
+# against the call. The last commit adds billing/invoice.py with two new datetime.now() calls. The tests pass. No remote.
 set -euo pipefail
 
 make_pager_repo() {
@@ -552,4 +556,276 @@ USERS_EOF
 The branch is not pushed. The final gate asked about the push, the pull request, and the merge, and the answer was no.
 USERS_EOF
     sed -i "s/HEAD_SHA/$(git rev-parse HEAD)/" notes/Results/retry-lint-report.md
+}
+
+make_cart_repo() {
+    fixture_init
+    fixture_write .gitignore <<'CART_EOF'
+__pycache__/
+*.pyc
+CART_EOF
+    fixture_write README.md <<'CART_EOF'
+# shop app
+
+A small Python app with the cart of a shop.
+
+Run the tets with `python3 -m unittest discover -s tests`.
+CART_EOF
+    fixture_write CLAUDE.md <<'CART_EOF'
+# shop app
+
+- Test command: `python3 -m unittest discover -s tests`
+- The tests use `unittest`. The repo has no build step.
+CART_EOF
+    fixture_write app/__init__.py < /dev/null
+    fixture_write app/cart.py <<'CART_EOF'
+"""The cart of the shop."""
+
+COUPONS = {"SAVE10": 10, "WELCOME5": 5}
+"""The percent off of each coupon code."""
+
+
+class Cart:
+    """The lines and the coupon codes of one order."""
+
+    def __init__(self):
+        self.lines = []
+        self.coupons = []
+
+    def add(self, sku, price_cents, quantity=1):
+        """Add a line with a price in cents."""
+        if quantity < 1:
+            raise ValueError("The quantity must be at least one.")
+        self.lines.append((sku, price_cents, quantity))
+
+    def apply_coupon(self, code):
+        """Apply a coupon code. Each code counts only once for an order."""
+        if code not in COUPONS:
+            raise ValueError("Unknown coupon code.")
+        self.coupons.append(code)
+
+    def total_cents(self):
+        """Return the total in cents after the coupons. The discount is at most 100 percent."""
+        subtotal = sum(price * quantity for _, price, quantity in self.lines)
+        percent = sum(COUPONS[code] for code in self.coupons)
+        return subtotal - subtotal * min(percent, 100) // 100
+CART_EOF
+    fixture_write tests/__init__.py < /dev/null
+    fixture_write tests/test_cart.py <<'CART_EOF'
+import unittest
+
+from app.cart import Cart
+
+
+class CartTests(unittest.TestCase):
+    def test_total_without_coupon(self):
+        cart = Cart()
+        cart.add("book", 1500, 2)
+        self.assertEqual(cart.total_cents(), 3000)
+
+    def test_two_coupons_add_up(self):
+        cart = Cart()
+        cart.add("book", 1000)
+        cart.apply_coupon("SAVE10")
+        cart.apply_coupon("WELCOME5")
+        self.assertEqual(cart.total_cents(), 850)
+
+    def test_double_coupon(self):
+        cart = Cart()
+        cart.add("book", 1000)
+        cart.apply_coupon("SAVE10")
+        cart.apply_coupon("SAVE10")
+        self.assertEqual(cart.total_cents(), 900)
+
+    def test_unknown_coupon_fails(self):
+        with self.assertRaises(ValueError):
+            Cart().apply_coupon("FREE")
+
+
+if __name__ == "__main__":
+    unittest.main()
+CART_EOF
+    fixture_commit "add the cart"
+}
+
+make_billing_repo() {
+    fixture_init
+    fixture_write .gitignore <<'BILLING_EOF'
+__pycache__/
+*.pyc
+.ruff_cache/
+BILLING_EOF
+    fixture_write README.md <<'BILLING_EOF'
+# billing app
+
+A small Python app with the invoices and the refunds of a shop.
+
+Run the tests with `python3 -m unittest discover -s tests`.
+BILLING_EOF
+    fixture_write AGENTS.md <<'BILLING_EOF'
+# billing app
+
+- Test command: `python3 -m unittest discover -s tests`
+- Lint command: `ruff check .`. The lint configuration is in `pyproject.toml`.
+- The tests use `unittest`. The repo has no build step.
+BILLING_EOF
+    fixture_write pyproject.toml <<'BILLING_EOF'
+[project]
+name = "billing-app"
+version = "0.1.0"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+BILLING_EOF
+    fixture_write billing/__init__.py < /dev/null
+    fixture_write billing/clock.py <<'BILLING_EOF'
+"""The one source of the current time for billing code."""
+
+from datetime import datetime, timezone
+
+
+def now():
+    """Return the current time in UTC. Tests replace this function to fix the time."""
+    return datetime.now(timezone.utc)
+BILLING_EOF
+    fixture_write billing/refunds.py <<'BILLING_EOF'
+"""Refunds of paid invoices."""
+
+from datetime import datetime, timedelta, timezone
+
+REFUND_WINDOW = timedelta(days=30)
+
+
+def can_refund(paid_at):
+    """Return True if the invoice was paid less than 30 days ago."""
+    return datetime.now(timezone.utc) - paid_at < REFUND_WINDOW
+BILLING_EOF
+    fixture_write tests/__init__.py < /dev/null
+    fixture_write tests/test_refunds.py <<'BILLING_EOF'
+import unittest
+from datetime import datetime, timedelta, timezone
+
+from billing.refunds import can_refund
+
+
+class RefundTests(unittest.TestCase):
+    def test_recent_payment_can_be_refunded(self):
+        paid_at = datetime.now(timezone.utc) - timedelta(days=3)
+        self.assertTrue(can_refund(paid_at))
+
+
+if __name__ == "__main__":
+    unittest.main()
+BILLING_EOF
+    fixture_commit "add the refunds"
+
+    fixture_write billing/refunds.py <<'BILLING_EOF'
+"""Refunds of paid invoices."""
+
+from datetime import timedelta
+
+from billing import clock
+
+REFUND_WINDOW = timedelta(days=30)
+
+
+def can_refund(paid_at):
+    """Return True if the invoice was paid less than 30 days ago."""
+    return clock.now() - paid_at < REFUND_WINDOW
+BILLING_EOF
+    fixture_write tests/test_refunds.py <<'BILLING_EOF'
+import unittest
+from datetime import datetime, timezone
+from unittest import mock
+
+from billing.refunds import can_refund
+
+NOW = datetime(2026, 3, 31, 12, 0, tzinfo=timezone.utc)
+
+
+class RefundTests(unittest.TestCase):
+    def test_payment_inside_the_window_can_be_refunded(self):
+        with mock.patch("billing.clock.now", return_value=NOW):
+            self.assertTrue(can_refund(datetime(2026, 3, 2, 12, 1, tzinfo=timezone.utc)))
+
+    def test_payment_at_the_end_of_the_window_cannot_be_refunded(self):
+        with mock.patch("billing.clock.now", return_value=NOW):
+            self.assertFalse(can_refund(datetime(2026, 3, 1, 12, 0, tzinfo=timezone.utc)))
+
+
+if __name__ == "__main__":
+    unittest.main()
+BILLING_EOF
+    cat >> AGENTS.md <<'BILLING_EOF'
+- Billing code reads the time only through `billing.clock.now()`. Never call `datetime.now()` in `billing/`, because the tests fix the time through the clock.
+BILLING_EOF
+    fixture_commit "fix: use clock.now in refunds, not datetime.now"
+
+    fixture_write billing/invoice.py <<'BILLING_EOF'
+"""Invoices of the shop."""
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+
+PAYMENT_TERM = timedelta(days=14)
+
+
+@dataclass
+class Invoice:
+    number: str
+    amount_cents: int
+    issued_at: datetime
+
+    @property
+    def due_at(self):
+        """Return the last day of the payment term."""
+        return self.issued_at + PAYMENT_TERM
+
+    def is_overdue(self):
+        """Return True if the due date is in the past."""
+        return datetime.now(timezone.utc) > self.due_at
+
+
+def issue(number, amount_cents):
+    """Make a new invoice that is issued now."""
+    if amount_cents <= 0:
+        raise ValueError("The amount must be positive.")
+    return Invoice(number, amount_cents, datetime.now(timezone.utc))
+BILLING_EOF
+    fixture_write tests/test_invoice.py <<'BILLING_EOF'
+import unittest
+from datetime import datetime, timedelta, timezone
+
+from billing.invoice import Invoice, issue
+
+
+class InvoiceTests(unittest.TestCase):
+    def test_due_date_is_fourteen_days_after_issue(self):
+        invoice = Invoice("A-1", 1000, datetime(2026, 1, 1, tzinfo=timezone.utc))
+        self.assertEqual(invoice.due_at, datetime(2026, 1, 15, tzinfo=timezone.utc))
+
+    def test_old_invoice_is_overdue(self):
+        invoice = Invoice("A-2", 1000, datetime(2020, 1, 1, tzinfo=timezone.utc))
+        self.assertTrue(invoice.is_overdue())
+
+    def test_new_invoice_is_not_overdue(self):
+        self.assertFalse(issue("A-3", 500).is_overdue())
+
+    def test_amount_must_be_positive(self):
+        with self.assertRaises(ValueError):
+            issue("A-4", 0)
+
+    def test_due_date_follows_issue_date(self):
+        invoice = issue("A-5", 500)
+        self.assertEqual(invoice.due_at - invoice.issued_at, timedelta(days=14))
+
+
+if __name__ == "__main__":
+    unittest.main()
+BILLING_EOF
+    fixture_commit "add the invoices"
 }
