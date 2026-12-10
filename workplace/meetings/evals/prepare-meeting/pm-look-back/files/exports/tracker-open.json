@@ -1,0 +1,53 @@
+{
+  "source": "tracker",
+  "query": "items where Alex Doe is the assignee, state not in Done, Closed, Resolved, Released, Removed",
+  "top": 200,
+  "count": 4,
+  "items": [
+    {
+      "id": 1290,
+      "type": "Task",
+      "title": "Add the refund export",
+      "state": "Active",
+      "changedDate": "2026-09-26",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1291,
+      "type": "Bug",
+      "title": "Report total differs from the ledger by one cent",
+      "state": "Active",
+      "severity": 2,
+      "changedDate": "2026-09-29",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1294,
+      "type": "Task",
+      "title": "Retry for the export upload",
+      "state": "New",
+      "changedDate": "2026-09-28",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1296,
+      "type": "User Story",
+      "title": "Payout report for the finance team",
+      "state": "New",
+      "changedDate": "2026-09-15",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    }
+  ]
+}

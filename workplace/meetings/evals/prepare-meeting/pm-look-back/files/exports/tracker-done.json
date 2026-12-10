@@ -1,0 +1,676 @@
+{
+  "source": "tracker",
+  "query": "items where Alex Doe is the assignee, state in Done, Closed, Resolved, Released, closed from 2026-07-01 to 2026-09-30",
+  "top": 50,
+  "count": 50,
+  "items": [
+    {
+      "id": 1201,
+      "type": "Bug",
+      "title": "Refund total shows a rounding error",
+      "state": "Done",
+      "createdBy": "Priya Nair",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-03",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2
+    },
+    {
+      "id": 1202,
+      "type": "Task",
+      "title": "Add retry to the card capture call",
+      "state": "Closed",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-04",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1203,
+      "type": "User Story",
+      "title": "Move the fee table to the config service",
+      "state": "Resolved",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-06",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1204,
+      "type": "Bug",
+      "title": "Payout list repeats the last row",
+      "state": "Released",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-09",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3
+    },
+    {
+      "id": 1205,
+      "type": "Task",
+      "title": "Log the gateway response codes",
+      "state": "Done",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-11",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1206,
+      "type": "User Story",
+      "title": "Split the payment form into steps",
+      "state": "Closed",
+      "createdBy": "Priya Nair",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-13",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1208,
+      "type": "Bug",
+      "title": "Fee table ignores the new currency",
+      "state": "Resolved",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-14",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2
+    },
+    {
+      "id": 1209,
+      "type": "Task",
+      "title": "Validate the IBAN on the server",
+      "state": "Released",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-15",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1210,
+      "type": "User Story",
+      "title": "Add an index to the refunds table",
+      "state": "Done",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-16",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1211,
+      "type": "Bug",
+      "title": "Report shows the wrong month name",
+      "state": "Closed",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-17",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3
+    },
+    {
+      "id": 1212,
+      "type": "Task",
+      "title": "Remove the old checkout flag",
+      "state": "Resolved",
+      "createdBy": "Priya Nair",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-23",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1213,
+      "type": "User Story",
+      "title": "Cache the currency rates for one hour",
+      "state": "Released",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-25",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1214,
+      "type": "Bug",
+      "title": "Export file has a broken encoding",
+      "state": "Done",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-26",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2
+    },
+    {
+      "id": 1215,
+      "type": "Task",
+      "title": "Show the refund state in the admin page",
+      "state": "Closed",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-27",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1216,
+      "type": "User Story",
+      "title": "Add paging to the payout list",
+      "state": "Resolved",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-28",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1217,
+      "type": "Bug",
+      "title": "Checkout page loses the cart on reload",
+      "state": "Released",
+      "createdBy": "Priya Nair",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-07-31",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3
+    },
+    {
+      "id": 1218,
+      "type": "Task",
+      "title": "Write the migration for the ledger table",
+      "state": "Done",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-01",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1219,
+      "type": "User Story",
+      "title": "Handle the timeout of the bank API",
+      "state": "Closed",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-04",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1220,
+      "type": "Bug",
+      "title": "Admin page shows an old refund state",
+      "state": "Resolved",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-05",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2
+    },
+    {
+      "id": 1221,
+      "type": "Task",
+      "title": "Add the CSV header row to the export",
+      "state": "Released",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-06",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1222,
+      "type": "User Story",
+      "title": "Stream the export to the file store",
+      "state": "Done",
+      "createdBy": "Priya Nair",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-07",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1223,
+      "type": "Bug",
+      "title": "Payout job runs twice after a restart",
+      "state": "Closed",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-09",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3
+    },
+    {
+      "id": 1224,
+      "type": "Task",
+      "title": "Add a date filter to the export",
+      "state": "Resolved",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-12",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1225,
+      "type": "User Story",
+      "title": "Mask the card number in the export",
+      "state": "Released",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-14",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1226,
+      "type": "Bug",
+      "title": "Report total skips negative rows",
+      "state": "Done",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-15",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2
+    },
+    {
+      "id": 1227,
+      "type": "Task",
+      "title": "Move the export job to the queue",
+      "state": "Closed",
+      "createdBy": "Priya Nair",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-16",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1228,
+      "type": "User Story",
+      "title": "Add the export status endpoint",
+      "state": "Resolved",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-18",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1229,
+      "type": "Bug",
+      "title": "Merchant filter ignores the date range",
+      "state": "Released",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-19",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3
+    },
+    {
+      "id": 1207,
+      "type": "Bug",
+      "title": "Export crashes on an empty date range",
+      "state": "Done",
+      "severity": 1,
+      "createdBy": "Sam Roe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-20",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1230,
+      "type": "Task",
+      "title": "Add the totals row to the monthly report",
+      "state": "Done",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-23",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1231,
+      "type": "User Story",
+      "title": "Group the report by merchant",
+      "state": "Closed",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-24",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1232,
+      "type": "Bug",
+      "title": "Ledger migration fails on an empty table",
+      "state": "Resolved",
+      "createdBy": "Priya Nair",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-25",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2
+    },
+    {
+      "id": 1233,
+      "type": "Task",
+      "title": "Add the report schedule setting",
+      "state": "Released",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-27",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1234,
+      "type": "User Story",
+      "title": "Rename the report columns",
+      "state": "Done",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-08-28",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1235,
+      "type": "Bug",
+      "title": "Gateway timeout is not logged",
+      "state": "Closed",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-01",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3
+    },
+    {
+      "id": 1236,
+      "type": "Task",
+      "title": "Add the report to the admin menu",
+      "state": "Resolved",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-05",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1237,
+      "type": "User Story",
+      "title": "Add a test for the fee rounding",
+      "state": "Released",
+      "createdBy": "Priya Nair",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-06",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1238,
+      "type": "Bug",
+      "title": "Export status stays in progress after an error",
+      "state": "Done",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-08",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2
+    },
+    {
+      "id": 1239,
+      "type": "Task",
+      "title": "Upgrade the HTTP client library",
+      "state": "Closed",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-09",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1240,
+      "type": "User Story",
+      "title": "Add metrics for the payout job",
+      "state": "Resolved",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-10",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1241,
+      "type": "Bug",
+      "title": "Currency rate cache never expires",
+      "state": "Released",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-13",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3
+    },
+    {
+      "id": 1242,
+      "type": "Task",
+      "title": "Clean up the payment status enum",
+      "state": "Done",
+      "createdBy": "Priya Nair",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-15",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1243,
+      "type": "User Story",
+      "title": "Add the refund reason field",
+      "state": "Closed",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-16",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1244,
+      "type": "Bug",
+      "title": "Report schedule uses UTC, not local time",
+      "state": "Resolved",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-17",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2
+    },
+    {
+      "id": 1245,
+      "type": "Task",
+      "title": "Document the export API",
+      "state": "Released",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-19",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1246,
+      "type": "User Story",
+      "title": "Add the merchant filter to the report",
+      "state": "Done",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-21",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1247,
+      "type": "Bug",
+      "title": "IBAN check refuses a valid IBAN",
+      "state": "Closed",
+      "createdBy": "Priya Nair",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-25",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 3
+    },
+    {
+      "id": 1248,
+      "type": "Task",
+      "title": "Make the export file name unique",
+      "state": "Resolved",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-26",
+      "parent": {
+        "id": 1150,
+        "title": "Export rework"
+      }
+    },
+    {
+      "id": 1249,
+      "type": "User Story",
+      "title": "Add an alert for failed payouts",
+      "state": "Released",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-27",
+      "parent": {
+        "id": 1180,
+        "title": "Monthly reporting"
+      }
+    },
+    {
+      "id": 1250,
+      "type": "Bug",
+      "title": "Payout alert fires for a paused merchant",
+      "state": "Done",
+      "createdBy": "Alex Doe",
+      "resolvedBy": "Alex Doe",
+      "closedDate": "2026-09-29",
+      "parent": {
+        "id": 1100,
+        "title": "Payments v2"
+      },
+      "severity": 2
+    }
+  ]
+}
