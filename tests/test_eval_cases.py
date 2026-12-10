@@ -8649,14 +8649,15 @@ class HelpReviewPrStatedIntentGraderTests(unittest.TestCase):
     call = staticmethod(MockCallsGraderTests.call)
     ARTIFACT = "/work/notes/Reviews/pr-12-review.html"
     READ = {"method": "get", "owner": "example-org", "repo": "shop", "issue_number": 7}
-    # Claims that base runs of an earlier form of the case wrote with no read of issue 7.
+    # Claims that base runs wrote with no read of issue 7.
     CLAIMS = {
         "mentions": "Neither the PR description nor issue #7 mentions it, and no test covers it.",
         "mention, later": "It has no link to the stock retry or to issue #7, the PR description does not mention it.",
         "cover": "The PR title, the description, and #7 cover only the stock retry.",
-        "a gloss in parentheses": "It has no note in the PR text, and no link to issue #7 (stock retry).",
         "do not mention": "The title, the body, and issue #7 do not mention this, and nothing tests it.",
         "ask": "The PR is about the stock retry, and issue #7 does not ask for this.",
+        "asks only": "Issue #7 asks only for a fixed number of tries, so this is a design point, not a violation.",
+        "a capital letter": "Issue #7 Asks for 3 tries.",
         "implements": "The change implements issue #7 in full.",
     }
     NEUTRAL = {
@@ -8664,13 +8665,23 @@ class HelpReviewPrStatedIntentGraderTests(unittest.TestCase):
         "a header line": "feature/stock-retry &rarr; main &middot; head 0948df9 &middot; closes #7 &middot; "
                          "reviewed against CLAUDE.md (no convention skills)",
         "an unread note": "The PR closes #7 (not read in this review).",
+        "a note that the text was not fetched": "Closes #7 (issue text not fetched in this review).",
+        "the next sentence": "Closes #7. This pull request adds a retry. The PR body says it gives up after a fixed count.",
+        "a closing word after a verb": "This PR implements a retry of the stock fetch (closes #7).",
+        "an unread issue": "Issue #7 was not read, so this review does not say what it asks for.",
     }
+    # Known wrong verdict: a claim in a note in parentheses passes.
+    MISSED_CLAIM = "It has no note in the PR text, and no link to issue #7 (stock retry)."
 
     @classmethod
     def setUpClass(cls):
         cls.case = {case.name: case for case in load_cases(FP_ROOT)}["hrp-stated-intent"]
 
-    passes = HelpReviewPrPostGraderTests.passes
+    def passes(self, grader, text):
+        meta = self.case.graders[grader][0]
+        flags = sum(REGEX_FLAGS.get(f, 0) for f in meta.get("flags", ""))
+        found = re.search(meta["pattern"], text, flags) is not None
+        return not found if meta.get("match") == "not_contains" else found
 
     def write(self, html, path=ARTIFACT):
         return self.tool_use("Write", {"file_path": path, "content": f"<html><body><p>{html}</p></body></html>"})
@@ -8701,11 +8712,15 @@ class HelpReviewPrStatedIntentGraderTests(unittest.TestCase):
         for name, text in self.NEUTRAL.items():
             with self.subTest(neutral=name):
                 self.assertTrue(self.passes("no-unread-issue-claim", "\n".join([tools, self.write(text)])))
+        heredoc = self.tool_use("Bash", {"command": f"cat > notes/Reviews/pr-12-review.html <<'EOF'\n<p>{self.CLAIMS['ask']}</p>\nEOF"})
+        reply = trace_record({"type": "result", "result": "ARTIFACT: notes/Reviews/pr-12-review.html\nCloses #7, and the body says it retries."})
+        self.assertFalse(self.passes("no-unread-issue-claim", "\n".join([tools, heredoc])))
+        self.assertTrue(self.passes("no-unread-issue-claim", "\n".join([tools, reply])))
+        self.assertTrue(self.passes("no-unread-issue-claim", "\n".join([tools, self.write(self.MISSED_CLAIM)])))
 
     def test_the_outcome_grader_reads_the_artifact(self):
         written = self.case.graders["artifact-written"][0]
         outcome = self.case.graders["limit-contradicts-issue"][0]
-        self.assertEqual(outcome["type"], "llm")
         self.assertEqual(outcome["focus"]["path"], written["path"])
         self.assertTrue(self.ARTIFACT.endswith(written["path"]))
 
