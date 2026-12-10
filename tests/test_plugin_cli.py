@@ -24,6 +24,7 @@ LISTING_BUDGET = {
     "doc-styles": 191,
     "dotnet-backend-dev": 1875,
     "kb": 180,
+    "meetings": 200,
 }
 # With no sign-in, `claude plugin details` reports an offline estimate (characters / 4), not the API count.
 # On 2026-11-09 (Claude Code 2.1.310), the signed-in count was at most 1.48 times the estimate.

@@ -42,6 +42,7 @@ After you add the marketplace, install a plugin by name:
 /plugin install doc-styles@vasar-plugins-marketplace
 /plugin install dotnet-backend-dev@vasar-plugins-marketplace
 /plugin install kb@vasar-plugins-marketplace
+/plugin install meetings@vasar-plugins-marketplace
 ```
 
 In a session, this command does not install at once. It opens the details of the plugin in the `/plugin` panel. You read what the plugin adds and choose a scope: your user, the project, or only your local copy of the project. The last line of the install summary says whether the plugin is active. The panel runs the reload itself. If the reload invalidates the prompt cache, the panel warns and leaves the plugin pending. Then run `/reload-plugins --force`.

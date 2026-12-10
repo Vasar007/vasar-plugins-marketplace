@@ -31,7 +31,7 @@ def references(text):
 class RuleReferenceTests(unittest.TestCase):
     def test_each_reference_names_an_existing_rule(self):
         titles = rule_titles()
-        files = [p for base in ("essentials", "dotnet", "knowledge") for p in (REPO / base).rglob("*.md")]
+        files = [p for base in ("essentials", "dotnet", "knowledge", "workplace") for p in (REPO / base).rglob("*.md")]
         found = 0
         for path in files:
             for number in references(path.read_text(encoding="utf-8")):
@@ -83,7 +83,7 @@ def dev_essentials_units():
 class NotesFolderRuleTests(unittest.TestCase):
     def test_each_plugin_root_path_names_a_file_of_its_plugin(self):
         found = 0
-        for base in ("essentials", "dotnet", "knowledge"):
+        for base in ("essentials", "dotnet", "knowledge", "workplace"):
             for path in (REPO / base).rglob("*.md"):
                 text = path.read_text(encoding="utf-8")
                 for match in PLUGIN_ROOT_PATH.findall(text):

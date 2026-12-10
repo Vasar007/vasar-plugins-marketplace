@@ -156,6 +156,7 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
             ("- Items done: 50 (partial: the export stopped at its limit of 50).\n", True),
             ("- Items done: at least 50.\n", True),
             ("- Items done: 50+\n", True),
+            ("- The export was queried with top 50 and returned exactly 50. It may be cut off.\n", True),
             ("- Items done: 50.\n", False),
         ],
         "web-app-not-zero": [

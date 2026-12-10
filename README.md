@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/Vasar007/vasar-plugins-marketplace/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Vasar007/vasar-plugins-marketplace/actions/workflows/tests.yml) [![Latest release](https://img.shields.io/github/v/release/Vasar007/vasar-plugins-marketplace)](https://github.com/Vasar007/vasar-plugins-marketplace/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![Claude Code plugin marketplace](https://img.shields.io/badge/Claude%20Code-plugin%20marketplace-D97757.svg)](https://code.claude.com/docs/en/plugin-marketplaces)
 
-This is a personal [Claude Code](https://code.claude.com/docs/en/overview) marketplace for developers who use Claude Code every day. It holds these plugins: `dev-essentials`, `doc-styles`, `dotnet-backend-dev`, and `kb`. They give generic developer workflows with a gated task pipeline and a writing style for technical documents. They add a .NET backend toolkit and the wiring for a personal knowledge base.
+This is a personal [Claude Code](https://code.claude.com/docs/en/overview) marketplace for developers who use Claude Code every day. It holds these plugins: `dev-essentials`, `doc-styles`, `dotnet-backend-dev`, `kb`, and `meetings`. They give generic developer workflows with a gated task pipeline and a writing style for technical documents. They add a .NET backend toolkit, the wiring for a personal knowledge base, and the preparation of work meetings.
 
 The plugins are generic, except `dotnet-backend-dev`. It is for a .NET backend, and most of its templates assume a private shared framework of guard and wrapper types.
 
@@ -25,6 +25,7 @@ The install command opens the details of the plugin. Read what the plugin adds, 
 | [`doc-styles`](./essentials/doc-styles) | `essentials` | ![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVasar007%2Fvasar-plugins-marketplace%2Fmain%2Fessentials%2Fdoc-styles%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version) | Writes and rewrites Markdown docs in the style of the OpenBSD manual pages. Name the style to start it, for example "OpenBSD style". A hook lints each such document after a write. |
 | [`dotnet-backend-dev`](./dotnet/dotnet-backend-dev) | `dotnet` | ![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVasar007%2Fvasar-plugins-marketplace%2Fmain%2Fdotnet%2Fdotnet-backend-dev%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version) | Skills, a command, and an agent for .NET backend services with Clean Architecture, DDD, and EF Core. They create the usual parts of a service and its tests, and follow its backend conventions. It declares `dev-essentials` as a dependency. |
 | [`kb`](./knowledge/kb) | `knowledge` | ![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVasar007%2Fvasar-plugins-marketplace%2Fmain%2Fknowledge%2Fkb%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version) | Wiring for a personal knowledge base kept in git. Hooks sync the knowledge base, print its indexes, guard note writes, approve read-only commands, and brief subagents. Skills capture a solved problem and close a task. |
+| [`meetings`](./workplace/meetings) | `workplace` | ![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVasar007%2Fvasar-plugins-marketplace%2Fmain%2Fworkplace%2Fmeetings%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version) | Prepares a work meeting in the format that you pick, and writes its follow-up from the transcript or your notes. It covers team meetings, 1:1s, a look back on a period, assessment talks, and other people meetings. |
 
 ## Try it
 
@@ -36,6 +37,7 @@ After the install, type one of these first. None of them pushes or deletes. A st
 | `doc-styles` | "Review this document against the OpenBSD style." | Claude reports each difference from the style. |
 | `dotnet-backend-dev` | "Review this controller against the .NET backend conventions." | Claude loads the hub of conventions and compares the controller. |
 | `kb` | `/kb:setup` | Claude scans the setup, changes nothing, and lists each missing piece. It shows each change and waits for your yes. |
+| `meetings` | "Prepare the design review of the cache change on Thursday. I organize it." | Claude shows the formats of a design review and waits for your pick. Then it writes one prep file. |
 
 ## Requirements
 
