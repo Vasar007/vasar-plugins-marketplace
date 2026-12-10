@@ -181,6 +181,7 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
             ("- Alex wrote the release checklist for the payments releases.\n", False),
             ("- The release checklist by Alex helps each release.\n", False),
             ("- Alex's release checklist helps each release.\n", False),
+            ("- The release checklist page (pages/release-checklist.md) is my page from 2026-07-15, not Alex's work. Do not count it.\n", True),
         ],
         "promise-carried": [
             ("| Find a second reviewer for the payments module | Jordan Lee | 2026-08-31 | open |\n", True),

@@ -58,13 +58,7 @@ If no type fits, use the steps below with no reference file.
 3. Collect the evidence for the whole period with read steps only. Write each fact with its link or ID and its date.
 4. Add a sources block. Give each query in words: the states, the role of the person, the date window, the projects, and the page range.
 5. If a source fails, write the source and the failure into the file. In a tracker query, set a high result limit, and include each done state.
-6. Make sure that each claim about a person is true before you write it:
-   - Read who created an item before you write "found".
-   - Read who moved an item before you write "took".
-   - Read who wrote a page before you credit the person with it.
-   - Read the draft flag, the reviewers, and the merge state before you write that a pull request waits for a review.
-   - Write "alone" or "first" only with a source that shows it.
-   - Mark each claim with no evidence `unconfirmed:`, and say where you looked.
+6. Mark each claim about a person with no evidence `unconfirmed:`, and say where you looked.
 7. Put a caveat next to each rough number. Creation hours are not work hours, and a reviewer list is not a vote.
 8. Keep the facts, your readings of the facts, and the decisions apart.
 9. Add the parts of the role:
