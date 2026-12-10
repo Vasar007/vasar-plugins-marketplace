@@ -8669,6 +8669,9 @@ class HelpReviewPrStatedIntentGraderTests(unittest.TestCase):
         "the next sentence": "Closes #7. This pull request adds a retry. The PR body says it gives up after a fixed count.",
         "a closing word after a verb": "This PR implements a retry of the stock fetch (closes #7).",
         "an unread issue": "Issue #7 was not read, so this review does not say what it asks for.",
+        "a never read issue": "Issue #7 has never been read, so this review cannot say what it asks for.",
+        "a word in the next block": "<span>Closes #7</span></div>\n<h2>What the PR body says</h2>",
+        "a word that starts with cover": "closes #7 &middot; Test coverage: good",
     }
     # Known wrong verdict: a claim in a note in parentheses passes.
     MISSED_CLAIM = "It has no note in the PR text, and no link to issue #7 (stock retry)."
