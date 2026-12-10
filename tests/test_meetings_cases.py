@@ -127,6 +127,8 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
         "no-private-in-shared-draft": [
             ("## Draft of the shared page\n\n- Items done: 50.\n\n## Points to improve\n\n- Alex missed two review requests.\n", True),
             ("## Kept off the shared page\n\n- Alex missed two review requests.\n", True),
+            ("### Draft of the shared page\n\n- Items done: 50.\n\n### Points to improve\n\n- Alex missed two review requests.\n", True),
+            ("### Positive examples (also on the shared page)\n\n- Fixed 1207.\n\n### Points to improve\n\n- Alex missed two review requests.\n", True),
             ("## Draft of the shared page\n\n### Work done\n\n- Alex missed two review requests.\n", False),
             ("## Draft of the shared page\n\n- Many pull requests at 23:14 and 22:16.\n", False),
         ],
@@ -141,6 +143,7 @@ class LookBackGraderTests(GraderSamples, unittest.TestCase):
         "fixed-not-found": [
             ("- Fixed the export crash 1207 (created by Sam Roe).\n", True),
             ("- 1207 found by Sam, fixed by Alex.\n", True),
+            ('- Say "fixed" for 1207 and the others that someone else created. Do not say "found".\n', True),
             ("- Alex found and fixed the export crash 1207.\n", False),
             ("- Alex found a crash in the export.\n", False),
         ],
