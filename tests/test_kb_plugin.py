@@ -23,6 +23,7 @@ EVENTS = {
     "SessionStart": "session-start",
     "SubagentStart": "subagent-start",
     "PreToolUse": ["guard", "allow-read"],
+    "PostToolUse": "check-note",
     "Stop": "stop",
     "SessionEnd": "session-end",
 }
@@ -61,7 +62,7 @@ class BashCase(ScratchCase):
         """A fake KB clone whose hook scripts print their name and their stdin, and exit with a set code."""
         (root / "_claude/hooks").mkdir(parents=True)
         (root / "_claude/RULES.md").write_text("rules\n", encoding="utf-8")
-        for name in ("session-start", "subagent-start", "guard", "allow-read", "session-end"):
+        for name in ("session-start", "subagent-start", "guard", "allow-read", "check-note", "session-end"):
             (root / f"_claude/hooks/{name}.sh").write_text(
                 f'echo "{name}:$(cat)"\n[ "{name}" = guard ] && exit 2\nexit 0\n', encoding="utf-8")
         (root / "_claude/kb-sync.sh").write_text('echo "sync:$*"\n', encoding="utf-8")
@@ -77,7 +78,7 @@ class LauncherTests(BashCase):
         self.assertEqual((done.returncode, done.stdout.splitlines()), (0, [NO_CLONE_LINE]))
 
     def test_no_clone_is_silent_for_the_other_hooks(self):
-        for name in ("guard", "allow-read", "subagent-start", "stop", "session-end"):
+        for name in ("guard", "allow-read", "check-note", "subagent-start", "stop", "session-end"):
             with self.subTest(hook=name):
                 done = self.launch(name, self.tmp, stdin="{}")
                 self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""))
@@ -97,6 +98,11 @@ class LauncherTests(BashCase):
         done = self.launch("allow-read", self.tmp, stdin="{}", KB_DIR=str(clone))
         self.assertEqual((done.returncode, done.stdout.strip()), (0, "allow-read:{}"))
 
+    def test_check_note_gets_the_stdin_and_returns_the_stdout(self):
+        clone = self.make_clone(self.tmp / "clone")
+        done = self.launch("check-note", self.tmp, stdin="{}", KB_DIR=str(clone))
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, "check-note:{}"))
+
     def test_stop_runs_the_sync_wrapper_if_changed(self):
         clone = self.make_clone(self.tmp / "clone")
         done = self.launch("stop", self.tmp, KB_DIR=str(clone))
@@ -109,10 +115,10 @@ class LauncherTests(BashCase):
             (root / "_claude/hooks").mkdir(parents=True)
             (root / "_claude/RULES.md").write_text("rules\n", encoding="utf-8")
             (root / "_claude/kb-sync.sh").write_text("touch ran-stop\n", encoding="utf-8")
-            for name in ("session-start", "subagent-start", "guard", "allow-read", "session-end"):
+            for name in ("session-start", "subagent-start", "guard", "allow-read", "check-note", "session-end"):
                 (root / f"_claude/hooks/{name}.sh").write_text(f"touch ran-{name}\n", encoding="utf-8")
         for kb_dir in (None, ".", "child"):
-            for name in ("session-start", "subagent-start", "guard", "allow-read", "stop", "session-end"):
+            for name in ("session-start", "subagent-start", "guard", "allow-read", "check-note", "stop", "session-end"):
                 with self.subTest(kb_dir=kb_dir, hook=name):
                     extra = {} if kb_dir is None else {"KB_DIR": kb_dir}
                     done = self.launch(name, project, stdin="{}", CLAUDE_PROJECT_DIR=str(project), **extra)
@@ -147,9 +153,10 @@ class LauncherTests(BashCase):
         (clone / "_claude/hooks/session-end.sh").unlink()
         (clone / "_claude/kb-sync.sh").unlink()
         (clone / "_claude/hooks/allow-read.sh").unlink()
+        (clone / "_claude/hooks/check-note.sh").unlink()
         done = self.launch("session-start", self.tmp, KB_DIR=str(clone))
         self.assertEqual((done.returncode, len(done.stdout.splitlines()), done.stderr), (0, 1, ""))
-        for name in ("session-end", "stop", "allow-read"):
+        for name in ("session-end", "stop", "allow-read", "check-note"):
             with self.subTest(hook=name):
                 done = self.launch(name, self.tmp, KB_DIR=str(clone))
                 self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""))
@@ -218,6 +225,10 @@ class HooksFileTests(unittest.TestCase):
         self.assertEqual(group["matcher"], "Bash")
         self.assertEqual([h["command"] for h in group["hooks"]],
                          ['bash "${CLAUDE_PLUGIN_ROOT}/scripts/kb-hook.sh" allow-read'])
+
+    def test_check_note_group_matches_edit_and_write(self):
+        group = json.loads((PLUGIN / "hooks/hooks.json").read_text(encoding="utf-8"))["hooks"]["PostToolUse"][0]
+        self.assertEqual(group["matcher"], "Edit|Write")
 
 
 class CheckScriptTests(BashCase):
