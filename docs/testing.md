@@ -44,7 +44,8 @@ Under WSL2, install Node.js in Linux. The `npx` of a Windows install cannot run 
 | Lint of the text | `test_simple_english.py`, `test_markdownlint.py`, `test_readme_counts.py`, `test_prompt_phrases.py` | A lint hit, a count of units in the docs, or a request to show the reasoning |
 | Rules in the units | `test_work_modes_*.py`, `test_review_loop_text.py`, `test_model_ladder_text.py`, `test_gh_fallback_text.py`, and `test_rule_references.py` | A rule that leaves a unit, or a reference to a rule that does not exist |
 | Manifests and versions | `test_plugin_cli.py`, `test_claude_ai_sync.py`, `test_unit_front_matter.py`, `test_version_bump.py` | A failed `claude plugin validate --strict`, a cost over budget, a key that the sync drops, bad YAML in a unit, or no new version |
-| Eval cases | `test_eval_*.py` and the tests in `tests/evals/` | A case that does not load, a scaffold that fails, or a grader with a wrong verdict on a known run |
+| Repository rules | `test_repository_rules.py` | A rule of `AGENTS.md` or `docs/` that a plugin, a script, `README.md`, or the job `test-windows` breaks |
+| Eval cases | `test_eval_*.py` and the tests in `tests/evals/` | A case that does not load, a scaffold that fails, a wrong grader verdict, or a unit with no trigger or near-miss case |
 | Test helpers | `test_testkit.py` and `test_support.py` | A wrong result of a helper of the tests |
 
 No eval test calls a model. [Eval cases and graders](eval-cases.md) says more about the eval tests.
@@ -75,7 +76,7 @@ The workflow `.github/workflows/tests.yml` runs on each pull request and on each
 
 The job `test` runs the whole suite on Linux. It installs the latest Claude Code, the .NET SDK 10, PyYAML, and the latest release of SimpleEnglish. It also fetches the full history, so that the version bump test finds the merge base. A new linter release can make the lint test fail. Treat that as a blocker: open an issue and fix it at once in its own pull request.
 
-The job `test-windows` runs the tests of the plugin scripts, the maintainer tools, and the test helpers in Git Bash on Windows. These scripts have Windows paths: Git Bash, PowerShell, junctions, CRLF line ends, read-only files, and the stop of a process with `taskkill`. The job needs no linter, no Claude Code, no .NET, and no Node.js. The step "Run the tests of the plugin scripts and the maintainer tools" lists the modules. To run the same tests on Windows, run the command of that step in Git Bash from `tests/`. If you add a test module for a plugin script or a tool, add it to that step.
+The job `test-windows` runs the tests of the plugin scripts, the maintainer tools, and the test helpers in Git Bash on Windows. These scripts have Windows paths: Git Bash, PowerShell, junctions, CRLF line ends, read-only files, and the stop of a process with `taskkill`. The job needs no linter, no Claude Code, no .NET, and no Node.js. The step "Run the tests of the plugin scripts and the maintainer tools" lists the modules. To run the same tests on Windows, run the command of that step in Git Bash from `tests/`. If you add a test module for a plugin script or a tool, add it to that step. `test_repository_rules.py` fails for a test module that names a script and is not in that step. Its list `LINUX_ONLY_MODULES` names each module that stays out of the step, with the reason.
 
 ## Useful tests
 

@@ -27,6 +27,7 @@ These tests read the cases and call no model:
 - `tests/test_eval_cases.py` reads each case and each grader. It also tests the patterns of many graders on built traces.
 - `tests/test_eval_front_matter.py` parses the YAML of each `prompt.md`, `case.yaml`, and grader file with PyYAML. `claude plugin eval` does not load a case whose YAML does not parse.
 - `tests/test_eval_scaffolds.py` runs each `scaffold.sh` in a temporary folder. It also tests some graders on real git states.
+- `tests/test_eval_trigger_coverage.py` makes sure that each unit has a trigger case and a near-miss case in its plugin. If a case has the tag `triggers` or the name of the unit, it counts for that unit. A trigger case has a `tool_used` grader that needs the unit to start, and its prompt does not name the unit. A near-miss case has a `tool_used` grader with `max: 0` for the unit. `AGENTS.md` asks for a near-miss case for each neighbor unit that shares the words of the unit. The test cannot find the neighbors, so it asks for one near-miss case for each unit. Put a unit with no such neighbor into the set `EXEMPT` of the test, with that reason. A unit with `disable-model-invocation: true` needs no case. The list `KNOWN_GAPS` holds the missing cases on the day of the test. If an entry of `KNOWN_GAPS` or `EXEMPT` is no longer true, the test fails, so remove the entry. A new entry needs a reason in the review.
 
 A case that lists a copy in `.deps/` must name a dependency of its plugin. For a copy of `--extra-dep`, add the plugin to `EVAL_ONLY_DEPS` in `tests/test_eval_cases.py`.
 
