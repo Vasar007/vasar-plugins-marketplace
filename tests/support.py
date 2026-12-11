@@ -25,11 +25,16 @@ def without_vendored(paths):
     return [p for p in paths if not p.startswith(tuple(VENDORED))]
 
 
+def tracked_paths(*pathspecs):
+    """The tracked files that match the git pathspecs and are in the work tree, as paths from the repository root."""
+    out = subprocess.run(["git", "-C", str(REPO), "ls-files", "-z", "--", *pathspecs],
+                         capture_output=True, text=True, check=True).stdout
+    return sorted(p for p in out.split("\0") if p and (REPO / p).is_file())
+
+
 def tracked_markdown_files():
     """The tracked .md files that are in the work tree and not vendored, as paths relative to the repository root."""
-    out = subprocess.run(["git", "-C", str(REPO), "ls-files", "-z", "--", "*.md"],
-                         capture_output=True, text=True, check=True).stdout
-    return sorted(p for p in without_vendored(out.split("\0")) if p and (REPO / p).is_file())
+    return without_vendored(tracked_paths("*.md"))
 
 
 def run_with_open_stdin(cmd, env=None, timeout=60):

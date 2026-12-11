@@ -1,32 +1,36 @@
-"""Each unit of a plugin has a trigger case and a near-miss case, as step 3 of "New and imported units" in AGENTS.md asks.
+"""Each unit of a plugin has a trigger case and a near-miss case, after step 3 of "New and imported units" in AGENTS.md.
 
 A unit is a skill, an agent, or a command. A case counts for a unit only if it is a case of the same plugin and has
 the tag "triggers" or the name of the unit. A trigger case has a tool_used grader that needs the unit to start, and
 its prompt does not name the unit. A near-miss case has a tool_used grader with "max: 0" for the unit.
-KNOWN_GAPS holds the units that had no such case when this test came. The list can only shrink: a new unit with no
-case fails, and so does an entry of the list that a new case covers.
+AGENTS.md asks for a near-miss case for each neighbor unit that shares the words of the unit. The test cannot find
+the neighbors, so it asks for one near-miss case for each unit. A unit with no such neighbor goes into EXEMPT.
+A unit with "disable-model-invocation: true" needs no case, because no request can start it.
+KNOWN_GAPS holds the missing cases on the day that this test came. A new unit with no case fails. An entry of
+KNOWN_GAPS or EXEMPT that is no longer true fails too. A new entry needs a reason in the review.
 """
 import re
 import unittest
 
-from test_eval_cases import load_cases, plugin_roots
+from test_eval_cases import YamlError, load_cases, plugin_roots, split_frontmatter
 
 TRIGGER = "trigger"
 NEAR_MISS = "near-miss"
 TRIGGERS_TAG = "triggers"
+MANUAL_ONLY = re.compile(r"^disable-model-invocation:\s*true\s*$")
 
-# The gaps on the day that this test came (issue #452), as "<plugin>:<unit> <missing case>".
-# A unit that only a skill dispatches, or that sets disable-model-invocation, can need no trigger case.
+# The units that need no case, each with the reason.
+EXEMPT = {
+    "dev-essentials:bug-hunter": "Only the skill bug-hunt dispatches it.",
+    "dev-essentials:bug-report-auditor": "Only the skill bug-hunt dispatches it.",
+    "dev-essentials:bug-verifier": "Only the skill bug-hunt dispatches it.",
+}
+
+# The missing cases on the day that this test came (issue #452), as "<plugin>:<unit> <missing case>".
 KNOWN_GAPS = {
     "dev-essentials:audit-personal-conventions near-miss",
     "dev-essentials:bug-hunt near-miss",
     "dev-essentials:bug-hunt trigger",
-    "dev-essentials:bug-hunter near-miss",  # Only the skill bug-hunt dispatches it.
-    "dev-essentials:bug-hunter trigger",
-    "dev-essentials:bug-report-auditor near-miss",  # Only the skill bug-hunt dispatches it.
-    "dev-essentials:bug-report-auditor trigger",
-    "dev-essentials:bug-verifier near-miss",  # Only the skill bug-hunt dispatches it.
-    "dev-essentials:bug-verifier trigger",
     "dev-essentials:code-locator trigger",
     "dev-essentials:github-mcp-conventions near-miss",
     "dev-essentials:github-mcp-conventions trigger",
@@ -37,7 +41,6 @@ KNOWN_GAPS = {
     "dev-essentials:process-pr-comments trigger",
     "dev-essentials:project-claude-md-preamble near-miss",
     "dev-essentials:project-claude-md-preamble trigger",
-    "dev-essentials:promote-conventions trigger",  # It sets disable-model-invocation.
     "dev-essentials:save-context near-miss",
     "dev-essentials:subagent-orchestration near-miss",
     "dev-essentials:test-runner trigger",
@@ -64,17 +67,24 @@ KNOWN_GAPS = {
     "kb:capture trigger",
     "kb:close-task near-miss",
     "kb:close-task trigger",
-    "kb:setup near-miss",
-    "kb:setup trigger",  # It sets disable-model-invocation.
 }
 
 
 def units(root):
-    """Each unit of a plugin as (name, kind). The kind is "skill", "agent", or "command"."""
-    found = [(path.parent.name, "skill") for path in sorted(root.glob("skills/*/SKILL.md"))]
-    found += [(path.stem, "agent") for path in sorted(root.glob("agents/*.md"))]
-    found += [(path.stem, "command") for path in sorted(root.glob("commands/*.md"))]
+    """Each unit of a plugin as (name, kind, file). The kind is "skill", "agent", or "command"."""
+    found = [(path.parent.name, "skill", path) for path in sorted(root.glob("skills/*/SKILL.md"))]
+    found += [(path.stem, "agent", path) for path in sorted(root.glob("agents/*.md"))]
+    found += [(path.stem, "command", path) for path in sorted(root.glob("commands/*.md"))]
     return found
+
+
+def manual_only(path):
+    """True if the frontmatter of the unit file sets disable-model-invocation to true."""
+    try:
+        lines, _body = split_frontmatter(path.read_text(encoding="utf-8"))
+    except YamlError:
+        return False
+    return any(MANUAL_ONLY.match(line) for line in lines)
 
 
 def tool_input(plugin, name, kind):
@@ -104,14 +114,14 @@ def covered_kinds(plugin, name, kind, cases):
     return kinds
 
 
-def gaps(roots):
-    """Each missing case of each unit, as "<plugin>:<unit> <missing case>"."""
-    found = set()
+def missing_cases(roots):
+    """The missing case kinds of each unit that a request can start, as {"<plugin>:<unit>": set of kinds}."""
+    found = {}
     for root in roots:
         cases = load_cases(root)
-        for name, kind in units(root):
-            missing = {TRIGGER, NEAR_MISS} - covered_kinds(root.name, name, kind, cases)
-            found |= {f"{root.name}:{name} {case_kind}" for case_kind in missing}
+        for name, kind, path in units(root):
+            if not manual_only(path):
+                found[f"{root.name}:{name}"] = {TRIGGER, NEAR_MISS} - covered_kinds(root.name, name, kind, cases)
     return found
 
 
@@ -146,7 +156,8 @@ class CoveredKindsTests(unittest.TestCase):
         self.assertEqual(self.kinds(FakeCase(["triggers"], [FIRES, NOT_FIRED]), name="compose-task"), set())
 
     def test_an_agent_needs_a_grader_on_the_agent_tool(self):
-        agent = {"type": "tool_used", "tool": "Agent", "input_match": r'"subagent_type"\s*:\s*"(?:[\w-]+:)?pr-composer"'}
+        agent = {"type": "tool_used", "tool": "Agent",
+                 "input_match": r'"subagent_type"\s*:\s*"(?:[\w-]+:)?pr-composer"'}
         self.assertEqual(self.kinds(FakeCase(["triggers"], [agent, dict(agent, max=0)]), name="pr-composer",
                                     kind="agent"), {TRIGGER, NEAR_MISS})
         self.assertEqual(self.kinds(FakeCase(["triggers"], [dict(FIRES, input_match="pr-composer")]),
@@ -157,11 +168,14 @@ class TriggerCoverageTest(unittest.TestCase):
     def test_each_unit_has_a_trigger_and_a_near_miss_case(self):
         roots = plugin_roots()
         self.assertTrue(roots)
-        found = gaps(roots)
+        missing = missing_cases(roots)
+        found = {f"{unit} {kind}" for unit, kinds in missing.items() if unit not in EXEMPT for kind in kinds}
         self.assertEqual(sorted(found - KNOWN_GAPS), [],
                          "Add the missing cases to evals/triggers/ of the plugin. docs/eval-cases.md says how.")
         self.assertEqual(sorted(KNOWN_GAPS - found), [],
-                         "A case now covers these entries. Remove them from KNOWN_GAPS.")
+                         "A case now covers these entries, or the unit is gone. Remove them from KNOWN_GAPS.")
+        self.assertEqual(sorted(unit for unit in EXEMPT if not missing.get(unit)), [],
+                         "These units are gone, or have both cases now. Remove them from EXEMPT.")
 
 
 if __name__ == "__main__":

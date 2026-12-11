@@ -12,7 +12,7 @@ The other numbers in a heading are plugin versions.
 ### Added in the repository
 
 - `tests/test_repository_rules.py`: a new test for five rules of `AGENTS.md` and `docs/` that no test checked. A plugin holds no private IPv4 address and no URL with a host name of one label. It also holds no host with an internal suffix, such as `.internal` or `.corp`. The test has no list of private words, so it cannot see a workplace name. The text of a unit holds no model version. Each plugin of `marketplace.json` has a row in the plugin table of `README.md`. A Python script reads its arguments with `argparse`. Each test module that names a plugin script or a tool runs in the job `test-windows`. The list `LINUX_ONLY_MODULES` names the exceptions (issue #452).
-- `tests/test_eval_trigger_coverage.py`: a new test makes sure that each unit has a trigger case and a near-miss case. The list `KNOWN_GAPS` holds the missing cases of 30 units on the day of the test, and it can only get shorter. So a new unit with no case fails, and so does an entry of the list that a new case covers (issue #452).
+- `tests/test_eval_trigger_coverage.py`: a new test makes sure that each unit has a trigger case and a near-miss case. A new unit with no case fails. The list `KNOWN_GAPS` holds the missing cases of 25 units on the day of the test. The set `EXEMPT` holds three agents that only a skill starts, and a unit with `disable-model-invocation: true` needs no case. An entry of these lists that is no longer true fails, and a new entry needs a reason in the review (issue #452).
 
 ### Changed in the repository
 

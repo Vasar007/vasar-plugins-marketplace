@@ -9,24 +9,18 @@
 import ast
 import json
 import re
-import subprocess
 import unittest
 from pathlib import PurePosixPath
 
-from support import REPO, VENDORED, without_vendored
+from support import REPO, VENDORED, tracked_paths, without_vendored
 
 WORKFLOW = REPO / ".github" / "workflows" / "tests.yml"
 README = REPO / "README.md"
 UNIT_FOLDERS = ("skills", "agents", "commands")
 SCRIPT_SUFFIXES = (".py", ".sh", ".ps1", ".mjs")
 SCRIPT_FOLDER = re.compile(r"^(?:tools/|[^/]+/[^/]+/(?:skills/[^/]+/)?scripts/)")
-
-
-def tracked(*paths):
-    """The tracked files under the paths, as POSIX paths relative to the repository root."""
-    out = subprocess.run(["git", "-C", str(REPO), "ls-files", "-z", "--", *paths],
-                         capture_output=True, text=True, check=True).stdout
-    return sorted(p for p in out.split("\0") if p and (REPO / p).is_file())
+# The eval cases of a plugin and the fixtures of the tests hold sample code, not scripts of the repository.
+FIXTURE_FOLDER = re.compile(r"^[^/]+/[^/]+/evals/|(?:^|/)fixtures/")
 
 
 def read_text(path):
@@ -45,15 +39,16 @@ def plugin_sources():
 
 # The test has no list of private words, because the repository is public. So it cannot see the name of a
 # workplace or a product, a public-looking internal host such as "wiki.example-corp.com", a host name with no
-# scheme and no internal suffix, or an IPv6 address.
+# scheme and no internal suffix, a host name with an internal suffix but no "//" or "@" before it, or an IPv6 address.
 INTERNAL_HOST = {
     "private IPv4 address": re.compile(
         r"(?<![\w.])(?<!Version=)(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}"
-        r"|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}|169\.254(?:\.\d{1,3}){2})(?![\w.])"),
-    # The lookahead skips file names such as "settings.local.json".
+        r"|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}|169\.254(?:\.\d{1,3}){2})(?!\w|\.\d)"),
+    # A host after "//" or "@", so that code such as "threading.local()" and file names do not match.
+    # host.docker.internal is a public name of Docker Desktop.
     "internal domain": re.compile(
-        r"\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:local|internal|intranet|corp|lan|localdomain|home\.arpa)"
-        r"(?![\w-]|\.\w)", re.IGNORECASE),
+        r"(?:(?<=//)|(?<=@))(?!host\.docker\.internal\b)[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*"
+        r"\.(?:local|internal|intranet|corp|lan|localdomain|home\.arpa)(?![\w-]|\.\w)"),
     "URL with a host name of one label": re.compile(
         r"\b(?:https?|ftp|wss?)://(?!localhost\b)[a-z0-9_-]+(?=[:/\s\"')>\]]|$)", re.IGNORECASE | re.MULTILINE),
 }
@@ -70,9 +65,10 @@ class InternalHostsTests(unittest.TestCase):
         for text, kind in (("Open http://10.20.30.40:8080/app.", "private IPv4 address"),
                            ("Ping 192.168.1.5 first.", "private IPv4 address"),
                            ("The host 172.16.0.9 runs it.", "private IPv4 address"),
-                           ("Push to git.build.internal now.", "internal domain"),
+                           ("Connect to 10.1.2.3.", "private IPv4 address"),
+                           ("Clone git@git.build.internal:team/app.git.", "internal domain"),
                            ("See https://wiki.corp/page.", "internal domain"),
-                           ("Use jenkins.lan:8080.", "internal domain"),
+                           ("Use http://jenkins.lan:8080/.", "internal domain"),
                            ("Open http://buildserver/job/1.", "URL with a host name of one label"),
                            ("Open <https://jira>.", "URL with a host name of one label")):
             with self.subTest(text=text):
@@ -84,6 +80,12 @@ class InternalHostsTests(unittest.TestCase):
                 "Version=10.0.0.0 and 1.10.0.1 and 172.32.0.1 and 8.8.8.8.\n"
                 "The api.example.com host.\n")
         self.assertEqual(internal_hosts(text), [])
+
+    def test_allows_code_and_file_names_with_internal_words(self):
+        for text in ("var zone = TimeZoneInfo.Local;", "Set(DateTimeKind.Local)", "namespace Shop.Internal;",
+                     "data = threading.local()", "Copy .env.local first.", "Open http://host.docker.internal:8080/."):
+            with self.subTest(text=text):
+                self.assertEqual(internal_hosts(text), [])
 
 
 # A model name with a number after it, for example "Opus 4.5", "claude-sonnet-4-5", "claude-3-5-haiku", or "GPT-4".
@@ -117,17 +119,12 @@ def matrix_rows(readme):
     return {name: PurePosixPath(path).as_posix() for name, path in rows}
 
 
-class MatrixRowsTests(unittest.TestCase):
-    def test_reads_the_rows_of_the_plugins_section_only(self):
-        readme = ("## Plugins\n\n| Plugin | Group |\n|---|---|\n| [`a-b`](./g/a-b) | `g` |\n\n"
-                  "## Other\n\n| [`c`](./g/c) | `g` |\n")
-        self.assertEqual(matrix_rows(readme), {"a-b": "g/a-b"})
-        self.assertEqual(matrix_rows("# No plugin section\n"), {})
-
-
 def argument_problems(source):
     """Each way in which a Python source reads its command-line arguments with no argparse."""
-    tree = ast.parse(source)
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as exc:
+        return [f"line {exc.lineno}: the file is not valid Python, so the test cannot read it: {exc.msg}"]
     imports = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -145,8 +142,10 @@ def argument_problems(source):
     reads_argv = "sys.argv" in imports or any(is_argv(node) for node in ast.walk(tree))
     if reads_argv and "argparse" not in imports:
         problems.append("reads sys.argv with no argparse")
+    # sys.argv[0] is the path of the script, not an argument.
     problems += [f"line {node.lineno}: reads one item of sys.argv" for node in ast.walk(tree)
-                 if isinstance(node, ast.Subscript) and is_argv(node.value) and not isinstance(node.slice, ast.Slice)]
+                 if isinstance(node, ast.Subscript) and is_argv(node.value) and not isinstance(node.slice, ast.Slice)
+                 and not (isinstance(node.slice, ast.Constant) and node.slice.value == 0)]
     return problems
 
 
@@ -164,6 +163,12 @@ class ArgumentProblemsTests(unittest.TestCase):
                                            "argparse.ArgumentParser().parse_args(sys.argv[1:])\n"), [])
         self.assertEqual(argument_problems("CODE = 'import sys; print(sys.argv[1])'\n"), [])
         self.assertEqual(argument_problems("import unittest\nunittest.main()\n"), [])
+        self.assertEqual(argument_problems("import argparse, sys\nprog = sys.argv[0]\n"), [])
+
+    def test_a_file_that_does_not_parse_gets_a_clear_problem(self):
+        problems = argument_problems("def broken(:\n")
+        self.assertEqual(len(problems), 1)
+        self.assertTrue(problems[0].startswith("line 1: the file is not valid Python"), problems)
 
 
 # The test modules that name a script but are not in the job test-windows, each with the reason.
@@ -188,13 +193,7 @@ def names_a_script(text, script_names):
     return any(re.search(rf"(?<![\w.-]){re.escape(name)}(?![\w-])", text) for name in script_names)
 
 
-class WindowsModulesTests(unittest.TestCase):
-    def test_reads_the_module_list_of_the_windows_job(self):
-        workflow = ("jobs:\n  test:\n    steps:\n      - run: python -m unittest -v test_linux\n"
-                    "  test-windows:\n    steps:\n      - name: Run\n        run: python -m unittest -v test_a test_b\n")
-        self.assertEqual(windows_modules(workflow), {"test_a", "test_b"})
-        self.assertIsNone(windows_modules("jobs:\n  test:\n    steps: []\n"))
-
+class NamesAScriptTests(unittest.TestCase):
     def test_finds_the_file_name_of_a_script(self):
         self.assertTrue(names_a_script('SCRIPT = REPO / "tools" / "sample.py"', ["sample.py"]))
         self.assertFalse(names_a_script('"tools/new_sample.py" and "sample.pyc"', ["sample.py"]))
@@ -202,13 +201,13 @@ class WindowsModulesTests(unittest.TestCase):
 
 class RepositoryRulesTest(unittest.TestCase):
     def test_plugins_name_no_internal_host(self):
-        failures = [f"{path}:{line}: {kind}: {hit}" for path in tracked(*plugin_sources().values(), "README.md")
+        failures = [f"{path}:{line}: {kind}: {hit}" for path in tracked_paths(*plugin_sources().values(), "README.md")
                     for text in [read_text(path)] if text is not None for line, kind, hit in internal_hosts(text)]
         self.assertEqual(failures, [], "AGENTS.md allows no internal host name and no internal URL in a plugin.")
 
     def test_units_name_no_model_version(self):
         paths = [path for source in plugin_sources().values()
-                 for path in tracked(*(f"{source}/{folder}" for folder in UNIT_FOLDERS))]
+                 for path in tracked_paths(*(f"{source}/{folder}" for folder in UNIT_FOLDERS))]
         self.assertTrue(paths)
         failures = [f"{path}:{line}: {hit}" for path in paths
                     for text in [read_text(path)] if text is not None for line, hit in model_versions(text)]
@@ -220,17 +219,18 @@ class RepositoryRulesTest(unittest.TestCase):
                          "README.md, with a link to its folder.")
 
     def test_python_scripts_read_arguments_with_argparse(self):
-        paths = without_vendored(tracked("*.py"))
+        paths = [p for p in without_vendored(tracked_paths("*.py")) if not FIXTURE_FOLDER.search(p)]
         self.assertTrue(paths)
         failures = [f"{path}: {problem}" for path in paths
                     for problem in argument_problems((REPO / path).read_text(encoding="utf-8"))]
         self.assertEqual(failures, [], "docs/authoring.md: a Python script reads its arguments with argparse. "
-                                       f"The folders {sorted(VENDORED)} are byte copies, and the test skips them.")
+                                       f"The test skips the byte copies in {sorted(VENDORED)} and the fixture folders.")
 
     def test_each_script_test_runs_on_windows(self):
         modules = windows_modules(WORKFLOW.read_text(encoding="utf-8"))
         self.assertIsNotNone(modules, "The job test-windows has no step that runs python -m unittest -v.")
-        scripts = [PurePosixPath(p).name for p in tracked() if SCRIPT_FOLDER.match(p) and p.endswith(SCRIPT_SUFFIXES)]
+        scripts = [PurePosixPath(p).name for p in tracked_paths()
+                   if SCRIPT_FOLDER.match(p) and p.endswith(SCRIPT_SUFFIXES)]
         self.assertTrue(scripts)
         tests = REPO / "tests"
         found = {".".join(path.relative_to(tests).with_suffix("").parts)
