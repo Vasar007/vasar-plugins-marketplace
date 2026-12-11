@@ -98,6 +98,20 @@ class LauncherTests(BashCase):
         done = self.launch("allow-read", self.tmp, stdin="{}", KB_DIR=str(clone))
         self.assertEqual((done.returncode, done.stdout.strip()), (0, "allow-read:{}"))
 
+    def test_allow_read_skips_a_powershell_call_for_an_old_script(self):
+        clone = self.make_clone(self.tmp / "clone")
+        call = '{"tool_name": "PowerShell", "tool_input": {"command": "git status"}}'
+        done = self.launch("allow-read", self.tmp, stdin=call, KB_DIR=str(clone))
+        self.assertEqual((done.returncode, done.stdout), (0, ""))
+
+    def test_allow_read_gets_a_powershell_call_if_the_script_names_powershell(self):
+        clone = self.make_clone(self.tmp / "clone")
+        script = clone / "_claude/hooks/allow-read.sh"
+        script.write_text("# PreToolUse hook for Bash and PowerShell.\n" + script.read_text(encoding="utf-8"), encoding="utf-8")
+        call = '{"tool_name":"PowerShell","tool_input":{"command":"git status"}}'
+        done = self.launch("allow-read", self.tmp, stdin=call, KB_DIR=str(clone))
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, f"allow-read:{call}"))
+
     def test_check_note_gets_the_stdin_and_returns_the_stdout(self):
         clone = self.make_clone(self.tmp / "clone")
         done = self.launch("check-note", self.tmp, stdin="{}", KB_DIR=str(clone))

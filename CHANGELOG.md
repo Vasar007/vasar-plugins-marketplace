@@ -15,12 +15,13 @@ The git block of the KB clone now covers the `PowerShell` tool. Before, the hook
 
 ### Changed in kb
 
-- `hooks/hooks.json`: the matcher of the `allow-read` hook in `PreToolUse` is now `Bash|PowerShell`. The launcher passes the stdin of the hook to `_claude/hooks/allow-read.sh` of the KB clone, and that script reads the tool name and the command. A `PowerShell` call gets the git block only, and the approval of read-only commands stays for `Bash`. An older KB clone has a script that ignores a `PowerShell` call, so the hook does nothing there until the clone is current.
+- `hooks/hooks.json`: the matcher of the `allow-read` hook in `PreToolUse` is now `Bash|PowerShell`. The launcher passes the stdin of the hook to `_claude/hooks/allow-read.sh` of the KB clone, and that script reads the tool name and the command. A `PowerShell` call gets the git block only, and the approval of read-only commands stays for `Bash`. An older KB clone has a script that reads each command as Bash.
+- `scripts/kb-hook.sh`: the launcher gives a `PowerShell` call to `allow-read.sh` only if that script names `PowerShell`. So an older KB clone can never allow a `PowerShell` call by the rules of Bash, and the hook does nothing there until the clone is current.
 - `README.md`: the row of this hook in the table names the git block and the `PowerShell` tool. It no longer says that the hook never blocks a call.
 
 ### Changed in the repository
 
-- `tests/test_kb_plugin.py`: the test of the `allow-read` group expects the matcher `Bash|PowerShell`.
+- `tests/test_kb_plugin.py`: the test of the `allow-read` group expects the matcher `Bash|PowerShell`. Two new tests cover a `PowerShell` call for an old and a new `allow-read.sh`.
 
 ## kb 0.5.0 in release [7.30.0] - 2026-12-11
 
