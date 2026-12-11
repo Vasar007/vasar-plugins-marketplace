@@ -16,7 +16,7 @@ The git block of the KB clone now covers the `PowerShell` tool. Before, the hook
 ### Changed in kb
 
 - `hooks/hooks.json`: the matcher of the `allow-read` hook in `PreToolUse` is now `Bash|PowerShell`. The launcher passes the stdin of the hook to `_claude/hooks/allow-read.sh` of the KB clone, and that script reads the tool name and the command. A `PowerShell` call gets the git block only, and the approval of read-only commands stays for `Bash`. An older KB clone has a script that reads each command as Bash.
-- `scripts/kb-hook.sh`: the launcher gives a `PowerShell` call to `allow-read.sh` only if that script names `PowerShell`. So an older KB clone can never allow a `PowerShell` call by the rules of Bash, and the hook does nothing there until the clone is current.
+- `scripts/kb-hook.sh`: if `allow-read.sh` does not name `PowerShell`, the launcher skips a `PowerShell` call. An older KB clone can never allow a `PowerShell` call by the rules of Bash. The hook does nothing there until the clone is current.
 - `README.md`: the row of this hook in the table names the git block and the `PowerShell` tool. It no longer says that the hook never blocks a call.
 
 ### Changed in the repository
