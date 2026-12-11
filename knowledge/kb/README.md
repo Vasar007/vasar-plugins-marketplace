@@ -12,6 +12,7 @@ The plugin adds the hooks in `hooks/hooks.json`. Each hook calls the launcher `s
 | `SubagentStart` | Gives each subagent the KB root and the core rule. |
 | `PreToolUse` (`Edit`, `Write`, `NotebookEdit`) | Guards note writes. It blocks notes outside the KB, and blocks two sessions that edit one KB folder. |
 | `PreToolUse` (`Bash`) | Approves the KB text checks and read-only git in the KB, so they run with no prompt. It never blocks a call. |
+| `PostToolUse` (`Edit`, `Write`) | Runs the text checks on the file that the session just edited, and shows the hits to the session. |
 | `Stop` | If a file changed, syncs the KB after a turn. |
 | `SessionEnd` | Removes the folder claims of the session. |
 
@@ -46,6 +47,7 @@ Run `/kb:setup` once on each machine. It runs `check.sh`, which changes nothing 
 ## Limits
 
 - A session that signs in with a token or an API key does not load synced plugins, so it runs no KB hook.
+- If the KB clone has no `_claude/hooks/check-note.sh` yet, the note check does not run after an edit. The launcher exits with code 0 and prints nothing, so the session gets no error. Sync the clone to get the check.
 - If the KB clone has no `_claude/hooks/allow-read.sh` yet, `cd <KB root> && git ...` from a session outside the KB root asks. The plain rules then cover `git -C <KB root> ...` and the KB text checks with the full path of the clone.
 - `check.sh` prints the path rules only for the clone that `KB_DIR` names. For another clone, it prints one `MISSING:` line that asks you to set `KB_DIR`.
 - The three script rules need a clone path with only these characters: ASCII letters, digits, `.`, `_`, `/`, `:`, `~`, and `-`. A space or a `*` in the path changes what a Bash rule matches. For such a path, `check.sh` prints one `MISSING:` line and no script rule. Move the clone to another path.

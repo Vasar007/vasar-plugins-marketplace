@@ -9,6 +9,19 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## kb 0.5.0 in release [7.30.0] - 2026-12-11
+
+The `kb` plugin now runs the text checks of the KB clone on each note that a session edits. Before, a session saw no hit until the owner ran the checks by hand (issue #454).
+
+### Added in kb
+
+- `hooks/hooks.json`: a new `PostToolUse` event with the matcher `Edit|Write`. It calls the launcher with the hook name `check-note`, and the launcher runs `_claude/hooks/check-note.sh` of the KB clone. The script runs two check scripts on the edited file and shows the hits to the session. The `description` of the file names the note check. If the KB clone has no `check-note.sh` yet, the launcher exits with code 0 and prints nothing (issue #454).
+
+### Changed in kb
+
+- `README.md`: the table of hooks lists the new `PostToolUse` hook, and the limits name the case of a clone with no `check-note.sh` (issue #454).
+- `.claude-plugin/plugin.json` and the row of `kb` in the `README.md` of the repository: the descriptions name the note check (issue #454).
+
 ### Added in the repository
 
 - `tests/test_repository_rules.py`: a new test for five rules of `AGENTS.md` and `docs/` that no test checked. A plugin holds no private IPv4 address and no URL with a host name of one label. It also holds no host with an internal suffix, such as `.internal` or `.corp`. The test has no list of private words, so it cannot see a workplace name. The text of a unit holds no model version. Each plugin of `marketplace.json` has a row in the plugin table of `README.md`. A Python script reads its arguments with `argparse`. Each test module that names a plugin script or a tool runs in the job `test-windows`. The list `LINUX_ONLY_MODULES` names the exceptions (issue #452).
@@ -17,6 +30,7 @@ The other numbers in a heading are plugin versions.
 ### Changed in the repository
 
 - `docs/testing.md` and `docs/eval-cases.md`: the docs name the new tests (issue #452).
+- `tests/test_kb_plugin.py`: the test of the hooks file expects the `PostToolUse` event. A new test makes sure that its matcher is `Edit|Write`. A new test makes sure that `check-note` gets the stdin and returns the stdout of the script. The tests of a missing clone, a clone in the project folder, and a missing script cover `check-note` too (issue #454).
 
 ## dev-essentials 6.27.0 in release [7.29.0] - 2026-12-10
 
@@ -3514,7 +3528,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.29.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.30.0...HEAD
+[7.30.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.29.0...v7.30.0
 [7.29.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.28.0...v7.29.0
 [7.28.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.27.0...v7.28.0
 [7.27.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.26.0...v7.27.0
