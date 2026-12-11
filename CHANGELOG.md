@@ -9,6 +9,20 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## kb 0.5.1 in release [7.30.1] - 2026-12-11
+
+The git block of the KB clone now covers the `PowerShell` tool. Before, the hook matched only `Bash`, so a `git add` or `git commit` from PowerShell reached the main KB clone, where the sync job commits.
+
+### Changed in kb
+
+- `hooks/hooks.json`: the matcher of the `allow-read` hook in `PreToolUse` is now `Bash|PowerShell`. The launcher passes the stdin of the hook to `_claude/hooks/allow-read.sh` of the KB clone, and that script reads the tool name and the command. A `PowerShell` call gets the git block only, and the approval of read-only commands stays for `Bash`. An older KB clone has a script that reads each command as Bash.
+- `scripts/kb-hook.sh`: if `allow-read.sh` does not name `PowerShell`, the launcher skips a `PowerShell` call. An older KB clone can never allow a `PowerShell` call by the rules of Bash. The hook does nothing there until the clone is current.
+- `README.md`: the row of this hook in the table names the git block and the `PowerShell` tool. It no longer says that the hook never blocks a call.
+
+### Changed in the repository
+
+- `tests/test_kb_plugin.py`: the test of the `allow-read` group expects the matcher `Bash|PowerShell`. Two new tests cover a `PowerShell` call for an old and a new `allow-read.sh`.
+
 ## kb 0.5.0 in release [7.30.0] - 2026-12-11
 
 The `kb` plugin now runs the text checks of the KB clone on each note that a session edits. Before, a session saw no hit until the owner ran the checks by hand (issue #454).
@@ -3528,7 +3542,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.30.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.30.1...HEAD
+[7.30.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.30.0...v7.30.1
 [7.30.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.29.0...v7.30.0
 [7.29.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.28.0...v7.29.0
 [7.28.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.27.0...v7.28.0

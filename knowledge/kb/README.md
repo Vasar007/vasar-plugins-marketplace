@@ -11,7 +11,7 @@ The plugin adds the hooks in `hooks/hooks.json`. Each hook calls the launcher `s
 | `SessionStart` | Syncs the KB, then prints the KB root and the index lines. |
 | `SubagentStart` | Gives each subagent the KB root and the core rule. |
 | `PreToolUse` (`Edit`, `Write`, `NotebookEdit`) | Guards note writes. It blocks notes outside the KB, and blocks two sessions that edit one KB folder. |
-| `PreToolUse` (`Bash`) | Approves the KB text checks and read-only git in the KB, so they run with no prompt. It never blocks a call. |
+| `PreToolUse` (`Bash`, `PowerShell`) | Blocks `git add`, `mv`, `rm`, `commit`, and `push` in the main KB clone, because the sync job commits there. A `PowerShell` call gets this block only. For `Bash`, it also approves the KB text checks and read-only git in the KB, so they run with no prompt. |
 | `PostToolUse` (`Edit`, `Write`) | Runs the text checks on the file that the session just edited, and shows the hits to the session. |
 | `Stop` | If a file changed, syncs the KB after a turn. |
 | `SessionEnd` | Removes the folder claims of the session. |

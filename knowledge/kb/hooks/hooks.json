@@ -10,7 +10,7 @@
     "PreToolUse": [
       { "matcher": "Edit|Write|NotebookEdit",
         "hooks": [ { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/kb-hook.sh\" guard" } ] },
-      { "matcher": "Bash",
+      { "matcher": "Bash|PowerShell",
         "hooks": [ { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/kb-hook.sh\" allow-read" } ] }
     ],
     "PostToolUse": [

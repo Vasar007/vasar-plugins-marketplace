@@ -20,6 +20,15 @@ if [ ! -f "$script" ]; then
   [ "$name" = session-start ] && echo "KB plugin: the KB clone has no script for $name. Sync the clone."
   exit 0
 fi
+# An old allow-read.sh reads each command as Bash and can allow a PowerShell call.
+# Give it a PowerShell call only if the script names PowerShell.
+if [ "$name" = allow-read ]; then
+  input="$(cat)"
+  if printf '%s' "$input" | grep -qE '"tool_name" *: *"PowerShell"' && ! grep -q PowerShell "$script"; then
+    exit 0
+  fi
+  exec bash "$script" <<<"$input"
+fi
 case "$name" in
   stop) exec bash "$script" --if-changed ;;
   *) exec bash "$script" ;;
