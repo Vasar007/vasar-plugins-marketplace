@@ -220,9 +220,9 @@ class HooksFileTests(unittest.TestCase):
         group = json.loads((PLUGIN / "hooks/hooks.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"][0]
         self.assertEqual(group["matcher"], "Edit|Write|NotebookEdit")
 
-    def test_allow_read_group_matches_bash(self):
+    def test_allow_read_group_matches_bash_and_powershell(self):
         group = json.loads((PLUGIN / "hooks/hooks.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"][1]
-        self.assertEqual(group["matcher"], "Bash")
+        self.assertEqual(group["matcher"], "Bash|PowerShell")
         self.assertEqual([h["command"] for h in group["hooks"]],
                          ['bash "${CLAUDE_PLUGIN_ROOT}/scripts/kb-hook.sh" allow-read'])
 
