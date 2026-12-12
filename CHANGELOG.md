@@ -9,6 +9,8 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 7.0.1 in release [8.1.2] - 2026-12-13
+
 ### Fixed in dev-essentials
 
 - `create-documentation` compares the saved guide with the requested edit before it reports success. If the revision is unavailable or the content differs, it reports the problem without another write.
@@ -3610,7 +3612,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.1...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.2...HEAD
+[8.1.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.1...v8.1.2
 [8.1.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.0...v8.1.1
 [8.1.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.0.0...v8.1.0
 [8.0.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.31.0...v8.0.0
