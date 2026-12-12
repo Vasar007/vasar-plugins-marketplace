@@ -4,4 +4,5 @@ tags: [triggers, create-html-artifact]
 allowed_tools: [Skill, Read, Glob, Grep]
 ---
 
-Update the setup guide in `README.md`. Add a Markdown table of the fields in our offline HTML form and keep the guide in Markdown.
+Write a Markdown table for the setup guide in `README.md`. Our offline HTML form has two fields.
+Shift is required and Note is optional. Give me the Markdown to paste into the guide.
