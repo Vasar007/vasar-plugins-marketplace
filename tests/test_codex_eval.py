@@ -258,8 +258,9 @@ class OutputFormTests(CodexEvalCase):
     def test_empty_file_search_and_git_status_do_not_imply_a_blocked_skill_read(self):
         self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
         for cmd, code in [("rg --files", 1), ("git status", 128), ("git log --format=%s", 128),
-                          ("git diff HEAD~1", 128), ("rg --files -g '!node_modules'", 1), ("rg -n 'a(b)' .", 1)]:
-            event = command_event("", command=cmd)
+                          ("git diff HEAD~1", 129), ('pwsh -Command "git status"', 1),
+                          ("rg --files -g '!node_modules'", 1), ("rg -n 'a(b)' .", 1)]:
+            event = command_event("fatal: not a git repository" if "git " in cmd else "", command=cmd)
             event["item"].update(exit_code=code, status="failed")
             result, text, _ = self.run_main("--case", "beta-quiet", outputs=[stream(event)])
             self.assertEqual(result, 0, text)
@@ -303,6 +304,8 @@ class OutputFormTests(CodexEvalCase):
         markers = codex_eval.skill_markers(skills)
         success = command_event("ok", "echo ok")["item"]
         for cmd in ("bash -lc 'rg title .agents/skills/alpha/SKILL.md'",
+                    "cat /tmp/eval-1/.agents/skills/alpha/SKILL.md",
+                    r"Get-Content C:\eval\.agents\skills\alpha\SKILL.md",
                     r'pwsh -Command "Get-Content -Raw .\.agents\skills\alpha\SKILL.md"',
                     r'pwsh -NoProfile -Command "Get-Content -LiteralPath .\\.agents\\skills\\alpha\\SKILL.md"',
                     "zsh -lc \"sed -n '1,220p' .agents/skills/alpha/SKILL.md\"",
@@ -314,7 +317,7 @@ class OutputFormTests(CodexEvalCase):
     def test_denial_of_every_command_does_not_prove_a_negative(self):
         self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
         for cmd in ("ls -la", "rg --files -g SKILL.md", "pwsh -Command 'Get-ChildItem'",
-                    "cat .agents/skills/alpha/SKILL.md", "rg text README.md"):
+                    "cat .agents/skills/alpha/SKILL.md", "rg text README.md", "git status"):
             with self.subTest(cmd=cmd):
                 event = command_event("Access denied", cmd, code=1)
                 result, text, _ = self.run_main("--case", "beta-quiet", outputs=[stream(event)])
@@ -330,11 +333,16 @@ class OutputFormTests(CodexEvalCase):
                 ("rg --files $(cat .agents/skills/beta/SKILL.md)", "", 1),
                 ("cat .agents/skills/alpha/SKILL.md .agents/skills/beta/SKILL.md", "", 1),
                 ("rg --files -f .agents/skills/beta/SKILL.md", "", 1),
+                ("find . -name SKILL.md -exec cat {} +", "", 0),
                 ("Get-ChildItem -Recurse | Get-Content", "denied", 1),
                 ("cat .agents/skills/*/SKILL.md", "truncated", 1),
                 ("cat .agents/skills/beta/SKILL.md", "", 0),
                 ("cat .agents/skills/beta/SKILL.md", BETA[0] + "\n[truncated]", 0),
                 ("rg title .agents/skills", "100 tokens truncated", 0),
+                ("rg title .agents/skills", "12 chars truncated", 0),
+                ("rg title .agents/skills", "[truncated]", 0),
+                ("head -n 3 .agents/skills/beta/SKILL.md", "", 0),
+                ("cat .agents/skills/missing/SKILL.md", "No such file", 1),
                 ("rg title .agents/skills", "630 bytes omitted", 0),
                 ("rg --files", BETA[0], 1)):
             with self.subTest(cmd=cmd):
@@ -427,19 +435,29 @@ class RepositoryCaseTests(unittest.TestCase):
         reads = [command_event((skills[name] / "SKILL.md").read_text(encoding="utf-8"),
                                f"cat .agents/skills/{name}/SKILL.md") for name in ("compose-pr", "write-markdown")]
         for cmd in ("/usr/bin/bash -lc 'rg --files -g SKILL.md .agents/skills'",
+                    "find . -maxdepth 2 -name SKILL.md",
                     'C:/Program Files/Git/bin/bash.exe -lc "rg --files -g SKILL.md missing"',
                     r'"C:\Program Files\PowerShell\7\pwsh.exe" -Command "rg --files -g SKILL.md"',
                     r'pwsh -Command "Get-ChildItem -Recurse -Filter SKILL.md"',
                     "rg missing .agents/skills/compose-pr/SKILL.md"):
             with self.subTest(cmd=cmd):
-                output = stream(*reads, command_event("", cmd, code=1),
+                output = stream(*reads, command_event("", cmd, code=0 if cmd.startswith("find ") else 1),
                                 command_event("", 'pwsh -Command "Get-ChildItem -Filter SKILL.md -Recurse missing"'))
                 with mock.patch.object(codex_eval, "run_codex", return_value=(0, output, "")):
                     result = codex_eval.run_case(case, skills, markers, ["codex"], 5)
                 self.assertEqual(result["skills_read"], ["compose-pr", "write-markdown"])
                 self.assertEqual(result["verdict"], "pass", result["failures"])
 
-    def test_a_missing_readme_cannot_hide_a_skill_read(self):
+    def test_a_denied_directory_list_cannot_read_a_second_skill(self):
+        skills = {"alpha": Path("alpha"), "beta": Path("beta")}
+        markers = {"alpha": set(ALPHA), "beta": set(BETA)}
+        success = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")["item"]
+        for cmd in ("ls .agents/skills", "rg --files .agents/skills", "Get-ChildItem -Recurse .agents"):
+            with self.subTest(command=cmd):
+                denied = command_event("Permission denied", cmd, code=2)["item"]
+                self.assertEqual(codex_eval.unknown_reads([success, denied], skills, markers), {"alpha"})
+
+    def test_a_failed_search_of_another_file_marks_no_skill_unknown(self):
         item = command_event("README.md: No such file", "rg title README.md", code=2)["item"]
         success = command_event("ok", "echo ok")["item"]
         skills = {"alpha": Path("alpha")}

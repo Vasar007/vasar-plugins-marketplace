@@ -419,18 +419,23 @@ def read_scope(command, skills, all_failed):
     if not re.search(r"skill|\.agents", text, re.I):
         if command.get("exit_code") == 1 and not command.get("aggregated_output") and re.match(r"(?:rg|grep) ", text):
             return set()
-        if command.get("exit_code") == 128 and re.match(r"git(?:\.exe)? (?:status|diff|log|branch|rev-parse)\b", text, re.I):
+        output = str(command.get("aggregated_output") or "")
+        if (command.get("exit_code") not in (0, None) and "not a git repository" in output.casefold()
+                and re.match(r"git(?:\.exe)? (?:status|diff|log|branch|rev-parse)\b", text, re.I)):
             return set()
     if all_failed:
         return None
     if re.match(r"(?:Get-ChildItem|gci|ls|dir)(?: |$)", text, re.I):
+        return set()
+    if re.fullmatch(r"find [./\w-]+(?: -(?:name|iname|type|maxdepth|path) [./\w*?'-]+)+", text):
         return set()
     if re.fullmatch(r"rg --files(?: (?:--hidden|--no-ignore|-g|--glob|[^ -][^ ]*))*", text):
         return set()
     if not re.search(r"skill", text, re.I) and re.fullmatch(r"(?:rg|grep)(?: -n)? [\w.]+ [\w-]+\.\w+", text):
         return set()
     target = re.fullmatch(r"(?:cat|Get-Content(?: -Raw)?(?: -LiteralPath)?|sed -n '\d+,\d+p'|(?:rg|grep)(?: -n)? [\w.]+) "
-                          r"""(['"]?)(?:\./)?\.agents/skills/([\w-]+)/SKILL\.md\1""", text.replace("\\", "/"), re.I)
+                          r"""(['"]?)(?:\./|(?:[A-Za-z]:)?/(?:(?!\.\./)[\w.-]+/)*)?\.agents/skills/([\w-]+)/SKILL\.md\1""",
+                          text.replace("\\", "/"), re.I)
     if target:
         return {name for name, folder in skills.items() if folder.name.casefold() == target[2].casefold()} or None
     return None
