@@ -12,7 +12,7 @@ Build the launcher in a user folder. A native launcher preserves `--` and commas
 $dir = "$HOME/.local/share/vasar-codex/eval"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 Copy-Item tools/codex_eval.py, tools/codex-eval.ps1 -Destination $dir
-& "$env:SystemRoot/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo "/out:$dir/CodexEval.exe" tools/CodexEval.cs
+& "$env:SystemRoot/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo "/out:$dir/CodexEval.exe" (Resolve-Path tools/CodexEval.cs).Path
 . "$dir/codex-eval.ps1"
 ```
 
