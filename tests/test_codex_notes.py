@@ -1,16 +1,33 @@
-"""Black-box tests for the Codex bridge. Use disposable scripts, never the user's clone."""
+"""Tests for the Codex bridge. Use disposable scripts, never the user's clone."""
 import json
 import os
 import re
+import subprocess
 import sys
+import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from support import REPO
-from testkit import ScratchCase, clean_env, git_init, run
+from testkit import ScratchCase, clean_env, git_init, load_module, run
 
 PLUGIN = REPO / "knowledge/kb"
 BRIDGE = PLUGIN / "scripts/codex_hook.py"
 HOOKS = json.loads((PLUGIN / "hooks/codex-hooks.json").read_text(encoding="utf-8"))["hooks"]
+
+
+class GuardLaunch(unittest.TestCase):
+    def test_creation_flags_and_timeouts(self):
+        bridge = load_module("codex_hook", BRIDGE)
+        flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+        for name, budget in (("guard", 15), ("git", 15), ("session-end", 2)):
+            with self.subTest(name=name), patch.object(subprocess, "run") as launch:
+                launch.side_effect = subprocess.TimeoutExpired(name, budget)
+                with self.assertRaisesRegex(bridge.Blocked, f"{name} timed out"):
+                    bridge.run_guard(REPO, name, {}, REPO)
+                launch.assert_called_once()
+                self.assertEqual(launch.call_args.kwargs["timeout"], budget)
+                self.assertEqual(launch.call_args.kwargs.get("creationflags", 0), flags)
 
 
 class CodexNotes(ScratchCase):

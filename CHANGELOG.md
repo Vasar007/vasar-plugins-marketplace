@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Fixed in kb
+
+- On Windows, the Codex bridge starts Bash and Python guards without a console window.
+
 ## desktop-sounds 0.1.0 in release [8.1.0] - 2026-12-12
 
 ### Added in desktop-sounds
