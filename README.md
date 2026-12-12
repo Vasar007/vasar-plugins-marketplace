@@ -10,14 +10,14 @@ The plugins are generic, except `dotnet-backend-dev`. It is for a .NET backend, 
 
 For Codex, follow [Install in Codex](docs/installing.md#install-in-codex). If you use `kb`, [set up the note guards](knowledge/kb/README.md#codex).
 
-Run these commands in a Claude Code session. In v2.1.339 or later, the second command installs the plugin for your user account without asking you first. To review it before the install, [open the plugin details](./docs/installing.md#install-one-plugin).
+Run these commands in a Claude Code session. In v2.1.339 or later, the second command installs the plugin for your user account without asking you first. To inspect the source or choose a different scope, [review the plugin before installation](./docs/installing.md#install-one-plugin).
 
 ```text
 /plugin marketplace add Vasar007/vasar-plugins-marketplace
 /plugin install dev-essentials@vasar-plugins-marketplace
 ```
 
-If the panel warns that the plugin stays pending, run `/reload-plugins --force`. To install another plugin, use its name from the table below. The page [Installing and updating](./docs/installing.md) gives the shell form and the configuration file for a project.
+If Claude Code leaves the plugin pending, run `/reload-plugins --force` to activate it now. To install another plugin, use its name from the table below. The page [Installing and updating](./docs/installing.md) gives the shell form and the configuration file for a project.
 
 ## Plugins
 
@@ -33,7 +33,7 @@ If the panel warns that the plugin stays pending, run `/reload-plugins --force`.
 
 After you [install `dev-essentials` in Codex](./docs/installing.md#install-in-codex), open a clone of the repository that holds the pull request. For your first review, send Codex this request with the GitHub URL. The [Codex workflow guide](./essentials/dev-essentials/CODEX.md#find-a-tool-or-file) explains how Codex uses the command file.
 
-> In the active `dev-essentials` plugin, read `CODEX.md`. Follow `commands/help-review-pr.md` as instructions with `<pull request URL>` as the argument. Write the HTML review without editing code or posting comments.
+> Read `CODEX.md` beside the `skills` folder of the active `dev-essentials` plugin. Follow `commands/help-review-pr.md` as instructions with `<pull request URL>` as the argument. Write the HTML review without editing code or posting comments.
 
 In Claude Code, try one of these examples. None of them pushes or deletes. A step that writes a file says so.
 
@@ -52,7 +52,7 @@ Use either Codex or Claude Code. The tools you need depend on the plugin and the
 - `dev-essentials`: Pull request reviews need Git and access to GitHub. In Codex, see [GitHub tools](./essentials/dev-essentials/CODEX.md#find-a-tool-or-file). In Claude Code, `/plugin install github@claude-plugins-official` adds the GitHub MCP server. Some workflows, such as `bug-hunt`, `review-loop`, and `merge-worktree-projects`, need Python 3 and a POSIX shell (Git Bash on Windows).
 - `doc-styles`: The style checker needs `python3` on `PATH`. In Codex, run it by hand. Without `python3`, the Claude Code hook skips the check.
 - `dotnet-backend-dev`: Builds and tests need the .NET SDK. In Codex, install `dev-essentials` first. Claude Code installs that dependency for you.
-- `kb`: You need Bash (Git Bash on Windows), Git, and a local clone of the knowledge base. See the [README of `kb`](./knowledge/kb/README.md) for the setup in each client.
+- `kb`: You need Bash (Git Bash on Windows), Git, and a local clone of the knowledge base. The Codex hooks also need Python 3.10 or later. See the [README of `kb`](./knowledge/kb/README.md) for the setup in each client.
 
 ## Updating the plugins
 

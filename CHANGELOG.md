@@ -13,6 +13,7 @@ The other numbers in a heading are plugin versions.
 
 - The plugin text test now detects internal domain names with capital letters.
 - The Codex eval runner keeps a negative trigger valid after a failed file list or a failed search in another skill.
+- The installation guide and README now distinguish the requirements and first review steps for Codex and Claude Code.
 
 ## dev-essentials 7.0.0 and kb 0.7.0 in release [8.0.0] - 2026-12-12
 

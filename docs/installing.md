@@ -73,7 +73,9 @@ Claude Code reads this entry only after you accept the trust dialog for the fold
 
 ## Install one plugin
 
-After you add the marketplace, you can review a plugin before you install it. In Claude Code, type `/plugin install dev-essentials` without selecting a suggestion. Make sure that the marketplace is `vasar-plugins-marketplace`. Read what the plugin adds. Choose a scope for your user account, the project, or only your local copy of the project.
+To review a plugin first, type `/plugin install dev-essentials` in Claude Code without selecting a suggestion. In the details pane, make sure that the marketplace is `vasar-plugins-marketplace`.
+
+The pane can omit the list of components. From the [plugin table](../README.md#plugins), open the plugin folder. Follow the [source review guide](https://code.claude.com/docs/en/plugins/security#review-a-plugin-before-you-install) before you install the plugin. If the plugin has a `hooks/hooks.json` file, read it to see which commands run. Then choose a scope for your user account, the project, or only your local copy of the project.
 
 In Claude Code v2.1.339 or later, these commands install plugins for your user account without asking you first. Run only the commands for the plugins you need.
 
@@ -85,7 +87,7 @@ In Claude Code v2.1.339 or later, these commands install plugins for your user a
 /plugin install meetings@vasar-plugins-marketplace
 ```
 
-The last line of the install summary says whether the plugin is active. The panel runs the reload itself. If the reload invalidates the prompt cache, the panel warns and leaves the plugin pending. Then run `/reload-plugins --force`.
+The last line of the install summary says whether the plugin is active. If Claude Code leaves the plugin pending to preserve the prompt cache, you can wait for the next session. To activate it now, run `/reload-plugins --force`. The next request cannot reuse the cached prompt.
 
 `dotnet-backend-dev` uses skills and agents of `dev-essentials`, so it declares it as a dependency. If you install it, Claude Code also installs `dev-essentials` at the same scope.
 
