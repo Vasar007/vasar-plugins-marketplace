@@ -9,15 +9,20 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
-### Fixed
+## desktop-sounds 0.1.0 in release [8.1.0] - 2026-12-12
+
+### Added in desktop-sounds
+
+- The new `desktop-sounds` plugin 0.1.0 plays local alerts for Claude Code and Codex on a Windows desktop. Each client needs local setup and a separate private pack.
+- Preview the event map before you enable a client. Select a voice, set the volume or mute the alerts without changing the system volume.
+- The package contains no audio. Local controls and clips stay outside the plugin cache.
+
+### Changed in the repository
 
 - The plugin text test now detects internal domain names with capital letters.
 - The Codex eval runner keeps a negative trigger valid after a failed file list or a failed search in another skill.
 - The installation guide and README now distinguish the requirements and first review steps for Codex and Claude Code.
-
-### Added
-
-- The new `desktop-sounds` plugin 0.1.0 plays local alerts for Claude Code and Codex on a Windows desktop. Each client needs local setup and a separate private pack.
+- The shared test helper starts Windows child processes without a visible console window.
 
 ## dev-essentials 7.0.0 and kb 0.7.0 in release [8.0.0] - 2026-12-12
 
@@ -3595,7 +3600,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.0.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.0...HEAD
+[8.1.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.0.0...v8.1.0
 [8.0.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.31.0...v8.0.0
 [7.31.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.30.1...v7.31.0
 [7.30.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.30.0...v7.30.1
