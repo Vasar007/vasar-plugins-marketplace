@@ -15,6 +15,7 @@ import tomllib
 PACKAGE = Path(__file__).resolve().parents[1]
 CLIENTS = {"claude": "claude-code", "codex": "codex"}
 AUDIO = re.compile(r"sound|audio|\.wav\b|\.mp3\b|peon|play\.ps1|mediaplayer|beep", re.I)
+CLIP = re.compile(r'[^\\/:*?"<>|\x00-\x1f]+\.(?:wav|mp3)', re.I)
 
 
 def arguments(argv=None):
@@ -72,6 +73,8 @@ def replace(path, data, expected):
     try:
         with temp:
             temp.write(encoded)
+            temp.flush()
+            os.fsync(temp.fileno())
         require(read(path) == expected, "The file changed. Preview again.")
         os.replace(name, path)
     finally:
@@ -97,7 +100,11 @@ def choose_pack(path, local, client):
     require(path, "Give --pack and the private folder.")
     local_path(path)
     require(path.is_dir() and path.name, "The pack folder is missing.")
+    # Compare resolved paths: a short name or a substituted drive must not pass the exclusions.
+    path = path.resolve(strict=True)
+    local_path(path)
     excluded = [PACKAGE, local] + [Path(os.environ[key]) for key in ("OneDrive", "KB_DIR") if os.getenv(key)]
+    excluded = [root.resolve() for root in excluded]
     require(not any(path == root or root in path.parents for root in excluded)
             and not any((p / ".git").exists() for p in (path, *path.parents))
             and "/plugins/cache/" not in path.as_posix().lower() + "/",
@@ -111,6 +118,34 @@ def choose_pack(path, local, client):
                 and not (other_pack.exists() and other_pack.samefile(path)),
                 "Select a different pack for each client.")
     return {"pack": str(path), "id": path.name}
+
+
+def silent(pack, routes):
+    """The selected actions that have no clip in the pack."""
+    manifest = Path(pack) / "pack.json"
+    if not manifest.exists():
+        manifest = PACKAGE / "references" / "pack.example.json"
+    try:
+        names = decode(read(manifest))
+    except ValueError:
+        names = {}
+    missing = []
+    for rule in routes.values():
+        clip = names.get(rule["action"])
+        if not (isinstance(clip, str) and CLIP.fullmatch(clip) and (Path(pack) / clip).is_file()):
+            missing.append(rule["action"])
+    return sorted(missing)
+
+
+def report(result, pack, routes):
+    missing = silent(pack, routes)
+    return dict(result, silent=missing) if missing else result
+
+
+def carried(old):
+    """The filter that migration takes over from an old group."""
+    matcher = old["group"].get("matcher")
+    return None if matcher == "*" else matcher
 
 
 def command(client, folder, rule):
@@ -130,14 +165,25 @@ def command(client, folder, rule):
     return group
 
 
-def detach(hooks, state):
+def copies(hooks, event, group):
+    groups = hooks.get(event)
+    return groups.count(group) if isinstance(groups, list) else 0
+
+
+def detach(hooks, state, tolerant=False):
+    """Remove the exact owned groups. Return the events with a changed or missing group."""
+    left = []
     for event, owned in state.get("owned", {}).items():
-        groups = hooks.get(event)
-        require(isinstance(groups, list) and groups.count(owned) == 1,
-                "A sound hook changed or is missing. Inspect the profile.")
-        groups.remove(owned)
-        if not groups and event in state["created"]:
+        found = copies(hooks, event, owned)
+        require(found == 1 or (tolerant and not found),
+                "A sound hook changed or is missing. Inspect the profile, or run remove.")
+        if not found:
+            left.append(event)
+            continue
+        hooks[event].remove(owned)
+        if not hooks[event] and event in state["created"]:
             del hooks[event]
+    return left
 
 
 def scan(hooks, routes, client):
@@ -171,7 +217,11 @@ def layers(client, profile):
         if os.name == "nt" and os.getenv("ProgramData"):
             system = Path(os.environ["ProgramData"]) / "OpenAI" / "Codex"
             files.extend(system / name for name in ("config.toml", "requirements.toml", "hooks.json"))
-    for parent in (Path.cwd(), *Path.cwd().parents):
+    cwd, home = Path.cwd().resolve(), Path.home().resolve()
+    for parent in (cwd, *cwd.parents):
+        # The home folder and its parents are not project layers of a folder below it.
+        if parent == home and parent != cwd:
+            break
         for name in (("config.toml", "hooks.json") if client == "codex" else ("settings.json", "settings.local.json")):
             path = parent / ("." + client) / name
             if path.parent != profile.parent:
@@ -179,7 +229,7 @@ def layers(client, profile):
     return files
 
 
-def inspect_layers(files):
+def inspect_layers(files, config=None):
     fingerprints, problems = [], []
     for path in files:
         raw = read(path)
@@ -188,10 +238,13 @@ def inspect_layers(files):
         data = tomllib.loads(raw.decode("utf-8-sig")) if path.suffix == ".toml" else decode(raw)
         hooks = data.get("hooks", {})
         if AUDIO.search(json.dumps(hooks, default=str)) or AUDIO.search(str(data.get("notify", ""))):
-            problems.append(path.name)
-        if path.name == "config.toml" and any(event in hooks for event in ("Stop", "SessionStart",
+            problems.append(str(path))
+        # Codex warns if one layer has hooks in both files. The state key holds trust records, not events.
+        if path == config and isinstance(hooks, dict) and any(value for key, value in hooks.items() if key != "state"):
+            problems.append(f"inline hooks in {path}")
+        elif path.name == "config.toml" and any(event in hooks for event in ("Stop", "SessionStart",
                                                                             "UserPromptSubmit", "PermissionRequest")):
-            problems.append("inline hooks")
+            problems.append(f"inline hooks in {path}")
         fingerprints.append(hashlib.sha256(raw).hexdigest())
     return fingerprints, problems
 
@@ -216,17 +269,34 @@ def stage(folder):
             shutil.rmtree(temp)
 
 
+def settle(record, old, data):
+    """Return True to finish an interrupted update, and False to drop it. Stop if the profile shows a mix."""
+    current = digest(data)
+    if current in (record["before"], record["after"]):
+        return current == record["after"]
+    hooks = data.get("hooks", {})
+    require(isinstance(hooks, dict), "Invalid hooks object.")
+    new = record["state"]["owned"]
+    prior = old["owned"] if old else {event: item["group"] for event, item in record["state"]["previous"].items()}
+    if (all(copies(hooks, event, group) == 1 for event, group in new.items())
+            and not any(copies(hooks, event, group) for event, group in prior.items() if new.get(event) != group)):
+        return True
+    require(all(copies(hooks, event, group) == 1 for event, group in prior.items())
+            and not any(copies(hooks, event, group) for event, group in new.items() if prior.get(event) != group),
+            "The sound hooks changed during recovery. See the recovery steps in the Windows guide.")
+    return False
+
+
 def recover(pending, profile, file, identity, readonly):
     record = decode(read(pending))
     if not record:
         return
     require(record["identity"] == identity and record["profile"] == str(profile),
             "Finish setup on the original desktop.")
-    current = digest(decode(read(profile)))
-    require(current in (record["before"], record["after"]), "The profile changed during recovery.")
+    finished = settle(record, decode(read(file)), decode(read(profile)))
     if readonly:
-        return record["state"] if current == record["after"] else None
-    if current == record["after"]:
+        return record["state"] if finished else None
+    if finished:
         replace(file, record["state"], read(file))
     pending.unlink()
 
@@ -253,6 +323,8 @@ def configure(args, local, profile, identity):
         require(state.get("enabled"), "Enable this client first.")
         if op == "select":
             state.update(choose_pack(args.pack, local, client))
+            replace(file, state, before)
+            return report({"result": op}, state["pack"], state["routes"])
         elif op == "volume":
             require(args.level is not None and 0 <= args.level <= 1, "Use a level from 0 to 1.")
             state["volume"] = args.level
@@ -268,7 +340,7 @@ def configure(args, local, profile, identity):
         return {"result": "removed"}
     hooks = data.get("hooks", {})
     require(isinstance(hooks, dict), "Invalid hooks object.")
-    detach(hooks, state)
+    left = detach(hooks, state, op == "preview" or (op == "remove" and not args.restore))
     if op == "remove":
         require(state, "This client has no local setup.")
         if args.restore:
@@ -278,14 +350,17 @@ def configure(args, local, profile, identity):
         if not hooks and state["new_hooks"]:
             data.pop("hooks", None)
         replace(file, dict(state, enabled=False, removed=digest(data)), before)
-        replace(profile, data, raw)
+        if digest(data) != digest(decode(raw)):
+            replace(profile, data, raw)
         file.unlink()
-        return {"result": "removed"}
+        return {"result": "removed", "left": left} if left else {"result": "removed"}
 
     template = decode((PACKAGE / "references" / (CLIENTS[client] + ".json")).read_bytes())
     previous, counts, conflicts = scan(hooks, template, client)
     files = layers(client, profile)
-    sources, problems = inspect_layers(files)
+    config = files[0] if client == "codex" else None
+    sources, problems = inspect_layers(files, config)
+    problems += [f"changed or missing sound hook: {event}" for event in left]
     review = digest([client, str(profile), identity, version, hooks, sources])
     if op == "preview":
         return {"review": review, "installed": state.get("version"), "package": version,
@@ -298,7 +373,20 @@ def configure(args, local, profile, identity):
     if state:
         require(state["enabled"], "Finish removal first.")
         require(op == "refresh" or state["version"] == version, "Use refresh to change versions.")
-        require(not args.pack or str(args.pack) == state["pack"], "Use select to change packs.")
+        require(not args.pack or str(args.pack.resolve()) == state["pack"], "Use select to change packs.")
+        actions = {rule["action"] for rule in state["routes"].values()}
+        require(all(action in actions for action in ("start", "submit") if getattr(args, action)),
+                "To add an event, run remove, and then enable with --start or --submit.")
+        if op == "refresh":
+            # Take the event map of this package, but keep the choice of events and each migrated filter.
+            for event, rule in list(state["routes"].items()):
+                if event not in template:
+                    continue
+                current = dict(template[event])
+                old = state["previous"].get(event)
+                if old and rule.get("matcher") == carried(old):
+                    current["matcher"] = rule.get("matcher")
+                state["routes"][event] = current
     else:
         require(op == "enable", "Enable this client first.")
         for event, old in previous.items():
@@ -307,11 +395,9 @@ def configure(args, local, profile, identity):
         for event, rule in template.items():
             action = rule["action"]
             if event in previous and not args.defaults:
-                rule["matcher"] = previous[event]["group"].get("matcher")
-                require(rule["matcher"] in (None, "", "*", "startup", "permission_prompt"),
+                rule["matcher"] = carried(previous[event])
+                require(rule["matcher"] in (None, "", "startup", "permission_prompt"),
                         "Review custom filters. Use --defaults to replace them.")
-                if rule["matcher"] == "*":
-                    rule["matcher"] = None
             elif action in ("start", "submit") and not getattr(args, action):
                 continue
             routes[event] = rule
@@ -328,7 +414,7 @@ def configure(args, local, profile, identity):
     data["hooks"] = hooks
     local_path(folder)
     stage(folder)
-    require(inspect_layers(files)[0] == sources, "A hook source changed. Preview again.")
+    require(inspect_layers(files, config)[0] == sources, "A hook source changed. Preview again.")
     require(read(file) == before, "The local controls changed. Preview again.")
     # Keep only the new local state and digests, never a copy of the entire profile.
     record = {"identity": identity, "profile": str(profile), "state": state,
@@ -341,21 +427,26 @@ def configure(args, local, profile, identity):
         raise
     replace(file, state, before)
     pending.unlink()
-    return {"result": op, "version": version}
+    return report({"result": op, "version": version}, state["pack"], state["routes"])
+
+
+def probe(name, *flags):
+    """Run a package script with no window, under the stored execution policy that the hooks get."""
+    shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    env = {key: value for key, value in os.environ.items() if key.upper() != "PSEXECUTIONPOLICYPREFERENCE"}
+    try:
+        result = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-STA", "-File", PACKAGE / "scripts" / name,
+                                 *flags], capture_output=True, timeout=15, check=True, env=env,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except subprocess.CalledProcessError:
+        raise ValueError("A Windows probe failed. Make sure that the execution policy allows local scripts.")
+    return result.stdout.strip().decode("ascii")
 
 
 def main():
     args = arguments()
     require(os.name == "nt" and not os.getenv("WSL_INTEROP") and not os.getenv("WSL_DISTRO_NAME"),
             "Use an interactive Windows desktop.")
-    shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
-    prefix = [shell, "-NoProfile", "-NonInteractive", "-STA", "-File"]
-
-    def probe(name, *flags):
-        result = subprocess.run([*prefix, PACKAGE / "scripts" / name, *flags], capture_output=True,
-                                timeout=15, check=True)
-        return result.stdout.strip().decode("ascii")
-
     identity = probe("desktop.ps1")
     require(identity, "Use an interactive Windows desktop.")
     if args.operation in ("enable", "refresh"):

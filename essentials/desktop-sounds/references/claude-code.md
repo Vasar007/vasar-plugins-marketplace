@@ -13,6 +13,13 @@ A quick approval can end before [Claude sends a notification](https://code.claud
 Add `--start` for startup or `--submit` for prompt submission on the first enable.
 Restart the client and inspect `/hooks`. A session can end before a sound finishes.
 
+## Limits of the sounds
+
+- The finish sound plays for each response. Background tasks and subagents can still run at that time.
+- If another `Stop` hook or `/goal` continues the turn, the sound plays at the first stop. The later stops are silent.
+- An API error or an interrupt plays no sound. Claude Code sends [another event](https://code.claude.com/docs/en/hooks#stopfailure) for them.
+- A permission request of a subagent plays the attention sound. Its other events stay silent.
+
 ## Migration and removal
 
 If the preview lists legacy groups, compare each index with your user file.

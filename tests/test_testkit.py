@@ -127,6 +127,13 @@ class RunTests(ScratchCase):
         done = run([sys.executable, "-c", "import sys; sys.stdout.buffer.write(b'a\\xffb')"])
         self.assertEqual(done.stdout, "a\ufffdb")
 
+    @unittest.skipUnless(os.name == "nt", "Only Windows opens console windows.")
+    def test_opens_no_console_window(self):
+        done = subprocess.CompletedProcess([], 0)
+        with mock.patch.object(subprocess, "run", return_value=done) as child:
+            run(["anything"])
+        self.assertEqual(child.call_args.kwargs["creationflags"], subprocess.CREATE_NO_WINDOW)
+
     def test_timeout_stops_the_process(self):
         with self.assertRaises(subprocess.TimeoutExpired):
             run([sys.executable, "-c", "import time; time.sleep(30)"], timeout=1)

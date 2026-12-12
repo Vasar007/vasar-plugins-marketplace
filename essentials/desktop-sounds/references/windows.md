@@ -19,7 +19,9 @@ If a clip fails or the player stops, the hook returns `{}`. Keep Windows PowerSh
 
 Find the installed plugin folder in the client cache or use a reviewed copy of the package.
 Open PowerShell in your project. Set these paths to the actual setup script and Python interpreter on this PC.
-Use the executable of an installed Python runtime. A store alias or a launcher can install software.
+Use `python.exe` of an installed Python runtime. A store alias or a launcher can install software.
+Setup also refuses the `python.exe` of a virtual environment, because that file is a launcher.
+The scripts must pass the stored execution policy. Setup ignores a policy that holds for one window only.
 
 ```powershell
 $setup = 'C:\Tools\desktop-sounds\scripts\setup.ps1'
@@ -29,6 +31,8 @@ $python = 'C:\Tools\Python313\python.exe'
 ```
 
 Read `other_handlers`, `legacy` and `conflicts`. The preview shows positions from zero and leaves out command text.
+A conflict in another file shows its full path. The result of `enable`, `refresh` or `select` can list `silent` actions.
+A silent action has no clip in your pack.
 Inspect the actual commands and filters in the client. Include plugin, project and managed sources.
 Setup scans the user file, local project ancestors and common Codex configuration files. It cannot identify every custom player or policy.
 If you find another route for an alert, resolve it before setup.
@@ -62,7 +66,21 @@ Review the new scripts before you refresh. Review changed commands in the client
 & $setup $python claude refresh --reviewed REVIEW
 ```
 
+To add `--start` or `--submit` later, remove the client, and then enable it with the flag.
+
 If a refresh stops, close the client and repeat the preview and refresh.
-If the profile differs from both saved states, inspect the changes before you retry.
+If the owned sound groups show what happened, setup finishes or drops an interrupted update.
 Each client guide gives the removal command for the local copy. Removal disables playback before it removes the exact commands.
+If you changed or deleted a sound group, removal leaves your version and names the event in `left`.
 It leaves private clips and version folders in place. After removal, you can discard the unused version folders.
+
+## Recovery by hand
+
+If setup reports that the sound hooks changed during recovery, it keeps its files and changes nothing.
+
+1. Close the client.
+2. In the client hook file, delete each group whose command names `desktop-sounds`.
+3. In `%LOCALAPPDATA%\desktop-sounds`, delete `claude.pending` and `claude.json`, or the two `codex` files.
+4. Preview again, and then enable.
+
+The `previous` list in those two local files holds the old sound groups of a migration. If you need them, copy them first.

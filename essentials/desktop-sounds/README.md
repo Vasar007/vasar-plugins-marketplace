@@ -1,7 +1,8 @@
 # Desktop sounds
 
 Use a different sound for each client on one Windows PC. Listen for the end of a response or a request for approval.
-A response can end with an error. A sound never grants permission.
+The finish sound marks the end of a main response. Background work can continue after it.
+A response that ends is not always a success. A sound never grants permission.
 
 The package contains scripts and file names. It includes no audio, skill or automatic hook.
 Installation and catalog updates leave both clients silent until you set up each client locally.

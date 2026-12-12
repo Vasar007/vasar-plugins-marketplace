@@ -1,4 +1,6 @@
 $ErrorActionPreference = 'Stop'
+# A PowerShell 7 parent passes on module paths that Windows PowerShell cannot load.
+$env:PSModulePath = "$PSHOME\Modules"
 if ([Environment]::OSVersion.Platform -ne 'Win32NT' -or
     -not [Environment]::UserInteractive -or $env:WSL_INTEROP -or $env:WSL_DISTRO_NAME -or
     $env:SSH_CONNECTION -or $env:SSH_CLIENT -or $env:SESSIONNAME -like 'RDP-*') { return }

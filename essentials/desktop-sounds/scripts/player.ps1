@@ -1,6 +1,8 @@
 param([string]$Path, [double]$Volume, [switch]$Probe)
 
 $ErrorActionPreference = 'Stop'
+# A PowerShell 7 parent passes on module paths that Windows PowerShell cannot load.
+$env:PSModulePath = "$PSHOME\Modules"
 Add-Type -AssemblyName PresentationCore
 $player = [Windows.Media.MediaPlayer]::new()
 try {

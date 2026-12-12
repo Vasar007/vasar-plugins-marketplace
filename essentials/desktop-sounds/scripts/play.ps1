@@ -2,6 +2,8 @@ param([string]$Client)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# A PowerShell 7 parent passes on module paths that Windows PowerShell cannot load.
+$env:PSModulePath = "$PSHOME\Modules"
 
 function Test-LocalFile([string]$Path) {
     $item = Get-Item -LiteralPath $Path -Force
@@ -20,12 +22,16 @@ function Invoke-Sound {
     $volume = [double]$state.volume
     if (!($volume -gt 0 -and $volume -le 1)) { return }
 
-    $event = [Console]::In.ReadToEnd() | ConvertFrom-Json
-    if ($event.stop_hook_active -or $event.agent_id -or $event.interrupted) { return }
+    # Both clients write UTF-8. The console input code page can differ.
+    $reader = [IO.StreamReader]::new([Console]::OpenStandardInput(), [Text.Encoding]::UTF8)
+    $event = $reader.ReadToEnd() | ConvertFrom-Json
+    if ($event.stop_hook_active -or $event.interrupted) { return }
     $name = $event.hook_event_name
     $route = $state.routes.PSObject.Properties | Where-Object Name -CEQ $name
     if (!$route) { return }
     $rule = $route.Value
+    # A request of a subagent still waits for the user. Its other events stay silent.
+    if ($event.agent_id -and $rule.action -cne 'attention') { return }
     if ($rule.field -and $rule.matcher -and $event.($rule.field) -cne $rule.matcher) { return }
 
     $pack = $state.pack
