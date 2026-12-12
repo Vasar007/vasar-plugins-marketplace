@@ -403,33 +403,65 @@ def skills_read(commands, markers):
     return sorted(read)
 
 
+def read_scope(command, skills, all_failed):
+    """Return possible skill names for a simple command, or None for an unknown scope."""
+    text = str(command.get("command", "")).strip()
+    shell = re.fullmatch(r"""(?:"?[\w.:/\\ -]+[/\\])?(?:(?:ba|z)?sh|pwsh|powershell)(?:\.exe)?"? """
+                         r"""(?:-NoProfile )?(?:-l?c|-Command) (['"])(.*)\1""", text, re.I)
+    if shell:
+        text = shell[2]
+        if shell[1] == '"':
+            text = text.replace("\\\\", "\\")
+    # A quoted pattern can have parentheses. Reject shell operators and substitutions.
+    if re.search(r"""[^\w./\\:*?'"%~=!, -]""", re.sub(r"'[\w.() -]*'", "", text)):
+        return None
+    # Keep ordinary search misses and Git probes in an empty repository.
+    if not re.search(r"skill|\.agents", text, re.I):
+        if command.get("exit_code") == 1 and not command.get("aggregated_output") and re.match(r"(?:rg|grep) ", text):
+            return set()
+        output = str(command.get("aggregated_output") or "")
+        if (command.get("exit_code") not in (0, None) and "not a git repository" in output.casefold()
+                and re.match(r"git(?:\.exe)? (?:status|diff|log|branch|rev-parse)\b", text, re.I)):
+            return set()
+    if all_failed:
+        return None
+    if re.match(r"(?:Get-ChildItem|gci|ls|dir)(?: |$)", text, re.I):
+        return set()
+    if re.fullmatch(r"find [./\w-]+(?: -(?:name|iname|type|maxdepth|path) [./\w*?'-]+)+", text):
+        return set()
+    if re.fullmatch(r"rg --files(?: (?:--hidden|--no-ignore|-g|--glob|[^ -][^ ]*))*", text):
+        return set()
+    if not re.search(r"skill", text, re.I) and re.fullmatch(r"(?:rg|grep)(?: -n)? [\w.]+ [\w-]+\.\w+", text):
+        return set()
+    target = re.fullmatch(r"(?:cat|Get-Content(?: -Raw)?(?: -LiteralPath)?|sed -n '\d+,\d+p'|(?:rg|grep)(?: -n)? [\w.]+) "
+                          r"""(['"]?)(?:\./|(?:[A-Za-z]:)?/(?:(?!\.\./)[\w.-]+/)*)?\.agents/skills/([\w-]+)/SKILL\.md\1""",
+                          text.replace("\\", "/"), re.I)
+    if target:
+        return {name for name, folder in skills.items() if folder.name.casefold() == target[2].casefold()} or None
+    return None
+
+
 def unknown_reads(commands, skills, markers):
     """
     The skills for which "no read" cannot be trusted: a partial, unattributed, or blocked read is possible.
     """
     unknown = set()
-    def harmless_miss(command):
-        text = str(command.get("command", ""))
-        if re.search(r"skill|\.agents|[;&|\n]", text, re.I):
-            return False
-        if command.get("exit_code") == 1 and not command.get("aggregated_output"):
-            return bool(re.search(r"\b(rg|grep)\b", text))
-        return bool(re.search(r"\bgit(?:\.exe)?\s+(status|diff|log|branch|rev-parse)\b", text, re.I))
-
-    if commands and all(command.get("exit_code") != 0 for command in commands) and not all(
-            harmless_miss(command) for command in commands):
-        return set(skills)
+    all_failed = all(command.get("exit_code") != 0 for command in commands)
     for command in commands:
         text = str(command.get("command"))
-        if command.get("exit_code") != 0 and harmless_miss(command):
-            continue
-        if command.get("exit_code") != 0 and READ_ATTEMPT.search(text):
-            return set(skills)
         lines = output_lines(command)
         unknown.update(name for name in skills if markers[name] & lines or f"name: {name}" in lines)
-        shown = [line.strip() for line in str(command.get("aggregated_output") or "").split("\n") if line.strip()]
+        output = str(command.get("aggregated_output") or "")
+        truncated = re.search(r"\[truncated\]|\d+ (?:chars|tokens) truncated|\d+ bytes omitted", output, re.I)
+        scope = read_scope(command, skills, all_failed)
+        if scope is not None:
+            unknown.update(scope)
+            continue
+        if truncated or all_failed or (command.get("exit_code") != 0 and READ_ATTEMPT.search(text)):
+            return set(skills)
+        shown = [line.strip() for line in output.split("\n") if line.strip()]
         # An output of only SKILL.md paths is a file list, not a read.
-        if "skill.md" not in text.lower() or all(line.lower().endswith("skill.md") for line in shown):
+        if "skill.md" not in text.lower() or (shown and all(line.lower().endswith("skill.md") for line in shown)):
             continue
         named = {name for name, folder in skills.items()
                  if any(re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", text) for word in (name, folder.name))}
