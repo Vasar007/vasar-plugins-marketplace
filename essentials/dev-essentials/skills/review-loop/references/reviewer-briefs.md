@@ -320,6 +320,15 @@ Apply common rules. The "Tests" rule does not apply here. Use "missing error pat
 
 ## Customization points
 
+### Dual review
+
+With `--reviewer dual`, both reviewers get the same brief and the same diff or content. In each brief, replace the default focus list with one of these lists:
+
+- Reviewer A: correctness, security, and edge cases.
+- Reviewer B: requirements, repository conventions, tests, and simplicity.
+
+A `--reviewer-focus` of the user replaces both lists.
+
 ### `--reviewer-focus <areas>`
 
 If the user passes `--reviewer-focus`, replace the default focus list in the brief with the comma-separated tokens of the user. Valid tokens:

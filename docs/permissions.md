@@ -1,6 +1,10 @@
 # Rules for push, force push, and --no-verify
 
-A skill of this marketplace pushes only in these cases. The user says yes, or passes a push flag such as `--commit-push`, or picks the full mode with `--mode full`. Some skills that push say never to force-push, for example `process-pr-comments` and `feature-pipeline`. Some skills that commit say never to pass `--no-verify`. These rules are text in the skills. A plugin cannot ship permission rules, so the plugins cannot enforce them. To enforce them, add the rules below to your own configuration file, for example `~/.claude/settings.json`. Claude Code evaluates deny rules first, then ask rules, then allow rules, and the first match decides. A deny rule also applies to each part of a compound command (`&&`, `;`, `|`).
+The [hard stops in work-modes](../essentials/dev-essentials/skills/work-modes/SKILL.md#hard-stops) apply to each push.
+The user must approve a push, pass a push flag such as `--commit-push`, or choose `--mode full`.
+To enforce the restrictions in Claude Code, add the rules below to your own `~/.claude/settings.json`.
+Claude Code evaluates deny rules first, then ask rules, then allow rules. The first match decides.
+A deny rule also applies to each part of a compound command (`&&`, `;`, `|`).
 
 ```json
 {

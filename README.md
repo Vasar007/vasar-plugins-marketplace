@@ -8,7 +8,7 @@ The plugins are generic, except `dotnet-backend-dev`. It is for a .NET backend, 
 
 ## Install
 
-For Codex, follow [Install in Codex](docs/installing.md#install-in-codex). The hooks below run only in Claude Code.
+For Codex, follow [Install in Codex](docs/installing.md#install-in-codex) and [set up the note guards](knowledge/kb/README.md#codex).
 
 Run these commands in a Claude Code session:
 

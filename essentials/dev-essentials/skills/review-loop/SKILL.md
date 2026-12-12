@@ -45,7 +45,7 @@ The defaults in `references/parameters.md` are the configuration that this loop 
 - **The fix pass of every cycle gets its own commit**. Phase 7 commits after the first fix pass and after each later one. So the changes of each cycle land as a separate commit that a reader can review. If a caller wants a single commit, it squashes the round commits afterwards. Only `--no-commit` turns off Phase 7, for a target that stays out of commits.
 - **Nothing is deferred by label**. Severity still orders the triage table and the deferred list of Phase 9. It does not decide on its own what gets fixed. Phase 4 decides that on the merits of each finding.
 - **Fable is not a default reviewer, and never a silent one**. Use `--reviewer-model fable` only rarely, for large, complex, or critical-path change sets. Sometimes Fable is the idea of the orchestrator and not the instruction of the user. Then, in the interactive mode, ask the user first, every time, as the "Model selection" section of `dev-essentials:subagent-orchestration` says. Outside the interactive mode, keep Opus for the reviewer (see "Autonomy").
-- **An explicit choice of the user outranks these defaults**. If the user names a round count, a reviewer, a fixer, a model, an effort level, or a `--skip` set for a run, use it. These defaults are the baseline, not a policy to push the user back to. An explicit `--fixer`, `--fixer-model`, or `--fixer-effort` also sends every fix set to the fixer subagent (Phase 5, step 5b).
+- **An explicit choice of the user outranks these defaults**. If the user names a round count, a reviewer, a model, an effort level, or a `--skip` set for a run, use it. These defaults are the baseline, not a policy to push the user back to. An explicit `--fixer-model` or `--fixer-effort` also sends every fix set to the fixer subagent (Phase 5, step 5b).
 
 ## Autonomy
 
@@ -82,7 +82,7 @@ These rules hold for the whole run.
 - **Be honest about uncertainty**. Mark an unclear finding as PARTIAL or REJECT, and give the reason. Do not skip it in silence, and do not apply it blindly.
 - **Do not over-fix**. Fix the findings of the triage only. This is not a refactoring session.
 - **Filter the findings once, in Phase 4**. The reviewer reports every finding with a severity and a confidence, because a filter in the reviewer prompt drops real findings. Phase 4 decides what to fix. A usual count is about 1 Critical or High, 4 Medium, and 3 Low or Nit findings. The count is for each 1,000 lines of diff or file content. A count far above that is a signal for the triage, not a reason to drop findings. Then judge each Medium, Low, and Nit on its merit with more care. Do not ask for a second review.
-- **Fall back to `general-purpose` for an unknown or failed agent ID**. Phase 2 has the rules. They hold for `--reviewer` and `--fixer`. If `general-purpose` is also not available, **stop and ask the user to install at least one reviewer plugin**.
+- **Reviewers and the fixer subagent are built-in `general-purpose` agents**. Phase 2 has the rules.
 
 ## Report destination rules
 
@@ -144,20 +144,16 @@ Turn `target=` into a diff or a set of files. Follow this table exactly. Do not 
 
 A free-form scope hint, for example "phases 5-13" or "cleanup module", goes into the reviewer brief as a context hint. The Brief format of the cycle repeats it as "scope hint: `<text>`", so that the user sees that the hint arrived.
 
-### Phase 2 — Resolve reviewer + fixer
+### Phase 2 — Resolve the reviewer
 
-Before the dispatch, resolve `--reviewer` and `--fixer`. Use these rules exactly:
+Before the dispatch, resolve `--reviewer`. Use these rules exactly:
 
-- `general-purpose`: a built-in agent type. It needs no lookup.
+- `general-purpose`: one reviewer, a built-in agent type.
 - `audit-team`: a **slash command, not an agent ID**, so it does not go through the `subagent_type` path of the `Agent` tool. Read `references/audit-team-adapter.md` and follow it. It has the target restriction, the argument mapping, the output mapping, and the source of the step 5a fix plan.
-- `<plugin>:<agent>`: look for the ID in the list of available agent types that the session shows for the `Agent` tool. If the ID is not in that list, **fall back to `general-purpose` and print a warning**: "Reviewer `<id>` not found. Using `general-purpose`. To use this reviewer, install its plugin and run again."
-  The dispatch can also fail at run time. Examples: the agent name is wrong, or the installed plugin version no longer has the agent. Then treat the ID as unknown, and apply the same fallback to `--reviewer` and `--fixer`. Print a warning that names the failed dispatch, for example "Agent `<id>` dispatch failed. Using `<fallback>`. Make sure that the agent name exists in the installed plugin."
-- `dual`: dispatch `feature-dev:code-reviewer` and `general-purpose` in parallel. If `feature-dev` is not installed, use two `general-purpose` reviewers with two different briefs, and print a warning that names the fallback. If `general-purpose` is also not available, **stop and ask the user to install at least one reviewer plugin**. Do not continue with no reviewer.
-- `pair <a>+<b>` or `quad <a>,<b>,<c>,<d>`: resolve each ID on its own. If a slot does not resolve, replace only that slot with `general-purpose`. Print a warning that names the slot, for example "Slot `<id>` not found. Using `general-purpose`." Do not turn the full pair or quad into `dual`.
-- The **same fallback rule applies to `--fixer`**. An unknown fixer ID falls back to `general-purpose` with a warning. The values `audit-team`, `dual`, `pair <a>+<b>`, and `quad <a>,<b>,<c>,<d>` are for reviewers only. For such a `--fixer` value, also use `general-purpose`, and print a warning: "`--fixer` takes one agent ID. Using `general-purpose`."
+- `dual`: two independent `general-purpose` reviewers on the same diff or content, each with its own focus. `references/reviewer-briefs.md`, "Dual review", gives the two focus lists. Neither reviewer sees the report of the other.
+- Any other value, for example a plugin agent ID, `pair`, or `quad`: use `general-purpose`, and print a warning: "Reviewer `<value>` is not a value of this skill. Using `general-purpose`."
+- The skill has no `--fixer` option. If a run gives it, ignore it, and print a warning: "`--fixer` is not an option. The fixer is the orchestrator or a `general-purpose` subagent."
 - `--audit-team-args` with no `--reviewer audit-team`: if the user gave no `--reviewer` at all, read the args as an implicit `--reviewer audit-team`. Do not discard them in silence. If `--reviewer` has another value, ignore `--audit-team-args`, and print a warning: "`--audit-team-args` is set, but `--reviewer` is `<value>`, not `audit-team`. Ignoring `--audit-team-args`."
-
-The fallback rule applies to every unknown agent ID. Each warning names the ID that did not resolve and the agent that replaces it.
 
 After Phase 2, state the run format (see "Run format"). Do not wait for an answer.
 
@@ -172,7 +168,7 @@ Build each reviewer prompt from these parts. For `audit-team`, build no prompt. 
 3. The diff or the file contents that Phase 1 resolved. Do not ask the reviewer to fetch them again.
 4. For `target=pr <id>`: the thread sections of the `pr` brief, filled from the threads of Phase 1. If Phase 1 found open threads, the section "Open reviewer threads" is always present. The section "Previously addressed in this PR" comes only with `--include-resolved`.
 
-Dispatch the reviewers as `dev-essentials:subagent-orchestration` Rule 3 says. For more than one reviewer, put all `Agent` calls in one message, so that they run at the same time. Pass `--reviewer-model` in the `model` field of each reviewer call. Pass `--reviewer-effort` in the `effort` field of each reviewer call.
+Dispatch the reviewers as `dev-essentials:subagent-orchestration` Rule 3 says. For more than one reviewer, put all `Agent` calls in one message, so that they run at the same time. Pass `--reviewer-model` in the `model` field of each reviewer call. Pass `--reviewer-effort` in the `effort` field of each reviewer call. After a `dual` review, merge the findings that name the same defect into one finding before Phase 4. Keep the higher severity, and name both reviewers.
 
 **Large-target orchestrated mode (optional)**. For a large target, Phase 3 can use a different dispatch shape that saves the context of the orchestrator. A large target has a diff of more than about 2,000 lines or 30 changed files. The mode also fits a target where `--reviewer-focus` alone does not reduce the reading enough. A Target Explorer subagent builds a fact map of the target, with no judgment. Parallel Area Explorer subagents return structured findings only, with no raw diff or file content. Last, the orchestrator reads only the lines that the findings point to, and makes sure that each diagnosis matches them. This is a **mode, not a replacement**: for smaller targets, the default dispatch above stays. `references/orchestrated-review.md` has the roles and the prompt templates. In that file, `{REVIEW_LOOP_DIR}` stands for `${CLAUDE_SKILL_DIR}`, the folder of this skill.
 
@@ -232,11 +228,11 @@ A run that continues as `--dry-run` skips Phases 5, 6, and 7, and Phase 8 stops 
 
 The fixer works from the plan of each finding, and does not choose its own approach from scratch. It still classifies each finding APPLY, PARTIAL, or REJECT by the rules below. A planned fix is not automatically a proven one. The plan of a finding that Phase 4 deferred stays unused.
 
-**Step 5b: choose the fixer**. In this skill, the fixer is the one who applies the fixes of a cycle: the orchestrator or a fixer subagent. Choose with the delegation tests of Rule 1 of `dev-essentials:subagent-orchestration`. The context test decides most fix sets. Phases 6 to 9 need only the verdicts and the changed paths. If the reads and the edits of the fix set put many files into the main context, dispatch a fixer subagent. Else the orchestrator applies the fixes itself. A few bounded edits in the files that the fix plans name stay in the orchestrator. Decide from the fix plans, not from the files that this session already holds. Name the test in the Brief format of the cycle. If the user or a calling workflow names `--fixer`, `--fixer-model`, or `--fixer-effort`, dispatch the fixer subagent for every fix set. An explicit choice outranks this default.
+**Step 5b: choose the fixer**. In this skill, the fixer is the one who applies the fixes of a cycle: the orchestrator or a fixer subagent. Choose with the delegation tests of Rule 1 of `dev-essentials:subagent-orchestration`. The context test decides most fix sets. Phases 6 to 9 need only the verdicts and the changed paths. If the reads and the edits of the fix set put many files into the main context, dispatch a fixer subagent. Else the orchestrator applies the fixes itself. A few bounded edits in the files that the fix plans name stay in the orchestrator. Decide from the fix plans, not from the files that this session already holds. Name the test in the Brief format of the cycle. If the user or a calling workflow names `--fixer-model` or `--fixer-effort`, dispatch the fixer subagent for every fix set. An explicit choice outranks this default.
 
 The fixer keeps theories without proof out of the fix pass. This proof-before-fix rule is the main value of this skill over a plain fix loop. In the orchestrator, read `references/verify-fix-discipline.md` before the first edit of the cycle, and follow it and the rules below.
 
-A fixer subagent gets `--fixer-model` in the `model` field of its `Agent` call and `--fixer-effort` in the `effort` field. It does not see this skill. So put these parts into its brief:
+A fixer subagent is a `general-purpose` agent. It gets `--fixer-model` in the `model` field of its `Agent` call and `--fixer-effort` in the `effort` field. It does not see this skill. So put these parts into its brief:
 
 1. The findings of the triage, each with its plan.
 2. The rules below, word for word.
@@ -309,7 +305,7 @@ The check only picks the next step. It never excuses a failure. Each path ends w
 
 **If `--dry-run`, `--no-verify-fix`, or `--no-commit` is set, skip this phase** (see "Flag interaction matrix").
 
-Stage and commit only the files that this fix pass changed. Never use `git add -A` or `git add .`.
+Stage and commit only the files that this fix pass changed. Follow Rule 4 of `dev-essentials:git-sync`.
 
 Commit message format:
 
@@ -333,7 +329,7 @@ Decide whether to run another cycle. The decision follows fixed rules.
   - If the fixer applied no edit in this cycle, **stop**, because there is no new code to re-review. Examples: all findings were REJECT, or the cycle ran with `--dry-run` or `--no-verify-fix`.
   - If the fixer applies no edit in a re-review cycle, skip Phase 6 in that cycle. There is no new code to build or test. Carry the build, test, and lint status of the previous cycle forward into Phase 9.
   - The re-review covers only the files that the fix commit changed, not the full original target. This is on purpose: a re-review of the whole target mixes new findings with old deferred ones. With `--no-commit`, no fix commit exists, so the re-review covers the whole target file.
-  - The re-review in Round N+1 always uses one `general-purpose` agent, for any `--reviewer` value. Dispatch it on `--reviewer-model` at `--reviewer-effort`, so that the re-review has the same judgment as Round 1. The reviewer setup (`audit-team`, `dual`, `pair`, `quad`) applies to Round 1 only. The goal is the question "did the fix resolve the issue, with no new regression?", not a full architecture review. Give the re-review one line for each finding that went to the fix pass of Round N: `<severity> <verdict>: <fix plan>`, with the verdict APPLY, PARTIAL, or REJECT. A REJECT line also gives the reason of the fixer. Take the lines from the cycle report of Round N. With them, the re-review can judge each fix against its plan and find a wrong REJECT. Tell the re-review to report a wrong REJECT as a finding only with a primary source, also outside the files of the fix commit.
+  - The re-review in Round N+1 always uses one `general-purpose` agent, for any `--reviewer` value. Dispatch it on `--reviewer-model` at `--reviewer-effort`, so that the re-review has the same judgment as Round 1. The reviewer setup (`audit-team`, `dual`) applies to Round 1 only. The goal is the question "did the fix resolve the issue, with no new regression?", not a full architecture review. Give the re-review one line for each finding that went to the fix pass of Round N: `<severity> <verdict>: <fix plan>`, with the verdict APPLY, PARTIAL, or REJECT. A REJECT line also gives the reason of the fixer. Take the lines from the cycle report of Round N. With them, the re-review can judge each fix against its plan and find a wrong REJECT. Tell the re-review to report a wrong REJECT as a finding only with a primary source, also outside the files of the fix commit.
 - **Stop** in every other case. Classify the stop verdict:
   - **stop-clean**: all three conditions hold. (1) No unresolved finding in the re-review scope is `blocking: true` or has the severity Blocker, Critical, or High. (2) No such finding is in the deferred list of the whole run. This covers each kind of deferral. The first is by `--skip`. The second is after the unproven part of a PARTIAL verdict of the fixer or a REJECT verdict whose reason is missing proof. The third is by the merit judgment of Phase 4. A REJECT that a primary source refutes (the code is shown to be correct) resolves the finding. It is not a deferral, and Phase 9 lists it under "Rejected findings". Both halves of the test matter. `blocking: true` is the judgment of Phase 4 on each finding, so a flagged Medium, Low, or Nit blocks `stop-clean` exactly as a High does. The severity half reads the label, so an unflagged Blocker, Critical, or High can never clear the gate in silence. (3) The `Not covered:` line of the Phase 9 summary is `none`. A reviewer, a role agent, or an Area Explorer with no report reviewed nothing. So no finding can show that its part of the target is clean. If condition 3 fails, use `stop-blocked`. If only condition 1 or 2 fails, use `stop-max-rounds` instead.
   - **stop-max-rounds**: the `--rounds` limit came before a re-review pass found the run clean. It covers each other case that prevents `stop-clean`. (a) Issues remain open in the re-review scope. (b) `--skip` deferred every finding. (c) The fixer fixed every finding, but no re-review round ran to prove it. (d) Merge-blocking work is still open somewhere in the run, although the rounds limit was not reached. That work is a deferred Blocker, Critical, or High, for example through `--skip critical` or `--skip high`. It is also any unresolved finding that Phase 4 marked `blocking: true`, at **any** severity label.

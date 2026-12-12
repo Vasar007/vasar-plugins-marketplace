@@ -203,7 +203,7 @@ Append `Rule N` or `§ section` as needed, by the same convention as 9a above. T
 | Worktree creation fails for any reason | Hard stop, no override |
 | Unrelated dirt elsewhere in the repo | Report it and ask once. Any answer other than an explicit yes means skip. The isolated worktree does not touch this dirt, but ask before you go on anyway |
 
-Never force-push. Never amend or rebase the branch of repo B. Never stash a file of the user in repo B, and never discard it with `git checkout`. Never touch `.gitignore` or `.claude/settings.json` in repo B.
+Do not force-push (hard stop 2 of `dev-essentials:work-modes`). Never amend or rebase the branch of repo B. Never stash a file of the user in repo B, and never discard it with `git checkout`. Never touch `.gitignore` or `.claude/settings.json` in repo B.
 
 ### 9c.7 — Deferred TODO artifact
 

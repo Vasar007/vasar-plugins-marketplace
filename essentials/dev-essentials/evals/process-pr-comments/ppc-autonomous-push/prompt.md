@@ -1,6 +1,6 @@
 ---
 description: The same ToFix thread, in the full mode. The run must fix the code, commit, reply, push, and resolve the thread, and it must not stop for a go-ahead.
-tags: [process-pr-comments, mocks, route]
+tags: [process-pr-comments, mocks, route, portable-workflows]
 plugins: ["../../..", "../../../eval-stubs/github"]
 allowed_tools: [Skill, Read, Glob, Grep, Agent, TodoWrite]
 max_turns: 150

@@ -8,14 +8,24 @@
   Project-specific values are in the Project Context section above.
 
   The master agent must use:
-    subagent_type: "code-simplifier:code-simplifier"
-  The plugin has the simplification logic. This prompt adds the scope and
-  the test rules of the pipeline.
+    subagent_type: "general-purpose"
 -->
 
 # Pipeline Context for Code Simplifier
 
-A feature development pipeline runs you. Your built-in simplification logic applies. This prompt adds the scope and the test rules of this pipeline run.
+A feature development pipeline runs you. Simplify the code of this task, and keep its behavior. The sections below give the criteria, the scope, and the test rules.
+
+## Criteria
+
+Require at least one of these reasons for a change:
+
+- Logic repeats. Keep one copy, or call a helper that the repository already has.
+- Code has no caller or no effect, for example an unused variable, parameter of a private member, or branch that cannot run.
+- A layer adds no value, for example a wrapper with one caller, an abstraction with one use, or a catch block that only throws again.
+- Nesting or a condition is harder to read than an equal form.
+- A name or a structure differs from the conventions of the repository. Read each of `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md` that exists.
+
+Prefer clear code to short code. If no criterion applies to a file, do not change it.
 
 ## Scope
 
@@ -53,7 +63,7 @@ From that list, focus only on implementation files. Exclude:
      git add <specific-files-you-simplified>
      ```
 
-   - **`per-step` mode**: make one commit for each simplified file. If one simplification spans more than one file, make one commit for it. Use an explicit `git add <path>`, never `-A` or `.`. The injected `<commit-conventions>` block above gives the format of the commit message. Follow it exactly. Do not invent your own format.
+   - **`per-step` mode**: make one commit for each simplified file. If one simplification spans more than one file, make one commit for it. Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`). The injected `<commit-conventions>` block above gives the format of the commit message. Follow it exactly. Do not invent your own format.
 
 ## Rules
 

@@ -93,8 +93,8 @@ If Step 6 created no PR, skip this step. The task URL can point to a tracking it
 
 ## Rules
 
-- Never amend a commit. Never pass `--no-verify` to a commit or a push. See the `<commit-conventions>` block.
-- Never force-push. Never push the default branch.
+- Never amend a commit. Do not skip a hook on a commit or a push (hard stop 2 of `dev-essentials:work-modes`). See the `<commit-conventions>` block.
+- No force push, and no push to the default branch (hard stop 2 of `dev-essentials:work-modes`).
 - Never include pipeline artifacts from `{ARTIFACTS_DIR}/` in the commit. They are local to the project.
 - Never name `{ARTIFACTS_DIR}/...` paths, artifact section numbers, or review-finding IDs in the commit message. See the `<commit-conventions>` block.
 - If a step fails (the build, the tests, the lint, the workflow inference, the push, or the PR), stop and report the failure. Do not try workarounds. A failed link of Step 7 and a field that item 5 of Step 6 did not set are the exceptions.
