@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/Vasar007/vasar-plugins-marketplace/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Vasar007/vasar-plugins-marketplace/actions/workflows/tests.yml) [![Latest release](https://img.shields.io/github/v/release/Vasar007/vasar-plugins-marketplace)](https://github.com/Vasar007/vasar-plugins-marketplace/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![Claude Code plugin marketplace](https://img.shields.io/badge/Claude%20Code-plugin%20marketplace-D97757.svg)](https://code.claude.com/docs/en/plugin-marketplaces)
 
-Claude Code and Codex share these skills. The plugins cover development workflows, technical writing, .NET backends, a personal knowledge base, and meeting preparation.
+Claude Code and Codex share these plugins. They cover development workflows, technical writing, .NET backends, a personal knowledge base, meeting preparation and desktop sounds.
 
 The plugins are generic, except `dotnet-backend-dev`. It is for a .NET backend, and most of its templates assume a private shared framework of guard and wrapper types.
 
@@ -23,6 +23,7 @@ The install command opens the details of the plugin. Read what the plugin adds, 
 
 | Plugin | Group | Version | Purpose |
 |---|---|---|---|
+| [`desktop-sounds`](./essentials/desktop-sounds) | `essentials` | ![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVasar007%2Fvasar-plugins-marketplace%2Fmain%2Fessentials%2Fdesktop-sounds%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version) | Plays a different local sound for each client after setup on a Windows desktop. |
 | [`dev-essentials`](./essentials/dev-essentials) | `essentials` | ![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVasar007%2Fvasar-plugins-marketplace%2Fmain%2Fessentials%2Fdev-essentials%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version) | Cross-stack workflows to plan, implement, review, and document changes, and to keep git and pull requests in order. A hook asks each compaction summary to keep the results of the checks and the facts with no proof. |
 | [`doc-styles`](./essentials/doc-styles) | `essentials` | ![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVasar007%2Fvasar-plugins-marketplace%2Fmain%2Fessentials%2Fdoc-styles%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version) | Writes and rewrites Markdown docs in the style of the OpenBSD manual pages. Name the style to start it, for example "OpenBSD style". A hook lints each such document after a write. |
 | [`dotnet-backend-dev`](./dotnet/dotnet-backend-dev) | `dotnet` | ![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVasar007%2Fvasar-plugins-marketplace%2Fmain%2Fdotnet%2Fdotnet-backend-dev%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version) | Skills, a command, and an agent for .NET backend services with Clean Architecture, DDD, and EF Core. They create the usual parts of a service and its tests, and follow its backend conventions. It declares `dev-essentials` as a dependency. |
@@ -35,6 +36,7 @@ After the install, type one of these first. None of them pushes or deletes. A st
 
 | Plugin | First step | Result |
 |---|---|---|
+| `desktop-sounds` | [Preview local setup](./essentials/desktop-sounds/references/windows.md) | See which events can play a sound. The preview writes no files. |
 | `dev-essentials` | `/dev-essentials:help-review-pr <pull request URL>` | Run it in a clone of the repository of the pull request. Claude writes an HTML review and edits no code. With `--post=all`, it also posts the findings as comments. |
 | `doc-styles` | "Review this document against the OpenBSD style." | Claude reports each difference from the style. |
 | `dotnet-backend-dev` | "Review this controller against the .NET backend conventions." | Claude loads the hub of conventions and compares the controller. |

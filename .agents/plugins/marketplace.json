@@ -5,6 +5,18 @@
   },
   "plugins": [
     {
+      "name": "desktop-sounds",
+      "source": {
+        "source": "local",
+        "path": "./essentials/desktop-sounds"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
       "name": "dev-essentials",
       "source": {
         "source": "local",

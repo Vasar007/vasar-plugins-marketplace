@@ -1,0 +1,6 @@
+{
+  "Stop": {"action": "finish"},
+  "Notification": {"action": "attention", "matcher": "permission_prompt", "field": "notification_type"},
+  "SessionStart": {"action": "start", "matcher": "startup", "field": "source"},
+  "UserPromptSubmit": {"action": "submit"}
+}

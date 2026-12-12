@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Added
+
+- The new `desktop-sounds` plugin 0.1.0 plays local alerts for Claude Code and Codex on a Windows desktop. Each client needs local setup and a separate private pack.
+
 ### Fixed
 
 - The plugin text test now detects internal domain names with capital letters.

@@ -1,0 +1,6 @@
+{
+  "name": "desktop-sounds",
+  "version": "0.1.0",
+  "description": "Play separate local sounds for Claude Code and Codex after setup on a Windows desktop.",
+  "skills": "./skills"
+}

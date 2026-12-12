@@ -8,6 +8,7 @@ Run these commands in a shell with the Codex CLI. Keep only the plugins that you
 
 ```sh
 codex plugin marketplace add https://github.com/Vasar007/vasar-plugins-marketplace.git
+codex plugin add desktop-sounds@vasar-plugins-marketplace
 codex plugin add dev-essentials@vasar-plugins-marketplace
 codex plugin add doc-styles@vasar-plugins-marketplace
 codex plugin add dotnet-backend-dev@vasar-plugins-marketplace
@@ -17,6 +18,7 @@ codex plugin list --marketplace vasar-plugins-marketplace --json
 ```
 
 Look for each selected plugin in `installed`. Start a new session and check the skill list.
+The [desktop sounds plugin](../essentials/desktop-sounds/README.md) has scripts only. For either client, enable, update and remove its local hooks separately.
 To update the catalog, run `codex plugin marketplace upgrade vasar-plugins-marketplace`. Repeat the add commands for your plugins and check their versions.
 To remove one, run `codex plugin remove meetings@vasar-plugins-marketplace` with its name.
 
