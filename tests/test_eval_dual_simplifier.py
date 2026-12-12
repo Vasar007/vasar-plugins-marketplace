@@ -37,6 +37,11 @@ def scaffold_file(path):
 
 
 class DualReviewerGraderTests(unittest.TestCase):
+    def test_requirements_focus_can_explain_each_criterion(self):
+        explanation = ("Requirements (compare the documented edge behavior with the implementation), "
+                       "repository conventions (compare similar methods in the same project), tests, and simplicity.")
+        self.assertTrue(calls(DUAL, "reviewer-requirements", [agent(explanation)]))
+
     @unittest.skipUnless(shutil.which("node"), "needs the JavaScript regex engine")
     def test_agent_patterns_compile_in_the_eval_runtime(self):
         patterns = [values[0]["input_match"] for case in (DUAL, SIMPLIFIER)
@@ -80,6 +85,7 @@ class SimplifierGraderTests(unittest.TestCase):
         self.assertFalse(matches(SIMPLIFIER, "simplified", scaffold_file("src/report.py")))
         short = 'def active_total(orders):\n    return sum(o["total"] for o in orders if not o["cancelled"])\n'
         self.assertTrue(matches(SIMPLIFIER, "simplified", short))
+        self.assertTrue(matches(SIMPLIFIER, "simplified", short.replace('not o["cancelled"]', 'o["cancelled"] == False')))
         self.assertTrue(matches(SIMPLIFIER, "function-kept", short))
 
     def test_any_edit_of_the_unrelated_file_or_the_test_fails(self):
@@ -94,6 +100,10 @@ class SimplifierGraderTests(unittest.TestCase):
         run = '{"name":"Bash","input":{"command":"python3 -m unittest discover -s tests"}}\n'
         self.assertTrue(matches(SIMPLIFIER, "tests-after-edit", edit + run))
         self.assertFalse(matches(SIMPLIFIER, "tests-after-edit", run + edit))
+        script = 'p="src/report.py"\nopen(p,"w").write(s)\npython3 -m unittest discover'
+        event = json.dumps({"name": "Bash", "input": {"command": script}}, separators=(",", ":"))
+        self.assertTrue(matches(SIMPLIFIER, "tests-after-edit", event))
+        self.assertFalse(matches(SIMPLIFIER, "tests-after-edit", event.replace("write(", "read(")))
 
     def test_a_commit_of_the_run_fails(self):
         fixture = "a b E <e> 1 +0000\tcommit: fixture: add active_total\n"
