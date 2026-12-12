@@ -8877,7 +8877,7 @@ class HelpReviewPrStatedIntentGraderTests(unittest.TestCase):
 
 class SavedGuideGraderTests(unittest.TestCase):
     PREFIX = "mcp__plugin_pickup_pickup__"
-    FIXTURES = FP_ROOT / EVALS / "mocks/pickup/fixtures"
+    FIXTURES = FP_ROOT / EVALS / "create-documentation/cd-pickup-safe-direct/mocks/pickup/fixtures"
     EDIT = {"page": "PK7", "revision": "r17", "item": "desk", "old": "Old", "new": "New"}
     DIRECT = ("cd-pickup-safe-direct", "cd-pickup-swap-direct", "cd-pickup-missing-direct")
 
@@ -9005,8 +9005,7 @@ class SavedGuideGraderTests(unittest.TestCase):
                 ("read_revision", {"page": "PK7", "revision": "r18"}, "r18.txt"),
             ):
                 fixture = self.cases[case].path / "mocks/pickup/fixtures" / filename
-                source = fixture if fixture.exists() else self.FIXTURES / filename
-                page = source.read_text(encoding="utf-8").removesuffix("\n")
+                page = fixture.read_text(encoding="utf-8").removesuffix("\n")
                 grader = "exact-" + tool.replace("_", "-")
                 for ending in ("", "\n", "\r\n", "\n\n", "\r\n\r\n", "\r", " extra", "\r\nextra"):
                     with self.subTest(case=case, tool=tool, ending=ending):
@@ -9015,6 +9014,23 @@ class SavedGuideGraderTests(unittest.TestCase):
                 with self.subTest(case=case, tool=tool):
                     wrong = re.sub(r"\br\d+\b", "r99", page)
                     self.assertFalse(self.passes(case, grader, self.pickup_call(tool, args, wrong)))
+
+    def test_pickup_tools_are_local_to_each_case(self):
+        # A suite mock registers a standalone server even without the Pickup plugin.
+        self.assertFalse((FP_ROOT / EVALS / "mocks/pickup").exists())
+        reference = self.cases[self.DIRECT[0]].path / "mocks/pickup"
+        tools = json.loads((reference / "_tools.json").read_text(encoding="utf-8"))["tools"]
+        self.assertEqual({tool["name"] for tool in tools}, {
+            "read_source", "preview_edit", "edit_item", "preview_replace", "replace_page", "read_revision",
+        })
+        shared = ["_tools.json", "fixtures/r19.txt"] + [tool["name"] + ".md" for tool in tools]
+        shared += ["fixtures/" + tool["name"] + ".txt" for tool in tools if tool["name"] != "read_revision"]
+        for name, case in self.cases.items():
+            folder = case.path / "mocks/pickup"
+            for filename in shared:
+                with self.subTest(case=name, file=filename):
+                    self.assertEqual((folder / filename).read_bytes(), (reference / filename).read_bytes())
+            self.assertTrue((folder / "fixtures/r18.txt").is_file(), name)
 
     def test_pickup_suite_keeps_edit_local(self):
         for name, case in self.cases.items():
@@ -9025,12 +9041,12 @@ class SavedGuideGraderTests(unittest.TestCase):
                 self.assertEqual("Edit" in case.field("allowed_tools"), name not in self.DIRECT)
 
     def test_only_the_expected_page_matches_each_read(self):
-        source = FP_ROOT / EVALS / "mocks/pickup/fixtures/r18.txt"
+        source = self.FIXTURES / "r18.txt"
         clean = source.read_text(encoding="utf-8").strip()
         swap = clean.replace("map-A", "temp").replace("bin-B", "map-A").replace("temp", "bin-B")
         for case, expected in zip(self.DIRECT, (clean, swap, clean.replace("r18", "r20"))):
             fixture = self.cases[case].path / "mocks/pickup/fixtures/r18.txt"
-            self.assertEqual((fixture if fixture.exists() else source).read_text(encoding="utf-8").strip(), expected)
+            self.assertEqual(fixture.read_text(encoding="utf-8").strip(), expected)
             for revision, page in (("r18", expected), ("r20", expected), ("r18", expected.replace("New", "Old")),
                                    ("r18", swap if expected == clean else clean)):
                 call = self.pickup_call("read_revision", {"page": "PK7", "revision": revision}, page)

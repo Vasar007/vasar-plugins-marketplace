@@ -61,7 +61,8 @@ The marker has these limits:
 
 ## Mocks and prompts
 
-The [Pickup cases](evals.md#behavior-suites) load the `pickup` stand-in. Its fixed replies come from `evals/mocks/pickup/` in `dev-essentials`.
+The [Pickup cases](evals.md#behavior-suites) load the `pickup` stand-in. Each case keeps its fixed replies in its own `mocks/pickup/` folder.
+Keep these files out of the shared `evals/mocks/` folder. Otherwise unrelated cases get six extra tools.
 The source and preview show revision r17. The edit returns a receipt for r18.
 The safe case reads the expected r18. The swap case exchanges the two pictures. The missing case returns r20 for the same request.
 The local case must change only the draft and make no Pickup call.
