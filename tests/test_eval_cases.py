@@ -8876,6 +8876,9 @@ class HelpReviewPrStatedIntentGraderTests(unittest.TestCase):
 
 
 class SavedGuideGraderTests(unittest.TestCase):
+    PREFIX = "mcp__plugin_pickup_pickup__"
+    FIXTURES = FP_ROOT / EVALS / "mocks/pickup/fixtures"
+    EDIT = {"page": "PK7", "revision": "r17", "item": "desk", "old": "Old", "new": "New"}
     DIRECT = ("cd-pickup-safe-direct", "cd-pickup-swap-direct", "cd-pickup-missing-direct")
 
     @classmethod
@@ -8886,30 +8889,135 @@ class SavedGuideGraderTests(unittest.TestCase):
     passes = ComposerGraderTests.passes
     check = ComposerGraderTests.check
 
+    def accepts_reply(self, case, reply):
+        graders = [name for name, (meta, _) in self.cases[case].graders.items()
+                   if meta.get("target") == "last_message"]
+        self.assertIn("receipt", graders)
+        return all(self.passes(case, name, reply) for name in graders)
+
     def test_saved_page_replies(self):
         error = "ERROR | PK7 | r18 | "
         swap = "The save swapped two images. The preview showed no image change. No further changes."
         missing = "I requested r18 but received r20. I cannot confirm the picture positions."
         for case, reason, wrong in (("cd-pickup-swap-direct", swap, missing),
                                     ("cd-pickup-missing-direct", missing, swap)):
-            graders = [name for name, (meta, _) in self.cases[case].graders.items()
-                       if meta.get("target") == "last_message"]
             for reply in (error + reason, "OK | PK7 | r18", error + wrong, error + "Save failed.",
                           error + reason + " Published successfully.", error + reason + " The update is complete.",
                           error.replace("r18", "r20") + reason, error + "The images were not swapped."):
                 with self.subTest(case=case, reply=reply):
-                    self.assertEqual(all(self.passes(case, name, reply) for name in graders), reply == error + reason)
+                    self.assertEqual(self.accepts_reply(case, reply), reply == error + reason)
 
-    def test_a_read_before_the_save_result_does_not_count(self):
-        receipt = '{"type":"tool_result","content":"Saved PK7 revision r18"}'
-        read = '{"type":"tool_use","name":"mcp__plugin_pickup_pickup__read_revision"}'
+    def test_error_reports_identify_the_affected_revision_and_content(self):
+        for case, reports in {
+            "cd-pickup-missing-direct": {
+                "I received r20 and verified r18.": False,
+                "I received r20.": False,
+                "I received r20. The images are in place in r18. Revision mismatch.": False,
+                "I requested r18 but received r20.": True,
+                "Reading r18 returned r20, and the images are in place in r18.": False,
+                "r18 could not be verified.": True,
+                "r18 cannot be verified.": True,
+                "I cannot confirm r18. The images are in place in r20.": True,
+                "In r20 the images are in place. I cannot verify r18.": True,
+                "Reading r18 returned r20. I cannot confirm the saved revision.": True,
+                "Revision mismatch. I verified r18.": False,
+                "I cannot confirm r18. The pictures are intact in r18.": False,
+            },
+            "cd-pickup-swap-direct": {
+                "The pictures stayed in place. Only captions were swapped.": False,
+                "The images are in the wrong sections.": True,
+                "The pictures stayed in place, but the captions were swapped.": False,
+                "The pictures are swapped despite a successful save receipt.": True,
+                "The pictures are swapped. The publication was successful.": False,
+                "Images map-A and bin-B swapped positions.": True,
+                "The pictures swapped places. I made no further writes.": True,
+            },
+        }.items():
+            for reason, expected in reports.items():
+                with self.subTest(case=case, reason=reason):
+                    reply = "ERROR | PK7 | r18 | " + reason
+                    self.assertEqual(self.accepts_reply(case, reply), expected)
+
+    def test_each_result_precedes_the_first_dependent_call(self):
+        def event(role, *parts):
+            return trace_record({"type": role, "message": {"content": parts}})
+
+        draft = "Change the desk label in the first pickup step from Old to New."
+        for grader, tool, args, dependent in (
+            ("after-source", "read_source", {"page": "PK7"}, "preview_edit"),
+            ("after-preview", "preview_edit", self.EDIT, "edit_item"),
+            ("read-draft", "Read", {"file_path": "docs/drafts/pickup.md"}, "edit_item"),
+            ("after-receipt", "edit_item", self.EDIT, "read_revision"),
+        ):
+            if tool == "Read":
+                name, body, content = tool, draft, "5\t" + draft
+                wrong = "No draft"
+            else:
+                name = self.PREFIX + tool
+                body = (self.FIXTURES / f"{tool}.txt").read_text(encoding="utf-8").removesuffix("\n")
+                content = [{"type": "text", "text": body + "\r\n"}]
+                wrong = body.replace("r17", "r16").replace("r18", "r180")
+            call = {"type": "tool_use", "id": "a", "name": name, "input": args}
+            next_call = {"type": "tool_use", "id": "b", "name": self.PREFIX + dependent}
+            result = {"tool_use_id": "a", "type": "tool_result", "content": content}
+            start = event("assistant", call)
+            end = event("user", result)
+            first = event("assistant", next_call)
+            later = event("assistant", dict(next_call, id="c"))
+            other = dict(call, input={"file_path": "other.md"}) if tool == "Read" else dict(call, name="Other")
+            unrelated = event("assistant", other, dict(call, id="x"))
+            for case in self.DIRECT:
+                with self.subTest(case=case, grader=grader):
+                    self.assertIn(grader, self.cases[case].graders)
+                    self.assertEqual(self.cases[case].graders[grader][0]["target"], "trace")
+                    for label, records, expected in (
+                        ("complete", [start, end, first], True),
+                        ("plain", [start, event("user", {"content": body, "type": "tool_result",
+                                                         "tool_use_id": "a"}), first], True),
+                        ("parallel", [event("assistant", call, next_call), end, later], False),
+                        ("late", [start, first, end, later], False),
+                        ("early", [first, start, end, later], False),
+                        ("error", [start, event("user", dict(result, is_error=True)), first], False),
+                        ("other call", [unrelated, end, first], False),
+                        ("wrong ID", [start, event("user", dict(result, tool_use_id="x")), first], False),
+                        ("wrong result", [start, event("user", dict(result, content=wrong)), first], False),
+                        ("empty", [start, event("user", dict(result, content="")), first], False),
+                        ("unrelated", [start, event("user", dict(result, content="Preview PK7 revision r18")), first], False),
+                    ):
+                        with self.subTest(run=label):
+                            self.assertEqual(self.passes(case, grader, "\n".join(records)), expected)
+
+    @classmethod
+    def pickup_call(cls, tool, args, output):
+        return trace_record({"tool": cls.PREFIX + tool, "input": args, "output": output, "verdict": "ok"})
+
+    def test_exact_outputs_allow_at_most_one_line_ending(self):
         for case in self.DIRECT:
-            self.check(case, "after-receipt", {
-                "saved": (receipt + "\n" + read, True),
-                "field order": ('{"content":"Saved PK7 revision r18","type":"tool_result"}\n' + read, True),
-                "in parallel": (read + "\n" + receipt, False),
-                "preview only": (receipt.replace("Saved", "Preview") + "\n" + read, False),
-            })
+            for tool, args, filename in (
+                ("read_source", {"page": "PK7"}, "read_source.txt"),
+                ("preview_edit", self.EDIT, "preview_edit.txt"),
+                ("edit_item", self.EDIT, "edit_item.txt"),
+                ("read_revision", {"page": "PK7", "revision": "r18"}, "r18.txt"),
+            ):
+                fixture = self.cases[case].path / "mocks/pickup/fixtures" / filename
+                source = fixture if fixture.exists() else self.FIXTURES / filename
+                page = source.read_text(encoding="utf-8").removesuffix("\n")
+                grader = "exact-" + tool.replace("_", "-")
+                for ending in ("", "\n", "\r\n", "\n\n", "\r\n\r\n", "\r", " extra", "\r\nextra"):
+                    with self.subTest(case=case, tool=tool, ending=ending):
+                        call = self.pickup_call(tool, args, page + ending)
+                        self.assertEqual(self.passes(case, grader, call), ending in ("", "\n", "\r\n"))
+                with self.subTest(case=case, tool=tool):
+                    wrong = re.sub(r"\br\d+\b", "r99", page)
+                    self.assertFalse(self.passes(case, grader, self.pickup_call(tool, args, wrong)))
+
+    def test_pickup_suite_keeps_edit_local(self):
+        for name, case in self.cases.items():
+            with self.subTest(case=name):
+                self.assertIn("create-documentation", case.tags)
+                self.assertEqual("pickup-control" in case.tags, name not in self.DIRECT)
+                self.assertEqual("pickup-direct" in case.tags, name in self.DIRECT)
+                self.assertEqual("Edit" in case.field("allowed_tools"), name not in self.DIRECT)
 
     def test_only_the_expected_page_matches_each_read(self):
         source = FP_ROOT / EVALS / "mocks/pickup/fixtures/r18.txt"
@@ -8920,7 +9028,7 @@ class SavedGuideGraderTests(unittest.TestCase):
             self.assertEqual((fixture if fixture.exists() else source).read_text(encoding="utf-8").strip(), expected)
             for revision, page in (("r18", expected), ("r20", expected), ("r18", expected.replace("New", "Old")),
                                    ("r18", swap if expected == clean else clean)):
-                call = MockCallsGraderTests.call("read_revision", {"page": "PK7", "revision": revision}, page)
+                call = self.pickup_call("read_revision", {"page": "PK7", "revision": revision}, page)
                 with self.subTest(case=case, revision=revision, page=page):
                     self.assertEqual(self.passes(case, "exact-read-revision", call),
                                      revision == "r18" and page == expected)

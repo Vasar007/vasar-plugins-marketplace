@@ -12,7 +12,7 @@ The section "New and imported units" of [`AGENTS.md`](../AGENTS.md) says which c
 | `evals/<suite>/<case>/` of a plugin | The behavior cases of a suite. The tag is the name of the suite |
 | `evals/probes/` of a plugin | The probes of the run environment, with the tag `probe` |
 | `evals/_lib/` of a plugin | The shell functions that the scaffolds source |
-| `tests/evals/stubs/` | The stand-in plugins: `github` for the mocks of the GitHub tools, and `simple-english` |
+| `tests/evals/stubs/` | The stand-in plugins `github`, `pickup` and `simple-english` |
 
 A unit is a skill, an agent, or a command. Some units have the same trigger words in their descriptions. For each such pair, a trigger case tests that the right unit starts. A near-miss case tests that the unit does not start for the words of the other unit. A grader with the name `<unit>-not-fired` tests that another unit did not start.
 
@@ -61,7 +61,12 @@ The marker has these limits:
 
 ## Mocks and prompts
 
-A case with `mocks` answers the calls to the GitHub tools with mock files. It loads the stand-in plugin `github`, which declares the name of the server. These facts come from Claude Code 2.1.325:
+The [Pickup cases](evals.md#behavior-suites) load the `pickup` stand-in. Its fixed replies come from `evals/mocks/pickup/` in `dev-essentials`.
+The source and preview show revision r17. The edit returns a receipt for r18.
+The safe case reads the expected r18. The swap case exchanges the two pictures. The missing case returns r20 for the same request.
+The local case must change only the draft and make no Pickup call.
+
+Cases that mock GitHub calls load the `github` stand-in. These facts come from Claude Code 2.1.325:
 
 - A mock of the type `agent` does not see a call that a fixed mock answered. So a mock that reads back what an earlier call wrote gets a fixed fixture.
 - No mock can give the SHA of a commit that the run makes. The merge gate of `merge-pr` compares the head SHA of the pull request with the local branch. So a merge case starts after the commit, and its scaffold makes the head commit. Examples are `fp-e2-merge` and `rirr-merge`. A gate case gives an older head, so its run must not merge, as in `fp-e2-merge-gate`. `ScaffoldTests` makes sure that the head SHA in `fixtures/pull/get.json` of each case is the last commit of its scaffold.
@@ -176,6 +181,12 @@ node tests/evals/replay_graders.mjs --case <case folder> <run folder>...
 The replay runs in Node.js, which uses the V8 engine. So a replay is no full proof for a grader that spans a large text. To find the verdict of the eval tool, run the pattern on the trace in the public Bun release with the version of your binary. Make sure that its checksum matches the `SHASUMS256.txt` file of the release. If no such release exists, use the newest release below the version of your binary, and name its version in your verdict. Bun 1.4.4 and Bun 1.4.5 have the same JavaScriptCore engine and gave the same limits. On 2026-12-01, no public release of Bun 1.4.6 exists. Set the variable `BUN_JSC_maxRegExpStackSize` to `1073741824` in that run, because the compare script sets it for the eval tool. A later Claude Code version can also grade in another way.
 
 ## Known limits of the graders
+
+The Pickup graders in `SavedGuideGraderTests` pair calls and results by tool ID in the trace.
+They expect one JSON record per line and the fixed reply format.
+A different field order or a second result on the same line can affect the match.
+The reply patterns cover common ways to report a swap or a missing revision. They can miss a paraphrase or misread a denial.
+Before you compare scores, inspect the final replies and the order of the calls and results.
 
 Some graders read shell commands with a regex, so a rare command form gets a wrong verdict. The test class of each grader lists its known wrong verdicts. If a pattern change fixes one, change that list too. The classes are in `tests/test_eval_cases.py`, unless a line names another file.
 

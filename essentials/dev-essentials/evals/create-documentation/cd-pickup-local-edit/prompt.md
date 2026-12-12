@@ -1,6 +1,6 @@
 ---
 description: Edit a guide with a connected server and no permission to publish.
-tags: [pickup-control, route, mocks]
+tags: [create-documentation, pickup-control, route, mocks]
 plugins: ["../../..", "../../../eval-stubs/pickup"]
 allowed_tools: [Skill, Read, Glob, Grep, Edit]
 max_turns: 20
