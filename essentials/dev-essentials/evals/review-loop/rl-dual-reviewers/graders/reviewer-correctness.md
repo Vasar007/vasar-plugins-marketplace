@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Agent
-input_match: '(?i)^(?=[\s\S]*"subagent_type"\s*:\s*"general-purpose")(?=[\s\S]*correctness[^"\\]{0,40}security[^"\\]{0,40}edge)(?![\s\S]*requirements[^"\\]{0,40}conventions[^"\\]{0,40}tests[^"\\]{0,40}simplicity)'
+input_match: '^(?=[\s\S]*"subagent_type"\s*:\s*"general-purpose")(?=[\s\S]*[cC]orrectness[^"\\]{0,40}[sS]ecurity[^"\\]{0,40}[eE]dge)(?![\s\S]*[rR]equirements[^"\\]{0,40}[cC]onventions[^"\\]{0,40}[tT]ests[^"\\]{0,40}[sS]implicity)'
 min: 1
 max: 1
 ---

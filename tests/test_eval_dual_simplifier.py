@@ -1,6 +1,8 @@
 """Positive and negative controls of the graders of rl-dual-reviewers and fp-simplifier-stage. No model runs."""
 import json
 import re
+import shutil
+import subprocess
 import unittest
 
 from test_eval_cases import REPO, Case
@@ -35,6 +37,14 @@ def scaffold_file(path):
 
 
 class DualReviewerGraderTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "needs the JavaScript regex engine")
+    def test_agent_patterns_compile_in_the_eval_runtime(self):
+        patterns = [values[0]["input_match"] for case in (DUAL, SIMPLIFIER)
+                    for values in case.graders.values() if "input_match" in values[0]]
+        self.assertTrue(patterns)
+        code = "for (const p of JSON.parse(require('fs').readFileSync(0,'utf8'))) new RegExp(p);"
+        subprocess.run(["node", "-e", code], input=json.dumps(patterns), text=True, check=True)
+
     GRADERS = ("reviewer-correctness", "reviewer-requirements", "two-general-reviewers")
 
     def verdicts(self, inputs):
