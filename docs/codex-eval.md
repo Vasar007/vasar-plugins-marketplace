@@ -6,9 +6,14 @@ Use Python 3.10 or later, a signed-in Codex CLI, and a trusted plugin. Start in 
 ## Load the command
 
 In PowerShell, use the standalone `codex.exe` and `python.exe`. The wrapper skips an npm-only installation.
+Build the launcher in a user folder. A native launcher preserves `--` and commas in arguments.
 
 ```powershell
-. "$PWD/tools/codex-eval.ps1"
+$dir = "$HOME/.local/share/vasar-codex/eval"
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+Copy-Item tools/codex_eval.py, tools/codex-eval.ps1 -Destination $dir
+& "$env:SystemRoot/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo "/out:$dir/CodexEval.exe" tools/CodexEval.cs
+. "$dir/codex-eval.ps1"
 ```
 
 In Bash, run this command.
@@ -17,8 +22,8 @@ In Bash, run this command.
 source "$PWD/tools/codex-eval.sh"
 ```
 
-For a permanent setup, copy the shell file and `tools/codex_eval.py` into the same user folder.
-Source the shell file by absolute path in your profile. Update both files together.
+For a permanent Bash setup, copy the shell file and `tools/codex_eval.py` into the same user folder.
+Source the shell file by absolute path in your profile. Update the files together and rebuild the Windows launcher.
 To uninstall, remove that profile line and open a new shell.
 For a script without a profile, use `python3 -I -B tools/codex_eval.py` instead of `codex plugin eval`.
 
@@ -41,7 +46,8 @@ If the selection includes an unsupported case, the command stops before it calls
 - A read does not prove that the model followed the skill. For a workflow, test its result separately.
 - For a Claude command, agent, mock or scaffold, use the [Claude runner](evals.md#choose-the-client).
 
-The exit status is 0 for success, 1 for a failed run, and 2 for an unsupported case or a usage error.
+The exit status is 0 for success, 1 for failure or an inconclusive result, and 2 for unsupported input or a usage error.
+An unclear read can hide a skill activation. Investigate `INCONCLUSIVE` separately from a skill regression.
 Give each report a new path outside the plugin. Keep the reports local. They can contain model output and local paths.
 
 ## Limits

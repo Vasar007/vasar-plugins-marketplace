@@ -269,16 +269,22 @@ def load_trigger_case(path, plugin, skills, markers):
     return {"name": path.name, "kind": "trigger", "prompt": prompt, "skills": checks}
 
 
+def load_case(path, plugin, skills, markers):
+    if path.suffix == ".json":
+        return load_json_case(path)
+    return load_trigger_case(path, plugin, skills, markers)
+
+
 def select_cases(plugin, skills, markers, names, tag):
     cases = find_cases(plugin)
     chosen = []
     for name in names or []:
-        if name.endswith(".json"):
+        if name in cases:
+            path = cases[name]
+        elif name.endswith(".json"):
             path = Path(name).resolve()
             if not path.is_file():
                 raise Unsupported(f"no case file: {name}")
-        elif name in cases:
-            path = cases[name]
         else:
             raise Unsupported(f"no case with the name {name}")
         chosen.append(path)
@@ -289,8 +295,7 @@ def select_cases(plugin, skills, markers, names, tag):
     loaded, problems = [], []
     for path in chosen:
         try:
-            loaded.append(load_json_case(path) if path.suffix == ".json"
-                          else load_trigger_case(path, plugin, skills, markers))
+            loaded.append(load_case(path, plugin, skills, markers))
         except Unsupported as error:
             problems.append(str(error))
     if problems:
@@ -381,6 +386,7 @@ def output_lines(command):
     for line in str(command.get("aggregated_output") or "").split("\n"):
         line = line.strip()
         lines.add(line)
+        lines.add(re.sub(r"^\d+\s+", "", line))
         lines.add(line[LINE_PREFIX.match(line).end():].strip())
     return lines
 
@@ -402,10 +408,21 @@ def unknown_reads(commands, skills, markers):
     The skills for which "no read" cannot be trusted: a partial, unattributed, or blocked read is possible.
     """
     unknown = set()
-    if commands and all(command.get("exit_code") != 0 for command in commands):
+    def harmless_miss(command):
+        text = str(command.get("command", ""))
+        if re.search(r"skill|\.agents|[;&|\n]", text, re.I):
+            return False
+        if command.get("exit_code") == 1 and not command.get("aggregated_output"):
+            return bool(re.search(r"\b(rg|grep)\b", text))
+        return bool(re.search(r"\bgit(?:\.exe)?\s+(status|diff|log|branch|rev-parse)\b", text, re.I))
+
+    if commands and all(command.get("exit_code") != 0 for command in commands) and not all(
+            harmless_miss(command) for command in commands):
         return set(skills)
     for command in commands:
         text = str(command.get("command"))
+        if command.get("exit_code") != 0 and harmless_miss(command):
+            continue
         if command.get("exit_code") != 0 and READ_ATTEMPT.search(text):
             return set(skills)
         lines = output_lines(command)
@@ -429,7 +446,7 @@ def grade(case, message, read, unknown=()):
             wanted = "a read" if check["expect"] else "no read"
             failures.append(f"{check['grader']}: expected {wanted} of {check['skill']}/SKILL.md")
         elif not check["expect"] and check["skill"] in unknown:
-            failures.append(f"{check['grader']}: a partial or failed command can have read {check['skill']}/SKILL.md, "
+            failures.append(f"inconclusive: {check['grader']}: a partial or failed command can have read {check['skill']}/SKILL.md, "
                             "so the skill reads are not known")
     failures += [f"required pattern not found: {p.pattern}" for p in case.get("required", ()) if not p.search(message)]
     failures += [f"forbidden pattern found: {p.pattern}" for p in case.get("forbidden", ()) if p.search(message)]
@@ -504,7 +521,10 @@ def run_case(case, skills, markers, command, timeout):
             result.update(skills_read=read, final_message=message, usage=usage)
             if not failures:
                 failures = grade(case, message, read, unknown_reads(commands, skills, markers))
-    result.update(passed=not failures, failures=failures, seconds=round(time.monotonic() - started, 1))
+    verdict = "pass" if not failures else "fail"
+    if failures and all(msg.startswith("inconclusive:") for msg in failures):
+        verdict = "inconclusive"
+    result.update(passed=not failures, verdict=verdict, failures=failures, seconds=round(time.monotonic() - started, 1))
     return result
 
 
@@ -580,7 +600,7 @@ def main(argv=None):
         if args.list:
             for name, path in sorted(find_cases(plugin).items()):
                 try:
-                    select_cases(plugin, skills, markers, [name], None)
+                    load_case(path, plugin, skills, markers)
                     status = "supported"
                 except Unsupported as error:
                     status = "unsupported: " + str(error).split("\n")[-1]
@@ -618,8 +638,10 @@ def main(argv=None):
         for case in cases:
             runs = [run_case(case, skills, markers, command, args.timeout) for _ in range(args.runs)]
             passed = all(run["passed"] for run in runs)
-            report["cases"].append({"name": case["name"], "kind": case["kind"], "passed": passed, "runs": runs})
-            print(f"{'PASS' if passed else 'FAIL'} {case['name']} "
+            verdict = "pass" if passed else "fail" if any(r["verdict"] == "fail" for r in runs) else "inconclusive"
+            report["cases"].append({"name": case["name"], "kind": case["kind"], "passed": passed,
+                                    "verdict": verdict, "runs": runs})
+            print(f"{verdict.upper()} {case['name']} "
                   f"({sum(run['passed'] for run in runs)}/{len(runs)} runs)")
             for failure in sorted({failure for run in runs for failure in run["failures"]}):
                 print(f"  {failure}")

@@ -21,7 +21,7 @@ from testkit import ScratchCase, clean_env, git_init, run
 WSL = REPO / "tools" / "wsl"
 SHEBANG = "#!/usr/bin/env bash"
 STRICT = "set -euo pipefail"
-SOURCED = {"tools/wsl/common.sh"}
+SOURCED = {"tools/wsl/common.sh", "tools/codex-eval.sh"}
 STUB_WSL = """#!/usr/bin/env bash
 # Stand-in for wsl.exe: log the arguments, drop the options of wsl.exe, and run the command here.
 # Like wsl.exe, it reads all its standard input before the command starts.

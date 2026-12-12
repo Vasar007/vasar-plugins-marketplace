@@ -105,6 +105,7 @@ class GradingTests(CodexEvalCase):
         result, text, _ = self.run_main("--case", "beta-quiet", outputs=[stream(event)])
         self.assertEqual(result, 1)
         self.assertIn("skill reads are not known", text)
+        self.assertIn("INCONCLUSIVE", text)
 
     def test_one_failed_run_of_two_fails_the_case(self):
         good = stream(command_event("\n".join(ALPHA)))
@@ -248,6 +249,19 @@ class CommandTests(CodexEvalCase):
 
 
 class OutputFormTests(CodexEvalCase):
+    def test_line_numbers_preserve_bullets_and_table_markers(self):
+        items = ["- do this task", "| first | second |", "- another rule"]
+        event = command_event("\n".join(f"{n}\t{line}" for n, line in enumerate(items, 1)))
+        self.assertEqual(codex_eval.skills_read([event["item"]], {"demo": set(items)}), ["demo"])
+
+    def test_empty_file_search_and_git_status_do_not_imply_a_blocked_skill_read(self):
+        self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
+        for cmd, code in [("rg --files", 1), ("git status", 128)]:
+            event = command_event("", command=cmd)
+            event["item"].update(exit_code=code, status="failed")
+            result, text, _ = self.run_main("--case", "beta-quiet", outputs=[stream(event)])
+            self.assertEqual(result, 0, text)
+
     def test_numbered_and_prefixed_reads_count(self):
         forms = {"nl and cat -n": "{n:6}\t{line}", "grep -n": "{n}:{line}", "grep -n context": "{n}-{line}",
                  "rg -n with a file": ".agents\\skills\\alpha\\SKILL.md:{n}:{line}",
