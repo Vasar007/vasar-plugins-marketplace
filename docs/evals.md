@@ -4,10 +4,33 @@ This page is for a contributor who measures a change of a skill, an agent, or a 
 
 An eval case is a prompt and its graders. A grader is a pass or fail test of a run. `claude plugin eval` runs the cases of a plugin and scores them. Each run calls a model on your account, so CI does not run the evals. The docs page [Test plugins with evals](https://code.claude.com/docs/en/plugin-evals) describes the case format.
 
+## Choose the client
+
+Start with the behavior that can break. Choose the least expensive run that can observe it.
+
+| Change | Evidence |
+| --- | --- |
+| Shared text or logic with the same observable result | One matched model set on Codex or Claude Code. Include a positive case and a near miss for a trigger. |
+| A tool, hook, permission, skill lookup or agent dispatch specific to one client | Run the affected case in that client. Use a real event for a hook. |
+| Different client paths for the same feature | Run the affected scenarios in both clients. Run common cases once. |
+| A grader cannot observe the result | Use a capable runner or add an integration test. Report any remaining gap. |
+
+Use the same model, judge, prompt, fixture, case files, and run count on both sides of each comparison.
+Compare each client to its own baseline. Never average scores between clients.
+Repeat noisy cases and investigate regressions. A skipped case, a timeout or an unsupported grader gives no evidence of a pass.
+Record the revisions, client versions, model IDs, failures, elapsed time, usage and the reason for the client choice.
+
+For a new unit in an existing plugin, compare the commit before the unit with the candidate.
+For a new standalone Claude plugin, use `claude plugin eval <plugin> --ablation with-without`.
+For a dependent plugin without a comparable base, use `compare_versions.py baseline` and record that limit.
+For Codex, run the same supported case in both checkouts. Save the reports separately.
+Use Claude Code for cases that need scaffolds, mock plugins, a tool trace from Claude, or a judge that the Codex runner lacks.
+
 ## Choose the command
 
 | Goal | Command |
 | --- | --- |
+| Check an answer or a supported skill trigger on a Codex model | [Local Codex command](codex-eval.md) |
 | Compare a base commit with a head commit | `python3 tests/evals/compare_versions.py run` |
 | Record the scores of one commit | `python3 tests/evals/compare_versions.py baseline` |
 | Compare result files that you already have | `python3 tests/evals/compare_versions.py compare --base <files> --head <files>` |

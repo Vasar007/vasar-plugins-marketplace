@@ -1,0 +1,7 @@
+{
+  "description": "A plain answer case. It shows the JSON case format and calls no tool.",
+  "tags": ["codex-smoke"],
+  "prompt": "Run no command. Reply with the single word READY.",
+  "required": ["\\bREADY\\b"],
+  "forbidden": ["(?i)\\berror\\b"]
+}
