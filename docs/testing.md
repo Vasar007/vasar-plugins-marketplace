@@ -4,6 +4,10 @@ This page is for a contributor who changes this marketplace. It tells you how to
 
 ## Run the tests
 
+Run the unit tests before model calls. For skill changes, follow [Choose the client](evals.md#choose-the-client).
+Test a shared outcome on one model set. Exercise each client path that differs, with a failing control for each new grader.
+The [Codex runner](codex-eval.md) supports a subset of the cases. Its unit tests use recorded event shapes and need no account.
+
 Run all tests from the repository root:
 
 ```bash

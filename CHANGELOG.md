@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Added in the repository
+
+- The local `codex plugin eval` command runs answer checks and supported skill triggers. The eval guide explains how to choose Codex, Claude Code, or both.
+
 ## dev-essentials 6.28.0, doc-styles 1.1.9, and kb 0.6.0 in release [7.31.0] - 2026-12-12
 
 Codex and Claude Code can install the same skills from this repository. The Claude hooks stay in Claude Code.

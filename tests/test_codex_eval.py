@@ -1,0 +1,363 @@
+"""Tests of tools/codex_eval.py. No test starts codex or calls a model."""
+import contextlib
+import io
+import json
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from support import REPO, load_module
+from testkit import ScratchCase
+
+codex_eval = load_module("codex_eval", REPO / "tools" / "codex_eval.py")
+
+ALPHA = ["Write the alpha report from the notes of the user.",
+         "Put each open question at the end of the report.",
+         "Never change a file of the project for this report."]
+BETA = ["Plan the beta release from the list of merged changes.",
+        "Ask the user before you choose the version number.",
+        "Write the release plan into the notes of the task."]
+FIRES = "type: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?{}\"'"
+NOT_FIRED = FIRES + "\nmin: 0\nmax: 0\narm: both"
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def command_event(output, command="pwsh -Command 'Get-Content SKILL.md'"):
+    # The shape that codex exec 0.177.3 printed for a shell read.
+    return {"type": "item.completed", "item": {"id": "item_0", "type": "command_execution", "command": command,
+                                               "aggregated_output": output, "exit_code": 0, "status": "completed"}}
+
+
+def stream(*items, message="done", end=True):
+    events = [{"type": "thread.started", "thread_id": "t"}, {"type": "turn.started"}, *items,
+              {"type": "item.completed", "item": {"id": "item_9", "type": "agent_message", "text": message}}]
+    if end:
+        events.append({"type": "turn.completed", "usage": {"input_tokens": 2, "output_tokens": 2}})
+    return "".join(json.dumps(event) + "\n" for event in events)
+
+
+class CodexEvalCase(ScratchCase):
+    def setUp(self):
+        super().setUp()
+        self.plugin = self.tmp / "plugin"
+        for name, body in (("alpha", ALPHA), ("beta", BETA)):
+            write(self.plugin / "skills" / name / "SKILL.md",
+                  f"---\nname: {name}\ndescription: The {name} skill.\n---\n\n" + "\n".join(body) + "\n")
+        self.add_case("alpha-fires", fires=FIRES.format("alpha"), other=NOT_FIRED.format("beta"))
+
+    def add_case(self, name, extra="", **graders):
+        folder = self.plugin / "evals" / "triggers" / name
+        write(folder / "prompt.md", f"---\ntags: [triggers]\nallowed_tools: [Skill, Read]\n{extra}---\n\nDo it.\n")
+        for grader, text in graders.items():
+            write(folder / "graders" / f"{grader}.md", f"---\n{text}\n---\n")
+        return folder
+
+    def run_main(self, *args, outputs=(), code=0):
+        """Run main with a fake codex process. Return (exit code, stdout and stderr, fake)."""
+        fake = mock.Mock(side_effect=[(code, out, "boom") for out in outputs])
+        text = io.StringIO()
+        with mock.patch.object(codex_eval, "run_codex", fake), \
+                mock.patch.object(codex_eval.shutil, "which", return_value="codex"), \
+                mock.patch.object(codex_eval, "home_skill_files", return_value=["/home/x/SKILL.md"]), \
+                contextlib.redirect_stdout(text), contextlib.redirect_stderr(text):
+            result = codex_eval.main([str(self.plugin), *args])
+        return result, text.getvalue(), fake
+
+
+class GradingTests(CodexEvalCase):
+    def test_read_of_the_right_skill_passes_and_reports(self):
+        out = self.tmp / "report.json"
+        result, _, _ = self.run_main("--case", "alpha-fires", "--out", str(out),
+                                     outputs=[stream(command_event("\r\n".join(ALPHA)))])
+        self.assertEqual(result, 0)
+        report = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(report["cases"][0]["runs"][0]["skills_read"], ["alpha"])
+        self.assertIn("proxy", report["grading"])
+
+    def test_a_name_in_the_answer_or_command_is_not_a_read(self):
+        event = command_event(".agents/skills/alpha/SKILL.md\nname: alpha", command="rg --files alpha/SKILL.md")
+        result, text, _ = self.run_main("--case", "alpha-fires",
+                                        outputs=[stream(event, message="I used alpha/SKILL.md.")])
+        self.assertEqual(result, 1)
+        self.assertIn("expected a read of alpha", text)
+
+    def test_one_matched_line_of_a_search_is_not_a_read(self):
+        result, _, _ = self.run_main("--case", "alpha-fires", outputs=[stream(command_event(ALPHA[0]))])
+        self.assertEqual(result, 1)
+
+    def test_a_bulk_read_also_counts_for_the_skill_that_must_not_start(self):
+        result, text, _ = self.run_main("--case", "alpha-fires",
+                                        outputs=[stream(command_event("\n".join(ALPHA + BETA)))])
+        self.assertEqual(result, 1)
+        self.assertIn("expected no read of beta", text)
+
+    def test_a_blocked_read_does_not_pass_as_not_started(self):
+        self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
+        event = command_event("Access to the path is denied.", command="Get-Content beta/SKILL.md")
+        event["item"].update(exit_code=1, status="failed")
+        result, text, _ = self.run_main("--case", "beta-quiet", outputs=[stream(event)])
+        self.assertEqual(result, 1)
+        self.assertIn("skill reads are not known", text)
+
+    def test_one_failed_run_of_two_fails_the_case(self):
+        good = stream(command_event("\n".join(ALPHA)))
+        result, text, _ = self.run_main("--case", "alpha-fires", "--runs", "2", outputs=[good, stream()])
+        self.assertEqual(result, 1)
+        self.assertIn("(1/2 runs)", text)
+
+    def test_json_case_patterns(self):
+        case = write(self.tmp / "answer.json",
+                     json.dumps({"prompt": "Say it.", "required": ["READY"], "forbidden": ["sorry"]}))
+        for message, wanted in (("READY", 0), ("not yet", 1), ("READY, sorry", 1)):
+            result, _, _ = self.run_main("--case", str(case), outputs=[stream(message=message)])
+            self.assertEqual(result, wanted, message)
+
+
+class FailureTests(CodexEvalCase):
+    """Each broken run fails, also when the skill reads are right."""
+
+    def assert_run_fails(self, output, text, code=0):
+        self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
+        result, printed, _ = self.run_main("--case", "beta-quiet", outputs=[output], code=code)
+        self.assertEqual(result, 1, printed)
+        self.assertIn(text, printed)
+
+    def test_broken_streams_and_model_errors(self):
+        failed = {"type": "turn.failed", "error": {"message": "model is not available"}}
+        spawned = {"type": "item.completed", "item": {"id": "i", "type": "collab_tool_call"}}
+        for output, text in ((stream() + "{oops\n", "bad event"),
+                             (stream(end=False), "turn.completed"),
+                             (stream(failed), "model is not available"),
+                             (stream({"type": "error", "message": "no access"}), "no access"),
+                             (stream(spawned), "collab_tool_call"),
+                             (stream(message=""), "no final answer"),
+                             ("", "no final answer")):
+            with self.subTest(text=text):
+                self.assert_run_fails(output, text)
+
+    def test_nonzero_exit_code(self):
+        self.assert_run_fails(stream(), "exit code 3", code=3)
+
+    def test_timeout_kills_the_process(self):
+        sleeper = [sys.executable, "-c", "import time; time.sleep(30)"]
+        with self.assertRaises(TimeoutError):
+            codex_eval.run_codex(sleeper, "prompt", self.tmp, 1)
+
+    def test_utf8_goes_in_and_out(self):
+        echo = [sys.executable, "-c", "import sys; sys.stdout.buffer.write(sys.stdin.buffer.read() + b'\\xff')"]
+        self.assertEqual(codex_eval.run_codex(echo, "héllo ✓", self.tmp, 30)[1], "héllo ✓�")
+
+
+class UnsupportedTests(CodexEvalCase):
+    """An unsupported input exits with 2 before the first codex call."""
+
+    def assert_refused(self, text, *args):
+        result, printed, fake = self.run_main(*(args or ("--case", "bad")))
+        self.assertEqual(result, 2, printed)
+        self.assertIn(text, printed)
+        fake.assert_not_called()
+
+    def test_graders_that_the_runner_cannot_grade(self):
+        for grader, text in (
+                (FIRES.format("alpha").replace("tool: Skill", "tool: Agent"), "tool_used grader of the Skill"),
+                ("type: llm", "tool_used grader of the Skill"),
+                (NOT_FIRED.format("gamma"), "not a skill of this plugin"),
+                (NOT_FIRED.format("(?:alpha|gamma)"), "input_match"),
+                (FIRES.format("alpha") + "\nmax: 2", "max 0")):
+            with self.subTest(text=text, grader=grader):
+                self.add_case("bad", grader=grader)
+                self.assert_refused(text)
+
+    def test_scaffold_other_plugin_and_unknown_key(self):
+        folder = self.add_case("bad", fires=FIRES.format("alpha"))
+        write(folder / "scaffold.sh", "exit 1\n")
+        self.assert_refused("scaffold.sh")
+        (folder / "scaffold.sh").unlink()
+        self.add_case("bad", extra='plugins: ["../../..", "../../../.deps/other"]\n')
+        self.assert_refused("another plugin")
+        self.add_case("bad", extra="mocks: yes\n")
+        self.assert_refused("unsupported keys")
+
+    def test_cases_with_the_same_name_get_their_path(self):
+        for suite in ("one", "two"):
+            write(self.plugin / "evals" / suite / "same" / "case.yaml", "tags: [x]\n")
+        self.assertLessEqual({"one/same", "two/same", "alpha-fires"}, set(codex_eval.find_cases(self.plugin)))
+        self.assert_refused("no case with the name same", "--case", "same")
+
+    def test_one_unsupported_case_of_a_tag_stops_the_whole_tag(self):
+        self.add_case("bad", grader="type: llm")
+        self.assert_refused("no model call was made", "--tag", "triggers")
+
+    def test_bad_json_case(self):
+        for data, text in (({"prompt": "x"}, "required or a forbidden"),
+                           ({"prompt": "x", "required": ["("]}, "bad pattern"),
+                           ({"prompt": "x", "required": ["a"], "scaffold": "rm"}, "unknown keys")):
+            write(self.plugin / "evals" / "codex" / "bad.json", json.dumps(data))
+            self.assert_refused(text)
+
+    def test_out_inside_the_plugin(self):
+        self.assert_refused("outside the plugin", "--case", "alpha-fires", "--out", str(self.plugin / "r.json"))
+
+    def test_link_in_a_skill(self):
+        link = self.plugin / "skills" / "alpha" / "link.md"
+        try:
+            link.symlink_to(self.plugin / "skills" / "beta" / "SKILL.md")
+        except OSError:
+            self.skipTest("this account cannot make a symlink")
+        self.assert_refused("links are not allowed", "--case", "alpha-fires")
+
+
+class CommandTests(CodexEvalCase):
+    def test_command_is_isolated_and_read_only(self):
+        command = codex_eval.build_command("codex", "gpt-x", ['C:/h/a "b"/SKILL.md'])
+        for flag in ("--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check"):
+            self.assertIn(flag, command)
+        self.assertEqual(command[command.index("--sandbox") + 1], "read-only")
+        self.assertIn('skills.config=[{path="C:/h/a \\"b\\"/SKILL.md",enabled=false}]', command)
+        self.assertEqual(command[-3:], ["-m", "gpt-x", "-"])
+        self.assertFalse([part for part in command if "dangerously" in part])
+
+    def test_work_folder_has_only_the_plugin_skills_and_is_removed(self):
+        seen = {}
+
+        def fake(command, prompt, cwd, timeout):
+            seen["cwd"] = Path(cwd)
+            seen["skills"] = sorted(path.parent.name for path in Path(cwd).rglob("SKILL.md"))
+            return 0, stream(command_event("\n".join(ALPHA))), ""
+
+        with mock.patch.object(codex_eval, "run_codex", fake):
+            skills = codex_eval.plugin_skills(self.plugin)
+            case = {"prompt": "p", "skills": []}
+            codex_eval.run_case(case, skills, codex_eval.skill_markers(skills), ["codex"], 5)
+        self.assertEqual(seen["skills"], ["alpha", "beta"])
+        self.assertFalse(seen["cwd"].exists())
+
+    def test_dry_run_and_list_start_nothing(self):
+        for args in (("--case", "alpha-fires", "--dry-run"), ("--list",)):
+            result, text, fake = self.run_main(*args)
+            self.assertEqual(result, 0, text)
+            self.assertIn("alpha-fires", text)
+            fake.assert_not_called()
+
+
+class OutputFormTests(CodexEvalCase):
+    def test_numbered_and_prefixed_reads_count(self):
+        forms = {"nl and cat -n": "{n:6}\t{line}", "grep -n": "{n}:{line}", "grep -n context": "{n}-{line}",
+                 "rg -n with a file": ".agents\\skills\\alpha\\SKILL.md:{n}:{line}",
+                 "absolute path": "C:\\w x\\alpha\\SKILL.md:{n}:{line}", "Select-String": "> SKILL.md:{n}:{line}",
+                 "PowerShell marker": "{n:3} | {line}", "PowerShell colon": "L{n}: {line}"}
+        for form, pattern in forms.items():
+            with self.subTest(form=form):
+                output = "\n".join(pattern.format(n=n, line=line) for n, line in enumerate(ALPHA, 1))
+                self.assertEqual(self.run_main("--case", "alpha-fires", outputs=[stream(command_event(output))])[0], 0)
+
+    def test_possible_reads_do_not_pass_as_not_started(self):
+        self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
+        for command, output, exit_code in (
+                ("head -n 3 .agents/skills/beta/SKILL.md", "---\nname: beta", 0),
+                ("Get-Content .agents/skills/beta/SKILL.md -TotalCount 2", "---", 0),
+                ("rg version .", f"3:{BETA[1]}", 0),
+                ("cat .agents/skills/*/SKILL.md", "---", 0),
+                ("cd x; head -n 1 SKILL.md", "---", 0),
+                ("rg beta .agents/skills", "", 1),
+                ("Get-ChildItem -Recurse | Get-Content", "denied", 1),
+                ("whoami", "denied", 1)):
+            with self.subTest(command=command):
+                event = command_event(output, command=command)
+                event["item"]["exit_code"] = exit_code
+                result, text, _ = self.run_main("--case", "beta-quiet", outputs=[stream(event)])
+                self.assertEqual(result, 1, text)
+
+    def test_file_lists_and_reads_of_another_skill_pass_as_not_started(self):
+        self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
+        events = [command_event(".agents/skills/beta/SKILL.md", command="rg --files -g SKILL.md"),
+                  command_event("\n".join(ALPHA), command="Get-Content .agents/skills/alpha/SKILL.md")]
+        result, text, _ = self.run_main("--case", "beta-quiet", outputs=[stream(*events)])
+        self.assertEqual(result, 0, text)
+
+
+class SafetyTests(CodexEvalCase):
+    def test_each_feature_and_source_of_context_is_disabled(self):
+        command = codex_eval.build_command("codex")
+        disabled = [command[i + 1] for i, part in enumerate(command) if part == "--disable"]
+        self.assertEqual(disabled, list(codex_eval.DISABLED_FEATURES))
+        for setting in ('approval_policy="never"', "project_doc_max_bytes=0", "skills.bundled.enabled=false",
+                        'web_search="disabled"'):
+            self.assertIn(setting, command)
+
+    def test_home_skills_are_found(self):
+        user, home = self.tmp / "user", self.tmp / "codex-home"
+        one = write(user / ".agents" / "skills" / "one" / "SKILL.md", "x")
+        two = write(home / "skills" / "deep" / "two" / "SKILL.md", "x")
+        with mock.patch.object(codex_eval.Path, "home", return_value=user), \
+                mock.patch.dict(os.environ, {"CODEX_HOME": str(home)}):
+            found = codex_eval.home_skill_files()
+        self.assertLessEqual({one.as_posix(), two.as_posix()}, set(found))
+
+    def test_environment_keeps_no_secrets(self):
+        keep = {"PATH": "p", "CODEX_HOME": "c", "HTTPS_PROXY": "x", "SSL_CERT_FILE": "s", "LC_ALL": "C"}
+        drop = dict.fromkeys(("OPENAI_API_KEY", "GITHUB_TOKEN", "AWS_SECRET_ACCESS_KEY", "OPENAI_BASE_URL"), "secret")
+        with mock.patch.dict(os.environ, {**keep, **drop}, clear=True):
+            env = codex_eval.child_env()
+        self.assertEqual({key.upper(): value for key, value in env.items()}, keep)
+
+    def test_timeout_fails_the_run(self):
+        skills = codex_eval.plugin_skills(self.plugin)
+        with mock.patch.object(codex_eval, "run_codex", side_effect=TimeoutError("codex did not finish")):
+            result = codex_eval.run_case({"prompt": "p", "skills": []}, skills, {}, ["codex"], 1)
+        self.assertFalse(result["passed"])
+        self.assertIn("did not finish", result["failures"][0])
+
+    def test_out_replaces_only_an_old_report(self):
+        other = write(self.tmp / "source.py", "keep me")
+        for out in (other, self.tmp, self.tmp / "none" / "r.json"):
+            result, text, fake = self.run_main("--case", "alpha-fires", "--out", str(out))
+            self.assertEqual(result, 2, text)
+            fake.assert_not_called()
+        self.assertEqual(other.read_text(encoding="utf-8"), "keep me")
+        report = self.tmp / "report.json"
+        for _ in range(2):
+            result, text, _ = self.run_main("--case", "alpha-fires", "--out", str(report),
+                                            outputs=[stream(command_event("\n".join(ALPHA)))])
+            self.assertEqual(result, 0, text)
+        self.assertEqual(list(self.tmp.glob("*.tmp")), [])
+
+    def test_strict_isolation_stops_on_global_instructions(self):
+        home = self.tmp / "codex-home"
+        write(home / "AGENTS.md", "Be brief.")
+        with mock.patch.dict(os.environ, {"CODEX_HOME": str(home)}):
+            result, text, fake = self.run_main("--case", "alpha-fires", "--strict-isolation")
+            self.assertEqual(result, 2, text)
+            fake.assert_not_called()
+            result, text, _ = self.run_main("--case", "alpha-fires", "--dry-run")
+            self.assertEqual(result, 0, text)
+            self.assertIn("warning", text)
+
+    def test_missing_inputs_and_reparse_point(self):
+        for args in (("--case", "none"), ("--case", str(self.tmp / "none.json"))):
+            self.assertEqual(self.run_main(*args)[0], 2)
+        with mock.patch.object(codex_eval, "is_link", return_value=True), \
+                self.assertRaisesRegex(codex_eval.Unsupported, "links are not allowed"):
+            codex_eval.plugin_skills(self.plugin)
+
+
+class RepositoryCaseTests(unittest.TestCase):
+    """The real cases of the repository that the runner says it supports."""
+
+    def test_example_and_a_real_trigger_case_load(self):
+        plugin = REPO / "essentials" / "dev-essentials"
+        skills = codex_eval.plugin_skills(plugin)
+        cases = codex_eval.select_cases(plugin, skills, codex_eval.skill_markers(skills),
+                                        ["compose-pr-fires", str(REPO / "tests/evals/codex/final-answer.json")], None)
+        self.assertEqual([case["kind"] for case in cases], ["trigger", "json"])
+
+
+if __name__ == "__main__":
+    unittest.main()
