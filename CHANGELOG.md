@@ -9,6 +9,25 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 7.0.0 and kb 0.7.0 in release [8.0.0] - 2026-12-12
+
+Codex can run note guards. The shared workflows use built-in workers without extra plugins.
+
+### Breaking changes in dev-essentials
+
+- Replace custom reviewer IDs, `pair`, and `quad` with `--reviewer dual` for independent reviews. Unsupported choices warn and select one general reviewer.
+- Remove `--fixer`. Use `--fixer-model` or `--fixer-effort` to request a separate worker.
+
+### Changed in dev-essentials
+
+- The simplifier uses a general worker with explicit criteria. Dual review assigns different questions to independent workers.
+- The skill audit includes its own text criteria. Shared Git rules live in `git-sync` and `work-modes`.
+- The `portable-workflows` cases cover simplification, review and related workflows.
+
+### Added in kb
+
+- Codex checks patch targets and Git commands, reports note problems and releases folder claims at session end. Review the plugin in `/hooks` and set a trusted root.
+
 ## dev-essentials 6.28.0, doc-styles 1.1.9, and kb 0.6.0 in release [7.31.0] - 2026-12-12
 
 Codex and Claude Code can install the same skills from this repository. The Claude hooks stay in Claude Code.
@@ -3562,7 +3581,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.31.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.0.0...HEAD
+[8.0.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.31.0...v8.0.0
 [7.31.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.30.1...v7.31.0
 [7.30.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.30.0...v7.30.1
 [7.30.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.29.0...v7.30.0

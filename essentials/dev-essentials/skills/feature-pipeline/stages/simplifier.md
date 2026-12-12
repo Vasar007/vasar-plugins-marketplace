@@ -17,7 +17,7 @@ A feature development pipeline runs you. Simplify the code of this task, and kee
 
 ## Criteria
 
-Change code only if one of these applies:
+Require at least one of these reasons for a change:
 
 - Logic repeats. Keep one copy, or call a helper that the repository already has.
 - Code has no caller or no effect, for example an unused variable, parameter of a private member, or branch that cannot run.

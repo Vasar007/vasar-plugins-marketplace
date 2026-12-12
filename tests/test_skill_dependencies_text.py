@@ -56,7 +56,9 @@ class OutsidePluginTests(unittest.TestCase):
     def test_stage_5_states_its_own_criteria(self):
         stage = unit_texts()["skills/feature-pipeline/stages/simplifier.md"]
         self.assertIn('subagent_type: "general-purpose"', stage)
-        self.assertIn("Change code only if one of these applies:", stage)
+        criteria = stage.split("## Criteria", 1)[1].split("\n## ", 1)[0]
+        for reason in ("Logic repeats", "Code has no caller", "A layer adds no value"):
+            self.assertIn(reason, criteria)
 
     def test_dual_review_has_two_lenses_and_one_merged_list(self):
         texts = unit_texts()

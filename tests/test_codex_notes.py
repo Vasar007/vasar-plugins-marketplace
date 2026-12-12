@@ -1,0 +1,137 @@
+"""Black-box tests for the Codex bridge. Use disposable scripts, never the user's clone."""
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+from support import REPO
+from testkit import ScratchCase, clean_env, git_init, run
+
+PLUGIN = REPO / "knowledge/kb"
+BRIDGE = PLUGIN / "scripts/codex_hook.py"
+HOOKS = json.loads((PLUGIN / "hooks/codex-hooks.json").read_text(encoding="utf-8"))["hooks"]
+
+
+class CodexNotes(ScratchCase):
+    def setUp(self):
+        super().setUp()
+        self.root = git_init(self.tmp / "notes with spaces")
+        self.hooks = self.root / "_claude/hooks"
+        self.hooks.mkdir(parents=True)
+        (self.root / "_claude/RULES.md").touch()
+        self.log = self.tmp / "events"
+        for name in ("guard", "check-note", "session-end"):
+            (self.hooks / (name + ".sh")).write_bytes(b"""#!/bin/bash
+input=$(cat)
+echo "$input" >> "$EVENT_LOG"
+case "$input" in *refuse.md*) echo "Refused by $0" >&2; exit 2 ;; esac
+""")
+        (self.hooks / "guard_checks.py").write_text(
+            "import json, os, sys\n"
+            "data = json.load(sys.stdin)\n"
+            "data['args'] = sys.argv[1:]\n"
+            "with open(os.environ['EVENT_LOG'], 'a', encoding='utf8') as f: print(json.dumps(data), file=f)\n"
+            "sys.exit(2 if 'git add' in data['tool_input']['command'] else 0)\n", encoding="utf-8")
+        self.env = clean_env(("KB_EXTRA_ROOT",), KB_DIR=str(self.root), EVENT_LOG=str(self.log))
+
+    def call(self, body="", event="PreToolUse", tool="apply_patch", **extra):
+        data = dict(hook_event_name=event, session_id="abc-123", cwd=str(self.root), tool_name=tool,
+                    tool_input={"command": body}, transcript_path=str(self.tmp / "session"))
+        data.update(extra)
+        return run([sys.executable, "-I", "-B", BRIDGE], stdin=json.dumps(data), cwd=self.root, env=self.env)
+
+    def patch(self, body, **kwargs):
+        return self.call("*** Begin Patch\n" + body + "\n*** End Patch", **kwargs)
+
+    def events(self):
+        return [json.loads(line) for line in self.log.read_text(encoding="utf-8").splitlines()]
+
+    def denied(self, result):
+        self.assertResult(result, 0)
+        output = json.loads(result.stdout)["hookSpecificOutput"]
+        self.assertEqual(output["permissionDecision"], "deny")
+        return output["permissionDecisionReason"]
+
+    def test_move_checks_source_and_destination_and_later_denial_blocks_the_whole_patch(self):
+        result = self.patch("*** Update File: old.md\n*** Move to: new.md\n@@\n-a\n+b\n"
+                            "*** Add File: folder/../refuse.md\n+test")
+        self.assertIn("Refused", self.denied(result))
+        files = [Path(row["tool_input"]["file_path"]) for row in self.events()]
+        self.assertEqual(files, [self.root / name for name in ("old.md", "new.md", "refuse.md")])
+
+    def test_owner_rows_and_whole_file_replacement(self):
+        (self.root / "owner-decisions.md").write_text("| old |\n", encoding="utf-8")
+        for patch in ("*** Delete File: owner-decisions.md", "*** Add File: owner-decisions.md\n+new",
+                      "*** Update File: owner-decisions.md\n@@\n-| old |\n+| new |",
+                      "*** Update File: owner-decisions.md\n*** Move to: other.md\n@@\n-| old |\n+| new |",
+                      " *** Delete File: owner-decisions.md\n*** Add File: ok.md\n+x",
+                      "*** Update File: new.md\n*** Move to: owner-decisions.md\n@@\n-a\n+b"):
+            with self.subTest(patch=patch):
+                self.denied(self.patch(patch))
+        result = self.patch("*** Update File: owner-decisions.md\n@@\n | old |\n+| new |")
+        self.assertResult(result, 0)
+        self.assertEqual(result.stdout, "")
+
+    def test_post_checks_existing_notes_even_after_an_earlier_error(self):
+        for name in ("refuse.md", "ok.md", "skip.txt"):
+            (self.root / name).touch()
+        result = self.patch("*** Delete File: gone.md\n*** Add File: refuse.md\n+1\n"
+                            "*** Add File: ok.md\n+2\n*** Add File: skip.txt\n+3", event="PostToolUse")
+        self.assertResult(result, 2, "Refused")
+        paths = [Path(row["tool_input"]["file_path"]).name for row in self.events()]
+        self.assertEqual(paths, ["refuse.md", "ok.md"])
+
+    def test_shell_guard_never_grants_permission(self):
+        self.denied(self.call("git add notes.md", tool="Bash"))
+        result = self.call("git status", tool="Bash")
+        self.assertResult(result, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(self.events()[0]["args"], ["git", self.root.as_posix(), "--shell",
+                                                    "powershell" if os.name == "nt" else "bash"])
+
+    def test_bad_input_and_missing_guard_cannot_silently_allow_edits(self):
+        self.denied(self.patch("*** Add File: ok.md\n+x\n *** Add File: _private/z.md\n+y"))
+        self.denied(self.call("unrecognized"))
+        self.denied(self.patch("*** Rename File: a.md"))
+        (self.hooks / "guard.sh").unlink()
+        self.denied(self.patch("*** Add File: a.md\n+test"))
+
+    def test_case_sensitive_bash_rule_and_tool_workdir(self):
+        (self.hooks / "guard.sh").write_bytes(b"""#!/bin/bash
+input=$(cat)
+case "$input" in *"/_projects/KB/tools/kb-fts/"*) echo blocked >&2; exit 2 ;; esac
+""")
+        name = "_projects/KB/tools/kb-fts/x.py"
+        if os.name == "nt":
+            name = name.swapcase()
+        command = f"*** Begin Patch\n*** Add File: {name}\n+test\n*** End Patch"
+        result = self.call(cwd=str(self.tmp), tool_input={"command": command, "workdir": self.root.name})
+        self.assertIn("blocked", self.denied(result))
+
+    def test_session_cleanup_gets_only_the_session_id(self):
+        self.assertResult(self.call(event="SessionEnd"), 0)
+        self.assertEqual(self.events(), [{"session_id": "abc-123"}])
+
+    def test_no_project_hook_discovery(self):
+        self.env.pop("KB_DIR")
+        self.env.update(HOME=str(self.tmp), USERPROFILE=str(self.tmp))
+        result = self.patch("*** Add File: refuse.md\n+a")
+        self.assertResult(result, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertFalse(self.log.exists())
+
+    def test_start_context_and_unlock(self):
+        for event in ("SessionStart", "SubagentStart"):
+            output = json.loads(self.call(event=event).stdout)["hookSpecificOutput"]
+            self.assertIn(self.root.as_posix(), output["additionalContext"])
+            msg = self.call(event=event, transcript_path="kb-unlock/session").stdout
+            self.assertNotIn(self.root.as_posix(), msg)
+            self.assertIn("Unlock", msg)
+
+    def test_manifest_matches_only_the_intended_tools(self):
+        for event, expected in (("PreToolUse", ["apply_patch", "Bash"]), ("PostToolUse", ["apply_patch"])):
+            matches = [tool for tool in ("apply_patch", "Bash", "BashOther", "mcp__test__write")
+                       if any(re.search(group["matcher"], tool) for group in HOOKS[event])]
+            self.assertEqual(matches, expected)
+            self.assertFalse(any(h.get("async") for group in HOOKS[event] for h in group["hooks"]))

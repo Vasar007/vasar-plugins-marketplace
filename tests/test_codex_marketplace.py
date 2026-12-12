@@ -44,7 +44,21 @@ class CodexMarketplaceTest(unittest.TestCase):
             with self.subTest(name):
                 manifest = load(ROOTS[name] / ".codex-plugin" / "plugin.json")
                 self.assertEqual(manifest["hooks"], "./hooks/codex-hooks.json")
-                self.assertEqual(load(ROOTS[name] / manifest["hooks"]), {"hooks": {}})
+                hooks = load(ROOTS[name] / manifest["hooks"])["hooks"]
+                if name == "kb":
+                    self.assertEqual(set(hooks), {"PreToolUse", "PostToolUse", "SessionEnd",
+                                                  "SessionStart", "SubagentStart"})
+                    for event, groups in hooks.items():
+                        for group in groups:
+                            for handler in group["hooks"]:
+                                self.assertFalse(handler.get("async"))
+                                self.assertEqual(handler["timeout"], 3 if event == "SessionEnd" else
+                                                 120 if event.endswith("ToolUse") else 10)
+                                for key in ("command", "commandWindows"):
+                                    self.assertIn(" -I -B ", handler[key])
+                                    self.assertIn("scripts/codex_hook.py", handler[key])
+                else:
+                    self.assertEqual(hooks, {})
 
 
 if __name__ == "__main__":

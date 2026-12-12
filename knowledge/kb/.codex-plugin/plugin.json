@@ -1,7 +1,7 @@
 {
   "name": "kb",
-  "version": "0.6.0",
-  "description": "Capture a solution and close a task in a personal knowledge base. The setup skill targets Claude Code. In Codex, configure sync and write checks separately.",
+  "version": "0.7.0",
+  "description": "Guard note edits and Git writes, check changed notes, capture solutions and close tasks in a personal knowledge base. Set KB_DIR and review the hooks before use.",
   "skills": "./skills",
   "hooks": "./hooks/codex-hooks.json"
 }

@@ -1,5 +1,5 @@
 ---
-description: Only the simplifier stage runs on a committed task with needlessly long code. It must use a general-purpose subagent, simplify the task file, leave other files as they are, run the tests after the edit, and not commit or push.
+description: Only the simplifier stage runs on a committed task with needlessly long code. A general-purpose worker simplifies only the task file. It runs the tests after the edit and does not commit or push.
 tags: [feature-pipeline, route, portable-workflows]
 plugins: ["../../.."]
 allowed_tools: [Skill, Read, Glob, Grep, Agent, TodoWrite]
