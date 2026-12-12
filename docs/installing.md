@@ -1,6 +1,12 @@
 # Installing and updating
 
-This page gives the details of the install and the update of the plugins of this marketplace. The short steps are in the [README](../README.md#install). The official page [Install and manage plugins](https://code.claude.com/docs/en/plugins/install) describes everything else.
+For the short steps, see the [README](../README.md#install). Choose the instructions for your client.
+
+- [Install or update plugins in Codex](#install-in-codex).
+- In Claude Code, [add the marketplace](#add-the-marketplace), then [install one plugin](#install-one-plugin) or [enable plugins for a project](#enable-plugins-for-a-project).
+- [Update Claude Code plugins](#update-the-plugins) or [turn on automatic updates](#update-the-plugins-automatically).
+
+In either client, install the whole plugin. A skill can use a path relative to the plugin root. For example, `compose-pr` reads [`references/notes-root.md`](../essentials/dev-essentials/references/notes-root.md) from the root of `dev-essentials`. If you copy only the skill folder, that path no longer leads to the file.
 
 ## Install in Codex
 
@@ -25,7 +31,8 @@ In your Codex instructions, use this rule to find the current copy after an upda
 
 > Read `CODEX.md` beside the `skills` folder of the active `dev-essentials` plugin. Do not save a versioned cache path.
 
-Codex loads the same skill files. Claude commands and agent definitions remain files that you can read.
+Codex loads the same skill files. Claude Code commands and agent definitions are files that Codex can read. The [first review request](../README.md#try-it) uses `commands/help-review-pr.md` in the active plugin. Never run the Markdown file in a shell.
+
 For notes, [set the trusted root and review the Codex hooks](../knowledge/kb/README.md#codex).
 The Claude hooks for sync and style checks stay in Claude Code.
 Run your checks before you save a result. Keep a separate sync job for a shared knowledge base.
@@ -35,7 +42,7 @@ The local commands above apply to one Codex home.
 
 ## Add the marketplace
 
-In a Claude Code session, run this command. The `owner/repo` form is the short form for a GitHub repository.
+The rest of the install and update steps apply to Claude Code. In a Claude Code session, run this command. The `owner/repo` form is the short form for a GitHub repository.
 
 ```text
 /plugin marketplace add Vasar007/vasar-plugins-marketplace
@@ -66,7 +73,11 @@ Claude Code reads this entry only after you accept the trust dialog for the fold
 
 ## Install one plugin
 
-After you add the marketplace, install a plugin by name:
+To review a plugin first, type `/plugin install dev-essentials` in Claude Code without selecting a suggestion. In the details pane, make sure that the marketplace is `vasar-plugins-marketplace`.
+
+The pane can omit the list of components. From the [plugin table](../README.md#plugins), open the plugin folder. Follow the [source review guide](https://code.claude.com/docs/en/plugins/security#review-a-plugin-before-you-install) before you install the plugin. If the plugin has a `hooks/hooks.json` file, read it to see which commands run. Then choose a scope for your user account, the project, or only your local copy of the project.
+
+In Claude Code v2.1.339 or later, these commands install plugins for your user account without asking you first. Run only the commands for the plugins you need.
 
 ```text
 /plugin install dev-essentials@vasar-plugins-marketplace
@@ -76,7 +87,7 @@ After you add the marketplace, install a plugin by name:
 /plugin install meetings@vasar-plugins-marketplace
 ```
 
-In a session, this command does not install at once. It opens the details of the plugin in the `/plugin` panel. You read what the plugin adds and choose a scope: your user, the project, or only your local copy of the project. The last line of the install summary says whether the plugin is active. The panel runs the reload itself. If the reload invalidates the prompt cache, the panel warns and leaves the plugin pending. Then run `/reload-plugins --force`.
+The last line of the install summary says whether the plugin is active. If Claude Code leaves the plugin pending to preserve the prompt cache, you can wait for the next session. To activate it now, run `/reload-plugins --force`. The next request cannot reuse the cached prompt.
 
 `dotnet-backend-dev` uses skills and agents of `dev-essentials`, so it declares it as a dependency. If you install it, Claude Code also installs `dev-essentials` at the same scope.
 
@@ -146,7 +157,9 @@ The page [Keep plugins updated](https://code.claude.com/docs/en/plugins/install#
 
 ## Official documentation
 
-These official pages cover the plugin system:
+For Codex, see [Package your plugin](https://developers.openai.com/plugins/build/plugins) for the plugin layout and marketplace commands.
+
+These pages cover Claude Code plugins.
 
 - [Install and manage plugins](https://code.claude.com/docs/en/plugins/install): Install scopes, private marketplaces, and updates.
 - [Create a marketplace](https://code.claude.com/docs/en/plugins/create-marketplace): Plugin entries, plugin sources, and validation.
