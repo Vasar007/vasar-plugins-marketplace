@@ -62,7 +62,7 @@ Do these steps in order. A failed step does not undo the merge. Report it, and d
 ## Never
 
 - Never merge past the gate: no admin override, no bypass of a branch rule, and no change of a repository setting.
-- Never force-push, rewrite pushed history, or reset a branch.
+- Do not force-push or rewrite pushed history (hard stop 2 of `dev-essentials:work-modes`). Never reset a branch.
 - Never delete work that has no other copy: a branch with a commit that the PR head lacks, an uncommitted change, or a remote branch.
 - If a check run, a scan, or a push protection reports a secret or a security alert, stop and tell the user.
 

@@ -11,7 +11,17 @@ it uses:
 
 - The skill docs of Claude Code: <https://code.claude.com/docs/en/skills>. Use the sections on the listing budget, the types of content, and the lifecycle after compaction. Also use the troubleshooting advice and the section on supporting files.
 - The best practices for skills: <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>.
-- The criteria of the skill `claude-md-management:claude-md-improver`: its `references/quality-criteria.md` and `references/update-guidelines.md`. If the plugin is not installed, read the two files in the public repository: <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/claude-md-management/skills/claude-md-improver/references>. Apply the criteria to the skill files. Never run the write steps of that skill. Never change an instructions file (`AGENTS.md` or `CLAUDE.md`).
+- The criteria below, "Text quality criteria". They ship with this skill, so the audit needs no other plugin.
+
+### Text quality criteria
+
+- Conciseness: each line changes what the reader does. No filler, no obvious fact, and no text that the file says twice.
+- Actionability: each step is concrete. A command can be copied and run as it is, and a path is real.
+- Currency: each command, path, and file that the text names exists today.
+- Clarity: two readers take the same action from a sentence.
+- One home: a fact that appears in several files has one home, and the other files point to it.
+
+Apply the criteria to the skill files. Never change an instructions file (`AGENTS.md` or `CLAUDE.md`).
 
 If a source cannot be read, the report says so in its Sources section, and the audit uses the
 other sources.

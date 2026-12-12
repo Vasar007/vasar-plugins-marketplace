@@ -90,8 +90,8 @@ Outside the full mode, each gate in this bucket drafts and waits for the approva
 
 These rules are not approval gates. They are safety invariants, the contract of another tool, or a live instruction of the user. No flag changes them. Buckets A1 and A2 hold the approval gates of this skill.
 
-- Never `git add -A` or `git add .`. Stage explicit paths only.
-- Never amend, rebase, or squash pushed history or a commit that this run did not make. Always make new commits. Never force-push. One exception: `deep-fix` can squash or reset the unpushed commits of its own arc (`references/deep-fix.md`).
+- Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`).
+- Never amend, rebase, or squash pushed history or a commit that this run did not make. Always make new commits, and do not force-push (hard stop 2 of `dev-essentials:work-modes`). One exception: `deep-fix` can squash or reset the unpushed commits of its own arc (`references/deep-fix.md`).
 - Never push to a branch other than the PR source branch. Never push to `master`, to a `release/*` target branch, or to any protected ref.
 - Call `mcp__plugin_github_github__issue_write` only in the `mode: create` steps of Task Composer: create, then read back. `[OutOfScope]` tracking always goes through these steps. Never invent issue fields.
 - Never touch code that the comment of the reviewer does not cover (PR-scope discipline).
@@ -241,7 +241,7 @@ Minimum steps:
 Phase 4 runs in Stage 2, except the push, which the orchestrating session runs (see "Who pushes"). Read [references/commit-push-resolve.md](references/commit-push-resolve.md) before the first commit of the cycle. It has the full steps, the reply templates, and the rules for thread resolution. In short, for each thread that this cycle fixes:
 
 1. **Build and test**: build the affected projects and run the affected tests. If the build fails or a test regresses, do not commit.
-2. **Stage**: `git add` only the files of this thread. Never `git add -A` or `git add .`.
+2. **Stage**: `git add` only the files of this thread (Rule 4 of `dev-essentials:git-sync`).
 3. **Commit**: one commit for each thread by default, with the subject `PR #<prId> T#<commentId>: <short imperative summary>`. `squash` makes one commit at the end of the cycle. `no-commit` skips the commit and the push.
 4. **Reply**: write the reply with the LOCAL commit SHA as a pending reply. Do not post it yet. The reply does not claim a push.
 

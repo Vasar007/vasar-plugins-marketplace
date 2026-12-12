@@ -152,7 +152,7 @@ After all steps are done:
      git add <specific-files-you-changed>
      ```
 
-     Never use `git add -A` or `git add .`. Add only the files that you changed or created on purpose.
+     Stage explicit paths only, the files that you changed or created on purpose (Rule 4 of `dev-essentials:git-sync`).
 
    - **`per-step` mode**: you already committed each step (Phase 3 step 6, Phase 4 step 2). Make sure with `git status` that nothing of this run is left uncommitted. The paths of `<start-changes>` that you did not edit stay as they are. If something of this run is left, commit it now in the same way (an explicit `git add <path>`, never `-A` or `.`).
 

@@ -61,22 +61,21 @@ Target resolved: branch diff main...HEAD
 
 ## Phase 2 — Resolve reviewer + fixer
 
-`--reviewer=dual` resolves to `feature-dev:code-reviewer` and `general-purpose` in parallel. The `feature-dev` plugin is installed, so no fallback applies. The run gives no fixer flag. If Phase 5 needs a fixer subagent, it is the default `general-purpose`.
+`--reviewer=dual` resolves to two independent `general-purpose` reviewers in parallel. The run gives no fixer flag. If Phase 5 needs a fixer subagent, it uses `--fixer-model`.
 
 The skill prints:
 
 ```text
-Reviewer:  dual → feature-dev:code-reviewer + general-purpose (parallel)
-Fixer:     general-purpose
+Reviewer:  dual → general-purpose A + general-purpose B (parallel)
 ```
 
 ---
 
 ## Phase 3 — Round 1 review
 
-The skill dispatches two reviewer subagents in parallel: both `Agent` calls go in one message, with no `run_in_background`. Both run on the model of `--reviewer-model`. Each prompt holds the Common Rules, the Full format, and the `branch` brief of `references/reviewer-briefs.md`. In the brief, `<BASE>` is `main`, and the round is Round 1.
+The skill dispatches two reviewer subagents in parallel: both `Agent` calls go in one message, with no `run_in_background`. Both run on the model of `--reviewer-model`. Each prompt holds the Common Rules, the Full format, and the `branch` brief of `references/reviewer-briefs.md`. Give each reviewer its own focus list from "Dual review". In the brief, `<BASE>` is `main`, and the round is Round 1.
 
-Reviewer A (`feature-dev:code-reviewer`) reports 4 findings. Reviewer B (`general-purpose`) reports 3 findings. After the merge of duplicates, 2 findings of B are the same as findings of A.
+Reviewer A (correctness, security, edge cases) reports 4 findings. Reviewer B (requirements, conventions, tests, simplicity) reports 3 findings. After the merge of duplicates, 2 findings of B are the same as findings of A.
 
 The 5 findings after the merge:
 

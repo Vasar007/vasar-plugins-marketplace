@@ -26,7 +26,8 @@ In your Codex instructions, use this rule to find the current copy after an upda
 > Read `CODEX.md` beside the `skills` folder of the active `dev-essentials` plugin. Do not save a versioned cache path.
 
 Codex loads the same skill files. Claude commands and agent definitions remain files that you can read.
-The Claude hooks do not run in Codex. This includes the note guard, sync, and style checks.
+For notes, [set the trusted root and review the Codex hooks](../knowledge/kb/README.md#codex).
+The Claude hooks for sync and style checks stay in Claude Code.
 Run your checks before you save a result. Keep a separate sync job for a shared knowledge base.
 
 For a managed workspace, an administrator can [sync a GitHub marketplace](https://learn.chatgpt.com/docs/enterprise/plugin-management).

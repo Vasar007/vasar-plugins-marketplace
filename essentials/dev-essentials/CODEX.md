@@ -24,13 +24,12 @@ If a required independent review cannot run, report that gate as open.
 
 ## Work without an optional plugin
 
-- For `code-simplifier`, inspect the changed code for duplicate logic and unnecessary steps. Run the tests after each change.
-- For `feature-dev:code-reviewer`, give a separate reviewer the diff, the requirements, and the test results. Keep independent reviews separate.
-- For `claude-md-management`, compare the instructions with the project commands and remove stale advice within scope.
+No workflow needs another plugin.
+
 - For `skill-creator`, use the available skill authoring guide. If it is absent, test the trigger, a near miss, and the result by hand.
 
 ## Finish a task
 
-The Claude hooks do not protect Codex edits. Check all paths in a patch before a write.
+Check all paths in a patch before a write. The optional `kb` plugin needs a trusted root and active Codex hooks.
 Run the project checks and review the diff. Record open questions and test results in the task files before you change sessions.
 Use the sync method of the project. Avoid two writers in the same folder.

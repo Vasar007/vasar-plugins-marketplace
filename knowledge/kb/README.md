@@ -1,10 +1,33 @@
 # kb
 
-This plugin wires Claude Code to a personal knowledge base (KB). The KB is a private git repository of Markdown notes. The plugin needs a local clone of that repository. It holds no notes and no hook logic itself. The hook scripts and the procedures stay in the KB, in its `_claude/` folder.
+This plugin connects Claude Code and Codex to a personal knowledge base (KB). The KB is a private Git repository of Markdown notes.
+It holds the rules and checks in `_claude/`. The plugin translates client events and contains no notes.
+
+## Codex
+
+Install the [Codex package](../../docs/installing.md#install-in-codex) and Python 3.10 or later.
+On Windows, install Git for Windows and make `python` available. On Linux, use `python3` and Bash.
+Set `KB_DIR` in the environment of the Codex process. Use an absolute path to a clone that you trust.
+Alternatively, put that path alone in `~/.codex/kb-root`. The environment takes precedence.
+Without either setting the hooks do nothing. Never use a path from the project under review.
+
+Open `/hooks` in Codex. Review the commands from this plugin and trust them before the first edit.
+Repeat the review after a change to the hook or its code. Test in a disposable clone before use.
+
+- The start events give the root and the rules to the session and its workers.
+- Before a patch, the bridge checks each path with `guard.sh`. A move needs a check of both paths.
+- The bridge blocks the removal of existing decision rows. Append new decisions and keep the old rows.
+- Before a shell call, `guard_checks.py` checks Git writes in the main clone. The bridge never grants permission to run a command.
+- After a patch, `check-note.sh` checks each surviving Markdown file in the KB. A report cannot undo the edit.
+- At session end, `session-end.sh` releases the claims of that session. Keep the usual sync job on the host.
+
+The checks cover the Codex `apply_patch` and `Bash` events. Shell scripts and MCP writes can change files without a patch event.
+These checks do not replace file permissions. An interrupted session can leave claims until the clone rules expire them.
+See the [Codex event reference](https://learn.chatgpt.com/docs/hooks).
 
 ## What it does
 
-The plugin adds the hooks in `hooks/hooks.json`. Each hook calls the launcher `scripts/kb-hook.sh`, and the launcher runs the script of the same name from the KB clone.
+In Claude Code the plugin uses `hooks/hooks.json`. Each hook calls `scripts/kb-hook.sh`, which runs the script in the KB clone.
 
 | Hook event | What the KB script does |
 |---|---|

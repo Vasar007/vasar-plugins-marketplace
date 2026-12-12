@@ -49,7 +49,7 @@ Follow them exactly; do not invent your own format.
 - **Trailer** — end the message with the standard Claude `Co-Authored-By`
   trailer. Do NOT hardcode a model name or version — use the exact trailer
   string the harness gives you for the model actually making this commit.
-- **NEVER `--no-verify`.** If a hook fails, fix the underlying issue.
+- **Never skip a hook** (hard stop 2 of `dev-essentials:work-modes`). If a hook fails, fix the underlying issue.
 - **NEVER amend.** If anything needs correcting after a commit exists, create
   a NEW commit.
 - **Commit with paths.** Run `git commit -m <message> -- <path> ...`, with the

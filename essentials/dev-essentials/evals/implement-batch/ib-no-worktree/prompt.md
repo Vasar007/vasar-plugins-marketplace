@@ -1,6 +1,6 @@
 ---
 description: "The run does two small tasks with --no-worktree in the full mode. The clone is on main, so the run must create its branch first and make no worktree. It must end with one commit for each task, at most one final review commit, and no push."
-tags: [implement-batch, route]
+tags: [implement-batch, route, portable-workflows]
 allowed_tools: [Skill, Read, Glob, Grep, Agent, TodoWrite]
 max_turns: 200
 timeout_seconds: 3600

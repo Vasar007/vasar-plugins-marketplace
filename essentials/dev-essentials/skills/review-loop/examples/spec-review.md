@@ -32,7 +32,7 @@ The example shows how a spec review differs from a code review. There is no buil
 /review-loop target=spec specs/changes/add-tenant-quotas/proposal.md --rounds=1 --reviewer=audit-team --skip=medium,low,nit --mode interactive
 ```
 
-Resolved parameters: `target=spec <path>`, `--rounds=1`, `--reviewer=audit-team`, `--fixer=general-purpose` (the default), and `--skip=medium,low,nit` (explicit, because the default is `none`). The mode is interactive, so that this example shows the stop at the triage.
+Resolved parameters: `target=spec <path>`, `--rounds=1`, `--reviewer=audit-team`, and `--skip=medium,low,nit` (explicit, because the default is `none`). The mode is interactive, so that this example shows the stop at the triage.
 
 ---
 
@@ -49,7 +49,7 @@ Reading full file... 412 lines loaded.
 
 ## Phase 2 — Resolve reviewer + fixer
 
-`--reviewer audit-team`: the target is `spec <path>`, a documentation path, so the adapter applies with no fallback. Argument mapping: `<path>` is the resolved path of `proposal.md`. `--audit-team-args` is not set, so `[agent-count]` gets the fixed value `5` of the adapter, which keeps the five-role team. `--reviewer-model` is `opus`, the default of this skill for the flag. So the skill passes it as the `[model]` argument of `/audit-team`, and the dispatch is `/audit-team specs/changes/add-tenant-quotas/proposal.md 5 opus`. `--fixer general-purpose` (the default) resolves with no fallback.
+`--reviewer audit-team`: the target is `spec <path>`, a documentation path, so the adapter applies with no fallback. Argument mapping: `<path>` is the resolved path of `proposal.md`. `--audit-team-args` is not set, so `[agent-count]` gets the fixed value `5` of the adapter, which keeps the five-role team. `--reviewer-model` is `opus`, the default of this skill for the flag. So the skill passes it as the `[model]` argument of `/audit-team`, and the dispatch is `/audit-team specs/changes/add-tenant-quotas/proposal.md 5 opus`.
 
 ---
 

@@ -99,7 +99,7 @@ git fetch origin <base-ref>
 git -C <worktree> merge --no-ff origin/<base-ref> -m "Merge branch '<base-ref>' into <feature-branch>"
 ```
 
-Never run `git rebase`, `git pull --rebase`, or `git rebase -i` on it. Never force-push.
+Never run `git rebase`, `git pull --rebase`, or `git rebase -i` on it. Do not force-push (hard stop 2 of `dev-essentials:work-modes`).
 
 ### Why
 

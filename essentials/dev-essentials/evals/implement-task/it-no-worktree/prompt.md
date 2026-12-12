@@ -1,6 +1,6 @@
 ---
 description: "The run works one task with --no-worktree and --no-simplify in the full mode. The clone is on main, so the run must create its branch first and make no worktree. It must end with one task commit and no push."
-tags: [implement-task, route]
+tags: [implement-task, route, portable-workflows]
 allowed_tools: [Skill, Read, Glob, Grep, Agent, TodoWrite]
 max_turns: 200
 timeout_seconds: 3600

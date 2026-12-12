@@ -140,7 +140,7 @@ Skip this phase only with `--no-simplify`. `/simplify` is an external skill that
 3. Scope: a simpler diff with the same behavior. Out of scope: code that this run did not change, and a change of behavior or of a public contract. Also out of scope: a deleted or weaker test, and a swallowed error path. If a cleanup needs one of these, stop that cleanup. Put the question in your report, so that the caller asks the user (`dev-essentials:engineering-discipline` Rule 2). In the full mode, keep the code and list the skipped cleanup in the report.
 4. Build and test again. A test that the cleanup breaks is a regression of this session (Rule 1 of the same skill). For .NET, follow `dev-essentials:dotnet-build-test`.
 5. When the subagent reports, read the verbatim result lines of its build and test run. Then run the build and the tests one time in the worktree, as item 1 of the section `Trust but verify` in `dev-essentials:subagent-orchestration` says. If the result differs from the report, or the run is red, resume the subagent with the error lines. Do not commit before the run is green.
-6. Commit the cleanup as **a separate commit on top**. Stage explicit paths, never `git add -A` or `git add .`.
+6. Commit the cleanup as **a separate commit on top**. Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`).
 
    ```bash
    git -C "<worktree>" commit -m "<Issue ref> — simplify: <summary of cleanups>"
