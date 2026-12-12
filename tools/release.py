@@ -3,6 +3,7 @@
 
 A pull request with a version bump adds a release section right below "## [Unreleased]". It moves the
 [Unreleased] link line, adds the link line of the release, and writes the new version into each plugin.json.
+If a plugin also has a .codex-plugin/plugin.json file for Codex, it gets the same version.
 After the merge, the GitHub release gets its notes from that section. The script does these fixed steps.
 It needs Python 3.7 or later and git, and it uses only the standard library. Each tool of tools/ runs alone
 under python3 -I, so this script repeats the link logic of changelog_merge.py and does not import it.
@@ -30,6 +31,7 @@ The script refuses, and writes nothing, in each of these cases:
   - section: a plugin folder has no .claude-plugin/plugin.json, or the file is not JSON or has a key twice.
   - section: the top-level "version" of a plugin.json is not X.Y.Z or is not on a line of its own.
   - section: a --bump version is not higher than the version in its plugin.json.
+  - section: .claude-plugin/plugin.json and .codex-plugin/plugin.json of a --bump folder have different versions.
   - notes: CHANGELOG.md at --ref has no section of --release, or more than one.
 
 Output lines, one fact on each line: SECTION, ABSORBED, LINK, VERSION, NOTES, NOTE, and STOP. The last line is
@@ -55,6 +57,7 @@ from pathlib import Path
 LF = "\n"
 CHANGELOG = "CHANGELOG.md"
 MANIFEST = ".claude-plugin/plugin.json"
+CODEX_MANIFEST = ".codex-plugin/plugin.json"
 UNRELEASED = "## [Unreleased]"
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 HEADING = re.compile(r"## (?P<plugins>.+) in release \[(?P<release>\d+\.\d+\.\d+)\].*")
@@ -220,6 +223,13 @@ def run_section(args):
         new, name, old = new_manifest(f"{folder}/{MANIFEST}", text, version)
         manifests[path] = (encode(new, crlf), f"{folder}/{MANIFEST} {old} -> {version}")
         versions[name] = version
+        codex = top / folder / CODEX_MANIFEST
+        if codex.is_file():
+            text, crlf = read_text(codex)
+            new, _, codex_old = new_manifest(f"{folder}/{CODEX_MANIFEST}", text, version)
+            if codex_old != old:
+                raise Refused(f"{folder}: {MANIFEST} has version {old}, but {CODEX_MANIFEST} has {codex_old}")
+            manifests[codex] = (encode(new, crlf), f"{folder}/{CODEX_MANIFEST} {codex_old} -> {version}")
     section = section_lines(read_text(args.section_file)[0], args.release, versions)
     say("SECTION", section[0])
     files = {top / CHANGELOG: encode(new_changelog(changelog, section, args.release), changelog_crlf)}

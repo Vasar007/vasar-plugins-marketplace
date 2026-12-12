@@ -426,6 +426,15 @@ class ReleaseTests(MergeCase):
         self.assertIn("<<<<<<< ", self.text(clone, "docs/notes.md"), "a file outside --keep-both stays as it is")
         self.assertIn("CHANGELOG.md", self.git(clone, "ls-files", "-u").stdout, "the script stages nothing")
 
+    def test_release_bumps_the_codex_manifest_too(self):
+        """Fails if a release after a merge leaves .codex-plugin/plugin.json at the version of the branch."""
+        codex = f"{DOTNET}/.codex-plugin/plugin.json"
+        clone = self.merge(branch_release("dotnet-backend-dev 1.8.1", extra={
+            MANIFEST: manifest("dotnet-backend-dev", "1.8.1"), codex: manifest("dotnet-backend-dev", "1.8.1")}))
+        out = self.tool(clone, "release", "--bump", f"{DOTNET}=1.8.2", "--release", "4.22.2")
+        self.assertEqual(self.text(clone, codex), manifest("dotnet-backend-dev", "1.8.2"))
+        self.assertIn(f"VERSION {codex} new -> 1.8.2", out)
+
     def test_release_branch_of_another_plugin(self):
         clone = self.merge(branch_release("dotnet-backend-dev 1.8.1",
                                           extra={f"{DOTNET}/.claude-plugin/plugin.json": manifest("dotnet-backend-dev", "1.8.1")}))

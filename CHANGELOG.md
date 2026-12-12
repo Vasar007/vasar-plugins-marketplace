@@ -9,6 +9,26 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 6.28.0, doc-styles 1.1.9, and kb 0.6.0 in release [7.31.0] - 2026-12-12
+
+Codex and Claude Code can install the same skills from this repository. The Claude hooks stay in Claude Code.
+
+### Added in dev-essentials
+
+- The Codex guide covers tools, model choices, commands, and optional plugins. A separate manifest keeps the Claude compaction hook out of Codex.
+
+### Fixed in doc-styles
+
+- Codex skips the Claude hook that expects one file path per edit.
+
+### Added in kb
+
+- A Codex manifest exposes the skills without the Claude write guard or sync hooks. Keep a separate sync job for Codex.
+
+### Changed in the repository
+
+- The Codex catalog points to the same plugin folders. Tests compare the paths, versions, and hook selection. The release tools keep the versions in sync.
+
 ## kb 0.5.1 in release [7.30.1] - 2026-12-11
 
 The git block of the KB clone now covers the `PowerShell` tool. Before, the hook matched only `Bash`, so a `git add` or `git commit` from PowerShell reached the main KB clone, where the sync job commits.
@@ -3542,7 +3562,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.30.1...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.31.0...HEAD
+[7.31.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.30.1...v7.31.0
 [7.30.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.30.0...v7.30.1
 [7.30.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.29.0...v7.30.0
 [7.29.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.28.0...v7.29.0

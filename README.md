@@ -2,11 +2,13 @@
 
 [![Tests](https://github.com/Vasar007/vasar-plugins-marketplace/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Vasar007/vasar-plugins-marketplace/actions/workflows/tests.yml) [![Latest release](https://img.shields.io/github/v/release/Vasar007/vasar-plugins-marketplace)](https://github.com/Vasar007/vasar-plugins-marketplace/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![Claude Code plugin marketplace](https://img.shields.io/badge/Claude%20Code-plugin%20marketplace-D97757.svg)](https://code.claude.com/docs/en/plugin-marketplaces)
 
-This is a personal [Claude Code](https://code.claude.com/docs/en/overview) marketplace for developers who use Claude Code every day. It holds these plugins: `dev-essentials`, `doc-styles`, `dotnet-backend-dev`, `kb`, and `meetings`. They give generic developer workflows with a gated task pipeline and a writing style for technical documents. They add a .NET backend toolkit, the wiring for a personal knowledge base, and the preparation of work meetings.
+Claude Code and Codex share these skills. The plugins cover development workflows, technical writing, .NET backends, a personal knowledge base, and meeting preparation.
 
 The plugins are generic, except `dotnet-backend-dev`. It is for a .NET backend, and most of its templates assume a private shared framework of guard and wrapper types.
 
 ## Install
+
+For Codex, follow [Install in Codex](docs/installing.md#install-in-codex). The hooks below run only in Claude Code.
 
 Run these commands in a Claude Code session:
 

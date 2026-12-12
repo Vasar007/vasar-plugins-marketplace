@@ -1,0 +1,7 @@
+{
+  "name": "kb",
+  "version": "0.6.0",
+  "description": "Capture a solution and close a task in a personal knowledge base. The setup skill targets Claude Code. In Codex, configure sync and write checks separately.",
+  "skills": "./skills",
+  "hooks": "./hooks/codex-hooks.json"
+}
