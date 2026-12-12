@@ -55,7 +55,6 @@ LINE_PREFIX = re.compile(r"(?:>\s*)?(?:(?:[A-Za-z]:)?[^:|\t]*?SKILL\.md[:-])?(?:
 # A failed command with one of these words can be a blocked read.
 READ_ATTEMPT = re.compile(r"skill|\.agents|\*|-recurse|"
                           r"\b(?:rg|grep|find|fd|ls|dir|gci|get-childitem|select-string|sls|tree)\b", re.I)
-                          re.I)
 MARKER_LENGTH = 25
 MARKERS_NEEDED = 3
 
