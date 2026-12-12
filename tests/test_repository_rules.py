@@ -48,7 +48,7 @@ INTERNAL_HOST = {
     # host.docker.internal is a public name of Docker Desktop.
     "internal domain": re.compile(
         r"(?:(?<=//)|(?<=@))(?!host\.docker\.internal\b)[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*"
-        r"\.(?:local|internal|intranet|corp|lan|localdomain|home\.arpa)(?![\w-]|\.\w)"),
+        r"\.(?:local|internal|intranet|corp|lan|localdomain|home\.arpa)(?![\w-]|\.\w)", re.IGNORECASE),
     "URL with a host name of one label": re.compile(
         r"\b(?:https?|ftp|wss?)://(?!localhost\b)[a-z0-9_-]+(?=[:/\s\"')>\]]|$)", re.IGNORECASE | re.MULTILINE),
 }
@@ -68,6 +68,8 @@ class InternalHostsTests(unittest.TestCase):
                            ("Connect to 10.1.2.3.", "private IPv4 address"),
                            ("Clone git@git.build.internal:team/app.git.", "internal domain"),
                            ("See https://wiki.corp/page.", "internal domain"),
+                           ("Open https://Build.CORP/path.", "internal domain"),
+                           ("Clone git@Git.Build.Internal:team/app.git.", "internal domain"),
                            ("Use http://jenkins.lan:8080/.", "internal domain"),
                            ("Open http://buildserver/job/1.", "URL with a host name of one label"),
                            ("Open <https://jira>.", "URL with a host name of one label")):
@@ -83,7 +85,8 @@ class InternalHostsTests(unittest.TestCase):
 
     def test_allows_code_and_file_names_with_internal_words(self):
         for text in ("var zone = TimeZoneInfo.Local;", "Set(DateTimeKind.Local)", "namespace Shop.Internal;",
-                     "data = threading.local()", "Copy .env.local first.", "Open http://host.docker.internal:8080/."):
+                     "data = threading.local()", "Copy .env.local first.", "Open http://host.docker.internal:8080/.",
+                     "Open http://Host.Docker.Internal:8080/.", "Open https://Build.CORP.example.org/."):
             with self.subTest(text=text):
                 self.assertEqual(internal_hosts(text), [])
 

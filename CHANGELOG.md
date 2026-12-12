@@ -9,6 +9,9 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Fixed
+
+- The plugin text test now detects internal domain names with capital letters.
 - The Codex eval runner keeps a negative trigger valid after a failed file list or a failed search in another skill.
 
 ## dev-essentials 7.0.0 and kb 0.7.0 in release [8.0.0] - 2026-12-12
