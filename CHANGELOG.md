@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Fixed in dev-essentials
+
+- `create-documentation` compares the saved guide with the requested edit before it reports success. If the revision is unavailable or the content differs, it reports the problem without another write.
+
 ## desktop-sounds 0.1.0 in release [8.1.0] - 2026-12-12
 
 ### Added in desktop-sounds
