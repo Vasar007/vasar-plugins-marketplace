@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Fixed
+
+- The plugin text test now detects internal domain names with capital letters.
+
 ## dev-essentials 7.0.0 and kb 0.7.0 in release [8.0.0] - 2026-12-12
 
 Codex can run note guards. The shared workflows use built-in workers without extra plugins.
