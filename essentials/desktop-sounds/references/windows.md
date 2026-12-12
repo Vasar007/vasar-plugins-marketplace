@@ -80,7 +80,8 @@ If setup reports that the sound hooks changed during recovery, it keeps its file
 
 1. Close the client.
 2. In `%LOCALAPPDATA%\desktop-sounds`, back up the client files that exist. For Claude Code, use `claude.json` and `claude.pending`. For Codex, use `codex.json` and `codex.pending`.
-3. If you migrated sound groups, save the `previous` list from the state file or the pending record before deletion.
-4. In the client hook file, remove only the groups that match the `owned` entries in the backup. Keep unrelated handlers.
-5. Delete only the local client files from step 2. Keep the backup and private audio.
-6. Preview again, and then enable.
+3. In the JSON file, find `owned` and `previous`. In the pending record, use `state.owned` and `state.previous`. An interrupted first setup can leave only the pending record.
+4. In the client hook file, remove only groups that exactly match a saved `owned` entry. Keep unrelated handlers.
+5. To restore old Claude Code sounds, find each event in `previous`. If its group is missing, insert only the `group` value at the saved `index` under that event. If the lists conflict, stop and compare the backups. Do not duplicate a group.
+6. Delete only the local client files from step 2. Keep the backup and private audio.
+7. Preview again. If you restored old groups, follow the [migration steps](claude-code.md#migration-and-removal) and enable with `--migrate`. Otherwise, enable as usual.

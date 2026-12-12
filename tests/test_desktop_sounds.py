@@ -188,9 +188,9 @@ class Profiles(ScratchCase):
         self.assertEqual(self.toml.read_bytes(), self.original)
         self.assertEqual((self.pack / "stop.wav").read_bytes(), b"fixture")
 
-    def upgrade(self):
+    def upgrade(self, version="0.2.0"):
         manifest = self.package / ".claude-plugin/plugin.json"
-        write(manifest, dict(read(manifest), version="0.2.0"))
+        write(manifest, dict(read(manifest), version=version))
 
     def test_exact_migration_and_rollback(self):
         old = {"hooks": {"SessionStart": [LEGACY, START], "Notification": [LEGACY]}}
@@ -268,18 +268,35 @@ class Profiles(ScratchCase):
         manifest.mkdir()
         self.assertEqual(self.control("select", "--pack", self.second)["silent"], ["attention", "finish"])
 
+    def test_denied_metadata_marks_only_the_affected_actions_silent(self):
+        routes = {"Stop": {"action": "finish"}, "Notification": {"action": "attention"}}
+        # Older Python versions propagate permission errors from these path queries.
+        with patch.object(Path, "exists", side_effect=PermissionError), \
+                patch.object(Path, "read_bytes", side_effect=PermissionError):
+            self.assertEqual(self.module.silent(self.pack, routes), ["attention", "finish"])
+
+        def inspect_clip(path):
+            if path.name == "notification.wav":
+                raise PermissionError
+            return path.name == "stop.wav"
+
+        with patch.object(Path, "is_file", inspect_clip):
+            self.assertEqual(self.module.silent(self.pack, routes), ["attention"])
+
     def test_refresh_takes_the_new_event_map_and_keeps_migrated_filters(self):
         write(self.profile, {"hooks": {"Notification": [LEGACY]}})
         self.enroll("--migrate", "--start")
         template = self.package / "references/claude-code.json"
         events = read(template)
-        events["Notification"]["matcher"] = events["SessionStart"]["matcher"] = "changed"
-        write(template, events)
-        self.upgrade()
-        self.control("refresh", "--reviewed", self.control()["review"])
-        hooks = read(self.profile)["hooks"]
-        self.assertNotIn("matcher", hooks["Notification"][0])
-        self.assertEqual(hooks["SessionStart"][0]["matcher"], "changed")
+        for version, matcher in (("0.2.0", "changed"), ("0.3.0", "changed-again")):
+            with self.subTest(version=version):
+                events["Notification"]["matcher"] = events["SessionStart"]["matcher"] = matcher
+                write(template, events)
+                self.upgrade(version)
+                self.control("refresh", "--reviewed", self.control()["review"])
+                hooks = read(self.profile)["hooks"]
+                self.assertNotIn("matcher", hooks["Notification"][0])
+                self.assertEqual(hooks["SessionStart"][0]["matcher"], matcher)
 
     def test_refresh_updates_defaults_even_if_the_old_filter_matched(self):
         old = dict(LEGACY, matcher="permission_prompt")

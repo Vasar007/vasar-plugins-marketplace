@@ -122,18 +122,23 @@ def choose_pack(path, local, client):
 
 def silent(pack, routes):
     """The selected actions that have no clip in the pack."""
-    manifest = Path(pack) / "pack.json"
-    if not manifest.exists():
-        manifest = PACKAGE / "references" / "pack.example.json"
     try:
-        names = decode(read(manifest))
+        raw = read(Path(pack) / "pack.json")
+        if raw is None:
+            raw = read(PACKAGE / "references" / "pack.example.json")
+        names = decode(raw)
     except (ValueError, OSError):
         names = {}
     missing = []
     for rule in routes.values():
         clip = names.get(rule["action"])
-        if not (isinstance(clip, str) and CLIP.fullmatch(clip) and (Path(pack) / clip).is_file()):
-            missing.append(rule["action"])
+        if isinstance(clip, str) and CLIP.fullmatch(clip):
+            try:
+                if (Path(pack) / clip).is_file():
+                    continue
+            except OSError:
+                pass
+        missing.append(rule["action"])
     return sorted(missing)
 
 
