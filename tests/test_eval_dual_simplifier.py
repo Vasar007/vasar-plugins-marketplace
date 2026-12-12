@@ -37,6 +37,10 @@ def scaffold_file(path):
 
 
 class DualReviewerGraderTests(unittest.TestCase):
+    def test_bullets_in_json_prompts_keep_the_two_focus_lists_separate(self):
+        inputs = [agent(text.replace(", ", "\n- ")) for text in (FOCUS_A, FOCUS_B)]
+        self.assertEqual(self.verdicts(inputs), [True, True, True])
+
     def test_requirements_focus_can_explain_each_criterion(self):
         explanation = ("Requirements (compare the documented edge behavior with the implementation), "
                        "repository conventions (compare similar methods in the same project), tests, and simplicity.")
