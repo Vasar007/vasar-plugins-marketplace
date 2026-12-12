@@ -73,6 +73,19 @@ case "$input" in *refuse.md*) echo "Refused by $0" >&2; exit 2 ;; esac
         self.assertResult(result, 0)
         self.assertEqual(result.stdout, "")
 
+    def test_new_owner_file_gets_a_note_check_after_creation(self):
+        body = "*** Add File: owner-decisions.md\n+| new |"
+        self.assertEqual(self.patch(body).stdout, "")
+        (self.root / "owner-decisions.md").write_text("| new |\n", encoding="utf-8")
+        self.assertResult(self.patch(body, event="PostToolUse"), 0)
+        self.assertEqual(len(self.events()), 2)
+
+    def test_markdown_divider_in_patch_context_is_not_a_file_header(self):
+        result = self.patch("*** Update File: a.md\n@@\n ***\n+new")
+        self.assertResult(result, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(len(self.events()), 1)
+
     def test_post_checks_existing_notes_even_after_an_earlier_error(self):
         for name in ("refuse.md", "ok.md", "skip.txt"):
             (self.root / name).touch()

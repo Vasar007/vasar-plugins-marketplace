@@ -21,7 +21,7 @@ The shape works for any large `branch`, `pr`, `diff`, or `commits` target of thi
 Use this mode for a target that is too large to read in full. Such a read of the diff or of all changed files fills the context that the orchestrator needs for Phases 4 to 9. The mode also fits a target where `--reviewer-focus` alone does not reduce the reading enough.
 
 - **Diff or target size over about 2,000 lines, or over about 30 changed files**: this mode is a reasonable choice.
-- **Below that threshold**: stay on the default Phase 3 flow. That flow is one reviewer, or a parallel pair or quad, with the full diff in the brief of `references/reviewer-briefs.md`. This mode adds dispatch overhead, and a small or medium target does not need it.
+- **Below that threshold**: stay on the default Phase 3 flow. Use one reviewer, or use `dual` for independent reviewers. Give each the full diff in the brief of `references/reviewer-briefs.md`. This mode adds dispatch overhead, and a small or medium target does not need it.
 
 The threshold calls for judgment. It is not a fixed gate. A target just under it can still need this mode, for example a target spread over many small files in unrelated areas. A target just over it can still do without this mode, for example a target in one file. State the choice and the reason in the Brief format of the cycle.
 

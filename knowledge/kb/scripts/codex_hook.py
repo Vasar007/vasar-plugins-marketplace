@@ -51,7 +51,8 @@ def targets(command):
         raise Blocked("Unknown patch envelope.")
     edits, owner = [], False
     for line in lines[1:-1]:
-        if line != line.lstrip() and line.lstrip().startswith("***"):
+        if line != line.lstrip() and re.match(
+                r"\*\*\* (?:Add File:|Update File:|Delete File:|Move to:|Begin Patch|End Patch)", line.lstrip()):
             raise Blocked("Ambiguous patch header.")
         header = re.fullmatch(r"\*\*\* (Add File|Delete File|Update File|Move to): (.+)", line)
         if header:
@@ -131,7 +132,7 @@ def patch(root, cwd, payload, command, before):
                 rel = item.relative_to(root)
                 if not rel.parts or rel.parts[0].lower() == ".git":
                     raise Blocked("Do not patch the clone or its Git metadata.")
-                if item.name.lower() == "owner-decisions.md" and item.exists():
+                if before and item.name.lower() == "owner-decisions.md" and item.exists():
                     if action != "Update File" or target.name.lower() != item.name.lower():
                         raise Blocked("Do not replace, delete or move the owner decisions.")
                 if before and os.name == "nt":
