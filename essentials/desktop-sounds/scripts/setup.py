@@ -127,7 +127,7 @@ def silent(pack, routes):
         manifest = PACKAGE / "references" / "pack.example.json"
     try:
         names = decode(read(manifest))
-    except ValueError:
+    except (ValueError, OSError):
         names = {}
     missing = []
     for rule in routes.values():
@@ -175,6 +175,7 @@ def detach(hooks, state, tolerant=False):
     left = []
     for event, owned in state.get("owned", {}).items():
         found = copies(hooks, event, owned)
+        require(found < 2, f"Remove the duplicate sound groups for {event} before you continue.")
         require(found == 1 or (tolerant and not found),
                 "A sound hook changed or is missing. Inspect the profile, or run remove.")
         if not found:
@@ -237,10 +238,13 @@ def inspect_layers(files, config=None):
             continue
         data = tomllib.loads(raw.decode("utf-8-sig")) if path.suffix == ".toml" else decode(raw)
         hooks = data.get("hooks", {})
+        # Codex stores trust records under state. Their paths can contain sound-related words.
+        if path.suffix == ".toml" and isinstance(hooks, dict):
+            hooks.pop("state", None)
         if AUDIO.search(json.dumps(hooks, default=str)) or AUDIO.search(str(data.get("notify", ""))):
             problems.append(str(path))
-        # Codex warns if one layer has hooks in both files. The state key holds trust records, not events.
-        if path == config and isinstance(hooks, dict) and any(value for key, value in hooks.items() if key != "state"):
+        # Codex warns if one layer has hooks in both files.
+        if path == config and isinstance(hooks, dict) and any(hooks.values()):
             problems.append(f"inline hooks in {path}")
         elif path.name == "config.toml" and any(event in hooks for event in ("Stop", "SessionStart",
                                                                             "UserPromptSubmit", "PermissionRequest")):
@@ -383,9 +387,9 @@ def configure(args, local, profile, identity):
                 if event not in template:
                     continue
                 current = dict(template[event])
-                old = state["previous"].get(event)
-                if old and rule.get("matcher") == carried(old):
+                if rule.get("migrated"):
                     current["matcher"] = rule.get("matcher")
+                    current["migrated"] = True
                 state["routes"][event] = current
     else:
         require(op == "enable", "Enable this client first.")
@@ -396,6 +400,7 @@ def configure(args, local, profile, identity):
             action = rule["action"]
             if event in previous and not args.defaults:
                 rule["matcher"] = carried(previous[event])
+                rule["migrated"] = True
                 require(rule["matcher"] in (None, "", "startup", "permission_prompt"),
                         "Review custom filters. Use --defaults to replace them.")
             elif action in ("start", "submit") and not getattr(args, action):

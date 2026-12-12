@@ -17,8 +17,10 @@ function Invoke-Sound {
     $root = Join-Path $env:LOCALAPPDATA 'desktop-sounds'
     $file = Join-Path $root "$Client.json"
     $state = Get-Content -Raw -Encoding UTF8 -LiteralPath $file | ConvertFrom-Json
-    if (!$state.enabled -or $state.identity -cne $identity -or $state.muted -or
-        $PSScriptRoot -ne (Join-Path $root "$Client\$($state.version)\scripts")) { return }
+    if (!$state.enabled -or $state.identity -cne $identity -or $state.muted) { return }
+    # Windows PowerShell can expand an 8.3 name in the script path.
+    $expected = Join-Path $root "$Client\$($state.version)\scripts"
+    if ([IO.Path]::GetFullPath($PSScriptRoot) -ne [IO.Path]::GetFullPath($expected)) { return }
     $volume = [double]$state.volume
     if (!($volume -gt 0 -and $volume -le 1)) { return }
 

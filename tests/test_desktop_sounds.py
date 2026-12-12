@@ -100,6 +100,8 @@ BASE = {"hooks": {"SessionStart": [START]}, "extra": {"date": "2024-01-02T03:04:
 class Profiles(ScratchCase):
     def setUp(self):
         super().setUp()
+        # A Windows runner can give TEMP an 8.3 name. Setup stores the long pack path.
+        self.tmp = self.tmp.resolve()
         self.package = shutil.copytree(ROOT, self.tmp / "cache")
         self.module = load_module("sounds", self.package / "scripts/setup.py")
         # The walk over project layers stops at the fixture home, so no test reads the real profile.
@@ -241,7 +243,7 @@ class Profiles(ScratchCase):
         doubled = read(self.profile)
         doubled["hooks"]["Stop"] *= 2
         write(self.profile, doubled)
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "duplicate.*Stop"):
             self.control("remove")
         self.assertEqual(read(self.profile), doubled)
         write(self.profile, BASE)
@@ -261,6 +263,10 @@ class Profiles(ScratchCase):
         self.assertEqual(self.profile.read_bytes(), installed)
         (self.second / "pack.json").write_text('{"finish": "stop.wav", "attention": "../stop.wav"}')
         self.assertEqual(self.control("select", "--pack", self.second)["silent"], ["attention"])
+        manifest = self.second / "pack.json"
+        manifest.unlink()
+        manifest.mkdir()
+        self.assertEqual(self.control("select", "--pack", self.second)["silent"], ["attention", "finish"])
 
     def test_refresh_takes_the_new_event_map_and_keeps_migrated_filters(self):
         write(self.profile, {"hooks": {"Notification": [LEGACY]}})
@@ -274,6 +280,18 @@ class Profiles(ScratchCase):
         hooks = read(self.profile)["hooks"]
         self.assertNotIn("matcher", hooks["Notification"][0])
         self.assertEqual(hooks["SessionStart"][0]["matcher"], "changed")
+
+    def test_refresh_updates_defaults_even_if_the_old_filter_matched(self):
+        old = dict(LEGACY, matcher="permission_prompt")
+        write(self.profile, {"hooks": {"Notification": [old]}})
+        self.enroll("--migrate", "--defaults")
+        template = self.package / "references/claude-code.json"
+        events = read(template)
+        events["Notification"]["matcher"] = "changed"
+        write(template, events)
+        self.upgrade()
+        self.control("refresh", "--reviewed", self.control()["review"])
+        self.assertEqual(read(self.profile)["hooks"]["Notification"][0]["matcher"], "changed")
 
     def test_edit_during_setup_is_not_overwritten(self):
         review = self.control()["review"]
@@ -300,7 +318,7 @@ class Profiles(ScratchCase):
         self.assertEqual(self.control()["conflicts"], [str(project.resolve())])
 
     def test_codex_inline_hooks_conflict_but_trust_records_do_not(self):
-        self.toml.write_text('[hooks.state."x"]\ntrusted_hash = "y"\n')
+        self.toml.write_text("[hooks.state.'C:\\src\\audio-tool\\.codex\\hooks.json:stop:0:0']\ntrusted_hash = 'y'\n")
         self.assertEqual(self.control(client="codex")["conflicts"], [])
         self.toml.write_text('[[hooks.PreToolUse]]\n[[hooks.PreToolUse.hooks]]\ntype="command"\ncommand="x"\n')
         self.assertEqual(self.control(client="codex")["conflicts"], [f"inline hooks in {self.toml}"])
@@ -426,6 +444,8 @@ class Profiles(ScratchCase):
 class WindowsTests(ScratchCase):
     def setUp(self):
         super().setUp()
+        # Windows PowerShell expands short paths in the script name.
+        self.tmp = self.tmp.resolve()
         self.package = shutil.copytree(ROOT, self.tmp / "copy")
         # The names hold characters that cmd.exe and PowerShell treat as syntax outside quotes.
         self.local = self.tmp / "local & o'data"
@@ -594,9 +614,11 @@ class WindowsTests(ScratchCase):
             "  [pscustomobject]@{Name=$env:FAKE_ANCESTOR; ParentProcessId=0; CreationDate=[datetime]'2000-01-01'} }\n"
             "if (![Environment]::UserInteractive -or ![Diagnostics.Process]::GetCurrentProcess().SessionId) {\n"
             "  'no session'; return }\n"
-            "& $Probe\n")
+            "& $Probe\n"
+            "$null = ConvertFrom-Json '{}'\n")
         desktop = clean_env(drop=("WSL_INTEROP", "WSL_DISTRO_NAME", "SSH_CONNECTION", "SSH_CLIENT", "SESSIONNAME"),
-                            FAKE_PRODUCT="WinNT", FAKE_EXPLORER="1", FAKE_ANCESTOR="explorer.exe")
+                            FAKE_PRODUCT="WinNT", FAKE_EXPLORER="1", FAKE_ANCESTOR="explorer.exe",
+                            PSMODULEPATH=self.planted_modules())
 
         def identity(**facts):
             result = run(self.shell + [harness, ROOT / "scripts/desktop.ps1"], cwd=self.work,
@@ -640,6 +662,17 @@ class WindowsTests(ScratchCase):
     def test_powershell_7_module_path_keeps_the_sound(self):
         pack = self.enable("claude")
         self.env["PSMODULEPATH"] = self.planted_modules()
+        self.event("claude", "Stop")
+        self.assertEqual(self.calls(), [str(pack / "stop.wav") + "|0.5"])
+
+    def test_short_local_path_still_finds_the_active_player(self):
+        import ctypes
+        pack = self.enable("claude")
+        buffer = ctypes.create_unicode_buffer(1024)
+        self.assertTrue(ctypes.windll.kernel32.GetShortPathNameW(str(self.local), buffer, 1024))
+        if buffer.value == str(self.local):
+            self.skipTest("The volume does not provide a short name.")
+        self.env["FIXTURE_LOCAL"] = buffer.value
         self.event("claude", "Stop")
         self.assertEqual(self.calls(), [str(pack / "stop.wav") + "|0.5"])
 

@@ -79,8 +79,8 @@ It leaves private clips and version folders in place. After removal, you can dis
 If setup reports that the sound hooks changed during recovery, it keeps its files and changes nothing.
 
 1. Close the client.
-2. In the client hook file, delete each group whose command names `desktop-sounds`.
-3. In `%LOCALAPPDATA%\desktop-sounds`, delete `claude.pending` and `claude.json`, or the two `codex` files.
-4. Preview again, and then enable.
-
-The `previous` list in those two local files holds the old sound groups of a migration. If you need them, copy them first.
+2. In `%LOCALAPPDATA%\desktop-sounds`, back up the client files that exist. For Claude Code, use `claude.json` and `claude.pending`. For Codex, use `codex.json` and `codex.pending`.
+3. If you migrated sound groups, save the `previous` list from the state file or the pending record before deletion.
+4. In the client hook file, remove only the groups that match the `owned` entries in the backup. Keep unrelated handlers.
+5. Delete only the local client files from step 2. Keep the backup and private audio.
+6. Preview again, and then enable.
