@@ -18,8 +18,8 @@ Subcommands:
               with the same text but the merge base does not, another branch took the same numbers
               and merged first. The section of the branch is still a new release, and it goes on top
               in full, with no line left out.
-              The link lines get the new release. Each --bump writes its version into the
-              plugin.json of that plugin. The other lines of that file come from --theirs, or from
+              The link lines get the new release. Each --bump updates .claude-plugin/plugin.json
+              and the optional .codex-plugin/plugin.json. The other lines come from --theirs, or from
               the branch if only the branch changed them since the merge base.
               The script cannot bump a plugin that --theirs does not have: it ends with exit code 2.
   unreleased  The branch adds entries under "## [Unreleased]" and no release. The CHANGELOG of
