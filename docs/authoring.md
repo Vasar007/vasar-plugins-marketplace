@@ -4,6 +4,11 @@ This page is for a contributor who changes a plugin of this marketplace or adds 
 
 ## Folder structure
 
+Register each package in both `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`. Use the same path and skill files.
+For a package with Claude hooks, add a separate `.codex-plugin/plugin.json` and point its `hooks` field to `./hooks/codex-hooks.json`.
+Keep that hook set empty until each event has a test for the Codex input and shell.
+Keep the name and version equal in both manifests. Run `tests/test_codex_marketplace.py` after a change.
+
 Each plugin is in the folder `<group>/<plugin>/`, for example `essentials/dev-essentials/`. The manifest of the plugin is `.claude-plugin/plugin.json`. The components are in the default folders `skills/`, `agents/`, and `commands/`. For the default layout of a plugin, see [Standard layout](https://code.claude.com/docs/en/plugins/manifest-reference#standard-layout).
 
 These items at the repository root are not part of a plugin:

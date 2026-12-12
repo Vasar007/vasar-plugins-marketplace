@@ -99,6 +99,7 @@ from pathlib import Path
 LF = "\n"
 CHANGELOG = "CHANGELOG.md"
 MANIFEST = ".claude-plugin/plugin.json"
+CODEX_MANIFEST = ".codex-plugin/plugin.json"  # A plugin can have this second manifest.
 UNRELEASED = "## [Unreleased]"
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 HEADING = re.compile(r"## (?P<plugins>.+) in release \[(?P<release>\d+\.\d+\.\d+)\](?P<tail>.*)")
@@ -347,9 +348,18 @@ def bump_manifests(repo, ours, theirs, base, bumps):
     The other lines come from --theirs. If only the branch changed them since the merge base, they come from --ours.
     """
     files, names = {}, {}
-    for folder, version in bumps:
-        path = f"{folder}/{MANIFEST}"
-        text = show(repo, theirs, path)
+    for folder, version, manifest in ((*bump, manifest) for bump in bumps for manifest in (MANIFEST, CODEX_MANIFEST)):
+        path = f"{folder}/{manifest}"
+        try:
+            text = show(repo, theirs, path)
+        except Stop:
+            if manifest != CODEX_MANIFEST:
+                raise
+            added = side_manifest(repo, ours, path, version)  # The branch adds the file, or no side has it.
+            if added is not None:
+                files[path] = added
+                say("VERSION", f"{path} new -> {version}")
+            continue
         try:
             data = json.loads(text)
         except ValueError as error:

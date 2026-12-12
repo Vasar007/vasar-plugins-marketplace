@@ -2,6 +2,32 @@
 
 This page gives the details of the install and the update of the plugins of this marketplace. The short steps are in the [README](../README.md#install). The official page [Install and manage plugins](https://code.claude.com/docs/en/plugins/install) describes everything else.
 
+## Install in Codex
+
+Run these commands in a shell with the Codex CLI. Keep only the plugins that you need. Install `dev-essentials` before `dotnet-backend-dev`.
+
+```sh
+codex plugin marketplace add https://github.com/Vasar007/vasar-plugins-marketplace.git
+codex plugin add dev-essentials@vasar-plugins-marketplace
+codex plugin add doc-styles@vasar-plugins-marketplace
+codex plugin add dotnet-backend-dev@vasar-plugins-marketplace
+codex plugin add kb@vasar-plugins-marketplace
+codex plugin add meetings@vasar-plugins-marketplace
+codex plugin list --marketplace vasar-plugins-marketplace --json
+```
+
+Look for each selected plugin in `installed`. Start a new session and check the skill list.
+To update the catalog, run `codex plugin marketplace upgrade vasar-plugins-marketplace`. Repeat the add commands for your plugins and check their versions.
+To remove one, run `codex plugin remove meetings@vasar-plugins-marketplace` with its name.
+
+Read [the Codex workflow guide](../essentials/dev-essentials/CODEX.md) before the first task. Point your Codex instructions to the copy in the installed plugin.
+Codex loads the same skill files. Claude commands and agent definitions remain files that you can read.
+The Claude hooks do not run in Codex. This includes the note guard, sync, and style checks.
+Run your checks before you save a result. Keep a separate sync job for a shared knowledge base.
+
+For a managed workspace, an administrator can [sync a GitHub marketplace](https://learn.chatgpt.com/docs/enterprise/plugin-management).
+The local commands above apply to one Codex home.
+
 ## Add the marketplace
 
 In a Claude Code session, run this command. The `owner/repo` form is the short form for a GitHub repository.

@@ -94,6 +94,28 @@ class SectionTests(SectionCase):
         self.assertIn(f"VERSION {path_of(DEV)} 4.4.3 -> 4.4.4\n", out)
         self.assertTrue(out.endswith("RESULT DONE. 2 files written\n"), out)
 
+    def test_codex_manifest_gets_the_same_version(self):
+        """Fails if a bump leaves the .codex-plugin/plugin.json of a plugin at the old version."""
+        top = self.make()
+        codex = top / DEV / ".codex-plugin" / "plugin.json"
+        codex.parent.mkdir()
+        codex.write_bytes(manifest("dev-essentials", "4.4.3").encode())
+        out = self.tool(top, *RELEASE)
+        self.assertEqual(codex.read_bytes(), manifest("dev-essentials", "4.4.4").encode())
+        self.assertEqual(self.text(top, path_of(DEV)), manifest("dev-essentials", "4.4.4"))
+        self.assertTrue(out.endswith("RESULT DONE. 3 files written\n"), out)
+
+    def test_codex_manifest_with_another_version_refuses(self):
+        """Fails if the script hides a difference between the two manifest versions of one plugin."""
+        top = self.make()
+        codex = top / DEV / ".codex-plugin" / "plugin.json"
+        codex.parent.mkdir()
+        codex.write_bytes(manifest("dev-essentials", "4.4.2").encode())
+        before = self.files(top)
+        out = self.tool(top, *RELEASE, code=3)
+        self.assertIn(f"STOP {DEV}: .claude-plugin/plugin.json has version 4.4.3", out)
+        self.assertEqual(self.files(top), before)
+
     def test_each_file_keeps_its_own_line_ends(self):
         """Fails if a file loses its CRLF or LF line ends, or if all files get the line ends of one file."""
         want = INTRO + NEW + "\n" + OLD + "\n" + links(("5.4.4", "5.4.3"), ("5.4.3", "5.4.2"), ("5.4.2", "5.4.1"))
