@@ -20,7 +20,11 @@ Look for each selected plugin in `installed`. Start a new session and check the 
 To update the catalog, run `codex plugin marketplace upgrade vasar-plugins-marketplace`. Repeat the add commands for your plugins and check their versions.
 To remove one, run `codex plugin remove meetings@vasar-plugins-marketplace` with its name.
 
-Read [the Codex workflow guide](../essentials/dev-essentials/CODEX.md) before the first task. Point your Codex instructions to the copy in the installed plugin.
+Read [the Codex workflow guide](../essentials/dev-essentials/CODEX.md) before the first task.
+In your Codex instructions, use this rule to find the current copy after an update.
+
+> Read `CODEX.md` beside the `skills` folder of the active `dev-essentials` plugin. Do not save a versioned cache path.
+
 Codex loads the same skill files. Claude commands and agent definitions remain files that you can read.
 The Claude hooks do not run in Codex. This includes the note guard, sync, and style checks.
 Run your checks before you save a result. Keep a separate sync job for a shared knowledge base.
