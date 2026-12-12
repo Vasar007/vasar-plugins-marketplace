@@ -16,7 +16,9 @@ HOOKS = json.loads((PLUGIN / "hooks/codex-hooks.json").read_text(encoding="utf-8
 class CodexNotes(ScratchCase):
     def setUp(self):
         super().setUp()
-        self.root = git_init(self.tmp / "notes with spaces")
+        # Windows runners can supply an 8.3 alias for TEMP. The guard returns the full path.
+        clone = git_init(self.tmp / "notes with spaces")
+        self.root = clone.resolve()
         self.hooks = self.root / "_claude/hooks"
         self.hooks.mkdir(parents=True)
         (self.root / "_claude/RULES.md").touch()
@@ -33,7 +35,7 @@ case "$input" in *refuse.md*) echo "Refused by $0" >&2; exit 2 ;; esac
             "data['args'] = sys.argv[1:]\n"
             "with open(os.environ['EVENT_LOG'], 'a', encoding='utf8') as f: print(json.dumps(data), file=f)\n"
             "sys.exit(2 if 'git add' in data['tool_input']['command'] else 0)\n", encoding="utf-8")
-        self.env = clean_env(("KB_EXTRA_ROOT",), KB_DIR=str(self.root), EVENT_LOG=str(self.log))
+        self.env = clean_env(("KB_EXTRA_ROOT",), KB_DIR=str(clone), EVENT_LOG=str(self.log))
 
     def call(self, body="", event="PreToolUse", tool="apply_patch", **extra):
         data = dict(hook_event_name=event, session_id="abc-123", cwd=str(self.root), tool_name=tool,
