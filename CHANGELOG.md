@@ -11,6 +11,7 @@ The other numbers in a heading are plugin versions.
 
 ### Fixed
 
+- The description of `dev-essentials:create-html-artifact` now covers updates to local HTML guides, forms and timelines.
 - The plugin text test now detects internal domain names with capital letters.
 - The Codex eval runner keeps a negative trigger valid after a failed file list or a failed search in another skill.
 - The installation guide and README now distinguish the requirements and first review steps for Codex and Claude Code.
