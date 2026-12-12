@@ -111,7 +111,8 @@ def run_guard(root, name, payload, cwd, deadline=None):
             raise Blocked("Not enough time to check this patch. Split it into smaller edits.")
     try:
         proc = subprocess.run(cmd, input=json.dumps(payload, ensure_ascii=False).encode(), cwd=cwd,
-                              env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=budget)
+                              env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=budget,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except subprocess.TimeoutExpired as exc:
         raise Blocked(f"{name} timed out. Check the clone and split large patches.") from exc
     if proc.returncode:

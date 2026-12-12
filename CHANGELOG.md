@@ -9,6 +9,12 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## kb 0.7.1 in release [8.1.1] - 2026-12-13
+
+### Fixed in kb
+
+- On Windows, the Codex bridge starts Bash and Python guards without a console window.
+
 ## desktop-sounds 0.1.0 in release [8.1.0] - 2026-12-12
 
 ### Added in desktop-sounds
@@ -3600,7 +3606,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.1...HEAD
+[8.1.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.0...v8.1.1
 [8.1.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.0.0...v8.1.0
 [8.0.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.31.0...v8.0.0
 [7.31.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v7.30.1...v7.31.0
