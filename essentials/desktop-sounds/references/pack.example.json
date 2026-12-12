@@ -1,0 +1,6 @@
+{
+  "finish": "stop.wav",
+  "attention": "notification.wav",
+  "start": "session-start.wav",
+  "submit": "prompt-submit.wav"
+}

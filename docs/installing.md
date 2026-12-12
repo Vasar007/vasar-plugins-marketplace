@@ -8,12 +8,15 @@ For the short steps, see the [README](../README.md#install). Choose the instruct
 
 In either client, install the whole plugin. A skill can use a path relative to the plugin root. For example, `compose-pr` reads [`references/notes-root.md`](../essentials/dev-essentials/references/notes-root.md) from the root of `dev-essentials`. If you copy only the skill folder, that path no longer leads to the file.
 
+The [desktop sounds plugin](../essentials/desktop-sounds/README.md) contains scripts only. In either client, enable, update and remove its local hooks separately.
+
 ## Install in Codex
 
 Run these commands in a shell with the Codex CLI. Keep only the plugins that you need. Install `dev-essentials` before `dotnet-backend-dev`.
 
 ```sh
 codex plugin marketplace add https://github.com/Vasar007/vasar-plugins-marketplace.git
+codex plugin add desktop-sounds@vasar-plugins-marketplace
 codex plugin add dev-essentials@vasar-plugins-marketplace
 codex plugin add doc-styles@vasar-plugins-marketplace
 codex plugin add dotnet-backend-dev@vasar-plugins-marketplace
@@ -22,7 +25,7 @@ codex plugin add meetings@vasar-plugins-marketplace
 codex plugin list --marketplace vasar-plugins-marketplace --json
 ```
 
-Look for each selected plugin in `installed`. Start a new session and check the skill list.
+Look for each selected plugin in `installed`. For plugins with skills, start a new session and check the skill list.
 To update the catalog, run `codex plugin marketplace upgrade vasar-plugins-marketplace`. Repeat the add commands for your plugins and check their versions.
 To remove one, run `codex plugin remove meetings@vasar-plugins-marketplace` with its name.
 
@@ -80,6 +83,7 @@ The pane can omit the list of components. From the [plugin table](../README.md#p
 In Claude Code v2.1.339 or later, these commands install plugins for your user account without asking you first. Run only the commands for the plugins you need.
 
 ```text
+/plugin install desktop-sounds@vasar-plugins-marketplace
 /plugin install dev-essentials@vasar-plugins-marketplace
 /plugin install doc-styles@vasar-plugins-marketplace
 /plugin install dotnet-backend-dev@vasar-plugins-marketplace
