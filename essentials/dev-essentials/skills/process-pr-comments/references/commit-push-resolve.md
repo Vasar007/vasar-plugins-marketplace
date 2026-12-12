@@ -28,7 +28,7 @@ Do these steps in order for each thread that this cycle fixes, before you go on 
 **Exception for `deep-fix`**. An eligible thread that `deep-fix` names does not run steps 1 to 4 here. It goes to Stage 3 (see `deep-fix.md`).
 
 1. **Build and test**: build the affected projects and run the affected tests. If the build fails or a test regresses, do not commit.
-2. **Stage**: `git add` only the files that this thread touched. Never `git add -A` or `git add .`.
+2. **Stage**: `git add` only the files that this thread touched. Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`).
 3. **Commit**: make one commit for each thread (default). A local `git commit` gives a real SHA at once, before any push. Message format:
 
    ```text
@@ -77,7 +77,7 @@ The orchestrating session pushes after steps 1 to 4 ran for every thread of the 
 
 - Push only in a cycle with a push to make (Rules in `SKILL.md`). Before the push, the orchestrating session lists the commits that the push sends (`SKILL.md` § "Who pushes"). The push-gate item of Rules in `SKILL.md` has the one case that asks also in the full mode.
 - Run `git push` once for all commits of the cycle. This holds for one commit for each thread and for one `squash` commit: exactly one push per cycle.
-- Never force-push. Never push to a protected branch, or to any branch other than the PR source branch.
+- Do not force-push (hard stop 2 of `dev-essentials:work-modes`). Never push to a protected branch, or to any branch other than the PR source branch.
 - If the go-ahead did not come before the cycle log, leave the commits unpushed and the pending replies unposted. Say so in Phase 5: `N commits ready, not yet pushed — push when ready`. No thread of this cycle is resolved until the push lands.
 - **Exception**: a `deep-fix` run of this cycle that ended `stop-blocked` cancels the whole push of the cycle, not only for that thread (see `deep-fix.md`).
 

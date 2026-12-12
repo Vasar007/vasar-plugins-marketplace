@@ -21,7 +21,7 @@ The master agent (you) runs the stages. Stages 1 to 8 each run in their own suba
 | 2b | `plan-artifact` | `general-purpose` | `sonnet` |
 | 3 | `implementation` | `general-purpose` | `sonnet` |
 | 4 | `test-coverage` | `general-purpose` | `sonnet` |
-| 5 | `simplifier` | `code-simplifier:code-simplifier` | `sonnet` |
+| 5 | `simplifier` | `general-purpose` | `sonnet` |
 | 6 | `docs` | `general-purpose` | `sonnet` |
 | 7 | `review` | `general-purpose` | `opus` |
 | 8 | `security-review` | `general-purpose` | `opus` |
@@ -45,7 +45,7 @@ Human Approve #1 stops only in the interactive mode. Human Approve #2 stops outs
 
 The model defaults are the tier choices of this pipeline. They follow the model matrix in the "Model selection" section of `dev-essentials:subagent-orchestration`. That section has the rules for Haiku and Fable.
 
-Stage 5 needs the external plugin `code-simplifier`. If it is missing, install it, or skip the stage with `--skip=simplifier`. The run then has no output from that stage. Stage 2b uses `dev-essentials:create-html-artifact`, which ships with this plugin.
+Stage 2b uses `dev-essentials:create-html-artifact`, which ships with this plugin.
 
 ## Arguments
 
@@ -90,7 +90,7 @@ These stages can commit: `implementation` (also in the fix rounds of Human Appro
 - `finalization` mode (default): each stage stages only its own changes with an explicit `git add <path>`, never `-A` or `.`. It does not commit. At Step 9, the master agent makes the one commit of the run, pushes, and opens the PR.
 - `per-step` mode: each of these stages before `finalization` commits its own changes as soon as they are green. Each stage file states its own commit granularity. Stage 9 creates no commit. If `git status` shows uncommitted or unstaged source changes when Stage 9 starts, Stage 9 stops and reports. It does not commit them. The start-change paths that no stage edited do not count.
 
-In both modes, only the master agent pushes, at Step 9, never between commits. It never force-pushes, never passes `--no-verify`, and does not push the default branch (Step 9). Never commit anything under `{ARTIFACTS_DIR}/`.
+In both modes, only the master agent pushes, at Step 9, never between commits. Its push follows hard stop 2 of `dev-essentials:work-modes` (Step 9). Never commit anything under `{ARTIFACTS_DIR}/`.
 
 Stages 3 to 6 get `{COMMIT_MODE}` and the `<commit-conventions>` block of [references/commit-conventions.md](references/commit-conventions.md) in their prompts (see "Stage Launch"). At Step 9, you follow the same block.
 

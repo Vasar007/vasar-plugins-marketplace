@@ -62,7 +62,7 @@ class FixerChoiceTextTests(unittest.TestCase):
         step = section(read("SKILL.md"), "**Step 5b:", "The rules that the fixer must follow:")
         self.assertIn("Rule 1 of `dev-essentials:subagent-orchestration`", step)
         self.assertIn("dispatch a fixer subagent", step)
-        for flag in ("`--fixer`", "`--fixer-model`", "`--fixer-effort`"):
+        for flag in ("`--fixer-model`", "`--fixer-effort`"):
             with self.subTest(flag=flag):
                 self.assertIn(flag, step)
         self.assertIn("references/verify-fix-discipline.md", step)
@@ -90,7 +90,7 @@ class FixerChoiceTextTests(unittest.TestCase):
 
     def test_the_choice_of_the_fixer_names_no_count_and_no_session_size(self):
         default = section(read("SKILL.md"), "## Default configuration", "## Autonomy")
-        fixer_row = section(read("references/parameters.md"), "| `--fixer <id>`", "\n")
+        fixer_row = section(read("references/parameters.md"), "| `--fixer-model <model>`", "\n")
         step = section(read("SKILL.md"), "**Step 5b:", "The rules that the fixer must follow:")
         intro = section(read("SKILL.md"), "# Review Loop", "## Done test")
         playbook = section(read("references/verify-fix-discipline.md"), "**Read this file", "## Contents")
@@ -98,7 +98,7 @@ class FixerChoiceTextTests(unittest.TestCase):
             ("intro", intro),
             ("step 5b", step),
             ("default configuration", default),
-            ("--fixer row", fixer_row),
+            ("--fixer-model row", fixer_row),
             ("playbook", playbook),
         )
         for name, text in texts:

@@ -8,7 +8,7 @@ Before you state how a Claude Code feature works, read the current system prompt
 
 ## Safeguard 2: schema, manifest, and configuration errors
 
-At any stage, you can find a schema error, a failed manifest validation, or a mismatch with a library API. Before you propose a fix, find the cause in a primary source: the official docs or a known-working example, for example the plugin `feature-dev`. Until then, call your diagnosis a theory ("this can be ..."), not a fix. See `dev-essentials:subagent-orchestration` for the quality of briefs.
+At any stage, you can find a schema error, a failed manifest validation, or a mismatch with a library API. Before you propose a fix, find the cause in a primary source: the official docs or a known-working example. Until then, call your diagnosis a theory ("this can be ..."), not a fix. See `dev-essentials:subagent-orchestration` for the quality of briefs.
 
 ## Safeguard 3: an MCP failure
 

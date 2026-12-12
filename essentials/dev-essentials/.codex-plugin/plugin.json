@@ -1,6 +1,6 @@
 {
   "name": "dev-essentials",
-  "version": "6.28.0",
+  "version": "7.0.0",
   "description": "Plan, implement, review, and document changes. Manage Git branches and pull requests. Read CODEX.md for the tool and model choices in Codex.",
   "skills": "./skills",
   "hooks": "./hooks/codex-hooks.json"

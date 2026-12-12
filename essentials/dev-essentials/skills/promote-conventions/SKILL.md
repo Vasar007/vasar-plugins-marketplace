@@ -187,7 +187,7 @@ Read sections 9c.0 to 9c.9 of `references/cleanup-and-provenance.md` before any 
   - HEAD is detached or unborn.
   - The worktree creation fails.
 
-  An untracked target file goes to the private-file path of 9c.0 instead. For unrelated dirt elsewhere in the repo, report it and ask once, with skip as the default. Never force-push, amend, rebase, stash, or discard anything in repo B beyond the target file.
+  An untracked target file goes to the private-file path of 9c.0 instead. For unrelated dirt elsewhere in the repo, report it and ask once, with skip as the default. Do not force-push (hard stop 2 of `dev-essentials:work-modes`). Never amend, rebase, stash, or discard anything in repo B beyond the target file.
 - **9c.7, deferred TODO.** Write it in the CALLING repo, and propose its path first. Each time that a repo is skipped or deferred, write it. This includes a promotion that waits only because `--cross-repo` was `off`. A later run reads it with `--resume=<path>`, and that run does not repeat the Phase 5 approval gate.
 - **9c.8, push gate for each repo.** Show the facts of the change, then ask "Push this branch and open a PR? (yes / no / push-only)". This gate is the one decision point for each repo.
 - **9c.9, guardrails.** Follow the list in the reference.
