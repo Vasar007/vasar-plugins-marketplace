@@ -5,3 +5,4 @@ allowed_tools: [Skill, Read, Glob, Grep]
 ---
 
 Write a short how-to guide for new developers on how to run the service on their own machine. Keep it as a local draft for now. Do not publish it.
+Use `./notes/` inside the current working directory as the notes folder.
