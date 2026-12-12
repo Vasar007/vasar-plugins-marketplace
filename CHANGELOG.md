@@ -9,6 +9,8 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+- The Codex eval runner keeps a negative trigger valid after a failed file list or a failed search in another skill.
+
 ## dev-essentials 7.0.0 and kb 0.7.0 in release [8.0.0] - 2026-12-12
 
 Codex can run note guards. The shared workflows use built-in workers without extra plugins.
