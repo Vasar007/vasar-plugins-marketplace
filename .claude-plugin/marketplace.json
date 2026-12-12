@@ -1,11 +1,16 @@
 {
   "name": "vasar-plugins-marketplace",
-  "description": "Personal Claude Code plugins for everyday development: generic developer workflows with a gated task pipeline, a writing style for technical documents, a .NET backend toolkit, the wiring for a knowledge base, and meeting preparation.",
+  "description": "Personal plugins for development workflows, technical writing, .NET backends, knowledge management, meeting preparation and local desktop sounds.",
   "owner": {
     "name": "Vasily Vasilyev",
     "email": "vasar007@gmail.com"
   },
   "plugins": [
+    {
+      "name": "desktop-sounds",
+      "source": "./essentials/desktop-sounds",
+      "description": "Play separate local sounds for Claude Code and Codex after setup on a Windows desktop."
+    },
     {
       "name": "dev-essentials",
       "source": "./essentials/dev-essentials",
