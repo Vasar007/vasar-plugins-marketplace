@@ -400,11 +400,13 @@ def output_lines(command):
 def command_text(command):
     """Unwrap a recorded shell command without running it."""
     text = str(command.get("command", "")).strip()
-    shell = re.fullmatch(r"""(?:"?[\w.:/\\ -]+[/\\])?(?:(?:ba|z)?sh|pwsh|powershell)(?:\.exe)?"? """
-                         r"""(?:-NoProfile )?(?:-l?c|-Command) (['"])(.*)\1""", text, re.I)
+    shell = re.fullmatch(r"""(?:"?[\w.:/\\ -]+[/\\])?((?:ba|z)?sh|pwsh|powershell)(?:\.exe)?"? """
+                         r"""(?:-NoProfile )?(?:-l?c|-Command) (['"])(.*)\2""", text, re.I)
     if shell:
-        text = shell[2]
-        if shell[1] == '"':
+        program, quote, text = shell.groups()
+        if program.casefold() in ("bash", "sh", "zsh") and not re.search(r"""['"]""", text):
+            text = text.replace(r"\.", ".")
+        if quote == '"':
             text = text.replace("\\\\", "\\")
     return text
 
@@ -412,13 +414,20 @@ def command_text(command):
 def read_path(text):
     """Return the literal path of a simple file read, or None for an unclear source."""
     # A range or an index selects lines from the same file.
-    text = re.sub(r" \| Select-Object -Skip \d+ -First \d+$", "", text, flags=re.I)
+    text = re.sub(r" \| Select-Object(?: -Skip \d+)? -First \d+$", "", text, flags=re.I)
+    text = re.sub(r" \| head (?:-n )?\d+$", "", text)
+    if re.match(r"Get-Content ", text, re.I):
+        # Strip only whole options outside the quoted path.
+        text = re.sub(r"^(Get-Content)(?: (?:-Raw|-TotalCount \d+|-Encoding UTF8))+(?= )",
+                      r"\1", text, flags=re.I)
+        text = re.sub(r"(?: (?:-Raw|-TotalCount \d+|-Encoding UTF8))+$", "", text, flags=re.I)
+    text = re.sub(r" 2>/dev/null$", "", text)
     indexed = re.fullmatch(r"\((Get-Content .+)\)\[\d+\]", text, re.I)
     if indexed:
         text = indexed[1]
     match = re.fullmatch(
-        r"(?:cat(?: -n)?|nl(?: -ba)?|(?:head|tail)(?: -n \d+)?|"
-        r"""sed -n (['"]?)\d+(?:,\d+)?p\1|Get-Content(?: -Raw)?(?: -LiteralPath)?) """
+        r"(?:cat(?: -n)?(?: --| <)?|nl(?: -ba)?|(?:head|tail)(?: -(?:n )?\d+)?|"
+        r"""sed -n (['"]?)\d+(?:,\d+)?p\1|Get-Content(?: -Raw)?(?: -(?:Literal)?Path)?) """
         r"""([\w./:-]+|'[\w./: -]+'|"[\w./: -]+")""", text.replace("\\", "/"), re.I)
     if match and match[2] != "-":
         return PurePosixPath(match[2].strip("'\""))
@@ -430,7 +439,7 @@ def truncated(command):
     return re.search(r"\[truncated\]|\d+ (?:chars|tokens) truncated|\d+ bytes omitted", output, re.I)
 
 
-def skills_read(commands, markers):
+def skills_read(commands, markers, skills=None):
     """Combine distinct body lines only across direct reads of the same file."""
     read = set()
     parts = collections.defaultdict(set)
@@ -440,15 +449,22 @@ def skills_read(commands, markers):
         text = command_text(command)
         path = read_path(text)
         lines = output_lines(command)
+        targets = markers
         if path is not None:
             if path.name.lower() != "skill.md":
                 continue
+            if len(path.parts) > 1:
+                folders = [p.casefold() for p in path.parts]
+                if ".agents" in folders and folders[-4:-2] != [".agents", "skills"]:
+                    continue
+                targets = {k: v for k, v in markers.items()
+                           if (skills[k].name if skills else k).casefold() == path.parent.name.casefold()}
             parts[path].update(lines)
             lines = parts[path]
         # A bulk read or a numbered pipeline must supply enough lines in one output.
         elif not SINGLE_READ.fullmatch(text):
             continue
-        read.update(name for name, wanted in markers.items()
+        read.update(name for name, wanted in targets.items()
                     if wanted and len(wanted & lines) >= min(MARKERS_NEEDED, len(wanted)))
     return sorted(read)
 
@@ -519,7 +535,7 @@ def unknown_reads(commands, skills, markers):
             continue
         named = {name for name, folder in skills.items()
                  if any(re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", text) for word in (name, folder.name))}
-        if not named and ("*" in text or not skills_read([command], markers)):
+        if not named and ("*" in text or not skills_read([command], markers, skills)):
             return set(skills)
         unknown |= named
     return unknown
@@ -603,7 +619,7 @@ def run_case(case, skills, markers, command, timeout):
             commands, message, usage, failures = parse_events(out)
             if code != 0:
                 failures.append(f"codex exit code {code}: {err.strip()[-1000:]}")
-            read = skills_read(commands, markers)
+            read = skills_read(commands, markers, skills)
             result.update(skills_read=read, final_message=message, usage=usage)
             if not failures:
                 failures = grade(case, message, read, unknown_reads(commands, skills, markers))

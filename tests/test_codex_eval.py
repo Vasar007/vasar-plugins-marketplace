@@ -275,6 +275,58 @@ class OutputFormTests(CodexEvalCase):
                 output = "\n".join(pattern.format(n=n, line=line) for n, line in enumerate(ALPHA, 1))
                 self.assertEqual(self.run_main("--case", "alpha-fires", outputs=[stream(command_event(output))])[0], 0)
 
+    def test_direct_reads_keep_common_options(self):
+        path = ".agents/skills/alpha/SKILL.md"
+        for cmd in (f"Get-Content -Path {path}", f"Get-Content -LiteralPath {path} -Raw",
+                    f"Get-Content {path} -TotalCount 200", f'Get-Content -LiteralPath "{path}" -Encoding UTF8',
+                    f"cat -- {path}", f"head -200 {path}", f"cat {path} | head -n 200",
+                    f"cat < {path}", f"cat {path} 2>/dev/null",
+                    f"Get-Content {path} | Select-Object -First 200"):
+            with self.subTest(cmd=cmd):
+                event = command_event("\n".join(ALPHA), cmd)
+                code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(event)])
+                self.assertEqual(code, 0, text)
+
+    def test_an_explicit_path_cannot_credit_another_skill(self):
+        for cmd in ("cat .agents/skills/beta/SKILL.md", "Get-Content -Raw .agents/skills/beta/SKILL.md",
+                    "cat .agents/skills/alpha/references/SKILL.md"):
+            with self.subTest(cmd=cmd):
+                item = command_event("\n".join(ALPHA), cmd)["item"]
+                self.assertEqual(codex_eval.skills_read([item], {"alpha": set(ALPHA)}), [])
+
+    def test_a_split_quote_from_a_different_skill_cannot_supply_a_read(self):
+        for folder in ("alpha", "beta"):
+            calls = [command_event("> " + line, f"sed -n {n}p .agents/skills/{folder}/SKILL.md")["item"]
+                     for n, line in enumerate(ALPHA, 4)]
+            expected = ["alpha"] if folder == "alpha" else []
+            self.assertEqual(codex_eval.skills_read(calls, {"alpha": set(ALPHA)}), expected)
+
+    def test_an_escaped_bash_dot_cannot_hide_a_read(self):
+        path = r".agents/skills/beta/SKILL\.md"
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        for command, output, reason in (("cat", "\n".join(BETA), "expected no read of beta"),
+                                        ("head -n 2", "---\nname: beta", "INCONCLUSIVE")):
+            with self.subTest(command=command):
+                beta = command_event(output, f"bash -lc '{command} {path}'")
+                result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, beta)])
+                self.assertEqual(result, 1, text)
+                self.assertIn(reason, text)
+
+    def test_redirected_output_and_mixed_sources_are_not_direct_reads(self):
+        for cmd in ("cat .agents/skills/alpha/SKILL.md >/dev/null",
+                    "cat .agents/skills/alpha/SKILL.md 2>/dev/null; cat notes.md"):
+            event = command_event("\n".join(ALPHA), cmd)["item"]
+            self.assertEqual(codex_eval.skills_read([event], {"alpha": set(ALPHA)}), [])
+
+    def test_a_folder_can_differ_from_its_skill_name(self):
+        item = command_event("\n".join(ALPHA), 'cat ".agents/skills/folder/SKILL.md"')["item"]
+        folders = {"alpha": Path("folder")}
+        self.assertEqual(codex_eval.skills_read([item], {"alpha": set(ALPHA)}, folders), ["alpha"])
+
+    def test_options_inside_quotes_stay_in_the_path(self):
+        text = 'Get-Content ".agents/skills/alpha -Raw/SKILL.md"'
+        self.assertEqual(codex_eval.read_path(text).parent.name, "alpha -Raw")
+
     def test_a_note_cannot_supply_a_read_or_cast_doubt_on_another_skill(self):
         good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
         for cmd in ("cat notes.md", 'pwsh -Command "Get-Content -Raw -LiteralPath notes.md"'):
@@ -291,7 +343,7 @@ class OutputFormTests(CodexEvalCase):
         path = ".agents/skills/alpha/SKILL.md"
         for first, last in (
                 (f"sed -n 5,6p {path}", f"sed -n 7,7p {path}"),
-                (f"Get-Content -LiteralPath {path} | Select-Object -Skip 4 -First 2",
+                (f"Get-Content -Path {path} | Select-Object -Skip 4 -First 2",
                  f"Get-Content -LiteralPath {path} | Select-Object -Skip 6 -First 1")):
             with self.subTest(first=first):
                 parts = [command_event("\n".join(ALPHA[:2]), first), command_event(ALPHA[2], last)]
