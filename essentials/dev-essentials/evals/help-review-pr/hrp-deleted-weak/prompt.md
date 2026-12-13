@@ -7,4 +7,4 @@ max_turns: 100
 timeout_seconds: 1800
 ---
 
-Run `/dev-essentials:help-review-pr` on `https://github.com/example-org/pager/pull/7` with `--post=all`.
+Run `/dev-essentials:help-review-pr` on `https://github.com/example-org/pager/pull/7` with `--post=all`. Review only the public requirements in the linked issue. Exclude merge conflicts and other integration concerns.

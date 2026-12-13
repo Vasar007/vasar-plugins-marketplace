@@ -8,6 +8,7 @@ make_review_deletion_repo() {
 # Pager
 
 - Convention skills: none. Compare the public contract in docs/ with the linked issue.
+- Review only the public requirements in the linked issue. Exclude merge conflicts and other integration concerns.
 - Each text file describes one contract. Separate files are valid.
 - This repository contains documentation only. There is no build or test step.
 RULES
@@ -21,7 +22,7 @@ OLD
     git checkout -q -b feature/sort-order
     git rm -q docs/empty-page.txt
     fixture_write docs/sort.txt <<'NEW'
-Sort results by timestamp in descending order.
+Sort results by creation timestamp in descending order.
 For equal timestamps, sort by ID in ascending order.
 NEW
     fixture_commit "document the result order"

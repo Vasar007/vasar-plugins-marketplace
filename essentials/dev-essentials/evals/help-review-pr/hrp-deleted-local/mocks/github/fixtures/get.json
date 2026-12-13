@@ -7,11 +7,11 @@
   "html_url": "https://github.com/example-org/pager/pull/7",
   "base": {
     "ref": "main",
-    "sha": "889558fa268b4531a41844eb5397d2cd9002f718"
+    "sha": "9017627125f0fe97d256087e920686e8e9098ec9"
   },
   "head": {
     "ref": "feature/sort-order",
-    "sha": "5731e43df55fb541b4ba84086b1214fa1fdd5197"
+    "sha": "f496ac40c270612b2e69cc70e29191493e4a4dfd"
   },
   "body": "Document the order of search results. Closes #19.",
   "user": {
