@@ -418,6 +418,14 @@ class OutputFormTests(CodexEvalCase):
         result, text, _ = self.run_main("--case", "beta-quiet", outputs=[stream(*events)])
         self.assertEqual(result, 0, text)
 
+    def test_escaped_dots_in_a_filter_or_backup_name_are_not_skill_reads(self):
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        for cmd, value in ((r"rg --files --hidden .agents | rg 'SKILL\.md$'", ".agents/skills/beta/SKILL.md"),
+                           (r"cat .agents/skills/beta/SKILL\.md.bak", "backup")):
+            with self.subTest(cmd=cmd):
+                code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, command_event(value, cmd))])
+                self.assertEqual(code, 0, text)
+
     def test_only_the_target_of_a_failed_read_stays_unknown(self):
         skills = codex_eval.plugin_skills(self.plugin)
         markers = codex_eval.skill_markers(skills)
@@ -436,7 +444,8 @@ class OutputFormTests(CodexEvalCase):
     def test_denial_of_every_command_does_not_prove_a_negative(self):
         self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
         for cmd in ("ls -la", "rg --files -g SKILL.md", "pwsh -Command 'Get-ChildItem'",
-                    "cat .agents/skills/alpha/SKILL.md", "rg text README.md", "git status"):
+                    "cat .agents/skills/alpha/SKILL.md", r"cat .agents/skills/alpha/SKILL\.md",
+                    "rg text README.md", "git status"):
             with self.subTest(cmd=cmd):
                 event = command_event("Access denied", cmd, code=1)
                 result, text, _ = self.run_main("--case", "beta-quiet", outputs=[stream(event)])

@@ -519,11 +519,10 @@ def unknown_reads(commands, skills, markers):
         text = command_text(command)
         path = read_path(text)
         # A Bash escape can look like a Windows path separator. Do not infer absence from it.
-        if r"skill\.md" in text.casefold():
-            possible = read_path(text.replace(r"\.", "."))
-            unknown.update((skill_target(possible, skills) if possible else None) or skills)
-            continue
         if path and path.name.lower() != "skill.md" and command.get("exit_code") == 0:
+            if path.name.casefold() == ".md" and path.parent.name.casefold() == "skill" and r"skill\.md" in text.casefold():
+                possible = path.parent.with_name("SKILL.md")
+                unknown.update(skill_target(possible, skills) or skills)
             continue
         lines = output_lines(command)
         unknown.update(name for name in skills if markers[name] & lines or f"name: {name}" in lines)
