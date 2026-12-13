@@ -513,10 +513,11 @@ class WindowsTests(ScratchCase):
                                 "'Get-Content', 'Get-Item', 'Add-Type', 'ConvertFrom-Json', 'Test-Path') }")
         return str(root) + os.pathsep + os.environ.get("PSModulePath", "")
 
-    def start(self, command, data):
+    def start(self, command, data, *, log=None):
         """Start a command with no window, send data, and return the running process."""
+        env = dict(self.env, SOUND_LOG=str(log or self.log))
         process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                   cwd=self.work, env=self.env, creationflags=NO_WINDOW)
+                                   cwd=self.work, env=env, creationflags=NO_WINDOW)
         process.stdin.write(data)
         process.stdin.close()
         process.stdin = None
@@ -533,8 +534,9 @@ class WindowsTests(ScratchCase):
                     process.kill()
                 process.wait()
 
-    def calls(self):
-        return self.log.read_text(encoding="utf-8-sig").splitlines() if self.log.exists() else []
+    def calls(self, log=None):
+        log = log or self.log
+        return log.read_text(encoding="utf-8-sig").splitlines() if log.exists() else []
 
     def enable(self, client, *flags):
         pack = self.tmp / ("O'Brien Ž " + client)
@@ -736,7 +738,9 @@ class SilentPlayer {
         self.assertTrue(claude["async"] and codex["async"])
         self.assertEqual(claude["command"].split("\\")[-1], "powershell.exe")
         # Codex runs the line through cmd.exe, so the test does the same.
-        programs = [[claude["command"], *claude["args"]], f'{os.environ["ComSpec"]} /C "{codex["commandWindows"]}"']
+        claude_command = [claude["command"], *claude["args"]]
+        codex_command = f'{os.environ["ComSpec"]} /C "{codex["commandWindows"]}"'
+        codex_log = self.tmp / "codex-calls"
         shutil.rmtree(self.package)
         scripts = self.local / "desktop-sounds/claude/0.1.0/scripts"
 
@@ -751,12 +755,13 @@ class SilentPlayer {
         control("unmute")
         self.assertFalse(self.log.exists())
         event = b'{"hook_event_name":"Stop","stop_hook_active":false}'
-        self.finish(*[self.start(command, event) for command in programs])
-        self.assertCountEqual(self.log.read_text(encoding="utf-8-sig").splitlines(),
-                              [str(first / "stop.wav") + "|0.25", str(second / "stop.wav") + "|0.5"])
+        self.finish(self.start(claude_command, event), self.start(codex_command, event, log=codex_log))
+        claude_calls = [str(first / "stop.wav") + "|0.25"]
+        self.assertEqual(self.calls(), claude_calls)
+        self.assertEqual(self.calls(codex_log), [str(second / "stop.wav") + "|0.5"])
         control("volume", "--level", "0")
         self.event("claude", "Stop")
-        self.assertEqual(len(self.log.read_text(encoding="utf-8-sig").splitlines()), 2)
+        self.assertEqual(self.calls(), claude_calls)
         control("remove")
         self.assertEqual(read(self.tmp / "claude/settings.json"), {})
         self.assertTrue((first / "stop.wav").exists())
