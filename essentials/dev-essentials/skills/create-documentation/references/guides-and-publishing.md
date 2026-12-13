@@ -46,8 +46,13 @@ Before publishing:
    - `mcp__mcp-atlassian-local__*`: Confluence self-hosted
    - Any other documentation MCP server that the user configured
 3. **Inspect the tool schema of the chosen server** before the call. Parameter names differ between servers, so do not assume them. For Confluence cloud, the create-page tool typically expects `cloudId`, `spaceId`, `title`, `parentId`, `status`, `contentFormat`, and `content`. The local server uses `spaceKey` and `parentPageId`. Treat an ID that the user mentioned as a value from the user. This also holds for an example ID in a configuration, such as a `cloudId` or a `spaceId`. Do not hardcode it.
-4. Call the selected MCP tool.
-5. Report the published URL or ID to the user.
+4. For an existing page, read the current revision. Prepare the smallest edit that the server supports. If a preview is available, inspect it. If it differs from the intended edit, stop.
+5. Call the selected MCP tool. If the tool accepts a source revision for an update, use the one you read. On a conflict, stop.
+6. After an update, fetch the saved page at the exact revision that the server reports. Compare it with the original page and the requested edit. Make sure that each picture belongs to the correct step. Equal counts can hide a swap.
+   - If the server returns another revision or you cannot read the saved one, say what remains unconfirmed.
+   - If the content differs from the intended result, identify the revision and the difference.
+   - In either case, stop without a success claim, another write or a rollback.
+7. Report the published URL or ID to the user.
 
 ### Compose-Only Fallback
 
