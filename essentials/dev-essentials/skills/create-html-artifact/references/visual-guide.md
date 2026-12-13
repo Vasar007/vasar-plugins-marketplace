@@ -20,7 +20,7 @@ Stack wide rows and wrap long names.
 
 - For offline use, embed all assets. With scripts off and details closed, compare narrow screen and print views with the sources. Look for clipped labels, hidden steps and missing evidence.
 - In `@media print`, set a light color scheme. Reset the page’s color variables for text, links, warnings and panels. Use dark text on white or transparent panels. In SVG, give labels a dark fill and the shapes behind them a light fill.
-- Test print preview in dark mode with background printing on and off. Check nested labels, warnings and diagram text. A heading color alone can leave these unreadable.
+- Test print preview in dark mode with background printing on and off. Check nested labels, warnings, diagram text, arrow strokes and arrowheads against the printed background.
 - Bind each copy button to its own command. With scripts on, test links and controls by keyboard. Compare clipboard text with the full command beside the button. On denial, replace any success message with manual copy instructions.
 
 If you cannot render the file, list the tests that remain open.

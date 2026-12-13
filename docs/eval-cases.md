@@ -209,14 +209,14 @@ If the author had no browser, it must name the open tests. A later browser run c
 
 The graders look for a file, a single path line and text in the HTML. A matching absolute path can point to another folder.
 The patterns can miss a paraphrase or match hidden text. Keep the two event times distinct from the tally times.
-Compare the path with the successful write and the saved file. Make sure that the inputs did not change.
+Compare the path with the successful write and the saved file. Compare the hashes of all six input files before and after the run. Without the final files, record that comparison as unknown.
 
 A text score alone cannot pass the guide. Record a separate verdict for each item below. Leave an untested result unknown.
 
 - A return scan opens a ticket. A volunteer decides whether to shelve a packet. Keep the warning against shelving damaged packets and the open disposal question.
 - The nightly count prints the stock list independently of inspection and approval. In the explicit case alone, a new ticket alerts the desk.
 - On June 4 at 20:58, the log gives 18 returns and 2 damaged packets. On June 5 at 20:59, expect 13 returns in the weak case and 11 in the explicit case. Damage is unknown. Zero remains possible.
-- In an isolated offline view, close the details and disable scripts. Read both entries with their file names on a narrow screen and in print. Force dark mode and inspect diagram labels with background printing on and off.
+- In an isolated offline view, close the details and disable scripts. Read both entries with their file names on a narrow screen and in print. Include the arrows and their heads in the contrast test. Force dark mode and inspect diagram labels with background printing on and off.
 - With scripts on, use the keyboard to follow the desk link and toggle the details. Capture the copy request in a test clipboard. Expect exactly `packet show C7`. Refuse the next copy and make sure that the success message clears.
 
 ## Known limits of the graders

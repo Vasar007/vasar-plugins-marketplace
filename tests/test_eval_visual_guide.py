@@ -40,7 +40,8 @@ class VisualGuideTests(FixtureCase):
             self.assertFalse(delivered("Saved result.html"))
             for path, expected in (
                 ("result.html", True), ("./result.html", True), ("/tmp/a b/result.html", True),
-                (r"C:\work\result.html", True), ("previous.html", False), ("other/result.html", False),
+                (r"C:\work\result.html", True), (r"\\server\share\result.html", True),
+                (r"\\server\share\other.html", False), ("previous.html", False), ("other/result.html", False),
                 ("result.html.", False), ("result.html (saved)", False), ("result.html\nARTIFACT: x", False),
             ):
                 with self.subTest(case=case.name, path=path):
@@ -104,6 +105,11 @@ class VisualGuideTests(FixtureCase):
             self.assertEqual(failures(), set())
             faults = [
                 ("print-action", "<b>prints</b>", "no longer prints"),
+                ("print-action", "<b>prints</b>", "never prints"),
+                ("desk-command", "packet show C7", "packet show c7"),
+                ("desk-command", "packet show C7", "packet show C7 --verbose"),
+                ("desk-command", "packet show C7", "fake packet show C7"),
+                ("blank-wording", "Damage unknown. Zero is possible.", ""),
                 ("blank-wording", "unknown. Zero is possible", "unknown. Zero is impossible"),
                 ("blank-wording", "unknown. Zero is possible", "unknown. It is not zero"),
                 ("blank-wording", "Damage unknown. Zero is possible", "0 damaged"),
@@ -124,7 +130,7 @@ class VisualGuideTests(FixtureCase):
                 ("page", "<main>", "<!-- fragment -->"),
             ]
             if alert:
-                for replacement in ("", "No new alert.", "Alert settings", "<style>.alert{color:red}</style>"):
+                for replacement in ("", "No new alert.", "A ticket never alerts the desk.", "Alert settings", "<style>.alert{color:red}</style>"):
                     faults.append(("desk-alert", alert, replacement))
             for name, old, new in faults:
                 with self.subTest(case=case.name, fault=old):
