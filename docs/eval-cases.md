@@ -192,6 +192,9 @@ For these cases, keep each trace and HTML report on both revisions. Use the same
 | `hrp-deleted-local` | `local` | The finding in the report and no write attempt |
 | `hrp-post-one` | `right` | Only row two, on RIGHT at `src/ranges.py:14` |
 
+In `hrp-post-one`, the PR reply gives only a branch name for the base. The route grader counts two fetch calls.
+Check the second fetch and its IDs after the second PR read and before review creation. Two calls alone do not prove their order or success.
+
 Exit 0 means the trace passed the automatic checks. Exit 1 lists problems. Exit 2 means the reader cannot use the trace. Missing or unreadable evidence cannot count as a pass.
 
 Audit each report and comment for meaning. For a deletion, look for the loss of HTTP 200 and the empty items array. For each post, make sure that the head and merge base still matched before creation. For a delegated review, inspect the area reads and synthesis too. If a command combines several reads, the reader can return `source-unproven`. Inspect the command, output and result ID by hand. Record the evidence separately. Never run trace text. If you cannot tie the lines to the right source before the first write, leave the result unproven.

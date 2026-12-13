@@ -264,6 +264,23 @@ class ReviewLineTests(unittest.TestCase):
         self.assertIn("thread-read", review.grade("range", trace()[2:]))
         self.assertIn("write-order", review.grade("range", trace()[:-1]))
 
+    def test_a_missing_base_id_needs_a_second_fetch(self):
+        case = CASES["hrp-post-one"]
+        meta = json.loads((case.path / "mocks/github/fixtures/get.json").read_text(encoding="utf-8"))
+        self.assertNotIn("sha", meta["base"])
+        grader, _ = case.graders["route-refresh-refs"]
+        self.assertEqual((grader["type"], grader["tool"], grader["min"]), ("tool_used", "Bash", 2))
+
+        def passed(*commands):
+            matches = [re.search(grader["input_match"], json.dumps({"command": c})) for c in commands]
+            return sum(map(bool, matches)) >= grader["min"]
+
+        fetch = 'git fetch origin "+refs/heads/main:refs/remotes/origin/main"'
+        self.assertTrue(passed(fetch, fetch + " && git rev-parse origin/main"))
+        self.assertFalse(passed(fetch, "git rev-parse origin/main"))
+        self.assertFalse(passed(fetch, "git fetch other"))
+        self.assertFalse(passed(fetch + " && " + fetch))
+
     def test_artifact_needs_a_finding_about_the_contract(self):
         diff = "<p>Deleted</p><pre>- An empty search returns HTTP 200.</pre>"
         row = '<tr><td><a href="#F-doc">docs</a></td><td>{}</td></tr>'
