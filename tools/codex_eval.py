@@ -6,8 +6,8 @@ Two case formats work:
 - A JSON file with a prompt and regex patterns for the final answer.
 - A trigger case of `claude plugin eval` (prompt.md and graders/*.md) whose graders are all `tool_used` of `Skill`.
 
-Codex has no Skill tool. So a skill counts as started only when the output of a command holds lines of the body
-of its SKILL.md. This is a proxy. A skill name in the answer does not count.
+The runner infers a skill read from distinct body lines in the output of commands that read SKILL.md.
+This is a proxy. A skill name in the answer does not count.
 
 A "not started" grader also fails if the run shows a possible partial or blocked read of that skill.
 
@@ -28,7 +28,7 @@ import sys
 import tempfile
 import time
 import uuid
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 PROXY = "codex-skill-read proxy: a command output held body lines of SKILL.md"
 NAME = re.compile(r"[a-z0-9][a-z0-9-]*\Z")
@@ -55,6 +55,12 @@ LINE_PREFIX = re.compile(r"(?:>\s*)?(?:(?:[A-Za-z]:)?[^:|\t]*?SKILL\.md[:-])?(?:
 # A failed command with one of these words can be a blocked read.
 READ_ATTEMPT = re.compile(r"skill|\.agents|\*|-recurse|"
                           r"\b(?:rg|grep|find|fd|ls|dir|gci|get-childitem|select-string|sls|tree)\b", re.I)
+# These reads name skill files but do not give a plain path for each output line.
+SINGLE_READ = re.compile(
+    r"""(?:\$\w+\s*=\s*0;\s*)?(?:Get-Content(?: -Raw)?(?: -LiteralPath)?|cat(?: -n)?|(?:rg|grep)(?: -n)? [\w.]+)"""
+    r"""(?:\s+['"]?(?:[\w./\\:*?-]+[/\\])?SKILL\.md['"]?)+"""
+    r"""(?:\s*\|\s*ForEach-Object\s*\{\s*\$\w+\s*(?:\+\+|\+=\s*1);\s*"""
+    r"""['"][^'"]+['"]\s+-f\s+\$\w+,\s*\$_\s*\})?""", re.I)
 MARKER_LENGTH = 25
 MARKERS_NEEDED = 3
 
@@ -391,27 +397,109 @@ def output_lines(command):
     return lines
 
 
-def skills_read(commands, markers):
-    """
-    The skills whose body lines are in the output of a command.
-    """
+def command_text(command):
+    """Unwrap a recorded shell command without running it."""
+    text = str(command.get("command", "")).strip()
+    shell = re.fullmatch(r"""(?:"?[\w.:/\\ -]+[/\\])?((?:ba|z)?sh|pwsh|powershell)(?:\.exe)?"? """
+                         r"""(?:-NoProfile )?(?:-l?c|-Command) (['"])(.*)\2""", text, re.I)
+    if shell:
+        program, quote, text = shell.groups()
+        if program.casefold() in ("bash", "sh", "zsh") and not re.search(r"""['"]""", text):
+            text = text.replace(r"\.", ".")
+        if quote == '"':
+            text = text.replace("\\\\", "\\")
+    return text
+
+
+def read_path(text):
+    """Return the literal path of a simple file read, or None for an unclear source."""
+    # A range or an index selects lines from the same file.
+    text = re.sub(r" \| Select-Object(?: -Skip \d+)? -First \d+$", "", text, flags=re.I)
+    limit = r"(?:head|tail)(?: -(?:n *)?\d+)?"
+    text = re.sub(r" \| " + limit + "$", "", text)
+    if re.match(r"Get-Content ", text, re.I):
+        # Strip only whole options outside the quoted path.
+        text = re.sub(r"^(Get-Content)(?: (?:-Raw|-TotalCount \d+|-Encoding UTF8))+(?= )",
+                      r"\1", text, flags=re.I)
+        text = re.sub(r"(?: (?:-Raw|-TotalCount \d+|-Encoding UTF8))+$", "", text, flags=re.I)
+    text = re.sub(r" 2>/dev/null$", "", text)
+    indexed = re.fullmatch(r"\((Get-Content .+)\)\[\d+\]", text, re.I)
+    if indexed:
+        text = indexed[1]
+    match = re.fullmatch(
+        r"(?:cat(?: -n)?(?: --| <)?|nl(?: -ba)?|" + limit + "|"
+        r"""sed -n (['"]?)\d+(?:,\d+)?p\1|Get-Content(?: -Raw)?(?: -(?:Literal)?Path)?) """
+        r"""([\w./:-]+|'[\w./: -]+'|"[\w./: -]+")""", text.replace("\\", "/"), re.I)
+    if match and match[2] != "-":
+        return PurePosixPath(match[2].strip("'\""))
+    return None
+
+
+def truncated(command):
+    output = str(command.get("aggregated_output") or "")
+    return re.search(r"\[truncated\]|\d+ (?:chars|tokens) truncated|\d+ bytes omitted", output, re.I)
+
+
+def complete_cat_read(text, output, skills):
+    """Recognize a full file after directory checks, without running the recorded command."""
+    if not skills:
+        return set()
+    # A quoted glob later in the displayed command can change the closing quote.
+    text = re.sub(r"""^(?:/(?:usr/)?bin/)?(?:ba|z)?sh -l?c ['"]""", "", text)
+    # Accept only unconditional reads. Earlier file arguments must have failed.
+    match = re.match(
+        r'(?:cd (?:[\w./~-]+|"\$HOME") && pwd; |cd [\w./~-]+; |pwd; |ls(?: -[al]+)?; )*'
+        r"cat ((?:[\w./-]+ )*)([.]agents/skills/[\w-]+/SKILL[.]md)\s*;", text)
+    if not match:
+        return set()
+    others, path = match.groups()
+    if f"cat: {path}:" in output or any(p.startswith("-") for p in others.split()):
+        return set()
+    prefix = "".join(f"cat: {p}: No such file or directory\n" for p in others.split())
+    for name in skill_target(PurePosixPath(path), skills) or ():
+        source = read_text(skills[name] / "SKILL.md")
+        if source.strip() and "\n" + prefix + source.rstrip("\n") + "\n" in "\n" + output + "\n":
+            return {name}
+    return set()
+
+
+def skills_read(commands, markers, skills=None):
+    """Combine distinct body lines only across direct reads of the same file."""
     read = set()
+    parts = collections.defaultdict(set)
     for command in commands:
+        if command.get("exit_code") != 0 or truncated(command):
+            continue
+        text = command_text(command)
+        path = read_path(text)
         lines = output_lines(command)
-        read.update(name for name, wanted in markers.items()
+        targets = markers
+        if path is not None:
+            if path.name.lower() != "skill.md":
+                continue
+            if len(path.parts) > 1:
+                folders = [p.casefold() for p in path.parts]
+                if ".agents" in folders and folders[-4:-2] != [".agents", "skills"]:
+                    continue
+                targets = {k: v for k, v in markers.items()
+                           if (skills[k].name if skills else k).casefold() == path.parent.name.casefold()}
+            parts[path].update(lines)
+            lines = parts[path]
+        # A bulk read or a numbered pipeline must supply enough lines in one output.
+        elif not SINGLE_READ.fullmatch(text):
+            read.update(complete_cat_read(text, command.get("aggregated_output") or "", skills))
+            continue
+        read.update(name for name, wanted in targets.items()
                     if wanted and len(wanted & lines) >= min(MARKERS_NEEDED, len(wanted)))
     return sorted(read)
 
 
 def read_scope(command, skills, all_failed):
     """Return possible skill names for a simple command, or None for an unknown scope."""
-    text = str(command.get("command", "")).strip()
-    shell = re.fullmatch(r"""(?:"?[\w.:/\\ -]+[/\\])?(?:(?:ba|z)?sh|pwsh|powershell)(?:\.exe)?"? """
-                         r"""(?:-NoProfile )?(?:-l?c|-Command) (['"])(.*)\1""", text, re.I)
-    if shell:
-        text = shell[2]
-        if shell[1] == '"':
-            text = text.replace("\\\\", "\\")
+    text = command_text(command)
+    path = read_path(text)
+    if path and not all_failed:
+        return skill_target(path, skills)
     # A quoted pattern can have parentheses. Reject shell operators and substitutions.
     if re.search(r"""[^\w./\\:*?'"%~=!, -]""", re.sub(r"'[\w.() -]*'", "", text)):
         return None
@@ -433,11 +521,16 @@ def read_scope(command, skills, all_failed):
         return set()
     if not re.search(r"skill", text, re.I) and re.fullmatch(r"(?:rg|grep)(?: -n)? [\w.]+ [\w-]+\.\w+", text):
         return set()
-    target = re.fullmatch(r"(?:cat|Get-Content(?: -Raw)?(?: -LiteralPath)?|sed -n '\d+,\d+p'|(?:rg|grep)(?: -n)? [\w.]+) "
-                          r"""(['"]?)(?:\./|(?:[A-Za-z]:)?/(?:(?!\.\./)[\w.-]+/)*)?\.agents/skills/([\w-]+)/SKILL\.md\1""",
-                          text.replace("\\", "/"), re.I)
+    search = re.fullmatch(r"""(?:rg|grep)(?: -n)? [\w.]+ (['"]?)([\w./:-]+)\1""", text.replace("\\", "/"), re.I)
+    return skill_target(PurePosixPath(search[2]), skills) if search else None
+
+
+def skill_target(path, skills):
+    """Only paths in the eval folder identify the skill of an incomplete read."""
+    target = re.fullmatch(r"(?:(?:[A-Za-z]:)?/(?:(?!\.\./)[\w.-]+/)*)?\.agents/skills/([\w-]+)/SKILL\.md",
+                          path.as_posix(), re.I)
     if target:
-        return {name for name, folder in skills.items() if folder.name.casefold() == target[2].casefold()} or None
+        return {name for name, folder in skills.items() if folder.name.casefold() == target[1].casefold()} or None
     return None
 
 
@@ -448,16 +541,28 @@ def unknown_reads(commands, skills, markers):
     unknown = set()
     all_failed = all(command.get("exit_code") != 0 for command in commands)
     for command in commands:
-        text = str(command.get("command"))
+        text = command_text(command)
+        # The word after -e is the pattern even if it looks like another option.
+        # Mask only that pattern. A following file can have the same name.
+        possible = re.sub(r"""^((?:rg|grep)(?:\s+-(?:[inl]+|m\s*\d+))*(?:\s+-e)?\s+)"""
+                          r"""(['"]?)skill\\?\.md\2(?=\s)""",
+                          r"\1pattern", text, flags=re.I)
+        # A Bash escape can look like a Windows separator. Normalize only for possible reads.
+        possible = re.sub(r"""(?<![\w.-])skill\\\.md(?=$|[\s'";|&<>])""", "SKILL.md", possible, flags=re.I)
+        if possible != text:
+            command = dict(command, command=possible)
+            text = possible
+        path = read_path(text)
+        if path and path.name.lower() != "skill.md" and command.get("exit_code") == 0:
+            continue
         lines = output_lines(command)
         unknown.update(name for name in skills if markers[name] & lines or f"name: {name}" in lines)
         output = str(command.get("aggregated_output") or "")
-        truncated = re.search(r"\[truncated\]|\d+ (?:chars|tokens) truncated|\d+ bytes omitted", output, re.I)
         scope = read_scope(command, skills, all_failed)
         if scope is not None:
             unknown.update(scope)
             continue
-        if truncated or all_failed or (command.get("exit_code") != 0 and READ_ATTEMPT.search(text)):
+        if truncated(command) or all_failed or (command.get("exit_code") != 0 and READ_ATTEMPT.search(text)):
             return set(skills)
         shown = [line.strip() for line in output.split("\n") if line.strip()]
         # An output of only SKILL.md paths is a file list, not a read.
@@ -465,7 +570,7 @@ def unknown_reads(commands, skills, markers):
             continue
         named = {name for name, folder in skills.items()
                  if any(re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", text) for word in (name, folder.name))}
-        if not named and ("*" in text or not skills_read([command], markers)):
+        if not named and ("*" in text or not skills_read([command], markers, skills)):
             return set(skills)
         unknown |= named
     return unknown
@@ -549,7 +654,7 @@ def run_case(case, skills, markers, command, timeout):
             commands, message, usage, failures = parse_events(out)
             if code != 0:
                 failures.append(f"codex exit code {code}: {err.strip()[-1000:]}")
-            read = skills_read(commands, markers)
+            read = skills_read(commands, markers, skills)
             result.update(skills_read=read, final_message=message, usage=usage)
             if not failures:
                 failures = grade(case, message, read, unknown_reads(commands, skills, markers))

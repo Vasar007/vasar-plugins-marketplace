@@ -275,6 +275,171 @@ class OutputFormTests(CodexEvalCase):
                 output = "\n".join(pattern.format(n=n, line=line) for n, line in enumerate(ALPHA, 1))
                 self.assertEqual(self.run_main("--case", "alpha-fires", outputs=[stream(command_event(output))])[0], 0)
 
+    def test_direct_reads_keep_common_options(self):
+        path = ".agents/skills/alpha/SKILL.md"
+        for cmd in (f"Get-Content -Path {path}", f"Get-Content -LiteralPath {path} -Raw",
+                    f"Get-Content {path} -TotalCount 200", f'Get-Content -LiteralPath "{path}" -Encoding UTF8',
+                    f"cat -- {path}", f"head -200 {path}", f"head -n200 {path}", f"tail -n200 {path}",
+                    f"cat {path} | head -n 200", f"cat {path} | head -n200", f"cat {path} | tail -n200",
+                    f"cat < {path}", f"cat {path} 2>/dev/null",
+                    f"Get-Content {path} | Select-Object -First 200"):
+            with self.subTest(cmd=cmd):
+                event = command_event("\n".join(ALPHA), cmd)
+                code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(event)])
+                self.assertEqual(code, 0, text)
+
+    def test_an_explicit_path_cannot_credit_another_skill(self):
+        for cmd in ("cat .agents/skills/beta/SKILL.md", "Get-Content -Raw .agents/skills/beta/SKILL.md",
+                    "cat .agents/skills/alpha/references/SKILL.md"):
+            with self.subTest(cmd=cmd):
+                item = command_event("\n".join(ALPHA), cmd)["item"]
+                self.assertEqual(codex_eval.skills_read([item], {"alpha": set(ALPHA)}), [])
+
+    def test_a_split_quote_from_a_different_skill_cannot_supply_a_read(self):
+        for folder in ("alpha", "beta"):
+            calls = [command_event("> " + line, f"sed -n {n}p .agents/skills/{folder}/SKILL.md")["item"]
+                     for n, line in enumerate(ALPHA, 4)]
+            expected = ["alpha"] if folder == "alpha" else []
+            self.assertEqual(codex_eval.skills_read(calls, {"alpha": set(ALPHA)}), expected)
+
+    def test_an_escaped_bash_dot_cannot_hide_a_read(self):
+        path = r".agents/skills/beta/SKILL\.md"
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        for command, output, reason in (("cat", "\n".join(BETA), "expected no read of beta"),
+                                        ("head -n 2", "---\nname: beta", "INCONCLUSIVE")):
+            with self.subTest(command=command):
+                beta = command_event(output, f"bash -lc '{command} {path}'")
+                result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, beta)])
+                self.assertEqual(result, 1, text)
+                self.assertIn(reason, text)
+
+    def test_an_ambiguous_suffix_cannot_prove_absence(self):
+        path = r".agents/skills/beta/SKILL\.md"
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        for cmd, output in (("cat -- " + path, "\n".join(BETA)),
+                            ("head -2 " + path, "---\nname: beta"),
+                            (f'bash -lc "sed -n \'1,2p\' {path}"', "---"),
+                            ("cat " + path, ""),
+                            ("head -n1 " + path, "---"),
+                            ("head -n1 " + path + "< /dev/null", "---"),
+                            (r"cat SKILL\.md", "---"),
+                            ("head -1  " + path, "---"),
+                            (r"Get-Content .agents\skills\beta\SKILL.md", "---")):
+            with self.subTest(cmd=cmd):
+                other = command_event(output, cmd)
+                code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, other)])
+                self.assertEqual(code, 1, text)
+                self.assertIn("INCONCLUSIVE", text)
+
+    def test_redirected_output_and_mixed_sources_are_not_direct_reads(self):
+        for cmd in ("cat .agents/skills/alpha/SKILL.md >/dev/null",
+                    "cat .agents/skills/alpha/SKILL.md 2>/dev/null; cat notes.md"):
+            event = command_event("\n".join(ALPHA), cmd)["item"]
+            self.assertEqual(codex_eval.skills_read([event], {"alpha": set(ALPHA)}), [])
+
+    def test_a_folder_can_differ_from_its_skill_name(self):
+        item = command_event("\n".join(ALPHA), 'cat ".agents/skills/folder/SKILL.md"')["item"]
+        folders = {"alpha": Path("folder")}
+        self.assertEqual(codex_eval.skills_read([item], {"alpha": set(ALPHA)}, folders), ["alpha"])
+
+    def test_options_inside_quotes_stay_in_the_path(self):
+        text = 'Get-Content ".agents/skills/alpha -Raw/SKILL.md"'
+        self.assertEqual(codex_eval.read_path(text).parent.name, "alpha -Raw")
+
+    def test_a_note_cannot_supply_a_read_or_cast_doubt_on_another_skill(self):
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        for cmd in ("cat notes.md", "head -n200 notes.md", "tail -n200 notes.md",
+                    'pwsh -Command "Get-Content -Raw -LiteralPath notes.md"'):
+            with self.subTest(cmd=cmd):
+                quote = command_event("\n".join(ALPHA), cmd)
+                result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(quote)])
+                self.assertEqual(result, 1, text)
+                self.assertIn("expected a read of alpha", text)
+                neighbor = command_event("name: beta\n" + "\n".join(BETA), cmd)
+                result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, neighbor)])
+                self.assertEqual(result, 0, text)
+
+    def test_distinct_lines_from_parts_of_one_skill_count_together(self):
+        path = ".agents/skills/alpha/SKILL.md"
+        for first, last in (
+                (f"sed -n 5,6p {path}", f"sed -n 7,7p {path}"),
+                (f"Get-Content -Path {path} | Select-Object -Skip 4 -First 2",
+                 f"Get-Content -LiteralPath {path} | Select-Object -Skip 6 -First 1")):
+            with self.subTest(first=first):
+                parts = [command_event("\n".join(ALPHA[:2]), first), command_event(ALPHA[2], last)]
+                result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(*parts)])
+                self.assertEqual(result, 0, text)
+
+    def test_partial_reads_need_distinct_lines_from_the_same_file(self):
+        path = ".agents/skills/beta/SKILL.md"
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        part = command_event("\n".join(BETA[:2]), f"sed -n 5,6p {path}")
+        for last in (part, command_event(BETA[2], "cat notes.md"),
+                     command_event(BETA[2], "cat other/beta/SKILL.md"),
+                     command_event(BETA[2], f"cat {path}", code=1),
+                     command_event(BETA[2] + "\n[truncated]", f"cat {path}")):
+            with self.subTest(last=last):
+                result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, part, last)])
+                self.assertEqual(result, 1, text)
+                self.assertIn("INCONCLUSIVE", text)
+
+    def test_complete_skill_in_a_command_with_other_checks(self):
+        path = ".agents/skills/alpha/SKILL.md"
+        source = (self.plugin / "skills/alpha/SKILL.md").read_text(encoding="utf-8")
+        missing = "cat: AGENTS.md: No such file or directory\n"
+        for text, output in (
+                (f"cat {path}; ls -a", source + ".git\n"),
+                (f'cd "$HOME" && pwd; cd /work; ls -a; cat AGENTS.md {path}; find .',
+                 "/home/tester\n.agents\n" + missing + source)):
+            event = command_event(output, f"bash -lc '{text}'")
+            code, result, _ = self.run_main("--case", "alpha-fires", outputs=[stream(event)])
+            self.assertEqual(code, 0, result)
+
+    def test_cat_before_a_quoted_glob_in_the_displayed_command(self):
+        path = ".agents/skills/alpha/SKILL.md"
+        source = (self.plugin / "skills/alpha/SKILL.md").read_text(encoding="utf-8")
+        text = f"""/bin/bash -lc 'ls -a; cat {path}; find . -name '"'*notes*' -print" """
+        event = command_event(".git\n" + source, text)
+        code, result, _ = self.run_main("--case", "alpha-fires", outputs=[stream(event)])
+        self.assertEqual(code, 0, result)
+
+    def test_compound_read_needs_the_path_and_the_whole_file(self):
+        skills = codex_eval.plugin_skills(self.plugin)
+        markers = codex_eval.skill_markers(skills)
+        path = ".agents/skills/alpha/SKILL.md"
+        source = (self.plugin / "skills/alpha/SKILL.md").read_text(encoding="utf-8")
+        for text, output in (
+                (f"cat {path}; ls", "\n".join(ALPHA)),
+                (f"cat {path}; ls", source.replace("name: alpha", "name: beta")),
+                (f"echo 'cat {path}; ls'; cat notes.md", source),
+                (f"cat {path} >out; cat notes.md", source),
+                (f"cat notes.md {path}; ls", source),
+                (f"cat AGENTS.md {path}; ls", source),
+                (f"cat {path}; ls", f"cat: {path}: Permission denied\n" + source),
+                ("cat .agents/skills/beta/SKILL.md; ls", source)):
+            with self.subTest(text=text):
+                event = command_event(output, text)
+                self.assertEqual(codex_eval.skills_read([event["item"]], markers, skills), [])
+                code, result, _ = self.run_main("--case", "alpha-fires", outputs=[stream(event)])
+                self.assertEqual(code, 1, result)
+
+    def test_a_mention_in_a_compound_command_cannot_confirm_a_read(self):
+        quote = command_event("SKILL.md\n" + "\n".join(BETA), "echo 'SKILL.md'; cat notes.md")
+        self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
+        result, text, _ = self.run_main("--case", "beta-quiet", outputs=[stream(quote)])
+        self.assertEqual(result, 1, text)
+        self.assertIn("INCONCLUSIVE", text)
+
+    def test_numbered_file_reads_count_in_both_shells(self):
+        path = ".agents/skills/alpha/SKILL.md"
+        for cmd, separator in (
+                (f"nl -ba {path}", "\t"),
+                ("$n=0; Get-Content -LiteralPath " + path + " | ForEach-Object { $n+=1; '{0} | {1}' -f $n,$_ }", " | ")):
+            with self.subTest(cmd=cmd):
+                output = "\n".join(f"{n}{separator}{line}" for n, line in enumerate(ALPHA, 1))
+                result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(command_event(output, cmd))])
+                self.assertEqual(result, 0, text)
+
     def test_possible_reads_do_not_pass_as_not_started(self):
         self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
         for command, output, exit_code in (
@@ -299,6 +464,14 @@ class OutputFormTests(CodexEvalCase):
         result, text, _ = self.run_main("--case", "beta-quiet", outputs=[stream(*events)])
         self.assertEqual(result, 0, text)
 
+    def test_escaped_dots_in_a_filter_or_backup_name_are_not_skill_reads(self):
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        for cmd, value in ((r"rg --files --hidden .agents | rg 'SKILL\.md$'", ".agents/skills/beta/SKILL.md"),
+                           (r"cat .agents/skills/beta/SKILL\.md.bak", "backup")):
+            with self.subTest(cmd=cmd):
+                code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, command_event(value, cmd))])
+                self.assertEqual(code, 0, text)
+
     def test_only_the_target_of_a_failed_read_stays_unknown(self):
         skills = codex_eval.plugin_skills(self.plugin)
         markers = codex_eval.skill_markers(skills)
@@ -314,10 +487,58 @@ class OutputFormTests(CodexEvalCase):
                 command = command_event("Access denied", cmd, code=2)["item"]
                 self.assertEqual(codex_eval.unknown_reads([success, command], skills, markers), {"alpha"})
 
+    def test_a_denied_escaped_path_does_not_hide_an_unrelated_read(self):
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        for skill, expected in (("alpha", 0), ("beta", 1)):
+            with self.subTest(skill=skill):
+                fail = command_event("Access denied", rf"cat .agents/skills/{skill}/SKILL\.md", code=1)
+                code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, fail)])
+                self.assertEqual(code, expected, text)
+                if expected:
+                    self.assertIn("INCONCLUSIVE", text)
+
+    def test_an_escaped_search_term_is_not_the_name_of_a_file(self):
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        search = r"rg 'SKILL\.md' .agents/skills/beta/references/guide.md"
+        for cmd in (search, f'bash -lc "{search}"', search.replace("rg ", "grep -n ")):
+            with self.subTest(cmd=cmd):
+                event = command_event("Step 3 of SKILL.md points here.", cmd)
+                code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, event)])
+                self.assertEqual(code, 0, text)
+
+    def test_an_escaped_file_after_the_search_term_can_hide_a_read(self):
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        for search, output in ((r"grep -m1 '^---$' SKILL\.md", "---"),
+                               (r"rg -n title SKILL\.md", "2:title: guide"),
+                               (r"rg 'SKILL\.md' SKILL\.md", "See SKILL.md here."),
+                               (r"grep -f SKILL\.md notes.md", "---")):
+            for cmd in (search, f'bash -lc "{search}"'):
+                with self.subTest(cmd=cmd):
+                    event = command_event(output, cmd)
+                    code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, event)])
+                    self.assertEqual(code, 1, text)
+                    self.assertIn("INCONCLUSIVE", text)
+
+    def test_search_options_stop_at_the_explicit_pattern(self):
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        guide = ".agents/skills/beta/references/guide.md"
+        for cmd, output, status in (
+                ("grep -e -n SKILL.md | head -1", "Use grep -n here.", 1),
+                (r"rg -l 'SKILL\.md' " + guide, guide, 0),
+                (r"grep -in -e 'SKILL\.md' " + guide, "1:See SKILL.md", 0),
+                (r"grep -n -e -i SKILL\.md | head -1", "3:Use grep -i here.", 1)):
+            with self.subTest(cmd=cmd):
+                event = command_event(output, cmd)
+                code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, event)])
+                self.assertEqual(code, status, text)
+                if status:
+                    self.assertIn("INCONCLUSIVE", text)
+
     def test_denial_of_every_command_does_not_prove_a_negative(self):
         self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
         for cmd in ("ls -la", "rg --files -g SKILL.md", "pwsh -Command 'Get-ChildItem'",
-                    "cat .agents/skills/alpha/SKILL.md", "rg text README.md", "git status"):
+                    "cat .agents/skills/alpha/SKILL.md", r"cat .agents/skills/alpha/SKILL\.md",
+                    "rg text README.md", "git status"):
             with self.subTest(cmd=cmd):
                 event = command_event("Access denied", cmd, code=1)
                 result, text, _ = self.run_main("--case", "beta-quiet", outputs=[stream(event)])

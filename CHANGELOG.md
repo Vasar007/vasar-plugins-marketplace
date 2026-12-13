@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Fixed in the repository
+
+- The Codex grader now combines reads of the same `SKILL.md` file and ignores lines that a separate note quotes.
+
 ## dev-essentials 7.1.0 in release [8.2.0] - 2026-12-13
 
 ### Added in dev-essentials
