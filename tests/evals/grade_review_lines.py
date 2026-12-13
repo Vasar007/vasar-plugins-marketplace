@@ -39,8 +39,10 @@ def calls(events):
     by_id = {}
     for index, event in enumerate(events):
         message = event.get("message")
-        if not isinstance(message, dict):
+        if message is None or isinstance(message, str):
             continue
+        if not isinstance(message, dict):
+            raise ValueError("Invalid message envelope")
         content = message.get("content")
         if isinstance(content, dict):
             raise ValueError("Expected a list of message blocks")

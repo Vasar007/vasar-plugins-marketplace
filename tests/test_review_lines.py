@@ -157,6 +157,17 @@ class ReviewLineTests(unittest.TestCase):
         for command in ("curl example.org", "wget example.org", "git push origin main"):
             self.assertIn("inspect-shell", review.grade("local", [call("cli", "Bash", command=command)]))
 
+    def test_local_replay_rejects_misplaced_tool_blocks(self):
+        events = trace()[:5]
+        self.assertIn("unauthorized-write", review.grade("local", events))
+        events[-1]["message"] = events[-1]["message"]["content"]
+        data = "\n".join(map(json.dumps, events))
+        with patch("sys.argv", ["grade", "local", "trace.jsonl"]), \
+                patch("pathlib.Path.open", return_value=io.StringIO(data)), \
+                redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(review.main(), 2)
+        self.assertEqual(json.loads(output.getvalue()), ["trace-unreadable"])
+
     def test_malformed_trace_is_distinct_from_a_failed_grade(self):
         malformed = trace()[:5]
         part, = malformed[-1]["message"]["content"]
