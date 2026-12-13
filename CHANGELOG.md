@@ -9,6 +9,13 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 7.0.3 in release [8.1.4] - 2026-12-13
+
+### Fixed in dev-essentials
+
+- The description of `dev-essentials:create-html-artifact` now covers updates to local HTML guides, forms and timelines. The skill tells the agent to return the saved path even for a file the user named.
+- `create-documentation` now tells the agent to start the skill before looking for project files for a Markdown request.
+
 ## dev-essentials 7.0.2 in release [8.1.3] - 2026-12-13
 
 ### Fixed in dev-essentials
@@ -3622,7 +3629,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.3...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.4...HEAD
+[8.1.4]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.3...v8.1.4
 [8.1.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.2...v8.1.3
 [8.1.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.1...v8.1.2
 [8.1.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.0...v8.1.1
