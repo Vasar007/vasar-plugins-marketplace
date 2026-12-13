@@ -518,7 +518,9 @@ def unknown_reads(commands, skills, markers):
     for command in commands:
         # A Bash escape can look like a Windows separator. Normalize only for possible reads.
         text = command_text(command)
-        possible = re.sub(r"""(?i)(?<![\w.-])skill\\\.md(?=$|[\s'";|&])""", "SKILL.md", text)
+        # A bare search term can be a pattern. Require a path separator in that case.
+        prefix = r"(?<=[/\\])" if re.match(r"(?:rg|grep)\s", text) else r"(?<![\w.-])"
+        possible = re.sub(prefix + r"""skill\\\.md(?=$|[\s'";|&<>])""", "SKILL.md", text, flags=re.I)
         if possible != text:
             command = dict(command, command=possible)
             text = possible

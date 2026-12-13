@@ -320,6 +320,8 @@ class OutputFormTests(CodexEvalCase):
                             (f'bash -lc "sed -n \'1,2p\' {path}"', "---"),
                             ("cat " + path, ""),
                             ("head -n1 " + path, "---"),
+                            ("head -n1 " + path + "< /dev/null", "---"),
+                            (r"cat SKILL\.md", "---"),
                             ("head -1  " + path, "---"),
                             (r"Get-Content .agents\skills\beta\SKILL.md", "---")):
             with self.subTest(cmd=cmd):
@@ -452,6 +454,15 @@ class OutputFormTests(CodexEvalCase):
                 self.assertEqual(code, expected, text)
                 if expected:
                     self.assertIn("INCONCLUSIVE", text)
+
+    def test_an_escaped_search_term_is_not_the_name_of_a_file(self):
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        search = r"rg 'SKILL\.md' .agents/skills/beta/references/guide.md"
+        for cmd in (search, f'bash -lc "{search}"'):
+            with self.subTest(cmd=cmd):
+                event = command_event("Step 3 of SKILL.md points here.", cmd)
+                code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, event)])
+                self.assertEqual(code, 0, text)
 
     def test_denial_of_every_command_does_not_prove_a_negative(self):
         self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
