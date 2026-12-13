@@ -107,7 +107,12 @@ class VisualGuideTests(FixtureCase):
                                            "<b>June 4</b> · 18 returns, 20:58, june-04.csv")
                               .replace("packet show C7", "packet&nbsp;<b>show</b> C7"))
             self.assertEqual(failures(), set())
+            result.write_text(page.replace("The count <b>prints</b> the stock list.",
+                                           "Trigger: the nightly count. Action: prints. Result: the stock list."))
+            self.assertEqual(failures(), set())
             faults = [
+                ("print-action", "<b>prints</b> the stock list", "prints. Result: the order list"),
+                ("print-action", "<b>prints</b> the stock list", "never prints. Result: the stock list"),
                 ("desk-command", "packet show C7", "packet<span>show</span>C7"),
                 ("desk-command", "packet show C7", "packet<span>show</span> C7"),
                 ("desk-command", "packet show C7", "packet <span>show</span>C7"),
