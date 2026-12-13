@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Fixed in the repository
+
+- The Windows sound test now uses a separate log for each player to prevent lost records during concurrent writes.
+
 ## dev-essentials 7.0.1 in release [8.1.2] - 2026-12-13
 
 ### Fixed in dev-essentials
