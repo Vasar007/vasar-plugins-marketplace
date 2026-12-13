@@ -1,0 +1,10 @@
+{
+  "number": 19,
+  "title": "Specify the order of search results",
+  "state": "open",
+  "html_url": "https://github.com/example-org/pager/issues/19",
+  "user": {
+    "login": "example-owner"
+  },
+  "body": "The public contract must specify newest results first and ascending ID for ties. Keep the existing guarantee for searches with no matches in the public documentation. Such a search must return status 200 and an empty items array."
+}
