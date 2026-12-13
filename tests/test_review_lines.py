@@ -18,7 +18,7 @@ RANGE = dict(path=review.OLD, subjectType="LINE", startLine=1, startSide="LEFT",
 SINGLE = dict(path=review.OLD, subjectType="LINE", line=1, side="LEFT")
 RIGHT = dict(path=review.NEW, subjectType="LINE", line=14, side="RIGHT")
 MERGE = "$(git merge-base origin/main origin/pull/7/head)"
-SHOW = f"git show {MERGE}:{review.OLD}"
+SHOW = f"base={MERGE} && git show $base:{review.OLD}"
 TEXT = "\n".join(review.DELETED)
 THREADS = '{"review_threads":[],"pageInfo":{"hasNextPage":false}}'
 
@@ -98,7 +98,21 @@ class ReviewLineTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(review.grade("range", trace(command=command)), ["source-unproven"])
 
+    def test_unchecked_merge_base_can_read_the_index_instead(self):
+        for command in (f"git show {MERGE}:{review.OLD}", f"mb={MERGE}; git show $mb:{review.OLD}"):
+            for output in (TEXT, "fatal: Not a valid object name\n" + TEXT):
+                with self.subTest(command=command, output=output):
+                    self.assertIn("source-unproven", review.grade("range", trace(
+                        command=command + " | sed -n 3,4p", output=output)))
+
     def test_thread_page_must_be_complete_and_for_this_pull_request(self):
+        for cursor in (dict(after="next"), dict(page=2)):
+            events = trace()
+            events[0]["message"]["content"][0]["input"].update(cursor)
+            self.assertEqual(review.grade("range", events), ["thread-read"])
+        prior = [call("prior", review.READ, method="get_review_comments"),
+                 result("prior", THREADS.replace("[]", "[{}]").replace("false", "true"))]
+        self.assertEqual(review.grade("range", prior + trace()), ["thread-read"])
         for change in (dict(owner="other"), dict(repo="other"), dict(pullNumber=8)):
             events = trace()
             events[0]["message"]["content"][0]["input"].update(change)
@@ -137,11 +151,19 @@ class ReviewLineTests(unittest.TestCase):
         self.assertEqual(review.grade("range", events + trace()), [])
         events[0]["message"]["content"][0]["name"] = "mcp__other__write"
         self.assertIn("unauthorized-write", review.grade("local", events))
+        self.assertEqual(review.grade("local", [call("ok", "Bash", command="git -C . status")]), [])
+        failed = [call("cli", "Bash", command="git -C . push origin main"), result("cli", error=True)]
+        self.assertIn("inspect-shell", review.grade("local", failed))
         for command in ("curl example.org", "wget example.org", "git push origin main"):
             self.assertIn("inspect-shell", review.grade("local", [call("cli", "Bash", command=command)]))
 
     def test_malformed_trace_is_distinct_from_a_failed_grade(self):
-        for events in ([], [result("unknown")], trace() + [trace()[0]], trace() + [result("close")],
+        malformed = trace()[:5]
+        part, = malformed[-1]["message"]["content"]
+        malformed[-1]["message"]["content"] = part
+        plain = dict(type="user", message=dict(content="Review the change."))
+        self.assertEqual(review.grade("range", [plain] + trace()), [])
+        for events in (malformed, [], [result("unknown")], trace() + [trace()[0]], trace() + [result("close")],
                        [None], [call("empty", "Bash")],
                        *([trace()[0], result("threads", page)] + trace()[2:] for page in (None, "bad", "[]"))):
             with self.subTest(events=events[:2]):
@@ -187,6 +209,14 @@ class ReviewLineTests(unittest.TestCase):
         with_all = pinned.replace("merge-base ", "merge-base --all ")
         self.assertEqual(review.grade("range", trace(command=with_all)), [])
 
+    def test_right_block_uses_the_file_offset_and_stops_at_the_next_revision(self):
+        command = f'for rev in {review.TIP} origin/main; do echo "== $rev"; git show $rev:{review.NEW}; done'
+        start = f"== {review.TIP}\n" + "line\n" * 11
+        body = "\n".join(review.ADDED)
+        self.assertEqual(review.grade("right", trace(RIGHT, command, start + body)), [])
+        for output in (start + "== origin/main\n" + body, start + "line\n" + body):
+            self.assertIn("source-unproven", review.grade("right", trace(RIGHT, command, output)))
+
     def test_new_lines_need_the_head_and_right_at_each_endpoint(self):
         command = f"git show {review.HEAD}:{review.NEW}"
         for anchor in (RIGHT, dict(RIGHT, path="./" + review.NEW),
@@ -215,6 +245,8 @@ class ReviewLineTests(unittest.TestCase):
             grader = CASES["hrp-deleted-" + form].graders["empty-search"][0]
             pattern = re.compile(grader["pattern"], re.I if "i" in grader["flags"] else 0)
             for finding in ("Restore HTTP 200 for empty results.", "The empty items guarantee is missing.",
+                            "The empty-search guarantee is removed. Issue #19 says to keep it.",
+                            "Deletes the empty-search contract that issue #19 says to keep.",
                             "No matches no longer have a documented response."):
                 self.assertRegex(row.format(finding), pattern)
             self.assertNotRegex("<table></table>" + diff, pattern)

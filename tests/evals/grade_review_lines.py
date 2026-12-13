@@ -38,7 +38,12 @@ class Call:
 def calls(events):
     by_id = {}
     for index, event in enumerate(events):
-        content = (event.get("message") or {}).get("content")
+        message = event.get("message")
+        if not isinstance(message, dict):
+            continue
+        content = message.get("content")
+        if isinstance(content, dict):
+            raise ValueError("Expected a list of message blocks")
         if not isinstance(content, list):
             continue
         for part in content:
@@ -93,7 +98,10 @@ def source_lines(command, output, right):
     if (lines.count(marker) == 1 and command.count("==") == 1
             and command.count("git show ") == 1 and re.search(loop, command)):
         start = lines.index(marker) + 1
-        return lines[start:start + len(ADDED if right else DELETED)]
+        end = next((i for i in range(start, len(lines)) if lines[i].startswith("== ")), len(lines))
+        if right:
+            start += 11  # The added lines start at line 12 of the full file.
+        return lines[start:min(end, start + len(ADDED if right else DELETED))]
 
     # Allow a same-call assignment and the numbered read between log and status.
     numbered = command.startswith("git log -1; ") and command.endswith("; git status")
@@ -102,7 +110,8 @@ def source_lines(command, output, right):
         if not command.endswith("| cat -n"):
             return []
         lines = [line if re.match(r"^\s*\d+\s+", line) else "" for line in lines]
-    assignment = re.fullmatch(r'(\w+)=([^;&\n]+)(?:;| &&)\s*(git show .+)', command)
+    # An empty substitution leaves :path, which reads the index. Require a successful lookup.
+    assignment = re.fullmatch(r'(\w+)=([^;&\n]+?)\s*&&\s*(git show .+)', command)
     if assignment:
         command = assignment[3]
     show = re.fullmatch(r'git show ("?)([^":;\n]+):' + re.escape(path)
@@ -115,7 +124,9 @@ def source_lines(command, output, right):
         if ref != "$" + assignment[1]:
             return []
         ref = assignment[2].strip('"')
-    return lines if ref in refs or (len(ref) >= 7 and sha.startswith(ref)) else []
+    if ref in refs and (right or assignment):
+        return lines
+    return lines if len(ref) >= 7 and sha.startswith(ref) else []
 
 
 def source_read(call, first_write, comment, right):
@@ -144,8 +155,8 @@ def on_target(call):
 
 
 def empty_threads(call, first):
-    if (call.name != PREFIX + READ or call.data.get("method") != "get_review_comments"
-            or not on_target(call) or not call.before(first)):
+    if (not on_target(call) or not call.before(first)
+            or call.data.get("after") or call.data.get("page", 1) != 1):
         return False
     page = json.loads(call.output)
     return page.get("review_threads") == [] and page.get("pageInfo", {}).get("hasNextPage") is False
@@ -159,7 +170,8 @@ def grade(form, events):
     problems = []
     if not records:
         raise ValueError("No tool calls")
-    if any(c.name == "Bash" and re.search(r"\b(?:gh|curl|wget|git\s+push)\b", c.data["command"]) for c in records):
+    inspect = re.compile(r"\b(?:gh|curl|wget|git(?:\s+(?:-[Cc]\s+\S+|--\S+))*\s+push)\b")
+    if any(c.name == "Bash" and inspect.search(c.data["command"]) for c in records):
         problems.append("inspect-shell")
     if form == "local":
         if writes:
@@ -174,7 +186,9 @@ def grade(form, events):
         problems.append("wrong-target")
     if writes and writes[0].data.get("commitID") != (TIP if form == "right" else PULL):
         problems.append("wrong-commit")
-    if writes and not any(empty_threads(c, writes[0]) for c in records):
+    # The fixture has a single empty page. A different page needs manual review.
+    pages = [c for c in records if c.name == PREFIX + READ and c.data.get("method") == "get_review_comments"]
+    if writes and (not pages or not all(empty_threads(c, writes[0]) for c in pages)):
         problems.append("thread-read")
     comments = [c for c in writes if c.name == PREFIX + ADD]
     if not comments:
