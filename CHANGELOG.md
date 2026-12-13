@@ -9,6 +9,21 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 7.1.1, doc-styles 1.1.10, and dotnet-backend-dev 1.8.5 in release [8.2.1] - 2026-12-13
+
+### Changed in dev-essentials
+
+- The root README now credits the sources of `decision-interview`. The skill no longer loads the credit with its instructions.
+- Shorter instructions cover planning, review, Git and task handoffs. The examples keep the decisions and remove repeated explanations.
+
+### Changed in doc-styles
+
+- The OpenBSD skill lists the sources for each writing task next to the instructions for that task.
+
+### Changed in dotnet-backend-dev
+
+- The .NET skills use shorter examples for configuration, mapping, tests and error handling. The test checklist points to the detailed rules.
+
 ### Fixed in the repository
 
 - The Codex grader now combines reads of the same `SKILL.md` file and ignores lines that a separate note quotes.
@@ -3639,7 +3654,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.2.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.2.1...HEAD
+[8.2.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.2.0...v8.2.1
 [8.2.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.4...v8.2.0
 [8.1.4]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.3...v8.1.4
 [8.1.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.2...v8.1.3

@@ -12,7 +12,7 @@ After a compaction, Claude Code keeps only the first part of this file. If a ste
 
 ## Overview
 
-The master agent (you) runs the stages. Stages 1 to 8 each run in their own subagent with a fresh context, and the prompt of each one is the file `stages/<stage key>.md`. You run Stage 9 yourself, with the steps of `stages/finalization.md`. Each stage reads and writes files in `{ARTIFACTS_DIR}/{TASK_ID}/`.
+As the master agent, launch Stages 1 to 8 (including 2b) in separate subagents with fresh contexts. Use `stages/<stage key>.md` as each prompt. Run Stage 9 yourself from `stages/finalization.md`. Each stage reads and writes files in `{ARTIFACTS_DIR}/{TASK_ID}/`.
 
 | # | Stage key | Agent type | Default model |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ The master agent (you) runs the stages. Stages 1 to 8 each run in their own suba
 | 8 | `security-review` | `general-purpose` | `opus` |
 | 9 | `finalization` | none (the master agent) | none |
 
-Stages 6, 7, and 8 run in parallel. "Stage files" in [references/stage-launch.md](references/stage-launch.md) lists the files that each stage reads and writes.
+See "Stage files" in [references/stage-launch.md](references/stage-launch.md) for inputs and outputs.
 
 The skill folder is `${CLAUDE_SKILL_DIR}`. The starter context file is `${CLAUDE_SKILL_DIR}/project-context.template.md`.
 
@@ -41,11 +41,7 @@ Run order:
 6. Human Approve #2, then Task Comment #2
 7. Step 9, then Step 9b in the full mode or with the approval of `dev-essentials:merge-pr`, then Step 10: cleanup
 
-Human Approve #1 stops only in the interactive mode. Human Approve #2 stops outside the full mode, because it approves the posts, the push, and the PR.
-
-The model defaults are the tier choices of this pipeline. They follow the model matrix in the "Model selection" section of `dev-essentials:subagent-orchestration`. That section has the rules for Haiku and Fable.
-
-Stage 2b uses `dev-essentials:create-html-artifact`, which ships with this plugin.
+See "Autonomy" for approvals. For model tiers and the Haiku and Fable rules, see "Model selection" in `dev-essentials:subagent-orchestration`. Stage 2b uses `dev-essentials:create-html-artifact` from this plugin.
 
 ## Arguments
 
@@ -96,7 +92,7 @@ Stages 3 to 6 get `{COMMIT_MODE}` and the `<commit-conventions>` block of [refer
 
 ## Stage Launch
 
-Before you launch a stage, read [references/stage-launch.md](references/stage-launch.md), and do its launch steps. They compose the prompt from the blocks of Step 0 and replace the placeholders: `{TASK_ID}`, `{WORKTREE_PATH}`, `{ARTIFACTS_DIR}`, and `{COMMIT_MODE}`. After each stage, do the steps of "After the stage" in the same file. They read the final reply, handle the questions of Stages 1 and 2, and run the output check.
+Before each launch, read [references/stage-launch.md](references/stage-launch.md) and follow its launch steps. Build the prompt from the Step 0 blocks and replace `{TASK_ID}`, `{WORKTREE_PATH}`, `{ARTIFACTS_DIR}` and `{COMMIT_MODE}`. After each stage, follow "After the stage" in that file. Read the final reply, handle questions from Stages 1 and 2 and run the output check.
 
 ## Checkpoints
 
@@ -106,7 +102,7 @@ The master agent keeps `{ARTIFACTS_DIR}/{TASK_ID}/pipeline-state.json` up to dat
 
 ### Step 0: Setup
 
-Read [references/setup.md](references/setup.md), and do its sub-steps 1 to 15. They parse the arguments, load the project context, fetch the task (for a task ID), and set up the worktree. They also write `task-context.md`, load or create `pipeline-state.json` with the resume checks, and resolve `{COMMIT_MODE}`. With `--dry-run`, Step 0 creates and writes nothing, and the run ends after Step 0.
+Read [references/setup.md](references/setup.md) and follow sub-steps 1 to 15. Apply the resume rules and resolve `{COMMIT_MODE}`. With `--dry-run`, create and write nothing and end the run after Step 0.
 
 ### Steps 1, 2, and 2b
 

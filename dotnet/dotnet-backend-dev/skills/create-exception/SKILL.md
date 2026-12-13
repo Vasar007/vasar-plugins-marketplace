@@ -31,36 +31,7 @@ All custom exceptions must implement 3 standard constructors:
 2. **Constructor with message**
 3. **Constructor with message and inner exception**
 
-```csharp
-/// <summary>
-/// Initializes a new instance of the <see cref="{ExceptionName}Exception"/> class.
-/// </summary>
-public {ExceptionName}Exception()
-{
-}
-
-/// <summary>
-/// Initializes a new instance of the <see cref="{ExceptionName}Exception"/> class with a specified error message.
-/// </summary>
-/// <param name="message">The error message that explains the reason for the exception.</param>
-public {ExceptionName}Exception(
-    String? message)
-    : base(message)
-{
-}
-
-/// <summary>
-/// Initializes a new instance of the <see cref="{ExceptionName}Exception"/> class with a specified error message and a reference to the inner exception that is the cause of this exception.
-/// </summary>
-/// <param name="message">The error message that explains the reason for the exception.</param>
-/// <param name="innerException">The exception that is the cause of the current exception, or <see langword="null"/> if not specified.</param>
-public {ExceptionName}Exception(
-    String? message,
-    Exception? innerException)
-    : base(message, innerException)
-{
-}
-```
+Use the three constructors in the complete `MissingOutputException` example below. Replace `MissingOutputException` with the name of your exception throughout the code and XML comments.
 
 ## File Location
 

@@ -98,6 +98,11 @@ CI does not run the evals, because each eval run calls a model on your account. 
 
 See [`CHANGELOG.md`](./CHANGELOG.md) for the changes in each release.
 
+## Interview method
+
+The method follows the public skills `grilling` and `domain-modeling` of `mattpocock/skills` (MIT), in new words.
+See Matt Pocock’s [grilling](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md) and [domain modeling](https://github.com/mattpocock/skills/blob/main/skills/engineering/domain-modeling/SKILL.md) for the sources of `decision-interview`.
+
 ## License
 
 MIT. See [LICENSE](./LICENSE).

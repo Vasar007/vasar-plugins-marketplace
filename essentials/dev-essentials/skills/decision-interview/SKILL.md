@@ -7,8 +7,6 @@ argument-hint: "<plan file or list of decisions> [--mode interactive|partial|ful
 
 # Decision Interview
 
-The method follows the public skills `grilling` and `domain-modeling` of `mattpocock/skills` (MIT), in new words.
-
 ## Inputs
 
 - The plan file, or a list of open decisions. Another skill can pass its candidates.

@@ -39,11 +39,12 @@ Read `references/parameters.md` before Phase 1. It gives the default and the mea
 
 ## Default configuration
 
-The defaults in `references/parameters.md` are the configuration that this loop is meant to run with. They ship with this skill. A global `CLAUDE.md` and the `AGENTS.md` or `CLAUDE.md` of a repository do not have to state them. A caller does not have to repeat them. Out of the box: **2 cycles, one reviewer on `--reviewer-model` that also plans each fix, a commit per cycle, and nothing auto-deferred by severity label**. The orchestrator applies the fixes, unless Phase 5, step 5b sends the fix set to one fixer subagent on `--fixer-model`. The reviewer works at `--reviewer-effort` and the fixer subagent at `--fixer-effort`. For any other behavior, override only the flag that needs it.
+Use the defaults in `references/parameters.md`. Override only the flags that need a change.
 
-- **The reviewer model plans each fix, and the fixer only carries it out**. The reviewer writes the fix plan of each finding in its report (Phase 3), so no separate dispatch plans the fixes. See Phase 5, step 5a. The model that found the problem chooses the approach before anyone edits a file. It bases the approach on how the existing code already solves the same case.
-- **The fix pass of every cycle gets its own commit**. Phase 7 commits after the first fix pass and after each later one. So the changes of each cycle land as a separate commit that a reader can review. If a caller wants a single commit, it squashes the round commits afterwards. Only `--no-commit` turns off Phase 7, for a target that stays out of commits.
-- **Nothing is deferred by label**. Severity still orders the triage table and the deferred list of Phase 9. It does not decide on its own what gets fixed. Phase 4 decides that on the merits of each finding.
+- By default, run at most two cycles. One reviewer on `--reviewer-model` at `--reviewer-effort` plans each fix from existing code before edits. The fixer follows the plan. Step 5a handles unusable or missing plans.
+- The orchestrator applies the fixes, unless Phase 5, step 5b sends the fix set to one fixer subagent. That subagent uses `--fixer-model` at `--fixer-effort`.
+- Commit each fix pass separately unless `--no-commit` applies. A caller can squash the commits later.
+- With `--skip none`, Phase 4 judges each finding on its merits. Severity orders the triage and deferred lists.
 - **Fable is not a default reviewer, and never a silent one**. Use `--reviewer-model fable` only rarely, for large, complex, or critical-path change sets. Sometimes Fable is the idea of the orchestrator and not the instruction of the user. Then, in the interactive mode, ask the user first, every time, as the "Model selection" section of `dev-essentials:subagent-orchestration` says. Outside the interactive mode, keep Opus for the reviewer (see "Autonomy").
 - **An explicit choice of the user outranks these defaults**. If the user names a round count, a reviewer, a model, an effort level, or a `--skip` set for a run, use it. These defaults are the baseline, not a policy to push the user back to. An explicit `--fixer-model` or `--fixer-effort` also sends every fix set to the fixer subagent (Phase 5, step 5b).
 

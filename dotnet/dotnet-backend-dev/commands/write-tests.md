@@ -62,7 +62,7 @@ Write, refactor, or extend tests for one or more targets. If the run has one tar
 
    If step 3 leaves one target and its kind is Class, write its tests in the main session. Do the steps of the section "One class in the main session" below, and then go to step 7. Each other run dispatches agents: two or more targets, a module, or an assembly.
 
-   The delegation tests of Rule 1 of `dev-essentials:subagent-orchestration` give the reason. Two or more targets are independent work that runs in parallel. A module or an assembly puts many file reads and long test output into a context, and the main session needs only the short report. One class passes neither test. A subagent for it adds a cold start, a brief, and a report, and it cannot ask the user.
+   Rule 1 of `dev-essentials:subagent-orchestration` covers independent targets and the large context of a module or assembly. For one class, the main session can ask the user directly.
 
    Make one `Agent` call for each target, with `subagent_type: "dotnet-backend-dev:test-engineer"`. Put all calls in one message, so that the agents run in parallel. Dispatch at most four agents at the same time, because each agent builds the code and runs the tests. If more targets are left, dispatch them in a new message when the first agents complete.
 

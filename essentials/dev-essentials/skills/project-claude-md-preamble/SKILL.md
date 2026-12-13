@@ -6,15 +6,8 @@ when_to_use: Use it to write a root AGENTS.md or CLAUDE.md, to add a nested inst
 
 # Project Instructions Preamble
 
-Root instructions files (`AGENTS.md`, `CLAUDE.md`) usually open with a short
-**preamble**: a few general rules on behavior that apply everywhere in the
-repo. Examples: how to respond, the boundary between asking and proceeding,
-and where the real conventions live. Nested instructions files often get a
-pasted copy of that preamble. Examples of nested files: a `.claude/CLAUDE.md`,
-the `AGENTS.md` of a subproject, or the local file of a monorepo package. That
-copy is the bug. Later edits change the root file, and the nested copy falls
-behind without a warning. This skill stops that copy, and finds it where it
-already exists.
+A preamble states the rules for the whole repo. It can cover replies, decisions that need approval and where to find conventions.
+A copy in `.claude/CLAUDE.md` or a subproject `AGENTS.md` can fall behind the root after an edit.
 
 ## The one-copy rule
 
@@ -24,10 +17,7 @@ copy of its text. Use a one-line reference, for example: "See the preamble of
 the root `AGENTS.md` for general conventions. This file adds only what is
 specific to `<subfolder>`".
 
-A second full copy of the preamble anywhere in the repo is a finding on its
-own. This holds also for two copies that still match today. Two verbatim
-copies do not stay identical: if the rules change, one copy gets the edit, and
-the other does not.
+Report a second full copy anywhere in the repo. This includes copies that still match.
 
 A repo has one of two valid forms. Which one applies depends on whether a
 `CLAUDE.md` exists.
@@ -77,10 +67,7 @@ this file only adds what's specific to `backend/`.
 In the import form, the root `CLAUDE.md` and `backend/CLAUDE.md` each hold
 only the line `@AGENTS.md`.
 
-The failure that this skill prevents is a nested `backend/AGENTS.md` that
-holds its own `## General conventions` section with the root bullets pasted
-in. Such a file is a verbatim fork. After the next edit of a root bullet, the
-copy falls behind, and nothing in the repo flags it.
+A nested `backend/AGENTS.md` that repeats the root bullets under `## General conventions` is a duplicate.
 
 ## What a root preamble commonly covers
 
