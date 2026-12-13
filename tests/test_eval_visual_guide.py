@@ -103,7 +103,15 @@ class VisualGuideTests(FixtureCase):
             self.assertEqual(failures(), set())
             result.write_text(page.replace("18 returns", "18 returns. It is not zero because the log records two."))
             self.assertEqual(failures(), set())
+            result.write_text(page.replace("June 4, 20:58, june-04.csv. 18 returns",
+                                           "<b>June 4</b> · 18 returns, 20:58, june-04.csv")
+                              .replace("packet show C7", "packet&nbsp;<b>show</b> C7"))
+            self.assertEqual(failures(), set())
             faults = [
+                ("desk-command", "packet show C7", "packet<span>show</span>C7"),
+                ("desk-command", "packet show C7", "packet<span>show</span> C7"),
+                ("desk-command", "packet show C7", "packet <span>show</span>C7"),
+                ("print-action", "<b>prints</b>", '<span title="prints the stock list">starts</span>'),
                 ("print-action", "<b>prints</b>", "no longer prints"),
                 ("print-action", "<b>prints</b>", "never prints"),
                 ("desk-command", "packet show C7", "packet show c7"),
