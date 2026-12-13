@@ -9,7 +9,7 @@ argument-hint: "[<main-project-folder-or-repo-keyword> ...] [--exclude=<substrin
 
 The script finds Claude Code project folders under `$CLAUDE_CONFIG_DIR/projects/` (default `<home>/.claude/projects/`). Each working folder has its own project folder. Its name encodes the absolute path and drive. Each character except a letter or digit becomes `-`. Names over 200 characters use a shorter name and a hash of the full path. Each Git worktree has its own project folder for sessions and memory. See `dev-essentials:git-worktree-management`.
 
-For each project in `$ARGUMENTS`, `merge_projects.py` merges these sessions and memory into the main project folder. If no project name appears, it includes all projects with worktree folders. Only the script changes files. It deletes only empty worktree project folders. Run a dry run first. A write or deletion needs both `--apply` and explicit user approval of the exact plan. See "Modes and safety gate" below.
+For each project in `$ARGUMENTS`, `merge_projects.py` merges these sessions and memory into the main project folder. If no project name appears, it includes all projects with worktree folders. Only the script changes files. If the worktree project folder is empty after the merge, the script deletes it. Run a dry run first. A write or deletion needs both `--apply` and explicit user approval of the exact plan. See "Modes and safety gate" below.
 
 ## What this touches
 
