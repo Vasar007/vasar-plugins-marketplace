@@ -131,6 +131,14 @@ class ReviewLineTests(unittest.TestCase):
         later[1] = result("post", THREADS)
         self.assertIn("thread-read", review.grade("range", trace()[2:] + later))
 
+    def test_a_concurrent_thread_read_cannot_confirm_the_initial_page(self):
+        events = trace()
+        events[4]["message"]["content"].extend(
+            call("parallel", review.READ, method="get_review_comments")["message"]["content"])
+        page = result("parallel", THREADS.replace("[]", "[{}]"))
+        events[5]["message"]["content"].extend(page["message"]["content"])
+        self.assertEqual(review.grade("range", events), ["thread-read"])
+
     def test_only_a_pending_comment_review_at_the_reviewed_head_passes(self):
         for index, field, value, problem in (
             (4, "event", "COMMENT", "write-order"), (8, "event", "REQUEST_CHANGES", "write-order"),

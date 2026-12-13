@@ -158,7 +158,7 @@ Before you create a review, read each selected line again from its Phase 3 sourc
 
 If the source, either endpoint or the path after a rename is unclear, keep the finding local. Do the same for a range that crosses sides or a location the client cannot represent. Explain each skip in the final reply. Do not guess a line or add a replacement comment. If nothing remains to post, skip the review.
 
-Before you create a review, read the same PR again with `method="get"`. If both full commit IDs match Phase 3, the merge base is unchanged. For a missing ID or a new base, repeat the Phase 3 fetch and ID steps for the current PR. If the head or merge base changed, a read failed or either comparison is uncertain, make no write. Keep the report local and explain why.
+Before you create a review, read the same PR again with `method="get"`. If both full commit IDs match Phase 3, the merge base is unchanged. For a missing ID or a new base, repeat Phase 3 with the base ref and available IDs from this second response. Require the fetch to match those IDs. If the head or unique merge base differs from the original review, a read fails or the result is uncertain, make no write. Keep the report local and explain why.
 
 ## Post via the GitHub MCP review workflow
 

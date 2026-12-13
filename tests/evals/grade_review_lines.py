@@ -191,7 +191,7 @@ def grade(form, events):
     # The fixture has a single empty page. A different page needs manual review.
     pages = [c for c in records if c.name == PREFIX + READ and c.data.get("method") == "get_review_comments"]
     if writes:
-        prior = [c for c in pages if c.at < writes[0].at]
+        prior = [c for c in pages if c.at <= writes[0].at]
         if not prior or not all(empty_threads(c, writes[0]) for c in prior):
             problems.append("thread-read")
     comments = [c for c in writes if c.name == PREFIX + ADD]
