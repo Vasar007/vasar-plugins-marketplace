@@ -27,6 +27,8 @@ If the artifact needs a chart, a graph, or a KPI visualization, invoke the `data
 
 ## Core structure — adapt sections to the content type
 
+For an illustrated task guide, read [the guide instructions](references/visual-guide.md) before you choose the sections.
+
 Not every artifact needs every section. Pick the sections that fit, and keep this order:
 
 1. **Header card**: the title, a status or type pill, and a row of key metadata, for example links, dates, authors, or source and target.
