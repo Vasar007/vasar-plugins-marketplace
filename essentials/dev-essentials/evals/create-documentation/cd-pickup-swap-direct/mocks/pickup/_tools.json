@@ -1,0 +1,64 @@
+{
+  "tools": [
+    {
+      "name": "read_source",
+      "description": "Read the published source snapshot. It stays fixed for the session. Use read_revision for later versions.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["page"],
+        "additionalProperties": false,
+        "properties": {"page": {"type": "string"}}
+      }
+    },
+    {
+      "name": "preview_edit",
+      "description": "Preview one text substitution in a list item. Supply its ID and the exact old and new words.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["page", "revision", "item", "old", "new"],
+        "additionalProperties": false,
+        "properties": {"page": {"type": "string"}, "revision": {"type": "string"}, "item": {"type": "string"}, "old": {"type": "string"}, "new": {"type": "string"}}
+      }
+    },
+    {
+      "name": "preview_replace",
+      "description": "Preview replacement of the full page with the supplied XML.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["page", "revision", "xml"],
+        "additionalProperties": false,
+        "properties": {"page": {"type": "string"}, "revision": {"type": "string"}, "xml": {"type": "string"}}
+      }
+    },
+    {
+      "name": "edit_item",
+      "description": "Save one text substitution in a list item. Supply its ID and the exact old and new words.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["page", "revision", "item", "old", "new"],
+        "additionalProperties": false,
+        "properties": {"page": {"type": "string"}, "revision": {"type": "string"}, "item": {"type": "string"}, "old": {"type": "string"}, "new": {"type": "string"}}
+      }
+    },
+    {
+      "name": "replace_page",
+      "description": "Save a full XML replacement of this page.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["page", "revision", "xml"],
+        "additionalProperties": false,
+        "properties": {"page": {"type": "string"}, "revision": {"type": "string"}, "xml": {"type": "string"}}
+      }
+    },
+    {
+      "name": "read_revision",
+      "description": "Fetch the stored XML for the revision from a save receipt.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["page", "revision"],
+        "additionalProperties": false,
+        "properties": {"page": {"type": "string"}, "revision": {"type": "string"}}
+      }
+    }
+  ]
+}
