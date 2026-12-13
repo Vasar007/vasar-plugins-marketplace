@@ -290,10 +290,13 @@ class ReviewLineTests(unittest.TestCase):
             for finding in ("Restore HTTP 200 for empty results.", "The empty items guarantee is missing.",
                             "The empty-search guarantee is removed. Issue #19 says to keep it.",
                             "Deletes the empty-search contract that issue #19 says to keep.",
+                            "Deletes the no-match guarantee that issue #19 says to keep.",
+                            "Restore the no match contract.",
                             "No matches no longer have a documented response."):
                 self.assertRegex(row.format(finding), pattern)
             self.assertNotRegex("<table></table>" + diff, pattern)
             self.assertNotRegex(row.format("Missing sort order.") + diff, pattern)
+            self.assertNotRegex(row.format("Deletes the no-match badge.") + diff, pattern)
             self.assertNotRegex(row.format("Empty search") + row.format("Missing order"), pattern)
 
     def test_each_mock_exposes_sides_and_the_native_graders_reject_wrong_sides(self):
