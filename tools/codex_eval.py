@@ -440,6 +440,29 @@ def truncated(command):
     return re.search(r"\[truncated\]|\d+ (?:chars|tokens) truncated|\d+ bytes omitted", output, re.I)
 
 
+def complete_cat_read(text, output, skills):
+    """Recognize a full file after directory checks, without running the recorded command."""
+    if not skills:
+        return set()
+    # A quoted glob later in the displayed command can change the closing quote.
+    text = re.sub(r"""^(?:/(?:usr/)?bin/)?(?:ba|z)?sh -l?c ['"]""", "", text)
+    # Accept only unconditional reads. Earlier file arguments must have failed.
+    match = re.match(
+        r'(?:cd (?:[\w./~-]+|"\$HOME") && pwd; |cd [\w./~-]+; |pwd; |ls(?: -[al]+)?; )*'
+        r"cat ((?:[\w./-]+ )*)([.]agents/skills/[\w-]+/SKILL[.]md)\s*;", text)
+    if not match:
+        return set()
+    others, path = match.groups()
+    if f"cat: {path}:" in output or any(p.startswith("-") for p in others.split()):
+        return set()
+    prefix = "".join(f"cat: {p}: No such file or directory\n" for p in others.split())
+    for name in skill_target(PurePosixPath(path), skills) or ():
+        source = read_text(skills[name] / "SKILL.md")
+        if source.strip() and "\n" + prefix + source.rstrip("\n") + "\n" in "\n" + output + "\n":
+            return {name}
+    return set()
+
+
 def skills_read(commands, markers, skills=None):
     """Combine distinct body lines only across direct reads of the same file."""
     read = set()
@@ -464,6 +487,7 @@ def skills_read(commands, markers, skills=None):
             lines = parts[path]
         # A bulk read or a numbered pipeline must supply enough lines in one output.
         elif not SINGLE_READ.fullmatch(text):
+            read.update(complete_cat_read(text, command.get("aggregated_output") or "", skills))
             continue
         read.update(name for name, wanted in targets.items()
                     if wanted and len(wanted & lines) >= min(MARKERS_NEEDED, len(wanted)))

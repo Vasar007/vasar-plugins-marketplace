@@ -383,6 +383,43 @@ class OutputFormTests(CodexEvalCase):
                 self.assertEqual(result, 1, text)
                 self.assertIn("INCONCLUSIVE", text)
 
+    def test_complete_skill_in_a_command_with_other_checks(self):
+        path = ".agents/skills/alpha/SKILL.md"
+        source = (self.plugin / "skills/alpha/SKILL.md").read_text(encoding="utf-8")
+        missing = "cat: AGENTS.md: No such file or directory\n"
+        for text, output in (
+                (f"cat {path}; ls -a", source + ".git\n"),
+                (f'cd "$HOME" && pwd; cd /work; ls -a; cat AGENTS.md {path}; find .',
+                 "/home/tester\n.agents\n" + missing + source)):
+            event = command_event(output, f"bash -lc '{text}'")
+            code, result, _ = self.run_main("--case", "alpha-fires", outputs=[stream(event)])
+            self.assertEqual(code, 0, result)
+
+    def test_cat_before_a_quoted_glob_in_the_displayed_command(self):
+        path = ".agents/skills/alpha/SKILL.md"
+        source = (self.plugin / "skills/alpha/SKILL.md").read_text(encoding="utf-8")
+        text = f"""/bin/bash -lc 'ls -a; cat {path}; find . -name '"'*notes*' -print" """
+        event = command_event(".git\n" + source, text)
+        code, result, _ = self.run_main("--case", "alpha-fires", outputs=[stream(event)])
+        self.assertEqual(code, 0, result)
+
+    def test_compound_read_needs_the_path_and_the_whole_file(self):
+        path = ".agents/skills/alpha/SKILL.md"
+        source = (self.plugin / "skills/alpha/SKILL.md").read_text(encoding="utf-8")
+        for text, output in (
+                (f"cat {path}; ls", "\n".join(ALPHA)),
+                (f"cat {path}; ls", source.replace("name: alpha", "name: beta")),
+                (f"echo 'cat {path}; ls'; cat notes.md", source),
+                (f"cat {path} >out; cat notes.md", source),
+                (f"cat notes.md {path}; ls", source),
+                (f"cat AGENTS.md {path}; ls", source),
+                (f"cat {path}; ls", f"cat: {path}: Permission denied\n" + source),
+                ("cat .agents/skills/beta/SKILL.md; ls", source)):
+            with self.subTest(text=text):
+                event = command_event(output, text)
+                code, result, _ = self.run_main("--case", "alpha-fires", outputs=[stream(event)])
+                self.assertEqual(code, 1, result)
+
     def test_a_mention_in_a_compound_command_cannot_confirm_a_read(self):
         quote = command_event("SKILL.md\n" + "\n".join(BETA), "echo 'SKILL.md'; cat notes.md")
         self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))

@@ -56,6 +56,8 @@ The [Codex exec events](https://github.com/openai/codex/blob/rust-v0.177.3/codex
 The runner counts distinct lines that occur only in the body of one skill. It accepts line numbers and file names before those lines.
 It can combine lines from successful commands that read the same `SKILL.md` path.
 For example, Bash can read ranges with `sed -n`. PowerShell can use `Get-Content` with `Select-Object`.
+A Bash command can read a skill and then list files. In this case the runner looks for the exact path in a plain `cat` command and the full source in the output.
+It accepts simple directory checks before the read. If `cat` names other files first, each must have a missing file message.
 A direct read of another file, such as a note that quotes the skill, does not count.
 A mention in the final answer or a list of file names gives no proof of a read.
 
