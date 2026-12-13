@@ -466,13 +466,30 @@ class OutputFormTests(CodexEvalCase):
 
     def test_an_escaped_file_after_the_search_term_can_hide_a_read(self):
         good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
-        for search in (r"grep -m1 '^---$' SKILL\.md", r"rg -n title SKILL\.md",
-                       r"rg 'SKILL\.md' SKILL\.md", r"grep -f SKILL\.md notes.md"):
+        for search, output in ((r"grep -m1 '^---$' SKILL\.md", "---"),
+                               (r"rg -n title SKILL\.md", "2:title: guide"),
+                               (r"rg 'SKILL\.md' SKILL\.md", "See SKILL.md here."),
+                               (r"grep -f SKILL\.md notes.md", "---")):
             for cmd in (search, f'bash -lc "{search}"'):
                 with self.subTest(cmd=cmd):
-                    event = command_event("---", cmd)
+                    event = command_event(output, cmd)
                     code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, event)])
                     self.assertEqual(code, 1, text)
+                    self.assertIn("INCONCLUSIVE", text)
+
+    def test_search_options_stop_at_the_explicit_pattern(self):
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        guide = ".agents/skills/beta/references/guide.md"
+        for cmd, output, status in (
+                ("grep -e -n SKILL.md | head -1", "Use grep -n here.", 1),
+                (r"rg -l 'SKILL\.md' " + guide, guide, 0),
+                (r"grep -in -e 'SKILL\.md' " + guide, "1:See SKILL.md", 0),
+                (r"grep -n -e -i SKILL\.md | head -1", "3:Use grep -i here.", 1)):
+            with self.subTest(cmd=cmd):
+                event = command_event(output, cmd)
+                code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, event)])
+                self.assertEqual(code, status, text)
+                if status:
                     self.assertIn("INCONCLUSIVE", text)
 
     def test_denial_of_every_command_does_not_prove_a_negative(self):
