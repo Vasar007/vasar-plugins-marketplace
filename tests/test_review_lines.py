@@ -124,6 +124,13 @@ class ReviewLineTests(unittest.TestCase):
         events = trace()
         self.assertIn("thread-read", review.grade("range", events[2:6] + events[:2] + events[6:]))
 
+    def test_later_inspection_cannot_erase_or_supply_the_preflight(self):
+        later = [call("post", review.READ, method="get_review_comments"),
+                 result("post", THREADS.replace("[]", "[{}]"))]
+        self.assertEqual(review.grade("range", trace() + later), [])
+        later[1] = result("post", THREADS)
+        self.assertIn("thread-read", review.grade("range", trace()[2:] + later))
+
     def test_only_a_pending_comment_review_at_the_reviewed_head_passes(self):
         for index, field, value, problem in (
             (4, "event", "COMMENT", "write-order"), (8, "event", "REQUEST_CHANGES", "write-order"),
