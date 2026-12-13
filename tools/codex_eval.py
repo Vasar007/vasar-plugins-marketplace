@@ -415,7 +415,8 @@ def read_path(text):
     """Return the literal path of a simple file read, or None for an unclear source."""
     # A range or an index selects lines from the same file.
     text = re.sub(r" \| Select-Object(?: -Skip \d+)? -First \d+$", "", text, flags=re.I)
-    text = re.sub(r" \| head (?:-n )?\d+$", "", text)
+    limit = r"(?:head|tail)(?: -(?:n *)?\d+)?"
+    text = re.sub(r" \| " + limit + "$", "", text)
     if re.match(r"Get-Content ", text, re.I):
         # Strip only whole options outside the quoted path.
         text = re.sub(r"^(Get-Content)(?: (?:-Raw|-TotalCount \d+|-Encoding UTF8))+(?= )",
@@ -426,7 +427,7 @@ def read_path(text):
     if indexed:
         text = indexed[1]
     match = re.fullmatch(
-        r"(?:cat(?: -n)?(?: --| <)?|nl(?: -ba)?|(?:head|tail)(?: -(?:n )?\d+)?|"
+        r"(?:cat(?: -n)?(?: --| <)?|nl(?: -ba)?|" + limit + "|"
         r"""sed -n (['"]?)\d+(?:,\d+)?p\1|Get-Content(?: -Raw)?(?: -(?:Literal)?Path)?) """
         r"""([\w./:-]+|'[\w./: -]+'|"[\w./: -]+")""", text.replace("\\", "/"), re.I)
     if match and match[2] != "-":

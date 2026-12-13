@@ -279,7 +279,8 @@ class OutputFormTests(CodexEvalCase):
         path = ".agents/skills/alpha/SKILL.md"
         for cmd in (f"Get-Content -Path {path}", f"Get-Content -LiteralPath {path} -Raw",
                     f"Get-Content {path} -TotalCount 200", f'Get-Content -LiteralPath "{path}" -Encoding UTF8',
-                    f"cat -- {path}", f"head -200 {path}", f"cat {path} | head -n 200",
+                    f"cat -- {path}", f"head -200 {path}", f"head -n200 {path}", f"tail -n200 {path}",
+                    f"cat {path} | head -n 200", f"cat {path} | head -n200", f"cat {path} | tail -n200",
                     f"cat < {path}", f"cat {path} 2>/dev/null",
                     f"Get-Content {path} | Select-Object -First 200"):
             with self.subTest(cmd=cmd):
@@ -347,7 +348,8 @@ class OutputFormTests(CodexEvalCase):
 
     def test_a_note_cannot_supply_a_read_or_cast_doubt_on_another_skill(self):
         good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
-        for cmd in ("cat notes.md", 'pwsh -Command "Get-Content -Raw -LiteralPath notes.md"'):
+        for cmd in ("cat notes.md", "head -n200 notes.md", "tail -n200 notes.md",
+                    'pwsh -Command "Get-Content -Raw -LiteralPath notes.md"'):
             with self.subTest(cmd=cmd):
                 quote = command_event("\n".join(ALPHA), cmd)
                 result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(quote)])
