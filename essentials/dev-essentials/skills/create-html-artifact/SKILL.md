@@ -1,10 +1,12 @@
 ---
 name: create-html-artifact
-description: "Create a self-contained HTML file that the user reviews in a browser instead of raw Markdown. Examples are a plan view, a PR review, a comparison report, or a status dashboard. It uses inline CSS, diagrams, highlighted code, and mockups. It also owns the form of each code flow map: states, routes, and error routes, as a page or as text."
-when_to_use: "Use it before you write a self-contained HTML file that the user reviews in a browser. Use it also for 'HTML artifact', 'HTML report', 'render as HTML', 'make this easier to review', or 'mockups'. Use it also for 'map the code flow', 'draw the states and the routes', 'map of the states', or 'where each error goes'. Do not use it for a hosted Artifact page."
+description: "Use this skill before you create or update a standalone HTML file for local use. This includes fixes to offline guides, forms and timelines. Examples include plans, PR reviews, reports, dashboards and mockups. It also maps code flow, states and error routes in HTML or text. Skip app templates and hosted pages."
+when_to_use: "Use it for 'HTML artifact', 'HTML report', 'render as HTML' or 'make this easier to review'. Code map examples are 'map the code flow' and 'draw the states and the routes'. Also use it for 'map of the states' or 'where each error goes'."
 ---
 
 # Create HTML Artifact
+
+For illustrated guides, read [the guide instructions](references/visual-guide.md) first. This includes updates to an existing guide.
 
 This skill turns structured content into one self-contained HTML file. Examples of such content are a plan, a review, a report, and a status snapshot. The skill owns the document mechanics: structure, CSS, diagrams, code snippets, and mockups. The calling task owns the domain content and decides what goes into each section.
 
@@ -71,6 +73,6 @@ A map of code flow does not use these sections. If the request itself asks to ma
 - Do the same for the mermaid `<script src=...>` tag. Make sure that it is pinned to `mermaid@10.9.1`. A tag with no version or with `@mermaid/latest` is a defect. A tag with another version than the `mmdc` build that tests the diagrams offline is also a defect (see the grep list in `references/mermaid-gotchas.md`).
 - Grep the HTML for `<link`. A `<link rel="stylesheet" href="...">` to an external URL is a defect. The rule on external references in "Output conventions" allows `<script src>` tags only, and never a CDN stylesheet (see the highlight.js steps above).
 - Read `references/pitfalls.md` for the other common mistakes before you call the work done.
-- Put the `ARTIFACT: <path>` line of "Output conventions" into your final output, with nothing else on that line. Every caller depends on this line to find the file.
+- Return `ARTIFACT: <path>` on its own line, even for a file the user named. Callers need that exact line.
 
 The full visual and console test is the job of the user, who opens the file to review it.
