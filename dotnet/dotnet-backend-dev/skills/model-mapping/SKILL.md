@@ -95,14 +95,7 @@ internal static partial class ComplexConverter
 
 ### Ignoring Source Properties
 
-Use it for source properties that must not be mapped:
-
-```csharp
-[MapperIgnoreSource(nameof(Source.PropertyName))]
-public static partial Target ToTarget(Source source);
-```
-
-**Example:**
+Use `MapperIgnoreSource` for each source property that the mapper must skip.
 
 ```csharp
 [MapperIgnoreSource(nameof(Customer.HomeStore))]
@@ -113,14 +106,7 @@ public static partial RestCustomer ToRestCustomer(Customer customer);
 
 ### Custom Property Mapping
 
-Use when property names differ:
-
-```csharp
-[MapProperty(nameof(Source.SourceProp), nameof(Target.TargetProp))]
-public static partial Target ToTarget(Source source);
-```
-
-**Example:**
+If the property names differ, use `MapProperty`.
 
 ```csharp
 [MapProperty(nameof(Customer.Id), nameof(RestCustomer.CustomerId))]
@@ -156,13 +142,6 @@ public static RestLoyaltyTier ToRestLoyaltyTier(CustomerTier tier)
 ### Nested Property Mapping
 
 Use when mapping from nested property to top-level. Plain `nameof(A.B.C)` returns only `C`. Give the path as an array of names, or as a dot-separated string.
-
-```csharp
-[MapProperty([nameof(Source.Nested), nameof(Source.Nested.PropertyName)], nameof(Target.PropertyName))]
-public static partial Target ToTarget(Source source);
-```
-
-**Example:**
 
 ```csharp
 [MapProperty([nameof(Request.StoreDetails), nameof(Request.StoreDetails.StoreName)], nameof(RestRequest.StoreName))]

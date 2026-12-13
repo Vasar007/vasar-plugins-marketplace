@@ -83,8 +83,6 @@ Try the GitHub MCP tool first. Use the `gh` CLI for a call only in one of these 
 
 A case holds for that one call. Make the next call with MCP.
 
-**Why:** the GitHub MCP server is the main interface. It gives one tool surface and needs no credential management. But it does not cover each call that the workflows need, and the `gh` CLI calls the full GitHub API.
-
 Known cases from real runs:
 
 - `pull_request_read` with `method: "get_check_runs"` fails with `403 Resource not accessible by personal access token`.
@@ -116,18 +114,13 @@ Known cases from real runs:
 
 A create call can report that it also set up a relationship: `issue_write` with a `parent_issue_number`, or `sub_issue_write`. Do not trust the echoed response as proof that the link exists. Read the relationship again from its authoritative endpoint before you report it as set up.
 
-**Why:** the `parent_issue_number` that the create call echoes, and the `parent` and `sub_issues_summary` fields of an `issue_read` `method: "get"` response, are best-effort summaries. The tool can omit them or return stale values. A parent attach in the same call can fail silently. The new issue then has no parent, but the create response still shows the requested number. A report of a link that did not land is worse than no report.
+Even after a failed link, a create result can echo a parent. A plain `issue_read` with `method: "get"` can omit or misstate `parent` and `sub_issues_summary`. Only `get_parent` proves this link.
 
 **How to apply**:
 
 - After `issue_write` or `sub_issue_write` (or any create call whose response echoes a parent or child link), call `issue_read` with `method: "get_parent"` on the new issue. Make sure that it returns the expected parent.
 - If `get_parent` returns no parent or a different one, the attach did not land. Set up the link explicitly with `sub_issue_write` (`method: "add"`). Then read it again with `get_parent`. Do not report the link before a `get_parent` read shows it.
 - The `mode: create` steps of the skill `dev-essentials:compose-task` already work this way. Treat them as the standard for every GitHub MCP call that creates a relationship, not as a rule of that skill only.
-
-**Anti-patterns**:
-
-- "`issue_write` returned `parent_issue_number: 42`, so the sub-issue link exists." No. Read it with `get_parent`.
-- "The `get` response has a `parent` field, and that is my proof." No. `parent` and `sub_issues_summary` are best-effort and optional. Use `get_parent`.
 
 ## Rule 7 — Read a PR's diff from local git, not a token-heavy MCP diff call
 

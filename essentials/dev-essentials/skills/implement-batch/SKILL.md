@@ -19,10 +19,10 @@ The configured branch prefix is `${user_config.branch_prefix}`. Set it with `/pl
 **Arguments**: $ARGUMENTS
 
 - Format: `<parent issue reference, or an explicit list of N tasks> [options]`
-- Examples (no value in them is fixed behavior):
-  - `Issue 1469733 — implement all its sub-issues --base=release/2.0 --worktree=jdoe/tasks/1469733-custom-retention-enhancements`
-  - `Plans/custom-retention-plan.md — implement every task in this plan --base=release/2.0` (the plan file is in the notes folder)
-  - `1) add the retention option 2) wire it through the scheduler 3) cover it with tests --base=release/1.0 --worktree=jdoe/tasks/987654-retention`
+- These examples set no defaults.
+  - `Issue 42, all sub-issues --base=release/2 --worktree=dev/tasks/42-export`
+  - `Plans/export.md, all tasks --base=release/2` (in the notes folder)
+  - `1) add export 2) wire it into the scheduler 3) test it --base=main --worktree=dev/tasks/43-export`
 - **N comes from the input of the user**: the list, the plan file, or the sub-issues of the parent. Never assume a count, and never drop or add a task silently.
 - If $ARGUMENTS is empty, use the **AskUserQuestion** tool to ask which tasks to implement.
 
@@ -30,12 +30,12 @@ The configured branch prefix is `${user_config.branch_prefix}`. Set it with `/pl
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `--base=<branch>` | from context, else ask | Use the base that this flag or the prose of $ARGUMENTS names (for example "... from release/2.0"). If neither names a base and `git ls-remote --heads origin` lists exactly one branch, use that branch, and say so. Else use the **AskUserQuestion** tool to ask. If the remote has more than one branch, never assume `main`, `master`, or `develop`. |
-| `--worktree=<branch-ref>` | ask or derive | The branch ref that all N tasks share. Use the ref that this flag or the prose of $ARGUMENTS names, verbatim. Else build `<prefix>/<parent-type>s/<parent-ID>-<slug>`. Take the prefix from the first of these that gives one: a branch-naming rule in `AGENTS.md` or `CLAUDE.md` of the repo, the configured branch prefix, a branch-naming rule in the `CLAUDE.md` of the user. If none gives a prefix, **ask once**. With `--no-worktree`, the ref names only the branch that Step 1 creates, so resolve it only then. |
-| `--no-worktree` | off | Make no worktree, and work on the current branch in the current folder. Step 1 says what the run does on the default branch, the base branch, or a detached HEAD. |
-| `--plan-dir=<path>` | `Plans/` in the notes folder | The folder for the plan files. A plan location that the repo documents wins. The plan files stay out of every commit (see "Guardrails"). |
-| `--rounds=<N>` | `2` | Review-loop cycles, passed as `--rounds` to every loop: the plan loops, the code loops, and the final loop. |
-| `--mode interactive\|partial\|full` | `partial` | The work mode. `dev-essentials:work-modes` defines the modes, and the gate table in "Autonomy" says what each mode does here. |
+| `--base=<branch>` | from context, else ask | Use the base from the flag or the prose of $ARGUMENTS (for example, "from release/2.0"). Otherwise run `git ls-remote --heads origin`. If it lists exactly one branch, use it and say so. Otherwise ask with `AskUserQuestion`. Never guess a default. |
+| `--worktree=<branch-ref>` | ask or derive | Use one ref for all tasks. Use the ref from the flag or the prose of $ARGUMENTS verbatim. Otherwise build `<prefix>/<parent-type>s/<parent-ID>-<slug>`. Use the first prefix available. Try branch rules in the repo `AGENTS.md` or `CLAUDE.md`, then the configured prefix. Try the branch rules in the user `CLAUDE.md` last. If none applies, ask once. With `--no-worktree`, defer resolution until Step 1 needs a new branch. |
+| `--no-worktree` | off | Work in the current folder and branch. Follow Step 1 for the default branch, the base branch or a detached HEAD. |
+| `--plan-dir=<path>` | `Plans/` in the notes folder | The plan location that the repo documents wins. Never commit plans. |
+| `--rounds=<N>` | `2` | Pass `--rounds` to every plan, code and final review loop. |
+| `--mode interactive\|partial\|full` | `partial` | See `dev-essentials:work-modes` and the Autonomy table. |
 
 ## Autonomy
 
@@ -88,10 +88,10 @@ A request to finish an earlier run of this skill goes straight to Step 6, as "Re
 1. Find the task list, and so **N**:
    - An explicit list in $ARGUMENTS: use it verbatim, in the given order.
    - A plan file path: use the task or phase list of the plan.
-   - A parent issue reference: dispatch a subagent that lists its sub-issues from the tracker (Rule 4, and `dev-essentials:github-mcp-conventions` for GitHub). State the list and its count in one status line, and repeat them in the final report. Outside the interactive mode, start the work. In the interactive mode, **show the list to the user for approval** before the work starts. An explicit list needs no approval.
-2. Resolve `--base` and `--worktree` as the Options table says.
-3. If a material fact is missing or unclear, ask with the **AskUserQuestion** tool before any work. Examples: which tasks, which branch, the worktree name, or the intended order and dependencies. If nothing is unclear, start the work.
-4. Fix the **order** of implementation: the order of the user, else the dependency order of the plan. State the order in one line.
+   - For a parent issue, dispatch a subagent to list sub-issues from the tracker. Follow Rule 4 and, for GitHub, `dev-essentials:github-mcp-conventions`. Give the list and count in one status line and again in the final report. In interactive mode, wait for approval of that list. Otherwise start without approval. Explicit lists need no approval.
+2. Resolve `--base` and `--worktree` per Options.
+3. Before any work, use `AskUserQuestion` for missing or unclear facts that affect the run. These can include tasks, branches, the worktree name, order and dependencies.
+4. State the order in one line. Use the order of the user, else the dependency order of the plan.
 
 ### Step 1 — Worktree setup
 

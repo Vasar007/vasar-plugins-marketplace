@@ -101,17 +101,7 @@ git -C <worktree> merge --no-ff origin/<base-ref> -m "Merge branch '<base-ref>' 
 
 Never run `git rebase`, `git pull --rebase`, or `git rebase -i` on it. Do not force-push (hard stop 2 of `dev-essentials:work-modes`).
 
-### Why
-
-A rebase rewrites the commit SHAs and the authorship metadata of the original author. It removes their attribution from blame and log, and it breaks their local checkouts. A merge commit keeps the commits of the original author intact. It adds one new merge commit on top, authored by the user who covers them.
-
-### Anti-patterns
-
-- `git pull --rebase origin <base>` inside the worktree of someone else rewrites their commits.
-- `git rebase origin/<base>` has the same problem.
-- A fast-forward (`git merge --ff-only`) takes in base commits silently, without a merge commit. The audit trail of the sync is lost.
-- A force-push after any rebase is visible to the original author and breaks their local clones.
-- "The merge commit clutters history, so I rebase instead." On a branch that is not yours, attribution comes before a clean history.
+A merge keeps the original commits and their attribution. A fast-forward leaves no merge commit to record the sync.
 
 ### How to detect "someone else's branch"
 
@@ -138,19 +128,7 @@ If the user IS the author of the branch and asks for a rebase, that is the choic
 
 ## Rule 3 — Verify branch state before reviews and PRs
 
-Before you write a PR description, run a code review, or write a change summary, look only at the changes that the branch adds. Use the three-dot diff against the target branch:
-
-```bash
-git diff origin/<base>...HEAD --stat
-```
-
-Leave out files and changes that are already in the base branch. Do not put changes that are already merged into PR descriptions or review analysis.
-
-### Why this matters
-
-After a rebase, a branch can hold stranded changes that are already in the base. Without the `origin/<base>...HEAD` filter, the PR description and the review treat already-merged changes as part of this branch.
-
-The three-dot form (`origin/<base>...HEAD`) diffs from the merge base. It shows only what the branch adds, even for a branch that is behind `origin/<base>`. The two-dot form (`..`) is a plain tree diff. If the branch is not up to date, the two-dot form includes changes from the base side and brings the misattribution back.
+Before a PR description, code review or change summary, look only at changes that the branch adds. Exclude changes already in the base. Use three dots to compare from the merge base. With two dots, a branch behind the base can show unrelated changes from the base.
 
 ### Checklist
 
@@ -161,13 +139,7 @@ The three-dot form (`origin/<base>...HEAD`) diffs from the merge base. It shows 
 
 ## Rule 4 — Stage explicit paths only, never `git add -A` or `git add .`
 
-Always stage files by explicit path:
-
-```bash
-git add <path1> <path2> ...
-```
-
-Never run `git add -A` or `git add .`. A blanket add sweeps everything in the working tree into the commit, without a warning: stray local edits, formatter or build byproducts, and files that an earlier step forgot to roll back.
+Never run `git add -A` or `git add .`. A blanket add can include unrelated edits and build output.
 
 ### Never auto-stage shared build-configuration files
 
@@ -177,7 +149,7 @@ Never stage these files unless the change of the task really modifies them:
 - `Directory.Packages.props`
 - `global.json`
 
-A local build or format pass can regenerate or reformat these shared files as a side effect, even though the task never touched them. Examples: whitespace normalization, package-version drift, and SDK-pin churn. They sit at the root of the solution or the repo, so `-A` or `.` stages them without any visible diff review. These files affect every project in the solution, so an unrelated change to them is a risk, and it is easy to miss in review.
+Even without a task edit, builds and formatters can change these files. Watch for changes to whitespace, package versions and SDK pins. These files affect every project in the solution.
 
 ### How to apply
 

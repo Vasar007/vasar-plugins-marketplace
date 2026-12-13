@@ -6,14 +6,9 @@ when_to_use: Use it for "create tests", "unit tests", "test this class", "add a 
 
 # Create Tests
 
-Create .NET unit and integration tests in `tests/` or `src/Tests/`. The tests use the base classes below and these libraries of the project:
+Create .NET unit and integration tests in `tests/` or `src/Tests/`. Use the base classes below and the libraries of the project.
 
-- The test framework (for example, NUnit) runs the tests and gives the test and fixture attributes.
-- The assertion library (for example, FluentAssertions) gives the assertions.
-- The mocking library (for example, NSubstitute) makes the mocks.
-- The test data library (for example, AutoFixture) makes the test data and gives the mocks to the Test Mock Builders through a fixture.
-
-The rules name each library by its role. The code examples here and in [examples/](examples/) use NUnit, FluentAssertions, and NSubstitute through AutoFixture. With another library, use its equivalent attributes and calls.
+The examples here and in [examples/](examples/) use NUnit for test runs and fixture and test attributes. FluentAssertions supplies assertions. AutoFixture supplies data and passes NSubstitute mocks to Test Mock Builders through a fixture. For other libraries, use equivalent attributes and calls.
 
 The templates use the private shared framework of the `MyApp.Framework` namespaces, and `MyApp.Testing` in test code. If the repo does not use it, follow the closest existing code of the repo.
 
@@ -48,7 +43,7 @@ tests/ (or src/Tests/)
 | `WebApiBaseTest` | Controller and API endpoints | Integration |
 | `BaseMockTest` | Database and product migrations (see [migration-tests.md](examples/migration-tests.md)) | Integration |
 
-Before you write any test class, you **must read the matching example file** in [examples/](examples/). Read the example first, then write the test.
+Before writing any test class, read each matching example in [examples/](examples/).
 
 | What you test | Read this example first |
 | --- | --- |
@@ -86,10 +81,10 @@ A test can still pin a value that other systems or stored data read. Examples ar
 
 - [ ] **Read the matching example file in examples/ before you write any code**
 - [ ] Each test can fail for a bug (see [Useful Tests](#useful-tests))
-- [ ] The test class inherits the correct base class
-- [ ] The fixture attributes of the test framework (for example, `[TestFixture]` and `[Parallelizable(ParallelScope.Fixtures)]` in NUnit), unless the fixture is non-parallelizable. Every test class has `[TestFixture]`, also a generic test class that has `[TestFixtureSource]`
-- [ ] All tests use the `// Arrange.` `// Act.` `// Assert.` comments, or a combined form with `&`, such as `// Act & Assert.` or `// Arrange, Act & Assert.` (see "Test Structure")
-- [ ] Props files (`Directory.Build.props`, `Directory.Packages.props`, `global.json`) are not staged, unless the user named them explicitly
+- [ ] Inherit from the correct [base class](#base-classes-overview).
+- [ ] Use project fixture attributes. In NUnit, put `[TestFixture]` on every class, even a generic class with `[TestFixtureSource]`. Follow [Parallelization](#parallelization).
+- [ ] Follow [Test Structure](#test-structure) for section comments.
+- [ ] Unless the user names them explicitly, never stage `Directory.Build.props`, `Directory.Packages.props` or `global.json`.
 
 ### Enforced gates (details in [enforced-gates.md](examples/enforced-gates.md))
 
@@ -103,17 +98,13 @@ A test can still pin a value that other systems or stored data read. Examples ar
 
 ### Unit / integration tests (non-scenario)
 
-- [ ] Test data comes from test model generators, not inline object creation. The one exception is an options record in a configuration test (see [config-options-tests.md](examples/config-options-tests.md))
-- [ ] Every interface mock comes from a Test Mock Builder. No direct mock of the mocking library or the test data library in test cases (for example, `Substitute.For<T>()`, `Fixture.Freeze<IInterface>()`, or `Fixture.Create<IInterface>()`). With NSubstitute through AutoFixture, a builder gets its substitute with `_fixture.Create<IInterface>()`.
-- [ ] Test cases call builders and generators only through private `Create{Mock}` and `Generate{Model}` helpers, and add no setup to a returned mock
-- [ ] The helpers follow rules 1 to 7 of [Private Helper Methods](#private-helper-methods), with `CreateServiceWithAllArguments` as the one required-positional exception
-- [ ] Constructor tests use the `foreach` over `List<Action>` pattern, with no boolean-stripes test cases (for example, `[TestCase(true,false,...)]` in NUnit)
-- [ ] Constructor tests for validation
-- [ ] `ToString` test for domain models
-- [ ] `StringNullOrWhiteSpace_TestCases` for string validation
-- [ ] The test class extends the base class of its kind from [Base Classes Overview](#base-classes-overview). Domain models with `IEquatable<T>` and `IEqualityOperators` **must** extend `BaseEqualityMemberTests<T>` (override `CreateUniqueValue`, and optionally `GetValueMutatorsForInequality` or `GetValueMutatorsForEquality`).
-- [ ] Migration tests run for each test database provider through the `TestDbContextFactory_DiSafeCases` fixture source (for example, `[TestFixtureSource(typeof(TestDbContextFactory_DiSafeCases))]` in NUnit)
-- [ ] Migration tests cover an empty database, the happy path, idempotency, and invalid data
+- [ ] Use generators for test data. Allow inline creation only for an [options record in a configuration test](examples/config-options-tests.md).
+- [ ] Use Test Mock Builders for all interface mocks. Never create them directly in fixtures or tests, even with `Substitute.For<T>()`, `Fixture.Freeze<IInterface>()` or `Fixture.Create<IInterface>()`. With NSubstitute through AutoFixture, use `_fixture.Create<IInterface>()` inside the builder.
+- [ ] Follow rules 1 to 7 of [Private Helper Methods](#private-helper-methods). Keep builder and generator calls there. Add no setup to returned mocks.
+- [ ] Test constructor validation. Follow [Constructor Null-Argument Tests](#constructor-null-argument-tests) for the positional helper and `foreach`. Never use boolean stripes.
+- [ ] Test `ToString` on domain models. For `IEquatable<T>` with `IEqualityOperators`, extend `BaseEqualityMemberTests<T>`. Override `CreateUniqueValue`. `GetValueMutatorsForInequality` and `GetValueMutatorsForEquality` are optional.
+- [ ] Use `StringNullOrWhiteSpace_TestCases` for string validation.
+- [ ] Run migration tests for each test database provider with `TestDbContextFactory_DiSafeCases` (in NUnit, `[TestFixtureSource(typeof(TestDbContextFactory_DiSafeCases))]`). Cover an empty database, success, idempotency on a repeat run and invalid data.
 
 ### Scenario tests (`WebApi.Tests/Scenarios/`)
 
@@ -139,46 +130,17 @@ Never stage `Directory.Build.props`, `Directory.Packages.props`, or `global.json
 
 ### General Rules
 
-- **Use the assertion library** (for example, FluentAssertions `Should()`) instead of the assertions of the test framework (for example, NUnit `Assert.*`). Use the assertions of the test framework only for an assertion that the assertion library does not have.
-- **Use System type names** instead of C# aliases: `String` not `string`, `Int32` not `int`, `Boolean` not `bool`, and so on.
-- **Use `var` for delegates** in tests that assert that a call throws or does not throw (for example, FluentAssertions `Throw` or `NotThrow`). Example: `var act = () => service.DoSomething();`.
-- **Reuse values.** Compare against the expected variable, not a repeated literal:
-
-```csharp
-// ❌ BAD - duplicated literal
-var expected = 42;
-var actual = DoSomething();
-actual.Should().Be(42);
-
-// ✅ GOOD - reuses expected variable
-var expected = 42;
-var actual = DoSomething();
-actual.Should().Be(expected);
-```
-
+- Use the assertion library (for example, FluentAssertions `Should()`). If the library lacks the assertion, use the test framework (for example, NUnit `Assert.*`).
+- Use System names such as `String`, `Int32` and `Boolean` instead of C# aliases.
+- For throw and no-throw assertions, declare delegates with `var`, for example `var act = () => service.DoSomething();`.
+- Reuse the expected variable. For `var expected = 42;`, use `actual.Should().Be(expected);`. Never repeat the literal.
 - If the test class already has private `Create{Mock}` or `Generate{Model}` methods, **use them**. Do not create new ones, and do not call builders or generators directly.
 
 ### Test Structure
 
-All tests must use the comments `// Arrange.`, `// Act.`, and `// Assert.`. Each comment has a **dot at the end**, and a **blank line follows each section**:
+An example in NUnit is `[Test] public void MethodName_Condition_ExpectedResult()`. In every test, use the section comments `// Arrange.`, `// Act.` and `// Assert.`. Keep the final dot and a blank line after each section.
 
-```csharp
-[Test]
-public void MethodName_Condition_ExpectedResult()
-{
-    // Arrange.
-    var input = CreateTestInput();
-    var service = CreateService();
-
-    // Act.
-    var result = service.DoSomething(input);
-
-    // Assert.
-    result.Should().NotBeNull();
-}
-```
-
-If one statement does the work of two or three sections, use one combined comment. Join the section names with `&`, and keep the dot at the end: `// Act & Assert.` or `// Arrange, Act & Assert.`. `// Arrange & Act.` is also allowed, for a statement that builds the SUT and is the action under test. Never use `+` or another separator.
+If one statement covers several sections, use one combined comment. Join the names with `&`. Never use `+` or another separator. Use `// Act & Assert.` or `// Arrange, Act & Assert.`. If construction is the action under test, you can use `// Arrange & Act.`.
 
 ### Test Class Structure
 
@@ -210,7 +172,7 @@ public sealed class {ClassName}Tests : {BaseClass}
 
 **Always use test model generators** to create test data:
 
-- Create each generator with `new {Model}Generator()` in the constructor of the test class. A generator has no static `Instance` property. This is a rule of the project: a shared static generator caused test failures that were hard to trace in real projects.
+- Create each generator with `new {Model}Generator()` in the constructor of the test class. A generator has no static `Instance` property.
 - They are in `Tests.Common/Helpers/Generators/` or `{ProjectName}.Tests.Common/Helpers/Generators/`.
 - They have `Create{Model}()` methods (explicit parameters) and `Generate{Model}()` methods (random values).
 - **Never call generators directly in test cases.** Wrap each call in a private `Generate{Model}(...)` helper method (see [Private Helper Methods](#private-helper-methods)).
@@ -225,38 +187,22 @@ public sealed class {ClassName}Tests : {BaseClass}
 - The test changes shared database state that conflicts with parallel tests.
 - The test needs exclusive access to an external resource, for example a local database emulator.
 
-```csharp
-[Test]
-[NonParallelizable]
-public async Task AddAsync_OnSeveralEntitiesWithSameCompositeAlternateKeys_ShouldThrow()
-{
-    // Test that requires exclusive DB access
-}
-```
-
 ### Private Helper Methods
 
-**Test cases must not call Test Mock Builders or Test Data Generators directly.** Wrap all builder and generator calls in **private helper methods**. Each helper is the single configuration point for one mock or one data object.
+Keep all builder and generator calls in private helpers. Never call them in test cases. See [Wrong and Correct Test Cases](examples/helper-methods.md#wrong-and-correct-test-cases).
 
-Wrong and correct test cases are in [Wrong and Correct Test Cases](examples/helper-methods.md#wrong-and-correct-test-cases).
+1. Share one `Create{Mock}` per dependency. Wrap the builder and accept items and configuration as parameters. Do not overload it.
+2. Wrap the generator call in one `Generate{Model}` helper per data type per test class. Do not overload it.
+3. Return fully configured mocks. In a test case, never add setup to a returned mock. See [rule 3 and its exception](examples/helper-methods.md#rule-3-no-post-setup-on-returned-mocks).
+4. Give `Create{Mock}` optional parameters. Apply each with `.ApplyIf`. Never use an `if` with a separate builder or a bare `??` in `.With(...)`. Follow [rule 4](examples/helper-methods.md#rule-4-optional-parameters-and-applyif) for all `Create{Mock}` and `Generate*` helpers.
 
-**Rules for private helper methods:**
+   Only for [constructor null tests](#constructor-null-argument-tests), use one `CreateServiceWithAllArguments` or `Create{Sut}WithAllArguments` factory per class. Require positional arguments without defaults or `??`. Each negative lambda must pass `null!` through to the constructor. A `??` fallback replaces the null with a mock and hides a missing guard. A helper for a generator `Create{Model}` method can take required parameters.
 
-1. **Exactly one `Create{Mock}` method for each mock dependency**, with no overloads. The one method wraps the builder and takes parameters for the items and the configuration that the mock needs. All test cases in the class share it.
-2. **Exactly one `Generate{Model}` method for each test data type in the test class**, with no overloads. The one method wraps the generator call.
-3. **No post-setup on returned mocks.** After `Create{Mock}` returns, the mock is **fully configured**. Never add a setup of the mocking library on the result in the test case. The rest of this rule, with its exception, is in [helper-methods.md](examples/helper-methods.md#rule-3-no-post-setup-on-returned-mocks).
-4. **The single `Create{Mock}` helper takes optional parameters and applies them with `.ApplyIf`**. **Never** use an `if` block with a separate `builder` variable. **Never** use a bare `??` fallback inside a `.With(...)` call. The rest of this rule, the table, and the code are in [helper-methods.md](examples/helper-methods.md#rule-4-optional-parameters-and-applyif).
+   Escape hatch. Get explicit user approval before you add a differently named `Create{Mock}` or `Generate{Model}` variant for the same dependency.
 
-   **Exception: `CreateServiceWithAllArguments` (or `Create{Sut}WithAllArguments`).** This SUT-factory helper is only for the constructor null-argument tests. It is the ONE helper in a test class that stays **required and positional: no optional parameters and no `??` fallback of any kind**. Each negative-test lambda must pass `null!` for the argument under test. An optional parameter with a `??` fallback replaces that `null!` with a valid mock, and the test then proves nothing (see [Constructor Null-Argument Tests](#constructor-null-argument-tests)). This exception applies to **exactly one helper in each test class**. Every other `Create{Mock}` and `Generate*` helper in the class follows rule 4. A test-class helper that wraps a generator `Create{Model}` method can take required parameters, like the generator method.
-
-   **Escape hatch.** Get explicit approval from the user before you add a second `Create{Mock}` or `Generate{Model}` variant for the same dependency under a different name. A justification after the fact is not allowed.
-
-5. **Follow the existing test class and assembly first.**
-   Before you write any `Create{Mock}` or `Generate{Model}` helper, **read the existing test class**. The rest of this rule is in [helper-methods.md](examples/helper-methods.md#rule-5-follow-the-existing-test-class-and-assembly).
-
-6. **Use bulk `Add*Range` methods for collection items.** Use `AddItemRange(items)`, not a `foreach` loop of single `.AddItem()` calls. Do not use the `params` keyword in a helper. The rest of this rule is in [helper-methods.md](examples/helper-methods.md#rule-6-bulk-add-range-methods).
-
-7. **Reusable assertion helpers** for repeated assert blocks. For an example, see [helper-methods.md](examples/helper-methods.md#rule-7-reusable-assertion-helpers).
+5. Before writing helpers, read the existing test class. Follow [the existing test class and assembly first](examples/helper-methods.md#rule-5-follow-the-existing-test-class-and-assembly).
+6. Use [bulk `Add*Range` calls](examples/helper-methods.md#rule-6-bulk-add-range-methods) such as `AddItemRange(items)`. Never loop over `.AddItem()` or use `params` in a helper.
+7. Extract [assertion helpers](examples/helper-methods.md#rule-7-reusable-assertion-helpers) for repeated assertion blocks.
 
 ## Mocking Rules
 
@@ -282,14 +228,14 @@ Builders that already exist:
 
 ## Constructor Null-Argument Tests
 
-Each service or hosted service with one or more constructor dependencies must have exactly **two** constructor tests. With one dependency, the `actions` list has one entry:
+Before writing these tests, read [examples/constructor-null-arg-tests.md](examples/constructor-null-arg-tests.md). Follow its rules for static and instance helpers.
 
-1. **Positive:** `Constructor_OnAllArgumentsProvided_CreatesInstance` calls `CreateServiceWithAllArguments(...)` with a valid value for each dependency. It asserts that the call does not throw (for example, `act.Should().NotThrow()`).
-2. **Negative:** `Constructor_ThrowsArgumentNullException_WhenNullValueProvided` is a single test method with a **`foreach` over a `List<Action>`**. Each entry calls `CreateServiceWithAllArguments(...)` with valid positional arguments, except exactly one dependency that gets `null!`. In each iteration, the test asserts that the call throws `ArgumentNullException` (for example, `act.Should().Throw<ArgumentNullException>()`).
+For each service or hosted service with constructor dependencies, write exactly two constructor tests.
 
-`CreateServiceWithAllArguments` goes at the end of the file, inside `#region Helper Methods`. Each constructor parameter is **required and positional: no `= null` default and no `??` fallback**. The boolean-stripes pattern (parameterized test cases with one boolean for each dependency, for example `[TestCase(true, false, ...)]` in NUnit) is forbidden.
+1. `Constructor_OnAllArgumentsProvided_CreatesInstance` calls `CreateServiceWithAllArguments` with valid arguments and asserts no exception.
+2. `Constructor_ThrowsArgumentNullException_WhenNullValueProvided` loops with `foreach` over a `List<Action>`. Use one entry per dependency, even for one dependency. Each action calls the same helper with positional arguments. Pass `null!` for one dependency and valid values for the rest. Assert `ArgumentNullException` for each action.
 
-Read [examples/constructor-null-arg-tests.md](examples/constructor-null-arg-tests.md) before you write these tests. It has the canonical example, the reason for required positional parameters, the rule for `static` and instance helpers, and the forbidden boolean-stripes pattern.
+Put the helper in `#region Helper Methods` at the end of the file. Require positional parameters without defaults or `??`. Never use boolean stripes (one flag per dependency).
 
 ## Database Integration Tests
 

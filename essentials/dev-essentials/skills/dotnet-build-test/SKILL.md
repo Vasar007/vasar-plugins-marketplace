@@ -43,13 +43,13 @@ echo "exit code: $ec"
 rm -f "$log"
 ```
 
-The filter keeps the compiler errors (`CS####`), the build result lines, and the warning and error counts. It drops the per-project "Started" and "Done Building" lines. It also drops each warning line, so that the errors and the result lines stay in the output. The warning count stays. The filter needs a POSIX shell with `grep` and `head`. On Windows, run it in Git Bash.
+Use a POSIX shell with `grep` and `head`. On Windows, use Git Bash. Keep compiler errors, build results and warning and error counts. Omit project progress and individual warnings.
 
 Run the whole block in one Bash call. The block keeps the exit code of `dotnet build` in `ec`, because a pipe returns the exit code of its last command.
 
 ### Quick filter for test output
 
-The build filter drops the test result line and the names of the failed tests. For a test run, use this filter. It keeps the exit code of `dotnet test`. The first `grep` keeps the errors and the failed tests, each with the three lines after it. The second `grep` keeps the result lines and the line that says that no test matches the filter. It also keeps the count lines of Microsoft.Testing.Platform (`total:`, `failed:`, `succeeded:`, `skipped:`). The second `grep` has no `head`, so a long list of failed tests does not cut the result lines:
+For tests, use this block. The build filter drops test results and failed test names. Keep the exit code and three lines after each error or failed test. Leave the second `grep` uncapped. It preserves the summary, the no-match message and Microsoft.Testing.Platform counts even after many failures.
 
 ```bash
 log="$(mktemp)"
@@ -88,7 +88,7 @@ These errors are SDK and MSBuild infrastructure noise, not compile errors in the
 
 ### Related but distinct: warning-count deltas across incremental builds are meaningless
 
-An incremental build reports diagnostics only for the projects where `CoreCompile` runs again. So its warning count covers only part of the solution. A count delta between an incremental build and a full build, or between two incremental builds with different changed files, means nothing. Example: two builds one commit apart reported `1176` and then `2362` warnings for a 6-character diff. The second commit touched a file that almost every project references, so most projects compiled again.
+An incremental build reports diagnostics only for the projects where `CoreCompile` runs again. So its warning count covers only part of the solution. A count delta between an incremental build and a full build, or between two incremental builds with different changed files, means nothing.
 
 To compare warnings, use one of these ways:
 

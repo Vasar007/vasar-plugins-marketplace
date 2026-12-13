@@ -6,7 +6,7 @@ when_to_use: "Use it for 'audit my memory', 'promote my memory to skills', or 'w
 
 # Audit Personal Conventions
 
-Personal conventions grow without review. They mix project-local trivia, personal taste, rules that many sources repeat, and bug reports against shipped skills. This skill sorts them in one audit-and-triage workflow. It follows the workflow of an earlier ad-hoc promotion of personal memory into a marketplace.
+This skill audits and sorts personal rules from many sources. It follows the workflow of an earlier ad-hoc promotion of personal memory into a marketplace.
 
 **Hard requirement: no hardcoded marketplace or host name**. Each mention of "the marketplace" resolves from `--marketplace=` and from the `name` field of that `marketplace.json`. This holds for the skill text, its phase prompts, its output templates, and its examples. The target can be a different marketplace than the one that ships this skill. Do not name this marketplace, another specific marketplace, or a specific host in prose, templates, or examples. One exception: you can name the source marketplace of an external, optional tool that this skill mentions.
 
@@ -96,10 +96,10 @@ Follow `references/source-inventory.md`, which you read in Phase 0:
 
 ### Phase 2 — Extract atomic rules
 
-Write one record for each RULE, not for each file. One instructions file or rule file often mixes categories, so a classification per file gets the mixed cases wrong. Each record has these fields:
+Write one record per rule. Keep these fields in each record.
 
 - A normalized one-line statement of the rule.
-- A `source: <path>:<line>` citation. The Phase 10 report of `promote-conventions` uses the same format for the numbered review findings. With it, an authoring commit can trace a generalized rule back to its origin.
+- A `source: <path>:<line>` citation. Phase 10 of `promote-conventions` uses the same format for numbered review findings.
 - The source class: memory index, KB rule, global CLAUDE.md, project instructions file, or personal entity.
 - Each inheritance or scope qualifier from Phase 1, for example a nested instructions file that narrows or negates a parent rule.
 
@@ -107,8 +107,8 @@ Write one record for each RULE, not for each file. One instructions file or rule
 
 Read `references/classification-framework.md` now, and apply its Steps 1 to 7 and its calibration cases. In short:
 
-1. **Corroborate first.** Count the independent sources of each cluster of equivalent rules. Repetition across sources is the strongest promote signal.
-2. **Check the already-promoted status against the on-disk plugin manifests of the target marketplace.** Never trust the "migrated" claim of a memory index. Never trust the runtime skills listing either. It mixes the personal global skills of the user with the shipped skills of the marketplace, and only the file location tells them apart.
+1. First count independent sources for each cluster of equivalent rules.
+2. To find prior promotions, use the plugin manifests and file locations on disk in the target marketplace. Ignore migration claims in memory indexes and the runtime skills listing.
 3. **Assign exactly one disposition** from this enum:
    - **A-local**: leave. Truly project-local, with no promotion value.
    - **B-taste**: leave, unless named evidence shows an established team code style.

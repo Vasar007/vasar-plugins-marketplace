@@ -50,23 +50,17 @@ PR-comment work (anything that maps to `dev-essentials:process-pr-comments`) has
 - **User asks raw** ("process PR comments", "give me a fix plan", "handle review feedback"): invoke the skill in the main session. If the user asked only for a plan, pass `dry-run`.
 - **User explicitly invokes `/dev-essentials:process-pr-comments`**: the skill orchestrates from the main agent. The main agent never runs the high-volume MCP reads on the outside system inline.
 
-**A phase that itself orchestrates is its own dispatch**. A step whose own execution model is "dispatch N further subagents and coordinate their output" is a separate phase. The orchestrating session dispatches it after the report of the previous phase arrives. Never fold it into the brief of the previous phase to save a round trip. The canonical case is `dev-essentials:review-loop`. It is not "more implementation work", because it dispatches its own reviewer, and it can dispatch its own fixer subagent. A brief that says "implement this, then review-loop it" gives that second layer of fan-out to the implementer (`main → implementer → its own reviewer/fixer`). This removes the one checkpoint that matters: the orchestrator reads the implementation report and checks the commit before the review starts. Each dispatch stays one phase wide.
+**A phase that itself orchestrates is its own dispatch**. For example, `dev-essentials:review-loop` dispatches a reviewer, and it can dispatch its own fixer subagent. Follow the separate implementation and review phases of `dev-essentials:research-implement-review-report`.
 
-The pattern to copy already ships in this plugin. `dev-essentials:research-implement-review-report` keeps Phase 2 (Implement) and Phase 3 (Review loop) as two separate phases, and the orchestrating session drives both, for this reason. Follow that shape. Do not invent a bundled variant of it.
+Before you send a multi-step brief, find any step that needs its own subagents. End the brief before that step. Wait for the report. Dispatch that step yourself as the next phase. For example, read the implementation report and inspect the commit before you dispatch `dev-essentials:review-loop`. Keep each dispatch to one phase. Rule 7 binds the receiver. Never rely on the receiver to split or refuse your brief.
 
-Self-test before you send any multi-step brief: does any step in this brief require the agent to dispatch its own subagents? If yes, cut the brief at that step, and make that step your own next dispatch.
-
-**Describe the dispatch you actually made**. What the orchestrating session tells the user about a dispatch must match the brief that it sent. Never describe a narrower scope than the prompt holds. Example of this error: "dispatched steps 1-5, I will handle step 6 myself later", but steps 6 and 7 are word for word in that prompt. A summary of a dispatch is a claim about the prompt, not a memory of the intent. So read the brief again before you describe it. If the brief is broader than you intended, dispatch a narrower one. Never describe it as narrower than it is.
-
-This rule covers the handoff decision of the orchestrator only. Rule 7 covers what a receiver does with a concrete, bounded task. In the phase-bundling case above, a bundled brief and a pass-through delegator make the same shape (`main → agent → agent's own dispatches`) with no checkpoint for the orchestrator. Here the defect is in the brief. Make the brief shorter, and do not rely on the receiver to refuse it under Rule 7.
+Before you describe a dispatch to the user, read the brief again. If it covers too much, dispatch a narrower brief. Report the actual scope of each dispatch. Never describe a narrower scope than you sent.
 
 For a worked example of a bundled review loop, see [references/worked-examples.md](references/worked-examples.md).
 
 ## Rule 2 — Pass user-supplied context verbatim; do not pre-research to enrich it
 
 The user can give context before the main agent dispatches subagents. Examples are finding counts ("25 issues"), file lists ("3 clients, ignore SMS"), path patterns, scope guards, and exact line references. Quote this context word for word in the prompt of the subagent. Do not run your own grep, glob, or read calls to test the numbers of the user or to list the files. Do not pre-read source to write a "richer" brief.
-
-Reason: research before a dispatch fills the context of the main agent with facts that the subagent can find fast in its own context. The main agent then has fewer tokens for the orchestration decisions that only it can make. Pre-research lowers the quality of the work.
 
 Before each tool call that comes before a dispatch, ask yourself: did the user already tell me this, or can the subagent learn it as fast? If yes, skip the call.
 
@@ -203,8 +197,6 @@ A vague brief produces shallow work. Each delegation must include:
 - **Reporting format**: what the final message of the subagent must contain.
 - **Stop-and-report condition** for ambiguous cases.
 - **Whether further fan-out is allowed**. For a concrete, bounded task, write "do this yourself. Do not dispatch further subagents" (see Rule 7).
-
-A 10-line brief that prevents one wrong dispatch is worth more than three 3-line briefs that each need a redo.
 
 ## Proof of a change
 

@@ -116,25 +116,10 @@ public sealed record {Feature}Options : IValidatableObject
 
 ### Example Options Class (Replace With Your Domain)
 
+For nested options, add this property to the record above. Keep its constructor and `Validate()` method.
+
 ```csharp
-public sealed record {Feature}Options : IValidatableObject
-{
     public {NestedOptions} NestedOptions { get; set; } = new();
-
-    public {Feature}Options()
-    {
-    }
-
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        validationContext.ThrowIfNull();
-
-        var validator = new {Feature}OptionsValidator();
-        var result = validator.Validate(this);
-
-        return result.ToSystemValidationResultCollection();
-    }
-}
 ```
 
 ## Step 2: Validator
@@ -177,7 +162,7 @@ public sealed class {Feature}OptionsValidator : AbstractValidator<{Feature}Optio
             .NotEmpty()
             .WithMessage(x => errorBuilder.CreateStringRequiredMessage(x.EndpointUrl));
 
-        // Only if the options class has nested options (see "Example Options Class" below)
+        // Only if the options class has nested options (see "Example Options Class" in Step 1)
         // For nested options, use SetValidator
         RuleFor(x => x.NestedOptions).Cascade(CascadeMode.Stop)
             .NotNull().WithMessage(x => errorBuilder.CreateValueRequiredMessage(x.NestedOptions))

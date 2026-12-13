@@ -9,11 +9,20 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
-## dev-essentials 7.1.1 in release [8.2.1] - 2026-12-13
+## dev-essentials 7.1.1, doc-styles 1.1.10, and dotnet-backend-dev 1.8.5 in release [8.2.1] - 2026-12-13
 
 ### Changed in dev-essentials
 
 - The root README now credits the sources of `decision-interview`. The skill no longer loads the credit with its instructions.
+- Shorter instructions cover planning, review, Git and task handoffs. The examples keep the decisions and remove repeated explanations.
+
+### Changed in doc-styles
+
+- The OpenBSD skill lists the sources for each writing task next to the instructions for that task.
+
+### Changed in dotnet-backend-dev
+
+- The .NET skills use shorter examples for configuration, mapping, tests and error handling. The test checklist points to the detailed rules.
 
 ### Fixed in the repository
 

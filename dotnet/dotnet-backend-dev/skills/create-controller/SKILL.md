@@ -145,23 +145,7 @@ public async Task<ActionResult<Rest.Store>> GetStoreAsync(
 
 ## Exception Handling
 
-**All controller methods must use try-catch** to return structured errors according to the OpenAPI spec:
-
-```csharp
-public async Task<ActionResult<Rest.{Response}>> {Method}Async(
-    /* parameters */,
-    CancellationToken cancellationToken = default)
-{
-    try
-    {
-        // Method implementation
-    }
-    catch (Exception ex)
-    {
-        return ServerException(ex);
-    }
-}
-```
+Wrap every controller method in `try-catch`. Catch `Exception ex` and return `ServerException(ex)` for a structured OpenAPI error. Keep the default cancellation token as in both examples above.
 
 ### Why Try-Catch is Required
 

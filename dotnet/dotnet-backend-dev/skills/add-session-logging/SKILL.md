@@ -196,29 +196,7 @@ String.Format(StringResources.StoreOnboardingContextMessage, storeId, storeName)
 
 ### 3. Code Formatting — Closing Parenthesis on New Line
 
-```csharp
-// ✅ Good - ); on new line, aligned with statement start
-await _sessionLogRepository.CreateInformationAsync(
-    sessionId,
-    StringResources.StoreOnboardingContextMessage.SafeFormat(
-        storeId,
-        storeName,
-        warehouseId,
-        planId
-    ),
-    cancellationToken: cancellationToken
-);
-
-// ❌ Bad - ); on same line as last argument
-await _sessionLogRepository.CreateInformationAsync(
-    sessionId,
-    StringResources.StoreOnboardingContextMessage.SafeFormat(
-        storeId,
-        storeName,
-        warehouseId,
-        planId),
-    cancellationToken: cancellationToken);
-```
+Follow the `CreateInformationAsync` example in section 2. Close each multiline call on its own line. Align the closing parenthesis with the start of its statement or nested argument.
 
 ### 4. Milestone Granularity
 

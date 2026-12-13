@@ -7,11 +7,9 @@ argument-hint: "[<main-project-folder-or-repo-keyword> ...] [--exclude=<substrin
 
 ## Purpose
 
-Claude Code keeps one project folder for each working folder. The project folders are in the `projects/` folder under the Claude config root. The config root is the folder in the `CLAUDE_CONFIG_DIR` environment variable. If that variable is not set, the config root is `<home>/.claude`. The name of a project folder comes from the absolute path of its working folder, with the drive letter and the path segments. Each character that is not a letter or a digit becomes `-`. So `C:\src\app\.claude\worktrees\x` becomes `C--src-app--claude-worktrees-x`. For a name over 200 characters, Claude Code cuts the name and adds a hash of the full path.
+The script finds Claude Code project folders under `$CLAUDE_CONFIG_DIR/projects/` (default `<home>/.claude/projects/`). Each working folder has its own project folder. Its name encodes the absolute path and drive. Each character except a letter or digit becomes `-`. Names over 200 characters use a shorter name and a hash of the full path. Each Git worktree has its own project folder for sessions and memory. See `dev-essentials:git-worktree-management`.
 
-A git worktree has a different path than the main checkout of its repo, usually `<repo-root>/.claude/worktrees/<branch>/...` (see `dev-essentials:git-worktree-management`). So each worktree that you worked in gets its **own separate project folder**, although it belongs to the same repo. Over time, the sessions and the memory of one repo spread across these folders.
-
-This command merges those worktree folders back into the one main project folder. It does this for each project that `$ARGUMENTS` names. If `$ARGUMENTS` names no project, it does this for **every** project that has worktree folders. Then it deletes the empty worktree folders. The script `merge_projects.py` of this plugin does all file work by fixed rules. **By default, this is a dry-run report only**. Nothing is written or deleted before these things happen: `--apply` is passed, and the user explicitly approves the exact plan. See "Modes and safety gate" below.
+For each project in `$ARGUMENTS`, `merge_projects.py` merges these sessions and memory into the main project folder. If no project name appears, it includes all projects with worktree folders. Only the script changes files. It deletes only empty worktree project folders. Run a dry run first. A write or deletion needs both `--apply` and explicit user approval of the exact plan. See "Modes and safety gate" below.
 
 ## What this touches
 

@@ -42,20 +42,18 @@ Load the TODO file first. If the TODO has no `Marketplace remote` field, stop, o
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
-| `--rounds=<N>` | `2` | The number of review cycles for the review-loop skill of the target marketplace (see Phase 7). |
-| `--marketplace=<path>` | none | With `--resume=<path>`: the clone of the marketplace repo that the TODO file names (see "Phase 0 for a resume run"). Without `--resume`: the Start rule passes it to the audit, where it is the root of the target marketplace. |
-| `--cleanup-mode=stub\|annotate\|none` | `stub` | Applies to fully promoted memory files only. `none` touches nothing for that item, also not its bullet in the `MEMORY.md` index. Details in Phase 9a. |
-| `--update-global-claude-md` | off (bare) | **Opt-in.** Without it, Phase 9b only reports which rules of the global CLAUDE.md can become a pointer, and how to re-run to apply them. It edits nothing. With it, Phase 9b asks for each file before it writes (see Phase 9b for the exact question). |
-| `--cross-repo=off\|all\|<repo>[,<repo>...]` | `off` | **Opt-in.** Turns on Phase 9c, which edits the tracked instructions files (`AGENTS.md`, `CLAUDE.md`) of OTHER repos. Bare `--cross-repo` means `--cross-repo=all`. If this run promoted nothing and no `--resume` TODO file is given, the run ignores the flag with a warning. See the 9c-only re-entry mode in Phase 9c and `references/cleanup-and-provenance.md`. |
+| `--rounds=<N>` | `2` | Review cycles in Phase 7. |
+| `--marketplace=<path>` | none | On resume, see "Phase 0 for a resume run". Otherwise pass the target root to the audit. |
+| `--cleanup-mode=stub\|annotate\|none` | `stub` | For fully promoted memory files only. `none` skips both the file and its `MEMORY.md` index bullet. See 9a for partial files and F items. |
+| `--update-global-claude-md` | off (bare) | Allow global CLAUDE.md edits through the 9b gates. Otherwise report only. |
+| `--cross-repo=off\|all\|<repo>[,<repo>...]` | `off` | Enable 9c for tracked instructions in other repos. Bare `--cross-repo` means `all`. If this run promoted nothing and has no `--resume` TODO, warn and ignore the flag. |
 | `--branch-prefix=<prefix>` | derive from context, else ask | The prefix of the branch name for Phase 9c branches (`<branch-prefix>/chores/claude-md-promotion-<YYYYMMDD>`). Default: use the first of these that gives a prefix: a branch-naming rule in the instructions file of the project, the configured branch prefix, a branch-naming rule in the global CLAUDE.md. If none gives a prefix, ask the user once for each run, before the first cross-repo branch. |
-| `--delete-personal-entities` | off (bare) | **Opt-in.** Lets Phase 9d delete personal global command, agent, and skill files that an entity supersedes. That entity is either promoted in this run, or already shipped (then Phase 3 classifies the file F-stale). The checks and questions of Phase 9d still gate each deletion. Without the flag, Phase 9d only reports the superseded files with a suggested manual action. |
-| `--resume=<path>` | none | Resumes a deferred Phase 9c cleanup from its TODO file, without a new audit. This is the 9c-only re-entry mode (Phase 9c.1). See "Phase 0 for a resume run". |
+| `--delete-personal-entities` | off (bare) | Allow deletion of superseded personal commands, agents and skills only through the 9d gates. Otherwise report only. |
+| `--resume=<path>` | none | Start at "Phase 0 for a resume run". Resume only Phase 9c from the TODO file (9c.1). Skip the audit. |
 | `--report=chat\|<path>` | `chat` | Where the final report goes. |
 | `--mode interactive\|partial\|full` | `partial` | The work mode. `dev-essentials:work-modes` defines the modes, and the gate table in "Autonomy" says what each mode does here. |
 
-When the conversation has no triage, the Start rule passes these scope flags to the audit: `--scope`, `--projects`, `--exclude-projects`, `--target-plugin`, `--min-evidence`, `--dispositions`, and `--include-vendored`. `dev-essentials:audit-personal-conventions` defines them.
-
-**Only the full mode skips the Phase 9 gates. This includes the per-repo push gate.** The opt-in flags `--update-global-claude-md`, `--cross-repo`, and `--delete-personal-entities` turn on a capability. They do not skip its gates. The Phase 5 approval gate follows "Autonomy". By default, the run approves the recommended items itself. In the interactive mode, it waits.
+Opt-in flags enable actions. They grant no approval. Only full mode skips all Phase 9 questions, including the push question for each repo. Follow "Autonomy" for Phase 5 and Phase 9 approvals.
 
 ## Autonomy
 
@@ -94,8 +92,6 @@ Each Phase 9 gate runs only with its opt-in flag. The tests before each gate sti
 
 ## Phases (the workflow)
 
-Phases 0 to 4 run in `dev-essentials:audit-personal-conventions`. The phase numbers stay the same in both skills, because the reference files cite them.
-
 ### Phase 5 — Approval gate (hard gate)
 
 Phase 5 starts from the Phase 4 triage (see "Start rule"). If the arguments hold a reply with the Phase 5 verbs, that reply answers this gate in every mode. Else, outside the interactive mode, the run answers this gate itself. It approves every C and D item that the triage recommends to promote, and every E item that it recommends to fix. It defers every F item and every item under "Needs your call". It writes these answers into the report in the "Approval" format, then starts Phase 6. In the interactive mode, wait for the reply of the user, as below.
@@ -118,17 +114,17 @@ Read `references/entity-authoring-conventions.md`, and follow it. It covers the 
 
 ### Phase 7 — Review loop
 
-Invoke the review-loop skill of the TARGET marketplace with `<marketplace-root>` as its working directory. `target=diff` resolves the range in the working directory of the loop. If the target marketplace is not the one that this skill runs from, any other working directory gives the wrong repo. If the target marketplace is this one, the call is `dev-essentials:review-loop target=diff <pre-authoring-sha>..HEAD --rounds=<N>`. Add the `--mode` of this run.
+First run `git -C <marketplace-root> merge-base --is-ancestor <pre-authoring-sha> HEAD`. If it fails, stop. A history change can bring unrelated deletions into the review.
 
-Use the two-dot commit range from the SHA of Phase 6, not a three-dot branch-base diff (`<base>...HEAD`). A three-dot diff also takes the commits that the branch carried before Phase 6. The loop then raises findings and applies edits on content that this run did not approve. Use the current flag syntax of that skill: `--flag=value` for flags with a value, and a required `target=` selector. If a different target marketplace ships an equivalent review-loop skill, use that skill with its own interface. If neither exists, do a single-pass self-review, and say so in the report. This skill does not need `review-loop` in every target marketplace.
+Run the review loop of the target marketplace in `<marketplace-root>`. Review only the two-dot range from the Phase 6 SHA to HEAD. Never use a three-dot branch comparison. It can include work from before Phase 6.
 
-Before you invoke the loop, make sure that the range still describes this run. If `git -C <marketplace-root> merge-base --is-ancestor <pre-authoring-sha> HEAD` fails, stop. In that case, Phase 6 rebased, reset, or otherwise rewrote history, and the range no longer holds only the commits of this run. A diff of that range shows unrelated older content as deletions.
+For this marketplace, use `dev-essentials:review-loop target=diff <pre-authoring-sha>..HEAD --rounds=<N>`. Add the `--mode` of this run. Keep `target=` and use `--flag=value` for flags with values. Apply any session defaults for the review loop, such as cycles and models.
 
-If this session has its own review-loop defaults, apply them (for example, a cycle count, a reviewer model, or a fixer model). They are defaults of the session, not a requirement of this skill.
+For an equivalent skill elsewhere, use its own interface. If the target has no review skill, review the changes yourself once. Report that fallback.
 
 ### Phase 8 — Finalize (version bump)
 
-Bump the version once for each affected plugin, in the `plugin.json` of that plugin only. Do it after Phase 7 settles the final shape. Do not bump for each commit, and do not bump before the shape is final. One run can touch more than one plugin, because `--target-plugin` allows a choice for each item. Each affected plugin still gets exactly one bump for the run. Use the highest severity that the changes of that plugin reached in this run:
+After Phase 7 settles the changes, bump only the `plugin.json` of each affected plugin. Bump once per plugin at its highest severity in this run.
 
 - **PATCH**: backward-compatible fixes only, for example typos, clarifications, wording changes, and fixed examples. A run with only E dispositions (a fix to an existing shipped entity, no new entity) usually needs this bump.
 - **MINOR**: pure additions, for example new entities or additive changes to an existing entity.

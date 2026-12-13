@@ -11,39 +11,20 @@ user asks for a real manual page.
 
 ## The OpenBSD manual is the reference
 
-The real OpenBSD manual pages are the standard. When the skill and the
-corpus disagree, the corpus wins. When the skill does not cover a case,
-find how the corpus handles it, and do the same. The URLs, the search
-syntax and the pages to prefer are in "Reading the corpus" in
-`references/skeletons.md`.
+The OpenBSD manual pages take precedence over this skill. For a missing
+rule, follow the pages. Use `mdoc(7)` for structure and section meanings.
+Use `style(9)` for synopsis grammar and code style in examples.
 
-Use the pages in these situations:
-
-- Before you write a document of a type, read one or two of the pages that
-  `references/skeletons.md` names for that type. Imitate them, not only the
-  skeleton.
-- When you are not sure of a phrase, read how the reference pages of that
-  type write it, and use the most common form.
-- When you need a section that this skill does not describe (IOCTLS,
-  CODE REFERENCES, CONTEXT, a custom section), find pages that have it,
-  and copy their structure.
-- When the user asks "how does OpenBSD write X", answer from the pages,
-  and quote them with the page name and the section.
-
-`mdoc(7)` is the authority for the structure of a page and for the meaning of
-each section. `style(9)` is the authority for the synopsis grammar and for the
-code style in examples.
-
-Files in this skill:
-
-- `references/skeletons.md`: a section skeleton for each document type
-  (utility, library API, configuration file, service, concept overview,
-  project README), with the pages to imitate. Read it before you write a
-  new document.
-- `references/phrases.md`: phrase templates from the corpus, by section.
-  Read it when you write a section that you do not know well.
-- `references/examples.md`: before and after rewrites, and one complete
-  README.
+- Before writing, read `references/skeletons.md`. Choose the skeleton for
+  the document type. Read and imitate one or two pages it names for that type.
+  "Reading the corpus" gives URLs, search syntax and preferred pages.
+- For an unfamiliar section, read `references/phrases.md` for formulas.
+  If wording is uncertain, read pages of that type. Use their most common form.
+- For a section outside this skill, copy the structure from pages that use it.
+  Examples include IOCTLS, CODE REFERENCES, CONTEXT and custom sections.
+- When asked how OpenBSD writes something, answer from the pages.
+  Quote them and name each page and section.
+- See `references/examples.md` for rewrites and a complete README.
 - `scripts/openbsd_lint.py`: the linter for the rules that a script can
   test. The hook of this plugin runs it after each write of a document in
   this style. It needs Python 3 as `python3` on `PATH`.

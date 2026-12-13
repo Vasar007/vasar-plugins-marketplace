@@ -98,22 +98,7 @@ var message = StringResources.StoreOnboardingContextMessage.SafeFormat(
 
 ### Code Formatting — Closing Parenthesis on New Line
 
-```csharp
-// ✅ Good - ); on new line, aligned with statement start
-var message = StringResources.StoreOnboardingContextMessage.SafeFormat(
-    storeId,
-    storeName,
-    warehouseId,
-    planId
-);
-
-// ❌ Bad - ); on same line as last argument
-var message = StringResources.StoreOnboardingContextMessage.SafeFormat(
-    storeId,
-    storeName,
-    warehouseId,
-    planId);
-```
+As in the `SafeFormat` call above, put `);` on a separate line. Align it with the start of the statement.
 
 ## Runtime Logs vs Session Logs
 
