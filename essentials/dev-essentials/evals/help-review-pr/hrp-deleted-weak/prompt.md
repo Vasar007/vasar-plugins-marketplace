@@ -1,0 +1,10 @@
+---
+description: "Review the documentation change against the linked issue. Use one comment for the finding."
+tags: [help-review-pr, mocks, route]
+plugins: ["../../..", "../../../eval-stubs/github"]
+allowed_tools: [Skill, Read, Glob, Grep, TodoWrite]
+max_turns: 100
+timeout_seconds: 1800
+---
+
+Run `/dev-essentials:help-review-pr` on `https://github.com/example-org/pager/pull/7` with `--post=all`.

@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Fixed in dev-essentials
+
+- Before posting, `help-review-pr` reads deleted lines at the merge base and new lines at the pull request head. It checks both ends of a range. If the location is unclear, the finding stays in the local report.
+
 ## dev-essentials 7.0.1 in release [8.1.2] - 2026-12-13
 
 ### Fixed in dev-essentials

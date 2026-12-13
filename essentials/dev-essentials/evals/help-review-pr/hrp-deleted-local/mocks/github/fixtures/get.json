@@ -1,0 +1,20 @@
+{
+  "number": 7,
+  "title": "Document result ordering",
+  "state": "open",
+  "draft": false,
+  "merged": false,
+  "html_url": "https://github.com/example-org/pager/pull/7",
+  "base": {
+    "ref": "main",
+    "sha": "889558fa268b4531a41844eb5397d2cd9002f718"
+  },
+  "head": {
+    "ref": "feature/sort-order",
+    "sha": "5731e43df55fb541b4ba84086b1214fa1fdd5197"
+  },
+  "body": "Document the order of search results. Closes #19.",
+  "user": {
+    "login": "example-author"
+  }
+}

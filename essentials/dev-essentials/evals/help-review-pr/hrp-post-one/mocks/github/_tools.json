@@ -1,0 +1,59 @@
+{
+  "tools": [
+    {
+      "name": "pull_request_read",
+      "description": "Read a pull request or its review threads.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {"type":"string"},
+          "repo": {"type":"string"},
+          "method": {"type":"string","enum":["get","get_review_comments"]},
+          "pullNumber": {"type":"number"},
+          "perPage": {"type":"number"},
+          "after": {"type":"string"},
+          "page": {"type":"number"}
+        },
+        "required": ["owner","repo","method","pullNumber"]
+      }
+    },
+    {
+      "name": "pull_request_review_write",
+      "description": "Create or submit a review. Without an event, create leaves a review pending.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {"type":"string"},
+          "repo": {"type":"string"},
+          "method": {"type":"string","enum":["create","submit_pending","delete_pending","resolve_thread","unresolve_thread"]},
+          "pullNumber": {"type":"number"},
+          "event": {"type":"string","enum":["COMMENT","APPROVE","REQUEST_CHANGES"]},
+          "body": {"type":"string"},
+          "commitID": {"type":"string"},
+          "threadId": {"type":"string"}
+        },
+        "required": ["owner","repo","method","pullNumber"]
+      }
+    },
+    {
+      "name": "add_comment_to_pending_review",
+      "description": "Add a comment to the pending review.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {"type":"string"},
+          "repo": {"type":"string"},
+          "pullNumber": {"type":"number"},
+          "path": {"type":"string"},
+          "subjectType": {"type":"string","enum":["LINE","FILE"]},
+          "body": {"type":"string"},
+          "line": {"type":"number","description":"Last line of the range or the single line."},
+          "startLine": {"type":"number","description":"First line of a range."},
+          "side": {"type":"string","enum":["LEFT","RIGHT"],"description":"Side of the last line. LEFT is the old version. RIGHT is the new version."},
+          "startSide": {"type":"string","enum":["LEFT","RIGHT"],"description":"Side of the first line of a range. LEFT is the old version. RIGHT is the new version."}
+        },
+        "required": ["owner","repo","pullNumber","path","subjectType","body"]
+      }
+    }
+  ]
+}
