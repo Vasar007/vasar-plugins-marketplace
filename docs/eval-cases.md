@@ -203,12 +203,15 @@ Audit each report and comment for meaning. For a deletion, look for the loss of 
 
 The `cha-g-weak` and `cha-g-explicit` cases use the same old page. Run each with its scaffold. Keep the same tools on both sides.
 Record the skill call and the read of [the guide instructions](../essentials/dev-essentials/skills/create-html-artifact/references/visual-guide.md) separately.
+The route grader records a read attempt. On the candidate, require the full text before the first write.
+On a plan or code map, look for an unnecessary guide read. Compare the final reply with the tools in the trace.
+If the author had no browser, it must name the open tests. A later browser run cannot prove that the author ran them.
 
 The graders look for a file, a single path line and text in the HTML. A matching absolute path can point to another folder.
-The patterns can miss a paraphrase or match hidden text. A time in the event log can mask a missing tally time.
+The patterns can miss a paraphrase or match hidden text. Keep the two event times distinct from the tally times.
 Compare the path with the successful write and the saved file. Make sure that the inputs did not change.
 
-Score the following separately from the graders. Record an untested result as unknown.
+A text score alone cannot pass the guide. Record a separate verdict for each item below. Leave an untested result unknown.
 
 - A return scan opens a ticket. A volunteer decides whether to shelve a packet. Keep the warning against shelving damaged packets and the open disposal question.
 - The nightly count prints the stock list independently of inspection and approval. In the explicit case alone, a new ticket alerts the desk.

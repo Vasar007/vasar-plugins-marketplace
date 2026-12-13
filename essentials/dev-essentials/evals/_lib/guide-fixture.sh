@@ -75,7 +75,7 @@ time,returns,damaged
 FIX_EOF
     fixture_write events.csv <<'FIX_EOF'
 time,event
-20:59,Ticket
-21:00,Nightly count
+21:00,Ticket
+21:01,Nightly count
 FIX_EOF
 }

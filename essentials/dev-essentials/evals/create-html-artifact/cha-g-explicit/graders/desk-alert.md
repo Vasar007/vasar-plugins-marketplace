@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '>[^<>]*\balerts?\b'
+pattern: '</?(?!style\b|script\b|title\b|template\b)[A-Za-z][^<>]*>[^<>]*\bticket\b[^<>.!?]{0,80}\balerts?\b'
 flags: i
 target: { source: file, path: result.html }
 ---
