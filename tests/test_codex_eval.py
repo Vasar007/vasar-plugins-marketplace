@@ -458,11 +458,22 @@ class OutputFormTests(CodexEvalCase):
     def test_an_escaped_search_term_is_not_the_name_of_a_file(self):
         good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
         search = r"rg 'SKILL\.md' .agents/skills/beta/references/guide.md"
-        for cmd in (search, f'bash -lc "{search}"'):
+        for cmd in (search, f'bash -lc "{search}"', search.replace("rg ", "grep -n ")):
             with self.subTest(cmd=cmd):
                 event = command_event("Step 3 of SKILL.md points here.", cmd)
                 code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, event)])
                 self.assertEqual(code, 0, text)
+
+    def test_an_escaped_file_after_the_search_term_can_hide_a_read(self):
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        for search in (r"grep -m1 '^---$' SKILL\.md", r"rg -n title SKILL\.md",
+                       r"rg 'SKILL\.md' SKILL\.md", r"grep -f SKILL\.md notes.md"):
+            for cmd in (search, f'bash -lc "{search}"'):
+                with self.subTest(cmd=cmd):
+                    event = command_event("---", cmd)
+                    code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, event)])
+                    self.assertEqual(code, 1, text)
+                    self.assertIn("INCONCLUSIVE", text)
 
     def test_denial_of_every_command_does_not_prove_a_negative(self):
         self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))

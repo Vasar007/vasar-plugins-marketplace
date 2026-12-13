@@ -516,11 +516,12 @@ def unknown_reads(commands, skills, markers):
     unknown = set()
     all_failed = all(command.get("exit_code") != 0 for command in commands)
     for command in commands:
-        # A Bash escape can look like a Windows separator. Normalize only for possible reads.
         text = command_text(command)
-        # A bare search term can be a pattern. Require a path separator in that case.
-        prefix = r"(?<=[/\\])" if re.match(r"(?:rg|grep)\s", text) else r"(?<![\w.-])"
-        possible = re.sub(prefix + r"""skill\\\.md(?=$|[\s'";|&<>])""", "SKILL.md", text, flags=re.I)
+        # A search can use the same word for its pattern and a file. Mask only the pattern.
+        possible = re.sub(r"""^((?:rg|grep)(?:\s+-(?:[in]+|m\s*\d+|e))*\s+)(['"]?)skill\\?\.md\2(?=\s)""",
+                          r"\1pattern", text, flags=re.I)
+        # A Bash escape can look like a Windows separator. Normalize only for possible reads.
+        possible = re.sub(r"""(?<![\w.-])skill\\\.md(?=$|[\s'";|&<>])""", "SKILL.md", possible, flags=re.I)
         if possible != text:
             command = dict(command, command=possible)
             text = possible
