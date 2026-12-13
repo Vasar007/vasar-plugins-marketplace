@@ -1,7 +1,7 @@
 ---
 name: create-documentation
-description: Create or update project documentation files in Markdown by the project conventions, for example for features, configuration options, REST APIs, or database migrations. It also writes a guide draft. Only on an explicit 'publish', it publishes the guide to a connected documentation server.
-when_to_use: Use it for "create documentation", "document a feature", "write a how-to guide", or "write docs".
+description: "Start this skill before you look for sources to write or update Markdown documentation. It covers features, configuration, REST APIs and migrations, even for a named .md file. Draft guides locally. Publish only on an explicit 'publish' request."
+when_to_use: "Use it for 'document a feature', 'create documentation', 'write docs' or 'write a how-to guide'. Skip XML comments and standalone HTML."
 ---
 
 # Create Documentation
