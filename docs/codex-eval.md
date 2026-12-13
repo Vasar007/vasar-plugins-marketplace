@@ -53,12 +53,16 @@ Give each report a new path outside the plugin. Keep the reports local. They can
 ## Interpret a skill read
 
 The [Codex exec events](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/exec/src/exec_events.rs#L99-L125) in CLI 0.177.3 have no separate item for a skill read.
-The runner looks for unique body lines in the output of one command. It accepts line numbers and file names before those lines.
+The runner counts distinct lines that occur only in the body of one skill. It accepts line numbers and file names before those lines.
+It can combine lines from successful commands that read the same `SKILL.md` path.
+For example, Bash can read ranges with `sed -n`. PowerShell can use `Get-Content` with `Select-Object`.
+A direct read of another file, such as a note that quotes the skill, does not count.
 A mention in the final answer or a list of file names gives no proof of a read.
 
 If every command fails, the runner treats skill reads as unknown. It allows ordinary search misses and Git probes in an empty repository.
 After a successful command, the runner can distinguish a plain file list from a read.
 For example, a failed search with `rg title .agents/skills/alpha/SKILL.md` leaves only the skill `alpha` in doubt.
+If a command fails or its output shows truncation, its lines cannot complete a read.
 For complex commands and incomplete output, the negative result can stay inconclusive.
 A single matching body line in the output of a failed command still indicates a possible read.
 

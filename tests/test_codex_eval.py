@@ -275,6 +275,59 @@ class OutputFormTests(CodexEvalCase):
                 output = "\n".join(pattern.format(n=n, line=line) for n, line in enumerate(ALPHA, 1))
                 self.assertEqual(self.run_main("--case", "alpha-fires", outputs=[stream(command_event(output))])[0], 0)
 
+    def test_a_note_cannot_supply_a_read_or_cast_doubt_on_another_skill(self):
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        for cmd in ("cat notes.md", 'pwsh -Command "Get-Content -Raw -LiteralPath notes.md"'):
+            with self.subTest(cmd=cmd):
+                quote = command_event("\n".join(ALPHA), cmd)
+                result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(quote)])
+                self.assertEqual(result, 1, text)
+                self.assertIn("expected a read of alpha", text)
+                neighbor = command_event("name: beta\n" + "\n".join(BETA), cmd)
+                result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, neighbor)])
+                self.assertEqual(result, 0, text)
+
+    def test_distinct_lines_from_parts_of_one_skill_count_together(self):
+        path = ".agents/skills/alpha/SKILL.md"
+        for first, last in (
+                (f"sed -n 5,6p {path}", f"sed -n 7,7p {path}"),
+                (f"Get-Content -LiteralPath {path} | Select-Object -Skip 4 -First 2",
+                 f"Get-Content -LiteralPath {path} | Select-Object -Skip 6 -First 1")):
+            with self.subTest(first=first):
+                parts = [command_event("\n".join(ALPHA[:2]), first), command_event(ALPHA[2], last)]
+                result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(*parts)])
+                self.assertEqual(result, 0, text)
+
+    def test_partial_reads_need_distinct_lines_from_the_same_file(self):
+        path = ".agents/skills/beta/SKILL.md"
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        part = command_event("\n".join(BETA[:2]), f"sed -n 5,6p {path}")
+        for last in (part, command_event(BETA[2], "cat notes.md"),
+                     command_event(BETA[2], "cat other/beta/SKILL.md"),
+                     command_event(BETA[2], f"cat {path}", code=1),
+                     command_event(BETA[2] + "\n[truncated]", f"cat {path}")):
+            with self.subTest(last=last):
+                result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, part, last)])
+                self.assertEqual(result, 1, text)
+                self.assertIn("INCONCLUSIVE", text)
+
+    def test_a_mention_in_a_compound_command_cannot_confirm_a_read(self):
+        quote = command_event("SKILL.md\n" + "\n".join(BETA), "echo 'SKILL.md'; cat notes.md")
+        self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
+        result, text, _ = self.run_main("--case", "beta-quiet", outputs=[stream(quote)])
+        self.assertEqual(result, 1, text)
+        self.assertIn("INCONCLUSIVE", text)
+
+    def test_numbered_file_reads_count_in_both_shells(self):
+        path = ".agents/skills/alpha/SKILL.md"
+        for cmd, separator in (
+                (f"nl -ba {path}", "\t"),
+                ("$n=0; Get-Content -LiteralPath " + path + " | ForEach-Object { $n+=1; '{0} | {1}' -f $n,$_ }", " | ")):
+            with self.subTest(cmd=cmd):
+                output = "\n".join(f"{n}{separator}{line}" for n, line in enumerate(ALPHA, 1))
+                result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(command_event(output, cmd))])
+                self.assertEqual(result, 0, text)
+
     def test_possible_reads_do_not_pass_as_not_started(self):
         self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
         for command, output, exit_code in (
