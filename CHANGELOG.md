@@ -11,7 +11,7 @@ The other numbers in a heading are plugin versions.
 
 ### Fixed in dev-essentials
 
-- The description of `dev-essentials:create-html-artifact` now covers updates to local HTML guides, forms and timelines.
+- The description of `dev-essentials:create-html-artifact` now covers updates to local HTML guides, forms and timelines. The skill also asks for the path to a file that the user named.
 
 ### Fixed in the repository
 

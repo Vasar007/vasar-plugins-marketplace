@@ -71,6 +71,6 @@ A map of code flow does not use these sections. If the request itself asks to ma
 - Do the same for the mermaid `<script src=...>` tag. Make sure that it is pinned to `mermaid@10.9.1`. A tag with no version or with `@mermaid/latest` is a defect. A tag with another version than the `mmdc` build that tests the diagrams offline is also a defect (see the grep list in `references/mermaid-gotchas.md`).
 - Grep the HTML for `<link`. A `<link rel="stylesheet" href="...">` to an external URL is a defect. The rule on external references in "Output conventions" allows `<script src>` tags only, and never a CDN stylesheet (see the highlight.js steps above).
 - Read `references/pitfalls.md` for the other common mistakes before you call the work done.
-- Put the `ARTIFACT: <path>` line of "Output conventions" into your final output, with nothing else on that line. Every caller depends on this line to find the file.
+- Return `ARTIFACT: <path>` on its own line, even for a file the user named. Callers need that exact line.
 
 The full visual and console test is the job of the user, who opens the file to review it.
