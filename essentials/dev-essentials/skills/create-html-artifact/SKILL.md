@@ -6,6 +6,8 @@ when_to_use: "Use it for 'HTML artifact', 'HTML report', 'render as HTML' or 'ma
 
 # Create HTML Artifact
 
+For illustrated guides, read [the guide instructions](references/visual-guide.md) first. This includes updates to an existing guide.
+
 This skill turns structured content into one self-contained HTML file. Examples of such content are a plan, a review, a report, and a status snapshot. The skill owns the document mechanics: structure, CSS, diagrams, code snippets, and mockups. The calling task owns the domain content and decides what goes into each section.
 
 This skill is not the built-in Artifact publishing of the environment (`artifact-design`, `artifact-diagramming`, and the `Artifact` tool). That tool hosts a shareable web page at a URL that the platform manages. This skill writes a plain `.html` file to disk, into the artifacts folder of the repository or of the task. If the deliverable is a file in the repository, for example an implementation-plan document or a PR-review report, use this skill. Do not send the output of this skill through the `Artifact` tool. If the user asked for a hosted Artifact, do not use this skill.

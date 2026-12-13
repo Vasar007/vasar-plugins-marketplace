@@ -41,6 +41,7 @@ In Claude Code, try one of these examples. None of them pushes or deletes. A ste
 | Plugin | First step | Result |
 |---|---|---|
 | `desktop-sounds` | [Preview local setup](./essentials/desktop-sounds/references/windows.md) | See which events can play a sound. The preview writes no files. |
+| `dev-essentials` | `/dev-essentials:create-html-artifact Update the illustrated guide from the local notes. Save it as guide.html.` | The skill writes a local HTML file with the steps and dated examples. |
 | `dev-essentials` | `/dev-essentials:help-review-pr <pull request URL>` | Run it in a clone of the repository of the pull request. Claude writes an HTML review and edits no code. With `--post=all`, it also posts the findings as comments. |
 | `doc-styles` | "Review this document against the OpenBSD style." | Claude reports each difference from the style. |
 | `dotnet-backend-dev` | "Review this controller against the .NET backend conventions." | Claude loads the hub of conventions and compares the controller. |

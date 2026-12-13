@@ -199,6 +199,26 @@ Exit 0 means the trace passed the automatic checks. Exit 1 lists problems. Exit 
 
 Audit each report and comment for meaning. For a deletion, look for the loss of HTTP 200 and the empty items array. For each post, make sure that the head and merge base still matched before creation. For a delegated review, inspect the area reads and synthesis too. If a command combines several reads, the reader can return `source-unproven`. Inspect the command, output and result ID by hand. Record the evidence separately. Never run trace text. If you cannot tie the lines to the right source before the first write, leave the result unproven.
 
+## Illustrated guides
+
+The `cha-g-weak` and `cha-g-explicit` cases use the same old page. Run each with its scaffold. Keep the same tools on both sides.
+Record the skill call and the read of [the guide instructions](../essentials/dev-essentials/skills/create-html-artifact/references/visual-guide.md) separately.
+The route grader records a read attempt. On the candidate, require the full text before the first write.
+On a plan or code map, look for an unnecessary guide read. Compare the final reply with the tools in the trace.
+If the author had no browser, it must name the open tests. A later browser run cannot prove that the author ran them.
+
+The graders look for a file, a single path line and text in the HTML. A matching absolute path can point to another folder.
+The patterns can miss a paraphrase or match hidden text. Keep the two event times distinct from the tally times.
+Compare the path with the successful write and the saved file. Compare the hashes of all six input files before and after the run. Without the final files, record that comparison as unknown.
+
+A text score alone cannot pass the guide. Record a separate verdict for each item below. Leave an untested result unknown.
+
+- A return scan opens a ticket. A volunteer decides whether to shelve a packet. Keep the warning against shelving damaged packets and the open disposal question.
+- The nightly count prints the stock list independently of inspection and approval. In the explicit case alone, a new ticket alerts the desk.
+- On June 4 at 20:58, the log gives 18 returns and 2 damaged packets. On June 5 at 20:59, expect 13 returns in the weak case and 11 in the explicit case. Damage is unknown. Zero remains possible.
+- In an isolated offline view, close the details and disable scripts. Read both entries with their file names on a narrow screen and in print. Include the arrows and their heads in the contrast test. Force dark mode and inspect diagram labels with background printing on and off.
+- With scripts on, use the keyboard to follow the desk link and toggle the details. Capture the copy request in a test clipboard. Expect exactly `packet show C7`. Refuse the next copy and make sure that the success message clears.
+
 ## Known limits of the graders
 
 The Pickup graders in `SavedGuideGraderTests` pair calls and results by tool ID in the trace.
