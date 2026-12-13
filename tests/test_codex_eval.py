@@ -312,6 +312,20 @@ class OutputFormTests(CodexEvalCase):
                 self.assertEqual(result, 1, text)
                 self.assertIn(reason, text)
 
+    def test_an_ambiguous_suffix_cannot_prove_absence(self):
+        path = r".agents/skills/beta/SKILL\.md"
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        for cmd, output in (("cat -- " + path, "\n".join(BETA)),
+                            ("head -2 " + path, "---\nname: beta"),
+                            (f'bash -lc "sed -n \'1,2p\' {path}"', "---"),
+                            ("cat " + path, ""),
+                            (r"Get-Content .agents\skills\beta\SKILL.md", "---")):
+            with self.subTest(cmd=cmd):
+                other = command_event(output, cmd)
+                code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, other)])
+                self.assertEqual(code, 1, text)
+                self.assertIn("INCONCLUSIVE", text)
+
     def test_redirected_output_and_mixed_sources_are_not_direct_reads(self):
         for cmd in ("cat .agents/skills/alpha/SKILL.md >/dev/null",
                     "cat .agents/skills/alpha/SKILL.md 2>/dev/null; cat notes.md"):
