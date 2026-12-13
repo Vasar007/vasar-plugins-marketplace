@@ -516,13 +516,14 @@ def unknown_reads(commands, skills, markers):
     unknown = set()
     all_failed = all(command.get("exit_code") != 0 for command in commands)
     for command in commands:
+        # A Bash escape can look like a Windows separator. Normalize only for possible reads.
         text = command_text(command)
+        possible = re.sub(r"""(?i)(?<![\w.-])skill\\\.md(?=$|[\s'";|&])""", "SKILL.md", text)
+        if possible != text:
+            command = dict(command, command=possible)
+            text = possible
         path = read_path(text)
-        # A Bash escape can look like a Windows path separator. Do not infer absence from it.
         if path and path.name.lower() != "skill.md" and command.get("exit_code") == 0:
-            if path.name.casefold() == ".md" and path.parent.name.casefold() == "skill" and r"skill\.md" in text.casefold():
-                possible = path.parent.with_name("SKILL.md")
-                unknown.update(skill_target(possible, skills) or skills)
             continue
         lines = output_lines(command)
         unknown.update(name for name in skills if markers[name] & lines or f"name: {name}" in lines)

@@ -319,6 +319,8 @@ class OutputFormTests(CodexEvalCase):
                             ("head -2 " + path, "---\nname: beta"),
                             (f'bash -lc "sed -n \'1,2p\' {path}"', "---"),
                             ("cat " + path, ""),
+                            ("head -n1 " + path, "---"),
+                            ("head -1  " + path, "---"),
                             (r"Get-Content .agents\skills\beta\SKILL.md", "---")):
             with self.subTest(cmd=cmd):
                 other = command_event(output, cmd)
@@ -440,6 +442,16 @@ class OutputFormTests(CodexEvalCase):
             with self.subTest(cmd=cmd):
                 command = command_event("Access denied", cmd, code=2)["item"]
                 self.assertEqual(codex_eval.unknown_reads([success, command], skills, markers), {"alpha"})
+
+    def test_a_denied_escaped_path_does_not_hide_an_unrelated_read(self):
+        good = command_event("\n".join(ALPHA), "cat .agents/skills/alpha/SKILL.md")
+        for skill, expected in (("alpha", 0), ("beta", 1)):
+            with self.subTest(skill=skill):
+                fail = command_event("Access denied", rf"cat .agents/skills/{skill}/SKILL\.md", code=1)
+                code, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(good, fail)])
+                self.assertEqual(code, expected, text)
+                if expected:
+                    self.assertIn("INCONCLUSIVE", text)
 
     def test_denial_of_every_command_does_not_prove_a_negative(self):
         self.add_case("beta-quiet", quiet=NOT_FIRED.format("beta"))
