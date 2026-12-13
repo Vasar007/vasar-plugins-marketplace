@@ -404,6 +404,8 @@ class OutputFormTests(CodexEvalCase):
         self.assertEqual(code, 0, result)
 
     def test_compound_read_needs_the_path_and_the_whole_file(self):
+        skills = codex_eval.plugin_skills(self.plugin)
+        markers = codex_eval.skill_markers(skills)
         path = ".agents/skills/alpha/SKILL.md"
         source = (self.plugin / "skills/alpha/SKILL.md").read_text(encoding="utf-8")
         for text, output in (
@@ -417,6 +419,7 @@ class OutputFormTests(CodexEvalCase):
                 ("cat .agents/skills/beta/SKILL.md; ls", source)):
             with self.subTest(text=text):
                 event = command_event(output, text)
+                self.assertEqual(codex_eval.skills_read([event["item"]], markers, skills), [])
                 code, result, _ = self.run_main("--case", "alpha-fires", outputs=[stream(event)])
                 self.assertEqual(code, 1, result)
 
