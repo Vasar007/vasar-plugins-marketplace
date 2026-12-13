@@ -13,7 +13,7 @@ The other numbers in a heading are plugin versions.
 
 ### Fixed in dev-essentials
 
-- The description of `dev-essentials:create-html-artifact` now covers updates to local HTML guides, forms and timelines. The skill also asks for the path to a file that the user named.
+- The description of `dev-essentials:create-html-artifact` now covers updates to local HTML guides, forms and timelines. The skill tells the agent to return the saved path even for a file the user named.
 
 ## dev-essentials 7.0.2 in release [8.1.3] - 2026-12-13
 
