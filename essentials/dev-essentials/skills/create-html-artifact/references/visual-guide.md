@@ -11,7 +11,7 @@ Use current sources to correct the old page. Keep useful links, commands and con
 ## Keep the evidence visible
 
 Separate instructions from dated examples. Update only the affected examples and summaries.
-Use the source definition of a blank. If no rule explains a blank count, mark it as unknown. Leave zero possible.
+Follow the source definition of a blank. If the count is unknown and zero is possible, say both. For example, “No count recorded. Zero is possible.”
 
 Keep each date, source name, time and value together outside closed sections or in the visible `<summary>`.
 Stack wide rows and wrap long names.
