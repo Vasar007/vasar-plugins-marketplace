@@ -1,7 +1,7 @@
 ---
 name: prove-algorithm
-description: "Prove or disprove algorithm correctness or termination. Find counterexamples and recheck proofs."
-when_to_use: "Use for correctness proofs, loop invariants and termination. Skip routine tests and explanations."
+description: "Check whether a correctness proof still holds. Prove termination or find a counterexample for an algorithm."
+when_to_use: "Start before answering proof questions, including short pseudocode. Examples include 'can we close this proof?', new callers, changed bounds, wraparound and unsat results. Skip routine tests and explanations."
 ---
 
 # Prove or refute one claim
