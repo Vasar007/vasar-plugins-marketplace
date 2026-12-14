@@ -433,7 +433,7 @@ Worktree created at `RepoAlpha/.claude/worktrees/devuser/chores/claude-md-promot
 - **HTTP retry policy** (exponential backoff with jitter, max 5 attempts) -> `dev-essentials:retry-backoff-policy`
 ```
 
-The run commits and shows the push gate with these facts: the repo and remote, the branch, the commit SHA, and the diff stat. It also shows the removed heading, the added pointer, the Precondition C quote, and the Precondition B result. Last, it shows the source and target branches of the planned PR. The user replies `yes`. The run pushes the branch and opens the PR through GitHub MCP, per `dev-essentials:github-mcp-conventions`. The remote of RepoAlpha matches the GitHub pattern, and GitHub MCP tooling is available in this session.
+The run commits and shows the push gate with these facts: the repo and remote, the branch, the commit SHA, and the diff stat. It also shows the removed heading, the added pointer, the Precondition C quote, and the Precondition B result. Last, it shows the source and target branches of the planned PR. The user replies `yes`. The run pushes the branch and opens the PR through GitHub MCP, per `dev-essentials:github-conventions`. The remote of RepoAlpha matches the GitHub pattern, and GitHub MCP tooling is available in this session.
 
 **RepoBeta**: fails Precondition B.
 

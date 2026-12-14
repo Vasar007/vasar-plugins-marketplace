@@ -302,7 +302,7 @@ class FinishStepTests(unittest.TestCase):
 
     def test_the_repository_comes_from_the_request_or_from_a_github_origin(self):
         for sentence in ("1. The request of the user: `owner/repo` in words, or a GitHub URL of the repository, of an issue, or of a pull request.",
-                         "2. Outside the interactive mode: the `origin` remote, by the exception in Rule 1 of `dev-essentials:github-mcp-conventions`.",
+                         "2. Outside the interactive mode: the `origin` remote, by the exception in Rule 1 of `dev-essentials:github-conventions`.",
                          "If `git remote get-url origin` prints no URL of `github.com`, do not use it.",
                          "- Another remote of the clone names a repository on `github.com`",
                          "- The request names a repository, and `origin` names another repository on `github.com`.",
@@ -472,13 +472,13 @@ class FinishCallerTests(unittest.TestCase):
                       read(WORK_MODES))
 
 
-FIELDS = PLUGIN / "skills/github-mcp-conventions/references/pull-request-fields.md"
+FIELDS = PLUGIN / "skills/github-conventions/references/pull-request-fields.md"
 # Each file that opens a pull request, and its path to the field steps from the base folder of its skill.
 FIELD_CALLERS = {
-    "skills/work-modes/references/finish.md": "../github-mcp-conventions/references/pull-request-fields.md",
-    "skills/feature-pipeline/stages/finalization.md": "../github-mcp-conventions/references/pull-request-fields.md",
-    "skills/promote-conventions/references/cleanup-and-provenance.md": "../github-mcp-conventions/references/pull-request-fields.md",
-    "skills/github-mcp-conventions/SKILL.md": "references/pull-request-fields.md",
+    "skills/work-modes/references/finish.md": "../github-conventions/references/pull-request-fields.md",
+    "skills/feature-pipeline/stages/finalization.md": "../github-conventions/references/pull-request-fields.md",
+    "skills/promote-conventions/references/cleanup-and-provenance.md": "../github-conventions/references/pull-request-fields.md",
+    "skills/github-conventions/SKILL.md": "references/pull-request-fields.md",
 }
 OPENS_A_PULL_REQUEST = re.compile(r"create_pull_request|gh pr create")
 
@@ -507,29 +507,28 @@ class PullRequestFieldTests(unittest.TestCase):
             with self.subTest(unit=unit):
                 self.assertTrue(any("pull-request-fields.md" in text for text in units[unit]))
 
-    def test_the_steps_try_the_mcp_tool_first_and_use_gh_for_the_project_list(self):
+    def test_the_steps_use_gh_first_and_read_back(self):
         text = read(FIELDS)
-        order = ["call `mcp__plugin_github_github__issue_read` with `method: \"get_labels\"`",
-                 "1. Call `mcp__plugin_github_github__pull_request_read` with `method: \"get\"`",
-                 "2. Call `mcp__plugin_github_github__issue_write` with `method: \"update\"`, `issue_number` set to the number of the pull request",
-                 "`gh pr edit <number> --repo <owner>/<repo> --add-assignee @me --add-label \"<label>,<label>\"`",
-                 "5. Read the pull request one more time, as in step 1.",
+        order = ["If `gh auth status --active --hostname github.com` exits with 0",
+                 "`gh issue view <issue> --repo <owner>/<repo> --json labels --jq '.labels[].name'`",
+                 "`gh label list --repo <owner>/<repo> --limit 1000 --json name --jq '.[].name'`",
+                 "`gh pr edit <number> --repo <owner>/<repo> --add-assignee '@me' --add-label '<label>'`",
+                 "update the pull request with the MCP tool that updates an issue",
+                 "4. Read the pull request one more time",
                  "`gh repo view <owner>/<repo> --json projectsV2 --jq '.projectsV2.Nodes[] | [.number, .title] | @tsv'`",
-                 "`mcp__plugin_github_github__projects_write`, call it with `method: \"add_project_item\"`",
-                 "`gh pr edit <number> --repo <owner>/<repo> --add-project \"<title>\"`"]
+                 "`gh pr edit <number> --repo <owner>/<repo> --add-project '<title>'`"]
         positions = [text.index(step) for step in order]
         self.assertEqual(positions, sorted(positions))
+        self.assertNotRegex(text, r"mcp__|ToolSearch")
         for sentence in ("A field that the steps cannot set does not stop the run, because the pull request exists.",
                          "Never create a label, and never add a label that the issue does not have.",
                          "The `id` of the create result is not the number.",
-                         "Pass the `owner`, the `repo`, and the `issue_number` of the issue, as the task names them (Rule 1).",
+                         "as the task names them (Rule 1).",
                          "If a read of this section fails, fix the call, and make it one more time. If it fails again, name each label that the read did not give as not set, with the error. Then go on with the next section.",
-                         "A tool that the session lists with only its name counts. Load it with `ToolSearch`.",
-                         "If the session has no GitHub MCP tools, skip each MCP call of these steps, and use the `gh` commands of this file.",
-                         "Do not ask the user to reconnect.",
                          "The update replaces the old lists.",
                          "Do not skip this call.",
                          "If the read fails, name the assignee and the labels as unknown, with the error.",
+                         "No GitHub MCP tool lists the Projects that a repository links.",
                          "If the list has more than one Project, do not choose one.",
                          "name the Project as unknown, with the error.",
                          "do not run `gh auth refresh`"):

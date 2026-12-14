@@ -32,8 +32,6 @@ KNOWN_GAPS = {
     "dev-essentials:bug-hunt near-miss",
     "dev-essentials:bug-hunt trigger",
     "dev-essentials:code-locator trigger",
-    "dev-essentials:github-mcp-conventions near-miss",
-    "dev-essentials:github-mcp-conventions trigger",
     "dev-essentials:implement near-miss",
     "dev-essentials:implement trigger",
     "dev-essentials:implement-batch near-miss",

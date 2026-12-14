@@ -24,7 +24,7 @@ With `--orchestrate`, follow the section **Orchestrator mode** below instead of 
 
 ## Phase 1 — Setup
 
-Invoke `dev-essentials:github-mcp-conventions` with the `Skill` tool. All its rules apply here. These rules matter most for this workflow:
+Invoke `dev-essentials:github-conventions` with the `Skill` tool. All its rules apply here. These rules matter most for this workflow:
 
 - Rule 1: never infer `owner` or `repo`. Pass the values of the user word for word.
 - Rule 2: pass `owner` and `repo` on every call.
@@ -36,7 +36,7 @@ Then invoke the convention skills that apply to the **target repo**. Find them i
 
 ## Phase 2 — Fetch PR metadata
 
-Parse the PR URL for `<owner>`, `<repo>`, and `<number>`. Never infer these values from the git remote or from the session context (`github-mcp-conventions` Rule 1). Call:
+Parse the PR URL for `<owner>`, `<repo>`, and `<number>`. Never infer these values from the git remote or from the session context (`github-conventions` Rule 1). Call:
 
 ```text
 mcp__plugin_github_github__pull_request_read(
@@ -52,7 +52,7 @@ The body can name an issue of the same repository after a closing word, for exam
 
 ## Phase 3 — Get the diff locally
 
-Never use `mcp__plugin_github_github__pull_request_read(method="get_diff")` for the review (`github-mcp-conventions` Rule 7). Use the local PR diff of `dev-essentials:review-loop`. Fetch both refs into explicit destinations, even for a PR from a fork.
+Never use `mcp__plugin_github_github__pull_request_read(method="get_diff")` for the review (`github-conventions` Rule 7). Use the local PR diff of `dev-essentials:review-loop`. Fetch both refs into explicit destinations, even for a PR from a fork.
 
 ```bash
 git fetch origin "+refs/heads/<baseRefName>:refs/remotes/origin/<baseRefName>" "+refs/pull/<number>/head:refs/remotes/origin/pull/<number>/head"
@@ -139,7 +139,7 @@ mcp__plugin_github_github__pull_request_read(
   perPage=30)
 ```
 
-Read all pages, and pass the `endCursor` of the previous page as `after` (`github-mcp-conventions` Rule 3). This method uses a cursor, not page numbers. The response has the `is_resolved` and `is_outdated` state of each thread, its comments, and the `path`, `line`, and `html_url` of each comment.
+Read all pages, and pass the `endCursor` of the previous page as `after` (`github-conventions` Rule 3). This method uses a cursor, not page numbers. The response has the `is_resolved` and `is_outdated` state of each thread, its comments, and the `path`, `line`, and `html_url` of each comment.
 
 Compare each finding that you plan to post with each existing thread, whoever wrote it. Use a simple test with these parts:
 
@@ -151,8 +151,8 @@ A clear match on all parts makes the finding a duplicate. Do not post a duplicat
 
 ## Before posting — verify
 
-- Make sure that `owner` and `repo` are present on every call (`github-mcp-conventions` Rule 2).
-- Make sure that the tag fits the finding. After the post, you cannot edit or delete the comment through MCP (`github-mcp-conventions` Rule 4). A wrong tag then needs a cleanup in the GitHub UI.
+- Make sure that `owner` and `repo` are present on every call (`github-conventions` Rule 2).
+- Make sure that the tag fits the finding. After the post, you cannot edit or delete the comment through MCP (`github-conventions` Rule 4). A wrong tag then needs a cleanup in the GitHub UI.
 
 Before you create a review, read each selected line again from its Phase 3 source. Match the path, side, text and number to the reviewed diff. For a range, make sure that both ends belong to one hunk on the same side.
 

@@ -95,7 +95,7 @@ Areas, from the script group_diff.py. Map the files area by area. Do not regroup
 <AREAS>
 
 Tasks:
-1. <If target=pr: call `pull_request_read` per `dev-essentials:github-mcp-conventions` (explicit
+1. <If target=pr: call `pull_request_read` per `dev-essentials:github-conventions` (explicit
    `owner` and `repo` on the call).>
 2. Run: git diff --stat <range>; git log --oneline <range>. Then run
    git diff -U0 <range> -- <path> for one area or one file at a time. For a renamed file, pass

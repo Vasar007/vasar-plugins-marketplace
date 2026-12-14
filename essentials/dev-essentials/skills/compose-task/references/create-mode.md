@@ -7,7 +7,7 @@ Step 3 of `SKILL.md` points here.
 **Pre-flight conditions.** Both must be true. If one is false, stop.
 
 - The user explicitly asked for or approved `mode: create`, or used equivalent words ("publish", "create issue", "add to GitHub"). A calling skill can give this approval for the user: the user ran that skill in the full mode of `dev-essentials:work-modes`, and the brief says so.
-- The user gave the explicit GitHub **`owner/repo`** pair. Never infer it from context, from the git remote, or from the session state (see `dev-essentials:github-mcp-conventions` Rule 1). If `owner/repo` is missing, stop and ask for it. Do not guess.
+- The user gave the explicit GitHub **`owner/repo`** pair. Never infer it from context, from the git remote, or from the session state (see `dev-essentials:github-conventions` Rule 1). If `owner/repo` is missing, stop and ask for it. Do not guess.
 
 **Step 1: Create the issue. If the user asked for a parent, attach it in the same call.**
 
@@ -23,7 +23,7 @@ Call `mcp__plugin_github_github__issue_write` with `method: "create"` and:
   Never create a label. Before the create call, choose the labels:
 
   1. Start with the labels that the user gave, and add each label that fits the issue. Also add the labels of the issue template that the body used. If the call failed or the list lacks the type, also add the label with the name of the type. Example: `bug` for the type `Bug`. The match of the name ignores case.
-  2. If you have `mcp__plugin_github_github__list_label`, list the labels of the repository with the `owner` and the `repo`. Follow the pagination rule (`dev-essentials:github-mcp-conventions` Rule 3). Add each listed label that fits the issue. Keep only the labels that the list has.
+  2. If you have `mcp__plugin_github_github__list_label`, list the labels of the repository with the `owner` and the `repo`. Follow the pagination rule (`dev-essentials:github-conventions` Rule 3). Add each listed label that fits the issue. Keep only the labels that the list has.
   3. Else, call `mcp__plugin_github_github__get_label` with the `owner`, the `repo`, and the `name` of each label from step 1. Keep only the labels that it finds.
   4. In the report of Step 3, name each label that you did not keep.
 - `parent_issue_number`: the number of the parent issue. Pass it only for a task that the user asked for as a sub-issue of an existing issue. The create call attaches the new issue to this parent in the same operation, so the normal case needs no separate link call. If the parent issue is in another repository, also pass `parent_owner` and `parent_repo`. Else leave both out, and `owner`/`repo` apply.

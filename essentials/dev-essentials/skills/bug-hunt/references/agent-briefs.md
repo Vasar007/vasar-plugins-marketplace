@@ -151,7 +151,7 @@ Report file (it can be missing): {REPORT_PATH}. Read it only. Do not change it.
    location if the file gives one. Give each notes-file bug an ID: N-01, N-02, and so on,
    in order across all notes files. If the report file already lists notes-file bugs with
    N-NN IDs, keep those IDs and give new IDs only to bugs that it does not list.
-2. If {GITHUB} is not "none", load the skill dev-essentials:github-mcp-conventions with the
+2. If {GITHUB} is not "none", load the skill dev-essentials:github-conventions with the
    Skill tool and follow it. With the GitHub MCP tools, list the open issues with the label
    "{BUG_LABEL}". Give each one a one-line summary of the bug. Then list the other open
    issues, each with its labels and a one-line summary. Then list the titles of all issues,

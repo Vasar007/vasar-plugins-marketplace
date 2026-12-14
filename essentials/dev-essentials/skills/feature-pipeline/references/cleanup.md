@@ -8,7 +8,7 @@ Steps 2 and 4 both use this status, so look it up only once.
 
 - Step 9b merged the PR in this run, or found it merged: the PR is merged. Skip the lookup.
 - No PR: `pr` in `pipeline-state.json` is `null` (a branch-only flow, or the run created no PR). Skip the lookup. No PR exists to wait for.
-- A PR exists: fetch the PR status from GitHub again, with the `pr` fields of `pipeline-state.json`. Follow `dev-essentials:github-mcp-conventions` Rules 1 and 2.
+- A PR exists: fetch the PR status from GitHub again, with the `pr` fields of `pipeline-state.json`. Follow `dev-essentials:github-conventions` Rules 1 and 2.
 
   ```text
   mcp__plugin_github_github__pull_request_read(

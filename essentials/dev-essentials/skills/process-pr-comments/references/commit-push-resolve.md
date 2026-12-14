@@ -127,7 +127,7 @@ If three or more threads carry the **same note of the reviewer** at different ca
 
 Each reply starts with a **leading tag part** on the first line. It has the `**[AI]**` or `**[AI][Draft]**` marker, and other bold reviewer-style tags as needed. At its end, it has a bold `**[T#<commentId>]**` thread tag as a deep link.
 
-**Link format of the T# tag**. Use the `html_url` field of the comment from `pull_request_read`. Do not build the URL by hand (see `dev-essentials:github-mcp-conventions` § "Thread anchors and `html_url`").
+**Link format of the T# tag**. Use the `html_url` field of the comment from `pull_request_read`. Do not build the URL by hand (see `dev-essentials:github-conventions` § "Thread anchors and `html_url`").
 
 ```markdown
 **[[T#<commentId>](<html_url>)]**

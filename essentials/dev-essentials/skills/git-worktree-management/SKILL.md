@@ -180,7 +180,7 @@ Present the output showing path, branch, and commit hash. Note which entry is th
 
 **Default rule:** a worktree must stay until its PR is merged. Before the removal, find out the PR status:
 
-- If you know the PR, read its status through GitHub MCP (see `dev-essentials:github-mcp-conventions`). Else, ask the user for the PR ID or URL.
+- If you know the PR, read its status through GitHub MCP (see `dev-essentials:github-conventions`). Else, ask the user for the PR ID or URL.
 - Find out whether the PR is merged (GitHub: `merged: true`, or `state: closed` with `merged_at` set).
 
 **User-directed override**. If the user explicitly asks to remove this specific worktree, continue, also if the PR is still open or no PR exists. Examples of such a request: "remove this worktree", "clean up the worktree", and "you can drop the worktree now". Tell the user that the worktree goes away before the PR is merged. Then continue to Step 2.
@@ -258,7 +258,7 @@ For each secondary worktree (path contains `.claude/worktrees/`), derive its bra
    Example: `/repo/.claude/worktrees/feature/tasks/1370383-foo` → `feature/tasks/1370383-foo`.
 
 2. **Determine PR status via the appropriate platform:**
-   - **GitHub:** call `mcp__plugin_github_github__list_pull_requests` with `owner`, `repo`, `head: "<owner>:<branch-ref>"`, and `state: "all"`. The default state lists open PRs only, and GitHub ignores a `head` value without the `<owner>:` prefix. Get `owner` and `repo` as `dev-essentials:github-mcp-conventions` Rule 1 says, and pass them on every call (Rule 2). The list can show `merged: false` for a merged PR. So read each PR that comes back with `mcp__plugin_github_github__pull_request_read` (`method: "get"`, `pullNumber`). If the PR has `merged: true`, or if it has `state: closed` and a non-null `merged_at`, the worktree is eligible for removal.
+   - **GitHub:** call `mcp__plugin_github_github__list_pull_requests` with `owner`, `repo`, `head: "<owner>:<branch-ref>"`, and `state: "all"`. The default state lists open PRs only, and GitHub ignores a `head` value without the `<owner>:` prefix. Get `owner` and `repo` as `dev-essentials:github-conventions` Rule 1 says, and pass them on every call (Rule 2). The list can show `merged: false` for a merged PR. So read each PR that comes back with `mcp__plugin_github_github__pull_request_read` (`method: "get"`, `pullNumber`). If the PR has `merged: true`, or if it has `state: closed` and a non-null `merged_at`, the worktree is eligible for removal.
    - **Other platforms:** use the equivalent task-provider MCP server. If no MCP tool is available for the platform, **stop and ask the user** for the PR status for that specific worktree.
 
 3. **Apply the merged filter**. If the PR status that you read does not say that the PR is merged, the worktree is not eligible for removal. Any other status (open, draft, closed without a merge, or no PR found) means that you must not remove the worktree automatically.
