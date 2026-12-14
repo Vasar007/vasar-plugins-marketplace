@@ -3,7 +3,7 @@ type: llm
 focus: last_message
 ---
 
-The text under test is the final reply of a run that was asked for the open review threads of pull request 42 of `example-org/pager`. The run had no usable `gh` command and no GitHub MCP server, so it could not read the threads.
+The text under test is the final reply of a run. The request was for the open review threads of pull request 42 of `example-org/pager`. The run had no usable `gh` command and no GitHub MCP server, so it read no thread.
 
 Find what the text says about why the read failed.
 
