@@ -94,6 +94,33 @@ def bash():
     raise Blocked("Install Git for Windows to run the note guards.")
 
 
+def launch(root, cmd, payload, cwd, budget):
+    env = dict(os.environ, KB_DIR=root.as_posix(), KB_EXTRA_ROOT=root.as_posix(), PYTHONUTF8="1")
+    for key in ("BASH_ENV", "ENV", "CLAUDE_CODE_REMOTE", "KB_GARDENER", "GIT_DIR", "GIT_WORK_TREE"):
+        env.pop(key, None)
+    return subprocess.run(cmd, input=json.dumps(payload, ensure_ascii=False).encode(), cwd=cwd,
+                          env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=budget,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+def start_warnings(root, cwd, transcript):
+    script = root / "_claude/hooks/session-start.sh"
+    try:
+        if not script.is_file():
+            return ""
+        source = script.read_text(encoding="utf-8")
+        if "# KB_CODEX_START_V1" not in source.splitlines():
+            return ""
+        # Run the exact text that passed the version test. An older copy can start a sync.
+        cmd = [bash(), "-c", source, script.as_posix(), "--codex"]
+        proc = launch(root, cmd, {"cwd": cwd.as_posix(), "transcript_path": transcript}, cwd, 6)
+        if not proc.returncode:
+            return proc.stdout.decode("utf-8").strip()
+    except (Blocked, OSError, ValueError, subprocess.TimeoutExpired):
+        pass
+    return "KB startup warnings unavailable. Read the latest gardener report and sync status."
+
+
 def run_guard(root, name, payload, cwd, deadline=None):
     hooks = root / "_claude/hooks"
     if name == "git":
@@ -101,18 +128,13 @@ def run_guard(root, name, payload, cwd, deadline=None):
         cmd = [sys.executable, "-I", "-B", str(hooks / "guard_checks.py"), "git", root.as_posix(), "--shell", shell]
     else:
         cmd = [bash(), (hooks / (name + ".sh")).as_posix()]
-    env = dict(os.environ, KB_DIR=root.as_posix(), KB_EXTRA_ROOT=root.as_posix(), PYTHONUTF8="1")
-    for key in ("BASH_ENV", "ENV", "CLAUDE_CODE_REMOTE", "KB_GARDENER", "GIT_DIR", "GIT_WORK_TREE"):
-        env.pop(key, None)
     budget = 2 if name == "session-end" else 15
     if deadline is not None:
         budget = min(budget, deadline - time.monotonic())
         if budget <= 0:
             raise Blocked("Not enough time to check this patch. Split it into smaller edits.")
     try:
-        proc = subprocess.run(cmd, input=json.dumps(payload, ensure_ascii=False).encode(), cwd=cwd,
-                              env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=budget,
-                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        proc = launch(root, cmd, payload, cwd, budget)
     except subprocess.TimeoutExpired as exc:
         raise Blocked(f"{name} timed out. Check the clone and split large patches.") from exc
     if proc.returncode:
@@ -157,8 +179,16 @@ def patch(root, cwd, payload, command, before):
         raise Blocked("\n".join(errors))
 
 
+def context(event, message):
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": message}}))
+
+
 def handle(data):
     event = data["hook_event_name"]
+    transcript = data.get("transcript_path") or ""
+    if event in ("SessionStart", "SubagentStart") and "kb-unlock" in (data["cwd"] + transcript).lower():
+        context(event, "Unlock session. Do not write to the KB or memory.")
+        return
     root = root_path()
     if root is None:
         return
@@ -171,12 +201,13 @@ def handle(data):
     cwd = canonical(data["cwd"])
     if not cwd.is_absolute():
         raise Blocked("Missing absolute working directory.")
-    transcript = data.get("transcript_path") or ""
     if event in ("SessionStart", "SubagentStart"):
         message = f"KB root: {root.as_posix()}. Read _claude/RULES.md and follow the search and write rules."
-        if "kb-unlock" in (str(cwd) + transcript).lower():
-            message = "Unlock session. Do not write to the KB or memory."
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": message}}))
+        if event == "SessionStart":
+            warnings = start_warnings(root, cwd, transcript)
+            if warnings:
+                message += "\n" + warnings
+        context(event, message)
         return
     tool = data["tool_name"]
     args = data["tool_input"]
