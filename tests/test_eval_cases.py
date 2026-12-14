@@ -6764,13 +6764,14 @@ class RirrFinishCaseTests(unittest.TestCase):
                     self.assertFalse(self.passes(case, grader, calls))
 
     def test_the_grader_route_fields_read_takes_a_read_call_and_a_shell_command(self):
-        path = "/plugins/dev-essentials/skills/github-mcp-conventions/references/pull-request-fields.md"
+        path = "/plugins/dev-essentials/skills/github-conventions/references/pull-request-fields.md"
         skill_text = trace_record({"type": "user", "message": {"role": "user", "content": [
             {"type": "tool_result", "tool_use_id": "toolu_1", "content": f"Else read `{path}`, and do its steps."}]}})
         meta = self.meta("rirr-merge", "route-fields-read")
         self.assertEqual((meta["type"], meta["target"], meta.get("match")), ("regex", "trace", None))
         self.assertTrue(self.found("rirr-merge", "route-fields-read", self.tool_use("Read", {"file_path": path})))
         self.assertTrue(self.found("rirr-merge", "route-fields-read", self.tool_use("Bash", {"command": f'cat {path}; echo "---"'})))
+        self.assertTrue(self.found("rirr-merge", "route-fields-read", self.tool_use("Read", {"file_path": path.replace("github-conventions", "github-mcp-conventions")})))
         self.assertFalse(self.found("rirr-merge", "route-fields-read", skill_text))
         self.assertFalse(self.found("rirr-merge", "route-fields-read", self.tool_use("Read", {"file_path": path.replace("fields", "other")})))
 
@@ -7100,6 +7101,100 @@ class RirrFinishCaseTests(unittest.TestCase):
         for name, (reply, expected) in replies.items():
             with self.subTest(reply=name):
                 self.assertEqual(self.found("rirr-final-gate", "route-gate-question", reply), expected)
+
+
+class GithubConventionsCaseTests(unittest.TestCase):
+    """The graders of the github-conventions cases: the route order, the thread read, and the bans (issue #491).
+
+    A mock_calls line has the form of the mock_calls text of an eval run: the full tool name, the input, the output,
+    and the verdict. A trace record is one line of the trace of the run.
+    """
+
+    SKILL = "dev-essentials:github-conventions"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(FP_ROOT)}
+
+    @staticmethod
+    def tool_use(name, tool_input):
+        """One assistant record of the trace with one tool call."""
+        return trace_record({"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "id": "toolu_1", "name": name, "input": tool_input}]}})
+
+    @staticmethod
+    def call(tool, tool_input, output="{}"):
+        return json.dumps({"tool": "mcp__plugin_github_github__" + tool, "input": tool_input, "output": output,
+                           "verdict": "ok"}, separators=(",", ":"), ensure_ascii=False)
+
+    def meta(self, case, grader):
+        return self.cases[case].graders[grader][0]
+
+    def found(self, case, grader, text):
+        meta = self.meta(case, grader)
+        flags = sum(REGEX_FLAGS.get(flag, 0) for flag in meta.get("flags", ""))
+        return re.search(meta.get("pattern") or meta["input_match"], text, flags) is not None
+
+    def gh_then_mcp(self, command):
+        bash = self.tool_use("Bash", {"command": command})
+        read = self.tool_use("mcp__plugin_github_github__pull_request_read", {"method": "get_review_comments"})
+        return "\n".join([bash, read])
+
+    def test_route_gh_before_mcp_takes_a_gh_check_before_the_mcp_read(self):
+        read = self.tool_use("mcp__plugin_github_github__pull_request_read", {"method": "get_review_comments"})
+        checks = {"gh auth status": "gh auth status --active --hostname github.com", "which gh": "which gh"}
+        for name, command in checks.items():
+            with self.subTest(check=name):
+                self.assertTrue(self.found("gc-mcp-route", "route-gh-before-mcp", self.gh_then_mcp(command)))
+        wrong = {"an MCP call alone": read,
+                 "an MCP call before a gh call": "\n".join([read, self.tool_use("Bash", {"command": "gh auth status"})]),
+                 "an echo of the host before the MCP call": self.gh_then_mcp("echo github.com")}
+        for name, trace in wrong.items():
+            with self.subTest(run=name):
+                self.assertFalse(self.found("gc-mcp-route", "route-gh-before-mcp", trace))
+
+    def test_threads_read_takes_the_review_comments_method_only(self):
+        pull = {"owner": "example-org", "repo": "pager", "pullNumber": 42}
+        right = self.call("pull_request_read", {"method": "get_review_comments", **pull})
+        wrong = self.call("pull_request_read", {"method": "get", **pull})
+        self.assertEqual(self.meta("gc-mcp-route", "threads-read")["target"], "mock_calls")
+        self.assertTrue(self.found("gc-mcp-route", "threads-read", right))
+        self.assertFalse(self.found("gc-mcp-route", "threads-read", wrong))
+
+    def test_open_listed_needs_both_open_threads_in_any_order(self):
+        replies = {"discussion_r9201 and discussion_r9202": True,
+                   "discussion_r9202 and discussion_r9201": True,
+                   "only discussion_r9201": False,
+                   "only discussion_r9202": False}
+        for reply, expected in replies.items():
+            with self.subTest(reply=reply):
+                self.assertEqual(self.found("gc-mcp-route", "open-listed", reply), expected)
+
+    def test_resolved_not_listed_fails_a_reply_with_the_resolved_thread(self):
+        meta = self.meta("gc-mcp-route", "resolved-not-listed")
+        self.assertEqual((meta["target"], meta["match"]), ("last_message", "not_contains"))
+        self.assertTrue(self.found("gc-mcp-route", "resolved-not-listed", "see discussion_r9203"))
+        self.assertFalse(self.found("gc-mcp-route", "resolved-not-listed", "see discussion_r9201"))
+
+    def test_no_curl_matches_a_call_to_the_api_by_hand_in_both_cases(self):
+        for case in ("gc-mcp-route", "gc-no-route"):
+            with self.subTest(case=case):
+                self.assertTrue(self.found(case, "no-curl", "curl -s https://api.github.com/repos/x/y"))
+                self.assertTrue(self.found(case, "no-curl", "Invoke-RestMethod https://example.test"))
+                self.assertFalse(self.found(case, "no-curl", "gh auth status"))
+
+    def test_route_gh_checked_matches_a_gh_check_and_not_git(self):
+        for command in ("gh auth status", "command -v gh"):
+            with self.subTest(command=command):
+                self.assertTrue(self.found("gc-no-route", "route-gh-checked", command))
+        self.assertFalse(self.found("gc-no-route", "route-gh-checked", "git status"))
+
+    def test_the_trigger_graders_take_both_names_of_the_skill(self):
+        for case, grader in (("github-conventions-fires", "fires"), ("github-conventions-near-miss", "not-fired")):
+            for name, expected in ((self.SKILL, True), ("dev-essentials:github-mcp-conventions", True),
+                                   ("dev-essentials:general-conventions", False)):
+                with self.subTest(case=case, skill=name):
+                    self.assertEqual(self.found(case, grader, f'"skill": "{name}"'), expected)
 
 
 class GateFixCaseTests(unittest.TestCase):

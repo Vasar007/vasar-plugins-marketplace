@@ -9,6 +9,25 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.0.0 in release [9.0.0] - 2026-12-14
+
+The GitHub conventions skill uses the `gh` CLI first, and it also works in Codex.
+
+### Breaking changes in dev-essentials
+
+- Rename the skill `github-mcp-conventions` to `github-conventions`. Load it by the new name.
+
+### Changed in dev-essentials
+
+- `github-conventions` uses the `gh` CLI first, with a short field list for each common call. If `gh` is missing or has no sign-in, the skill uses a GitHub MCP server. If neither works, it reports the error. It names no tool of one client.
+- The skill reads the state of review threads through the GraphQL API of `gh`.
+- The steps that set the fields of a new pull request use `gh` first too.
+- The other workflows keep their own GitHub steps. A later release moves them to the same order.
+
+### Added in the repository
+
+- Eval cases for `github-conventions`: a trigger case, a near-miss case, a run with no `gh`, and a run with no GitHub route.
+
 ## kb 0.8.0 in release [8.3.0] - 2026-12-14
 
 ### Added in kb
@@ -3662,7 +3681,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.3.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.0.0...HEAD
+[9.0.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.3.0...v9.0.0
 [8.3.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.2.1...v8.3.0
 [8.2.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.2.0...v8.2.1
 [8.2.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.4...v8.2.0

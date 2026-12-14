@@ -88,7 +88,7 @@ A request to finish an earlier run of this skill goes straight to Step 6, as "Re
 1. Find the task list, and so **N**:
    - An explicit list in $ARGUMENTS: use it verbatim, in the given order.
    - A plan file path: use the task or phase list of the plan.
-   - For a parent issue, dispatch a subagent to list sub-issues from the tracker. Follow Rule 4 and, for GitHub, `dev-essentials:github-mcp-conventions`. Give the list and count in one status line and again in the final report. In interactive mode, wait for approval of that list. Otherwise start without approval. Explicit lists need no approval.
+   - For a parent issue, dispatch a subagent to list sub-issues from the tracker. Follow Rule 4 and, for GitHub, `dev-essentials:github-conventions`. Give the list and count in one status line and again in the final report. In interactive mode, wait for approval of that list. Otherwise start without approval. Explicit lists need no approval.
 2. Resolve `--base` and `--worktree` per Options.
 3. Before any work, use `AskUserQuestion` for missing or unclear facts that affect the run. These can include tasks, branches, the worktree name, order and dependencies.
 4. State the order in one line. Use the order of the user, else the dependency order of the plan.
