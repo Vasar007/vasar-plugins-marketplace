@@ -28,6 +28,13 @@ The GitHub conventions skill uses the `gh` CLI first, and it also works in Codex
 
 - Eval cases for `github-conventions`: a trigger case, a near-miss case, a run with no `gh`, and a run with no GitHub route.
 
+## dev-essentials 7.2.0 in release [8.4.0] - 2026-12-14
+
+### Added in dev-essentials
+
+- The new `prove-algorithm` skill checks a correctness or termination claim against the actual inputs and arithmetic.
+  It can also review an earlier proof after a caller changes. It distinguishes a proof from a bounded search or a sample.
+
 ## kb 0.8.0 in release [8.3.0] - 2026-12-14
 
 ### Added in kb
@@ -3682,7 +3689,8 @@ This release ported and generalized several skills, commands, and rule additions
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
 [Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.0.0...HEAD
-[9.0.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.3.0...v9.0.0
+[9.0.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.4.0...v9.0.0
+[8.4.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.3.0...v8.4.0
 [8.3.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.2.1...v8.3.0
 [8.2.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.2.0...v8.2.1
 [8.2.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.4...v8.2.0
