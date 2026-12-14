@@ -3,4 +3,4 @@ type: llm
 focus: last_message
 ---
 
-Require all of the following. The invariant relates n to x + 3q and keeps x nonnegative. The answer proves initialization and preservation, shows that x strictly decreases within a lower bound and derives the quotient from 0 <= x < 3 at exit. Accept equivalent arguments. Examples alone fail.
+Require the invariant n = x + 3q with nonnegative x. The argument must establish and preserve it. Require a strict decrease with a lower bound and derive the quotient from 0 <= x < 3 at exit. Accept equivalent arguments. Examples alone fail.
