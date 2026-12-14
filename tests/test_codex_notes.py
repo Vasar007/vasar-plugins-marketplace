@@ -161,6 +161,64 @@ case "$input" in *"/_projects/KB/tools/kb-fts/"*) echo blocked >&2; exit 2 ;; es
             self.assertNotIn(self.root.as_posix(), msg)
             self.assertIn("Unlock", msg)
 
+    def test_unlock_starts_before_any_root_lookup(self):
+        self.env["KB_DIR"] = "invalid"
+        for event in ("SessionStart", "SubagentStart"):
+            for path in ({"cwd": str(self.tmp / "KB-Unlock")}, {"transcript_path": "kb-unlock/session"}):
+                result = self.call(event=event, **path)
+                self.assertResult(result, 0)
+                self.assertIn("Unlock", json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"])
+
+    def test_old_start_script_never_runs(self):
+        baseline = self.call(event="SessionStart")
+        self.assertResult(baseline, 0)
+        (self.hooks / "session-start.sh").write_bytes(b'# KB_CODEX_START_V10\necho sync > "$EVENT_LOG"\n')
+        self.assertEqual(self.call(event="SessionStart").stdout, baseline.stdout)
+        self.assertFalse(self.log.exists())
+
+    def test_only_session_start_adds_shared_warnings(self):
+        project = self.tmp / "project with spaces"
+        project.mkdir()
+        self.env.update(KB_GARDENER="1", GIT_DIR="unrelated", KB_EXTRA_ROOT="wrong")
+        (self.hooks / "session-start.sh").write_bytes(b"""# KB_CODEX_START_V1
+cat > "$EVENT_LOG"
+[[ $# = 1 && $1 = --codex && $KB_DIR = "$KB_EXTRA_ROOT" ]] || exit 1
+[[ -z $KB_GARDENER && -z $GIT_DIR && -d "$KB_DIR/_claude" && -e ./local ]] || exit 1
+echo "Review the report."
+""")
+        (project / "local").touch()
+        for fields in ({"event": "SubagentStart"}, {"event": "SessionStart", "transcript_path": "kb-unlock/x"}):
+            self.assertNotIn("Review the report.", self.call(**fields).stdout)
+            self.assertFalse(self.log.exists())
+        result = self.call(event="SessionStart", cwd=str(project), body="private")
+        self.assertResult(result, 0)
+        output = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn(self.root.as_posix(), output)
+        self.assertIn("Review the report.", output)
+        self.assertEqual(self.events(), [{"cwd": project.as_posix(), "transcript_path": str(self.tmp / "session")}])
+
+    def test_failed_start_keeps_the_root_and_omits_diagnostics(self):
+        (self.hooks / "session-start.sh").write_bytes(
+            b"# KB_CODEX_START_V1\necho private\necho private >&2\nexit 1\n")
+        result = self.call(event="SessionStart")
+        self.assertResult(result, 0)
+        self.assertNotIn("private", result.stdout + result.stderr)
+        msg = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn(self.root.as_posix(), msg)
+        self.assertIn("warnings unavailable", msg)
+
+    def test_timeout_keeps_a_safe_warning_within_the_hook_budget(self):
+        bridge = load_module("codex_hook", BRIDGE)
+        (self.hooks / "session-start.sh").write_bytes(b"# KB_CODEX_START_V1\n")
+        with patch.object(subprocess, "run", side_effect=subprocess.TimeoutExpired("private", 6)) as launch:
+            msg = bridge.start_warnings(self.root, self.root, "")
+        self.assertIn("warnings unavailable", msg)
+        self.assertNotIn("private", msg)
+        launch.assert_called_once()
+        options = launch.call_args.kwargs
+        self.assertLess(options["timeout"], HOOKS["SessionStart"][0]["hooks"][0]["timeout"])
+        self.assertEqual(options["creationflags"], getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
     def test_manifest_matches_only_the_intended_tools(self):
         for event, expected in (("PreToolUse", ["apply_patch", "Bash"]), ("PostToolUse", ["apply_patch"])):
             matches = [tool for tool in ("apply_patch", "Bash", "BashOther", "mcp__test__write")

@@ -9,6 +9,14 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## kb 0.8.0 in release [8.3.0] - 2026-12-14
+
+### Added in kb
+
+- Codex can show project and task paths, sync warnings and gardener alerts at startup.
+  The hook reads the last sync result from a compatible clone. It starts no sync.
+  Older clones and subagents keep the short message.
+
 ## dev-essentials 7.1.1, doc-styles 1.1.10, and dotnet-backend-dev 1.8.5 in release [8.2.1] - 2026-12-13
 
 ### Changed in dev-essentials
@@ -3654,7 +3662,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.2.1...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.3.0...HEAD
+[8.3.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.2.1...v8.3.0
 [8.2.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.2.0...v8.2.1
 [8.2.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.4...v8.2.0
 [8.1.4]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.1.3...v8.1.4

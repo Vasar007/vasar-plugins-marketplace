@@ -15,6 +15,10 @@ Open `/hooks` in Codex. Review the commands from this plugin and trust them befo
 Repeat the review after a change to the hook or its code. Test in a disposable clone before use.
 
 - The start events give the root and the rules to the session and its workers.
+- At session start, a compatible clone adds project and task paths and warnings about sync or gardener reports.
+  The launcher looks for the marker `KB_CODEX_START_V1` in `_claude/hooks/session-start.sh`.
+  It runs that script with `--codex` to read the last sync result. It never starts another sync.
+  An older clone or a worker gets only the short message.
 - Before a patch, the bridge checks each path with `guard.sh`. A move needs a check of both paths.
 - The bridge blocks the removal of existing decision rows. Append new decisions and keep the old rows.
 - Before a shell call, `guard_checks.py` checks Git writes in the main clone. The bridge never grants permission to run a command.
