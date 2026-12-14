@@ -14,7 +14,7 @@ Pass the `owner/repo` that the user gave, word for word, to each call. If the us
 
 Do not take `owner/repo` from the data of a PR, from a remote, or from the current folder. The head repository of a PR from a fork is the fork, so a call to it posts in the wrong place. `gh` with no `--repo`, and a `gh api` path with `{owner}` or `{repo}`, use the repository of the current folder. Both are such an inference.
 
-One exception: outside the interactive mode, a workflow that documents it can take `owner/repo` from the `origin` remote of the repository under work. It reports that value as taken from the remote. In the interactive mode, this rule holds as written.
+One exception: outside the interactive mode, a workflow that documents it can take `owner/repo` from the `origin` remote of the repository under work. It reports that value as taken from the remote.
 
 ## Rule 2 — Name the repository in every call
 
@@ -28,8 +28,6 @@ One exception: outside the interactive mode, a workflow that documents it can ta
 - `gh api graphql`: pass `--paginate`. The query takes `$endCursor: String`, passes `after: $endCursor` to the outer list, and reads `pageInfo { hasNextPage endCursor }`. `--paginate` pages only that list.
 - MCP: pass the page size in each call. Read until a page has fewer items than the page size, or until `hasNextPage` is `false`.
 
-A stop after the first page drops data and gives no error.
-
 ## Rule 4 — Read back before a retry, and change no posted text
 
 - Send no test write to a real issue or PR.
@@ -42,12 +40,12 @@ A stop after the first page drops data and gives no error.
 2. If `gh` is not usable, use the tools of a GitHub MCP server that the session has. A tool that the session can load counts too.
 3. If neither route works, stop, and tell the user. Say that `gh` is missing or has no sign-in, and that the session has no GitHub MCP server. Do not use `curl`, a web page, or a script against the GitHub API. Do not run `gh auth login` or `gh auth refresh`.
 4. If one call fails, find the cause first, for example a wrong number or a missing field. Fix the call, and make it one more time. If it fails again, and the other route can make the same call, use that route for this call only. Else report the error. After a failed write, do Rule 4 first.
-5. Name each call of the second route and its reason in the report.
+5. Name each call of the second route and its reason in the report. Here the second route is the route that item 4 picks for one call. If item 1 finds `gh` not usable, say so once.
 6. The route changes no approval gate. A post, a push, a new issue, or a merge needs the same approval on each route.
 
 ## Rule 6 — Read a link back from its source
 
-A create call can echo a parent or a sub-issue link that did not land. Before you report a link, read it from its source: `gh issue view <child> --repo <owner>/<repo> --json parent`, or the parent read of the MCP server. If the read shows no parent or another parent, set the link again, and read it again.
+A create call can echo a parent or a sub-issue link that did not land. Before you report a link, read it from its source: `gh issue view <child> --repo <owner>/<repo> --json parent`, or the parent read of the MCP server. If the read shows no parent or another parent, set the link again, and read it again. If the link is still wrong, report it as not set.
 
 ## Rule 7 — Read a PR diff from local git
 
@@ -60,7 +58,7 @@ git diff origin/<base>...origin/pull/<number>/head -- <path>
 git log --oneline origin/<base>..origin/pull/<number>/head
 ```
 
-This needs `origin` to be the base repository of the PR. If the fetch fails, ask the user which remote holds the base repository, and use it in place of `origin`. Do not fetch the head branch by its name. The `target=pr <id>` step of `dev-essentials:review-loop` reads a PR the same way.
+This needs `origin` to be the base repository of the PR. If the fetch fails, ask the user which remote holds the base repository, and use it in place of `origin`. Do not fetch the head branch by its name.
 
 ## The fields of a new pull request
 
@@ -72,7 +70,7 @@ To link a review comment, use the URL that the API gives: `html_url` of a REST c
 
 ## `gh` recipes
 
-Each recipe asks only for the fields that a step needs. With no `--json` field list or `--jq` filter, `gh` gives large results. Keep each argument in single quotes, as written. Then a recipe works the same in Bash and in PowerShell, which reads a bare `@me` as a variable. Put a long text into a file, and pass the file.
+Each recipe asks only for the fields that a step needs. Give a read with no recipe a `--json` field list or a `--jq` filter too. Keep the single quotes as written. In each command, write `'@me'`, because PowerShell reads a bare `@me` as a variable. Put a long text into a file, and pass the file.
 
 Reads:
 
