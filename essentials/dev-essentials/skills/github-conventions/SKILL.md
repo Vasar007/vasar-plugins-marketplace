@@ -18,12 +18,12 @@ One exception: outside the interactive mode, a workflow that documents it can ta
 
 ## Rule 2 — Name the repository in every call
 
-- `gh`: pass `--repo <owner>/<repo>`. In a `gh api` path, write `repos/<owner>/<repo>/`. In a GraphQL call, pass `-F owner=<owner> -F name=<repo>`.
+- `gh`: pass `--repo <owner>/<repo>`. In a `gh api` path, write `repos/<owner>/<repo>/`. In a GraphQL call, pass `-f owner=<owner> -f name=<repo>`.
 - MCP: pass `owner` and `repo` in each call, also in each call of a loop over pages.
 
 ## Rule 3 — Read every page
 
-- A `gh` list command gives 30 items by default. Pass `--limit` above the count that you expect. If the result has as many items as the limit, raise the limit, and read again.
+- A `gh` list command gives a limited count by default, 30 for issues and pull requests. Pass `--limit` above the count that you expect. If the result has as many items as the limit, raise the limit, and read again.
 - `gh api` on a list: pass `--paginate` and `per_page=100`.
 - `gh api graphql`: pass `--paginate`. The query takes `$endCursor: String`, passes `after: $endCursor` to the outer list, and reads `pageInfo { hasNextPage endCursor }`. `--paginate` pages only that list.
 - MCP: pass the page size in each call. Read until a page has fewer items than the page size, or until `hasNextPage` is `false`.
@@ -70,7 +70,7 @@ To link a review comment, use the URL that the API gives: `html_url` of a REST c
 
 ## `gh` recipes
 
-Each recipe asks only for the fields that a step needs. Give a read with no recipe a `--json` field list or a `--jq` filter too. Keep the single quotes as written. In each command, write `'@me'`, because PowerShell reads a bare `@me` as a variable. Put a long text into a file, and pass the file.
+Each recipe asks only for the fields that a step needs. Give a read with no recipe a `--json` field list or a `--jq` filter too. Keep the single quotes as written. A `'` inside a quoted text ends it, so write `'\''` in Bash and `''` in PowerShell. In each command, write `'@me'`, because PowerShell reads a bare `@me` as a variable. Put a long text into a file, and pass the file.
 
 Reads:
 
@@ -80,11 +80,13 @@ gh issue list --repo <owner>/<repo> --state all --limit 200 --label '<label>' --
 gh issue list --repo <owner>/<repo> --state all --limit 200 --search '<words> in:title,body' --json number,title,state
 gh pr view <number> --repo <owner>/<repo> --json number,title,state,isDraft,baseRefName,headRefName,headRefOid,mergeable,mergeStateStatus,author,url
 gh pr checks <number> --repo <owner>/<repo> --json name,bucket,link
-gh api --paginate 'repos/<owner>/<repo>/pulls/<number>/comments?per_page=100' --jq '.[] | {id, in_reply_to_id, path, line, user: .user.login, html_url, body}'
-gh api graphql --paginate -F owner=<owner> -F name=<repo> -F number=<number> -f query='query($owner: String!, $name: String!, $number: Int!, $endCursor: String) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { id isResolved isOutdated path line comments(first: 100) { nodes { databaseId author { login } url body } } } } } } }' --jq '.data.repository.pullRequest.reviewThreads.nodes[] | {id, isResolved, isOutdated, path, line, comments: [.comments.nodes[] | {id: .databaseId, author: .author.login, url, body}]}'
+gh api --paginate 'repos/<owner>/<repo>/pulls/<number>/comments?per_page=100' --jq '.[] | {id, in_reply_to_id, path, line, original_line, user: .user.login, html_url, body}'
+gh api graphql --paginate -f owner=<owner> -f name=<repo> -F number=<number> -f query='query($owner: String!, $name: String!, $number: Int!, $endCursor: String) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { id isResolved isOutdated path line originalLine comments(first: 100) { nodes { databaseId author { login } url body } } } } } } }' --jq '.data.repository.pullRequest.reviewThreads.nodes[] | {id, isResolved, isOutdated, path, line, originalLine, comments: [.comments.nodes[] | {id: .databaseId, author: .author.login, url, body}]}'
 ```
 
-- With `--json comments`, `gh issue view` and `gh pr view` give all comments.
+- With `--json comments`, `gh issue view` and `gh pr view` give all comments of the conversation. The review comments of a pull request come from the two review recipes.
+- An outdated review comment has `line: null`. Read its line from `original_line` or `originalLine`.
+- The GraphQL recipe reads the first 100 comments of a thread. For a thread with more, read its comments with the REST recipe.
 - With `--json`, `gh pr checks` exits with 0 also for a failed check. Read `bucket`: `pass`, `fail`, `pending`, `skipping`, or `cancel`.
 - The REST list of review comments has no thread state. Read `isResolved` and the thread `id` from the GraphQL call.
 
@@ -109,4 +111,4 @@ gh release create <tag> --repo <owner>/<repo> --target <full commit SHA> --title
 - The review file holds `commit_id`, `event`, `body`, and `comments`. Each comment has `path`, `line`, `side`, and `body`. With no `event`, the review stays pending.
 - `--add-sub-issue` and `--add-blocked-by` need `gh` 2.94 or later.
 - Push the branch before `gh pr create`.
-- If the head moved, `--match-head-commit` makes the merge fail. Pass no `--admin` and no `--auto`.
+- If the head moved, `--match-head-commit` makes the merge fail. Pass no `--admin` and no `--auto`. Never make a failed merge again, with a new SHA or by the other route. Report the error, and stop.

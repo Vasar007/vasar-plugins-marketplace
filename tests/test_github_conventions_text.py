@@ -76,7 +76,7 @@ class GithubConventionsTextTests(unittest.TestCase):
                 if command.startswith("gh api graphql") and "mutation" in command:
                     continue  # The node ID of a thread names its repository.
                 if command.startswith("gh api graphql"):
-                    self.assertIn("-F owner=<owner> -F name=<repo>", command)
+                    self.assertIn("-f owner=<owner> -f name=<repo> -F number=<number>", command)
                 elif command.startswith("gh api"):
                     self.assertIn("repos/<owner>/<repo>/", command)
                 elif command.startswith("gh repo view"):
@@ -121,6 +121,9 @@ class GithubConventionsTextTests(unittest.TestCase):
         for part in RULE_5_PARTS:
             with self.subTest(part=part):
                 self.assertIn(part, rule)
+
+    def test_a_failed_merge_is_not_made_again(self):
+        self.assertIn("Never make a failed merge again, with a new SHA or by the other route. Report the error, and stop.", self.skill)
 
     def test_a_step_that_names_its_route_keeps_it(self):
         # The workflows that still name their own GitHub steps rely on this sentence until issue #492.

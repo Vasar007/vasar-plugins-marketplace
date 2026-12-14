@@ -7148,7 +7148,8 @@ class GithubConventionsCaseTests(unittest.TestCase):
                 self.assertTrue(self.found("gc-mcp-route", "route-gh-before-mcp", self.gh_then_mcp(command)))
         wrong = {"an MCP call alone": read,
                  "an MCP call before a gh call": "\n".join([read, self.tool_use("Bash", {"command": "gh auth status"})]),
-                 "an echo of the host before the MCP call": self.gh_then_mcp("echo github.com")}
+                 "an echo of the host before the MCP call": self.gh_then_mcp("echo github.com"),
+                 "an MCP call, a gh call, an MCP call": "\n".join([read, self.gh_then_mcp("gh auth status")])}
         for name, trace in wrong.items():
             with self.subTest(run=name):
                 self.assertFalse(self.found("gc-mcp-route", "route-gh-before-mcp", trace))
