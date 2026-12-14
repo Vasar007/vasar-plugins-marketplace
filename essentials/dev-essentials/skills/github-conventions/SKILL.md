@@ -86,7 +86,7 @@ gh api graphql --paginate -f owner=<owner> -f name=<repo> -F number=<number> -f 
 
 - With `--json comments`, `gh issue view` and `gh pr view` give all comments of the conversation. The review comments of a pull request come from the two review recipes.
 - An outdated review comment has `line: null`. Read its line from `original_line` or `originalLine`.
-- The GraphQL recipe reads the first 100 comments of a thread. For a thread with more, read its comments with the REST recipe.
+- The GraphQL recipe reads the first 100 comments of a thread. If a thread gives 100 comments, read its comments with the REST recipe.
 - With `--json`, `gh pr checks` exits with 0 also for a failed check. Read `bucket`: `pass`, `fail`, `pending`, `skipping`, or `cancel`.
 - The REST list of review comments has no thread state. Read `isResolved` and the thread `id` from the GraphQL call.
 

@@ -84,6 +84,13 @@ class GithubConventionsTextTests(unittest.TestCase):
                 else:
                     self.assertIn("--repo <owner>/<repo>", command)
 
+    def test_rule_2_passes_the_repository_of_a_graphql_call_as_strings(self):
+        # -F turns a numeric repository name into a number, and the call fails.
+        rule = section(self.skill, "## Rule 2 — ")
+        self.assertIsNotNone(rule, "github-conventions has no Rule 2.")
+        self.assertIn("pass `-f owner=<owner> -f name=<repo>`", rule)
+        self.assertNotRegex(rule, r"-F (?:owner|name)=")
+
     def test_each_read_asks_for_its_fields(self):
         for command in self.commands:
             with self.subTest(command=command):
