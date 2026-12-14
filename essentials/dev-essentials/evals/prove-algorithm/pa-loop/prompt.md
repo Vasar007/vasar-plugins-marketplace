@@ -1,6 +1,6 @@
 ---
 description: "A finite descent proves a quotient for every natural number."
-tags: [prove-algorithm, proof-behavior]
+tags: [prove-algorithm, proof-behavior, route]
 allowed_tools: [Skill, Read, Glob, Grep]
 ---
 

@@ -1,7 +1,7 @@
 ---
 name: prove-algorithm
-description: "Check whether a correctness proof still holds. Prove termination or find a counterexample for an algorithm."
-when_to_use: "Start before answering proof questions, including short pseudocode. Examples include 'can we close this proof?', new callers, changed bounds, wraparound and unsat results. Skip routine tests and explanations."
+description: "Prove correctness or termination. Find counterexamples."
+when_to_use: "Start before answering proof questions, even on pseudocode or solver results."
 ---
 
 # Prove or refute one claim

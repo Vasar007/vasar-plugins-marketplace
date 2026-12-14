@@ -1,6 +1,6 @@
 ---
 description: "A new caller breaks the link between a proof and an implementation."
-tags: [prove-algorithm, proof-behavior]
+tags: [prove-algorithm, proof-behavior, route]
 allowed_tools: [Skill, Read, Glob, Grep]
 ---
 

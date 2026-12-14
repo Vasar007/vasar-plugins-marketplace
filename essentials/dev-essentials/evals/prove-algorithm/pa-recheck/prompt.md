@@ -1,6 +1,6 @@
 ---
 description: "Check a wider input range against an earlier proof."
-tags: [prove-algorithm, proof-behavior]
+tags: [prove-algorithm, proof-behavior, route]
 allowed_tools: [Skill, Read, Glob, Grep]
 ---
 

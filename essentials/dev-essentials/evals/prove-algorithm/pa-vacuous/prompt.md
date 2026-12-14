@@ -1,6 +1,6 @@
 ---
 description: "The extra assumption excludes all legal inputs."
-tags: [prove-algorithm, proof-behavior]
+tags: [prove-algorithm, proof-behavior, route]
 allowed_tools: [Skill, Read, Glob, Grep]
 ---
 
