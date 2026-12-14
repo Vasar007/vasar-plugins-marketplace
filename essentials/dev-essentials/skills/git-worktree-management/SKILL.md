@@ -10,7 +10,7 @@ when_to_use: Use it for "create worktree", "list worktrees", "remove worktree", 
 
 Manages git worktrees inside the repo at `.claude/worktrees/<full-branch-ref>/`. Each branch gets its own folder, so you can work on several branches at the same time. Repos usually gitignore this path (`**/.claude/worktrees/`), and Workflow A Step 4 makes sure of it. So worktrees stay out of `git status` and need no cleanup outside the repo.
 
-The script `scripts/worktree.py` of this skill does the fixed git steps: the path rule, the ignore check, `git worktree add` in each of its cases, the bootstrap, `git worktree remove`, and `git worktree prune`. You keep each step that needs a judgment, a question to the user, or a GitHub MCP tool. The script needs Python 3.8 or later and git 2.31 or later. On Windows, run it in the Bash tool (Git Bash). It asks for no input, and it refuses each path outside `.claude/worktrees/`.
+The script `scripts/worktree.py` of this skill does the fixed git steps: the path rule, the ignore check, `git worktree add` in each of its cases, the bootstrap, `git worktree remove`, and `git worktree prune`. You keep each step that needs a judgment, a question to the user, or a GitHub call. The script needs Python 3.8 or later and git 2.31 or later. On Windows, run it in the Bash tool (Git Bash). It asks for no input, and it refuses each path outside `.claude/worktrees/`.
 
 ---
 
@@ -174,14 +174,14 @@ Present the output showing path, branch, and commit hash. Note which entry is th
 
 ## Workflow C: Removing a Single Worktree
 
-**Whoever runs this workflow executes it**. If you were dispatched to remove a worktree, run Steps 1 to 3 yourself. Do not dispatch another subagent for the removal (see `dev-essentials:subagent-orchestration` Rule 7). Also read the PR status of Step 1 yourself. `dev-essentials:subagent-orchestration` Rule 4 allows one small GitHub MCP call without a subagent.
+**Whoever runs this workflow executes it**. If you were dispatched to remove a worktree, run Steps 1 to 3 yourself. Do not dispatch another subagent for the removal (see `dev-essentials:subagent-orchestration` Rule 7). Also read the PR status of Step 1 yourself. `dev-essentials:subagent-orchestration` Rule 4 allows one small GitHub call without a subagent.
 
 ### Step 1: Check PR status before removing
 
 **Default rule:** a worktree must stay until its PR is merged. Before the removal, find out the PR status:
 
-- If you know the PR, read its status through GitHub MCP (see `dev-essentials:github-conventions`). Else, ask the user for the PR ID or URL.
-- Find out whether the PR is merged (GitHub: `merged: true`, or `state: closed` with `merged_at` set).
+- If you know the PR, read its state with the `gh pr view` recipe of `dev-essentials:github-conventions`. Else, ask the user for the PR ID or URL.
+- Find out whether the PR is merged.
 
 **User-directed override**. If the user explicitly asks to remove this specific worktree, continue, also if the PR is still open or no PR exists. Examples of such a request: "remove this worktree", "clean up the worktree", and "you can drop the worktree now". Tell the user that the worktree goes away before the PR is merged. Then continue to Step 2.
 
@@ -258,12 +258,12 @@ For each secondary worktree (path contains `.claude/worktrees/`), derive its bra
    Example: `/repo/.claude/worktrees/feature/tasks/1370383-foo` → `feature/tasks/1370383-foo`.
 
 2. **Determine PR status via the appropriate platform:**
-   - **GitHub:** call `mcp__plugin_github_github__list_pull_requests` with `owner`, `repo`, `head: "<owner>:<branch-ref>"`, and `state: "all"`. The default state lists open PRs only, and GitHub ignores a `head` value without the `<owner>:` prefix. Get `owner` and `repo` as `dev-essentials:github-conventions` Rule 1 says, and pass them on every call (Rule 2). The list can show `merged: false` for a merged PR. So read each PR that comes back with `mcp__plugin_github_github__pull_request_read` (`method: "get"`, `pullNumber`). If the PR has `merged: true`, or if it has `state: closed` and a non-null `merged_at`, the worktree is eligible for removal.
-   - **Other platforms:** use the equivalent task-provider MCP server. If no MCP tool is available for the platform, **stop and ask the user** for the PR status for that specific worktree.
+   - **GitHub:** list the PRs of the branch ref with the `gh pr list --head` recipe of `dev-essentials:github-conventions`. Get `owner` and `repo` as its Rule 1 says. A merged PR makes the worktree eligible for removal. If the list does not say whether a PR is merged, read that PR.
+   - **Other platforms:** use an MCP server of that platform that the session has. If none is there, **stop and ask the user** for the PR status of that worktree.
 
 3. **Apply the merged filter**. If the PR status that you read does not say that the PR is merged, the worktree is not eligible for removal. Any other status (open, draft, closed without a merge, or no PR found) means that you must not remove the worktree automatically.
 
-4. **If discovery fails or is ambiguous**, **stop and ask the user** about that specific worktree: its PR status, or whether to remove it. Examples: MCP is not available, several PRs come back for the same source branch, or no PR comes back but the branch looks active. Do not guess or silently skip. In the full mode, do not stop: keep that worktree, and name it in the final report.
+4. **If discovery fails or is ambiguous**, **stop and ask the user** about that specific worktree: its PR status, or whether to remove it. Examples: no route can read the PR, several PRs come back for the same source branch, or no PR comes back but the branch looks active. Do not guess or silently skip. In the full mode, do not stop: keep that worktree, and name it in the final report.
 
 Worktrees with open or undiscoverable PRs must not be removed.
 

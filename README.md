@@ -54,7 +54,7 @@ In Claude Code, try one of these examples. None of them pushes or deletes. A ste
 Use either Codex or Claude Code. The tools you need depend on the plugin and the task.
 
 - `desktop-sounds`: Use a Windows desktop with Windows PowerShell 5.1 and Python 3.11 or later. [Set up local sound packs](./essentials/desktop-sounds/references/windows.md) separately for each client.
-- `dev-essentials`: Pull request reviews need Git and access to GitHub. In Codex, see [GitHub tools](./essentials/dev-essentials/CODEX.md#find-a-tool-or-file). In Claude Code, `/plugin install github@claude-plugins-official` adds the GitHub MCP server. Some workflows, such as `bug-hunt`, `review-loop`, and `merge-worktree-projects`, need Python 3 and a POSIX shell (Git Bash on Windows).
+- `dev-essentials`: The GitHub workflows need Git and the `gh` CLI with a sign-in. A GitHub MCP server is an optional second route. Some workflows, such as `bug-hunt`, `review-loop`, and `merge-worktree-projects`, need Python 3 and a POSIX shell (Git Bash on Windows).
 - `doc-styles`: The style checker needs `python3` on `PATH`. In Codex, run it by hand. Without `python3`, the Claude Code hook skips the check.
 - `dotnet-backend-dev`: Builds and tests need the .NET SDK. In Codex, install `dev-essentials` first. Claude Code installs that dependency for you.
 - `kb`: You need Bash (Git Bash on Windows), Git, and a local clone of the knowledge base. The Codex hooks also need Python 3.10 or later. See the [README of `kb`](./knowledge/kb/README.md) for the setup in each client.

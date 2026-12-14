@@ -8,7 +8,7 @@ When a shared skill names a Claude Code feature, use these rules. Keep the task,
 - For `CLAUDE_SKILL_DIR`, use the folder of that file. For `CLAUDE_PLUGIN_ROOT`, use the folder above `skills/` in that package. Resolve each path before a shell call.
 - For a slash command, read `commands/<name>.md` in the package. Treat the user input as its arguments. Follow the body and apply these same rules. Never run the file as a shell script.
 - For `Read`, `Grep`, and `Edit`, use the available file reader, search tool, and patch tool. Use the shell of the current host.
-- For a named MCP operation, find the equivalent operation in the connected tools. For GitHub, use the connected GitHub tools or an authenticated `gh` where allowed.
+- For a named MCP operation, find the equivalent operation in the connected tools. For GitHub, follow `dev-essentials:github-conventions`: `gh` first, then the connected GitHub tools.
 - For `AskUserQuestion`, use the question tool or ask in chat. Preserve any step that needs approval.
 
 ## Choose a reviewer

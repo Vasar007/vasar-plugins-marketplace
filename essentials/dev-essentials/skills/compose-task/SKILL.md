@@ -10,7 +10,7 @@ Write concise task descriptions at the architecture level for project planning. 
 
 Focus on **what** and **why**, not on implementation details. The maximum length is **2000 characters** in all modes.
 
-The modes `draft` and `response` need only file tools. The mode `create` needs the GitHub MCP tools (`mcp__plugin_github_github__*`). If they are missing, stop, and ask the user to reconnect them with `/mcp` (`dev-essentials:github-conventions` Rule 5).
+The modes `draft` and `response` need only file tools. The mode `create` makes its GitHub calls by `dev-essentials:github-conventions`. If no route of its Rule 5 works, stop, and tell the user.
 
 ## Mode Parameter
 
@@ -86,7 +86,7 @@ Write the title and the body as section 1 (Creating a Draft or Response) says, a
 
 ## Critical Rules
 
-1. **Never create an issue without explicit `mode: create`.** `draft` and `response` modes never call any GitHub MCP tool (read or write).
+1. **Never create an issue without explicit `mode: create`.** `draft` and `response` modes make no GitHub call (read or write).
 2. **No invented issue numbers or URLs.** Only report issue numbers and URLs that appear in actual API responses. If the read-back fails, report the failure.
 3. **Never infer or substitute `owner/repo`.** Use the values that the user supplied, verbatim (see `dev-essentials:github-conventions` Rule 1).
 4. **No implementation details**: no line-by-line code changes, no implementation steps, no code blocks or snippets, no file paths, and no specific class or interface names. Do not use jargon such as "inject", "inherit from", or "implement interface".

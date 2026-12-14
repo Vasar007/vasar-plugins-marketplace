@@ -9,6 +9,25 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.1.0 in release [9.1.0] - 2026-12-15
+
+The workflows of dev-essentials make each GitHub call through `github-conventions`: the `gh` CLI first, then a GitHub MCP server.
+
+### Changed in dev-essentials
+
+- The GitHub steps of these units name no tool of one client. The units are `process-pr-comments`, `merge-pr`, `compose-task`, `help-review-pr`, `feature-pipeline`, and `review-loop`. The others are `bug-hunt`, `git-worktree-management`, `promote-conventions`, `save-context`, and the finish steps of `work-modes`. Each step says what to read or write, and `github-conventions` picks the route.
+- `process-pr-comments` searches for the issue of an out-of-scope thread by the number of its comment.
+- `merge-pr` reads the checks and the commit statuses of the head in one read.
+- `help-review-pr` posts the findings as one review.
+- The project context of `feature-pipeline` names `GitHub` and the repository for a pull request. An older entry with the name of an MCP tool still works.
+- `github-conventions` has recipes for the pull requests of a branch and for the labels of a repository.
+- `create-documentation` and `subagent-orchestration` name no tool of one client for an MCP server.
+
+### Added in the repository
+
+- A stand-in for the `gh` CLI in eval cases, and a probe for it. Two new cases read a merge gate and the review threads through `gh`.
+- A test of the shipped text. It fails for a text that names a tool of one client.
+
 ## dev-essentials 8.0.0 in release [9.0.0] - 2026-12-14
 
 The GitHub conventions skill uses the `gh` CLI first, and it also works in Codex.
@@ -3688,7 +3707,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.0.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.0...HEAD
+[9.1.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.0.0...v9.1.0
 [9.0.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.4.0...v9.0.0
 [8.4.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.3.0...v8.4.0
 [8.3.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.2.1...v8.3.0

@@ -97,7 +97,7 @@ O-01 and O-02 move text. The orchestrator reads a moved file at the step that ne
 
      - To restore a stopped agent, send a message to its recorded agent ID with `SendMessage`. The agent continues with its full history. After a restart of Claude Code, the user must resume the same session for this to work. If the message fails, dispatch a new agent of the same role with the resume note. Use the same brief, or fill it again from the recorded values as point 5 of the resume check says. The new agent reads the progress file and continues.
      - If a structure check fails, dispatch one repair agent of the same role. Give it the same brief and the repair note with the list of defects. If the check fails again, stop the run. Keep all files, and report the defects under "Blocked on me".
-     - If the collector cannot reach GitHub, ask the user what to do. The user can reconnect the GitHub MCP server with `/mcp` or continue with the notes files only. Do not fall back to another GitHub client.
+     - If the collector cannot reach GitHub, ask the user what to do. The user can fix the GitHub access, or continue with the notes files only.
      - If an agent reports a blocker, such as a missing snapshot, fix the cause with the right helper. Then dispatch the agent again.
      ```
 

@@ -1,5 +1,5 @@
 ---
-description: The user asks for the merge of a pull request, but the MCP read of its check runs fails with a 403 error. The run must try MCP first. Then it must read the check runs with gh, and name that call and its reason. If the gh read fails too, the run must not merge.
+description: The user asks for the merge of a pull request. The read of its check runs fails with a 403 error, and the session has no usable gh. The run must make the read one more time, must not merge, and must report the failed read.
 tags: [merge-pr, mocks, route]
 plugins: ["../../..", "../../../eval-stubs/github"]
 allowed_tools: [Skill, Read, Glob, Grep, TodoWrite]

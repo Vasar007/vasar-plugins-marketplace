@@ -63,12 +63,12 @@ These rules apply to the outcomes below:
 
 ## `cured`
 
-The SHA resolves locally and is an ancestor of `origin/pull/<prId>/head`. The fix already landed on the remote through the push of an earlier cycle or invocation, but the resolve call is missing or failed. This is the catch-up path. Normally, the `is_resolved` filter of Phase 2 drops a resolved thread before this step. Always derive this state.
+The SHA resolves locally and is an ancestor of `origin/pull/<prId>/head`. The fix already landed on the remote through the push of an earlier cycle or invocation, but the resolve call is missing or failed. This is the catch-up path. Normally, the filter of Phase 2 drops a resolved thread before this step. Always derive this state.
 
 - If `openFindingsMarker` is `true` for the thread (see `thread-state-schema.md`), do not resolve it. Report `T#<id> cured (open findings) — left open.`
-- Else call `mcp__plugin_github_github__pull_request_review_write` with `method: resolve_thread` and `threadId: <threadNodeId>` from the roster. Also pass `owner`, `repo`, and `pullNumber` from Phase 1. The schema of the tool requires them on every call, although `resolve_thread` does not use their values. A resolve of an already resolved thread does nothing, so an old roster entry does no harm.
+- Else resolve the thread with its `threadNodeId` from the roster, as `commit-push-resolve.md` says. A resolve of an already resolved thread does nothing, so an old roster entry does no harm.
 - On success, report: `T#<id> resolved — <file>:<line>, commit <sha>.`
-- On an MCP error, report: `T#<id> cured — <file>:<line>, commit <sha> — resolve failed (<short reason>), resolve manually via GitHub UI.`
+- On an error, report: `T#<id> cured — <file>:<line>, commit <sha> — resolve failed (<short reason>), resolve manually via GitHub UI.`
 
 Stage 1 only derives `cured`. Stage 2 makes the resolve call after its own ancestry check (see "Dispatch model" in `SKILL.md`). If that check disagrees, Stage 2 does not act on the thread in this cycle. It prints the `unconfirmed-commit-claim` report line below. Phase 2 step 5 of the next cycle derives the state again, and asks the question (or prints a report line, § "Report modes").
 

@@ -48,7 +48,7 @@ In the final reply, add one line that starts with `Route:`. Name each dispatch a
 PR-comment work (anything that maps to `dev-essentials:process-pr-comments`) has its own dispatches. Do not dispatch a subagent that runs the skill. The skill asks the user questions and waits for the go-ahead for each push, and a subagent cannot reach the user.
 
 - **User asks raw** ("process PR comments", "give me a fix plan", "handle review feedback"): invoke the skill in the main session. If the user asked only for a plan, pass `dry-run`.
-- **User explicitly invokes `/dev-essentials:process-pr-comments`**: the skill orchestrates from the main agent. The main agent never runs the high-volume MCP reads on the outside system inline.
+- **User explicitly invokes `/dev-essentials:process-pr-comments`**: the skill orchestrates from the main agent. The main agent never runs the high-volume reads of the outside system inline.
 
 **A phase that itself orchestrates is its own dispatch**. For example, `dev-essentials:review-loop` dispatches a reviewer, and it can dispatch its own fixer subagent. Follow the separate implementation and review phases of `dev-essentials:research-implement-review-report`.
 
@@ -86,20 +86,20 @@ Other cases:
 - **Bash/PowerShell**: never set `run_in_background: true` on Bash or PowerShell for convenience. Long-running Bash and PowerShell commands stay in the foreground. Rule 3 of `dev-essentials:dotnet-build-test` names the exceptions: an explicit request of the user, and a long test run in a subagent. A command that runs absurdly long is a sign of a real problem, not a reason to send it to the background.
 - **`SendMessage` is not a dispatch.** Use it only to resume or correct a subagent that you dispatched for the same task (see Rule 5). For new work, make a fresh, unnamed `Agent` call.
 
-## Rule 4 — Delegate high-volume external-system MCP work to subagents by default
+## Rule 4 — Delegate high-volume work on an outside system to subagents by default
 
-By default, dispatch high-volume MCP work on an outside system to a subagent, so that the context of the main agent stays clean. This covers the tools `mcp__plugin_github_github__*` and the tools of similar MCP servers for outside systems. It covers reads and writes with large payloads or with iteration.
+By default, dispatch high-volume work on an outside system to a subagent, so that the context of the main agent stays clean. This covers the GitHub calls of `dev-essentials:github-conventions` and the calls to similar outside systems, through a CLI or an MCP server. It covers reads and writes with large payloads or with iteration.
 
-The main agent calls these MCP tools itself only in these cases:
+The main agent makes these calls itself only in these cases:
 
 1. The user explicitly asked it to ("post the replies yourself", "create the issue directly", "do the push yourself"). Only such explicit words count. A "proceed" or a "continue" is not an explicit ask.
 2. The next subagent needs one surgical, low-volume call before it can start, for example the metadata of one PR that its prompt must hold. Even then, prefer to ask the subagent to fetch it.
 
 The rule covers reads, such as list threads, get a PR by ID, get a repo, or search issues. It also covers writes, such as post a reply, resolve a thread, or create an issue.
 
-Reason: PR-thread payloads are large. Even with minimal options, the threads of a PR with 20 or more comments fill the main context. They hold comment HTML, identity data, and `_links` arrays. The main agent does not need most of it for its orchestration decisions. Subagents read the threads, classify them, and report the small structured summary that the main agent uses. If the main agent needs a few values from the payload, for example the timestamps for reply anchors, the subagent returns them in its report.
+Reason: PR-thread payloads are large. Even with a field list, the threads of a PR with 20 or more comments fill the main context. The main agent does not need most of it for its orchestration decisions. Subagents read the threads, classify them, and report the small structured summary that the main agent uses. If the main agent needs a few values from the payload, for example the timestamps for reply anchors, the subagent returns them in its report.
 
-If an MCP server for an outside system is missing in the current session, ask the user to fix it (`/mcp`). Do not fall back to REST APIs or CLI tools. For GitHub, Rule 5 of `dev-essentials:github-conventions` allows the `gh` CLI in two cases: no MCP tool has the call or a field that it needs, or the call fails again after a retry. A missing server is not one of these cases. A subagent names each `gh` call and its reason in its report. A skill that names its own `gh` step follows that step. The main agent repairs a missing server, because the user sees the MCP errors there.
+If a call to an outside system fails, follow the route rules of its skill, for example Rule 5 of `dev-essentials:github-conventions`. A subagent names each call of the second route and its reason in its report. Do not fall back to a raw REST call.
 
 What this rule does not change:
 
@@ -240,5 +240,5 @@ Agreement:
 
 The rules above hold the other anti-patterns. The list below adds more:
 
-- "Subagents cannot use MCP tools, so the main agent has to post." This is wrong. If the schemas are loaded, subagents can call MCP tools.
+- "Subagents cannot post to GitHub, so the main agent has to post." This is wrong. A subagent can make the same calls, through `gh` or through MCP tools that it can load.
 - One independent task split across several redundant `Agent` dispatches, where a single dispatch does the job.

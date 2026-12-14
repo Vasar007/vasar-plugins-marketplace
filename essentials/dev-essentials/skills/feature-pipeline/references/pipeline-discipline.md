@@ -15,6 +15,6 @@ At any stage, you can find a schema error, a failed manifest validation, or a mi
 If the MCP server of the task provider fails, answer these questions before you look at the install state or advise a restart:
 
 1. Does the server fail only in this session, or also in other Claude sessions that run at the same time?
-2. Which terminal hosts Claude Code? Warp and other sandboxed terminals isolate MCP child processes.
+2. Which terminal hosts the session? Warp and other sandboxed terminals isolate MCP child processes.
 
 If the host can isolate subprocesses, advise a plain OS terminal (cmd, pwsh, or Windows Terminal), not a restart in place.

@@ -38,10 +38,10 @@ Before you read any code, collect every available source of information about th
 If the Task Context says `Source: request`, skip items 1, 2, and 4 of this phase. The request text in the Description is the whole task.
 
 1. **Provider comments and metadata**
-   - Use the task provider MCP server from the Project Context section above, and the methods that the master agent selected. Fetch the comments, the linked context, and any other provider metadata of this task.
+   - Use the calls of the task provider that the master agent selected. For GitHub Issues, make them by `dev-essentials:github-conventions`. Fetch the comments, the linked context, and any other provider metadata of this task.
 
 2. **Linked tasks (recursive, on demand)**
-   - Find out whether the task links to other items (parent, child, related, predecessor, and others) through the task provider MCP server.
+   - Find out whether the task links to other items (parent, child, related, predecessor, and others) through the calls of the task provider.
    - For each linked task, fetch its title, description, and status.
    - Use linked tasks to understand the wider context. Examples: a parent epic can clarify the overall goal. A related bug can explain edge cases. A predecessor task can hold design decisions for this task.
    - **Deeper exploration:** a linked task can point to context that is still unclear. Then follow its links too. There is no hard depth limit. Continue while each hop adds useful context to the current task. If more links add no new information, stop.
@@ -54,7 +54,7 @@ If the Task Context says `Source: request`, skip items 1, 2, and 4 of this phase
 
 4. **Attachments**
    - For each attachment URL above:
-     - A task provider link: fetch it through the task provider MCP server tools from the Project Context. Examples: GitHub MCP `issue_read` for GitHub issues, or the equivalent tool of your provider for Jira or Linear.
+     - A task provider link: fetch it with the calls of the task provider. Examples: the `gh issue view` recipe of `dev-essentials:github-conventions` for a GitHub issue, or the tool of the MCP server of your provider for Jira or Linear.
      - Another URL: fetch it with WebFetch or the closest equivalent tool.
    - Summarize what you found in each attachment.
 

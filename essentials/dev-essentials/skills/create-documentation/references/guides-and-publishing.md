@@ -41,10 +41,7 @@ Get these values from the user. If a required value is missing, stop and ask for
 Before publishing:
 
 1. Make sure that the heading levels follow "Documentation Style".
-2. Find the MCP servers that are available in the current session. Look for tool names that match `mcp__<server>__*`. Pick the server that matches the target platform. Typical names:
-   - `mcp__mcp-atlassian-cloud__*`: Confluence cloud
-   - `mcp__mcp-atlassian-local__*`: Confluence self-hosted
-   - Any other documentation MCP server that the user configured
+2. Find the MCP servers of the session, and pick the server that matches the target platform. Examples are a Confluence server, for the cloud or for a self-hosted site, and any other documentation server that the user configured.
 3. **Inspect the tool schema of the chosen server** before the call. Parameter names differ between servers, so do not assume them. For Confluence cloud, the create-page tool typically expects `cloudId`, `spaceId`, `title`, `parentId`, `status`, `contentFormat`, and `content`. The local server uses `spaceKey` and `parentPageId`. Treat an ID that the user mentioned as a value from the user. This also holds for an example ID in a configuration, such as a `cloudId` or a `spaceId`. Do not hardcode it.
 4. For an existing page, read the current revision. Prepare the smallest edit that the server supports. If a preview is available, inspect it. If it differs from the intended edit, stop.
 5. Call the selected MCP tool. If the tool accepts a source revision for an update, use the one you read. On a conflict, stop.

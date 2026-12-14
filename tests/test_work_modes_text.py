@@ -287,11 +287,9 @@ class FinishStepTests(unittest.TestCase):
         self.assertEqual(positions, sorted(positions))
         for sentence in ("Never force the push, and never pass `--no-verify`.",
                          "Dispatch the agent `dev-essentials:pr-composer`.",
-                         "Call `mcp__plugin_github_github__create_pull_request` with `owner`, `repo`, `base` (the base branch of the run), "
-                         "`head` (the branch), `title`, and `body`.",
+                         "5. Open the pull request with the `gh pr create` recipe of `dev-essentials:github-conventions`. Pass the base branch of the run, the branch, the title, and the body.",
                          "If the call fails, report the error and the pushed branch, and end the run.",
-                         "1. Look for an open pull request of the branch. Call `mcp__plugin_github_github__list_pull_requests` with "
-                         "`owner`, `repo`, `head` set to `<owner>:<branch>`, `state` set to `open`, and `perPage` set to `30`.",
+                         "1. Look for an open pull request of the branch with the `gh pr list --head` recipe of `dev-essentials:github-conventions`.",
                          "If a found pull request has the base branch of the run as its base, use it. "
                          "Skip the rest of step 4, and say so in the finish report. "
                          "If each found pull request has another base, do no later step. Outside the full mode, ask the user (hard stop 6). "
@@ -511,7 +509,7 @@ class PullRequestFieldTests(unittest.TestCase):
         text = read(FIELDS)
         order = ["If `gh auth status --active --hostname github.com` exits with 0",
                  "`gh issue view <issue> --repo <owner>/<repo> --json labels --jq '.labels[].name'`",
-                 "`gh label list --repo <owner>/<repo> --limit 1000 --json name --jq '.[].name'`",
+                 "List them with the `gh label list` recipe of `SKILL.md`",
                  "`gh pr edit <number> --repo <owner>/<repo> --add-assignee '@me' --add-label '<label>'`",
                  "update the pull request with the MCP tool that updates an issue",
                  "4. Read the pull request one more time",

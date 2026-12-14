@@ -63,7 +63,7 @@ Prompt template:
 You are building a fact map of a large review target. A reviewer will read the map to decide where
 to look, so the reviewer does not have to read everything. You map. You do not review.
 
-Target: <branch diff origin/<base>...HEAD | PR <id> via GitHub MCP | commit range | file set>
+Target: <branch diff origin/<base>...HEAD | PR <id> via GitHub | commit range | file set>
 <Include exactly what Phase 1 already resolved: branch/PR refs, or the file list, per the
 target's resolution row in SKILL.md Phase 1. Do not ask the subagent to re-resolve the target.>
 
@@ -95,7 +95,7 @@ Areas, from the script group_diff.py. Map the files area by area. Do not regroup
 <AREAS>
 
 Tasks:
-1. <If target=pr: call `pull_request_read` per `dev-essentials:github-conventions` (explicit
+1. <If target=pr: read the PR per `dev-essentials:github-conventions` (explicit
    `owner` and `repo` on the call).>
 2. Run: git diff --stat <range>; git log --oneline <range>. Then run
    git diff -U0 <range> -- <path> for one area or one file at a time. For a renamed file, pass

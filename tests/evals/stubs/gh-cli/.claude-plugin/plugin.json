@@ -1,0 +1,1 @@
+{"name": "gh-cli", "version": "0.0.0", "description": "Stand-in for the gh CLI in eval cases. Its bin/gh answers from the files of the case."}

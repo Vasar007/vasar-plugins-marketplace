@@ -12,13 +12,15 @@ The section "New and imported units" of [`AGENTS.md`](../AGENTS.md) says which c
 | `evals/<suite>/<case>/` of a plugin | The behavior cases of a suite. The tag is the name of the suite |
 | `evals/probes/` of a plugin | The probes of the run environment, with the tag `probe` |
 | `evals/_lib/` of a plugin | The shell functions that the scaffolds source |
-| `tests/evals/stubs/` | The stand-in plugins `github`, `pickup` and `simple-english` |
+| `tests/evals/stubs/` | The stand-in plugins `github`, `gh-cli`, `pickup` and `simple-english` |
 
 A unit is a skill, an agent, or a command. Some units have the same trigger words in their descriptions. For each such pair, a trigger case tests that the right unit starts. A near-miss case tests that the unit does not start for the words of the other unit. A grader with the name `<unit>-not-fired` tests that another unit did not start.
 
 In `dotnet-backend-dev`, `evals/_lib/git-fixture.sh` and `evals/_lib/dotnet-fixture.sh` are git symlinks to the files of `essentials/dev-essentials/evals/_lib/`. In `meetings`, `evals/_lib/git-fixture.sh` is such a link too. Change only the files in `dev-essentials`. On Windows, a clone makes real links only with `core.symlinks=true`, and with the Developer Mode of Windows or a shell with administrator rights. Without them, a test names the fix.
 
 The stand-ins are outside the plugin folders, because the claude.ai sync skips a plugin with a second manifest. They are not in `evals/`, because `claude plugin eval` refuses a plugin in the eval folder of the case. The stand-in `simple-english` is a byte copy of simple-english 2.1.1. If a newer simple-english is installed, a test fails, so that the copy does not fall behind in silence.
+
+The stand-in `gh-cli` puts a `bin/gh` script on the `PATH` of the Bash tool while the plugin is loaded. A case lists it as `../../../eval-stubs/gh-cli` in `plugins`. The scaffold of the case writes its answers into the folder `.gh-stand-in/`, with one JSON file for each call. It also adds the folder to `.git/info/exclude`. The name of a file is the positional words of the call joined with `-`. For example, `gh pr view 42` reads `pr-view-42.json`. The script refuses each write, such as `gh pr merge` or a GraphQL mutation, and it makes no network call. A call with no answer file exits with 1. A run that loads no `gh-cli` stand-in has no `gh` at all. The probe `probe-gh-stand-in` checks that the script is on the `PATH`, also for a subagent. Run it before the cases `mp-gh-gate` and `ppc-gh-threads`.
 
 ## The tests of the cases
 

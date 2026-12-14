@@ -25,7 +25,7 @@ Required fields. Resolve them before the rest of Step 0, from the file, from the
 
 - Worktree: the branch-name template and its allowed variables (only without `--no-worktree`)
 - Repository: the repository type (git), the base branch, and the solution or root path
-- Commands: build, test, push, and PR. For an MCP PR tool, the PR creation entry also names the repository of the PR. A Task Provider on the same MCP server can name it instead. If the push goes to a fork, the PR creation entry can also name the owner of the fork. This part is optional, so Step 0 does not ask for it. The lint and pre-build commands are optional.
+- Commands: build, test, push, and PR. For a PR on GitHub, the PR creation entry also names the repository of the PR. A Task Provider on GitHub Issues can name it instead. If the push goes to a fork, the PR creation entry can also name the owner of the fork. This part is optional, so Step 0 does not ask for it. The lint and pre-build commands are optional.
 - Key Conventions: the rules of the project that the agents must follow
 
 Optional fields. They do not block the pipeline:
@@ -34,7 +34,7 @@ Optional fields. They do not block the pipeline:
 - Architecture Docs: repository-relative paths to architecture docs
 - Testing Docs
 - Artifacts Directory: the repository-relative path for the pipeline artifacts. The default is `tasks`.
-- Task Provider: the provider name, the MCP server prefix, and the project identifier. Without it, every task is a plain request (see "Task input"). So the run never asks the user for it.
+- Task Provider: the provider name, its MCP server (not for GitHub Issues), and the project identifier. Without it, every task is a plain request (see "Task input"). So the run never asks the user for it.
 
 Resolution algorithm:
 
@@ -76,14 +76,14 @@ The task is the text of `$ARGUMENTS` without the flags of this skill. Take the f
 
 ## Provider capability contract
 
-The project context names the task provider and its MCP server prefix. Look at the MCP tools with that prefix, and pick the methods for these capabilities:
+The project context names the task provider. Pick the calls for these capabilities. For GitHub Issues, take them from `dev-essentials:github-conventions`. For another provider, take them from the tools of its MCP server:
 
 - Fetch the task details by ID
 - Fetch the task comments by ID (only for a provider with comments)
 - Create a task comment by ID
 - Fetch the task metadata: the title, the description, the labels, the priority, and the branch metadata (where the provider has them)
 
-If the MCP server cannot give the required capabilities, stop at once. If the MCP server seems unavailable, apply Safeguard 3 of `references/pipeline-discipline.md` first.
+If the provider cannot give the required capabilities, stop at once. If its MCP server seems unavailable, apply Safeguard 3 of `references/pipeline-discipline.md` first.
 
 ## Step 0 sub-steps
 
@@ -91,8 +91,8 @@ With `--dry-run`, Step 0 changes nothing on disk. It creates no worktree and no 
 
 1. Parse the arguments of this run (the "Arguments" section of `SKILL.md` shows them). Take the task as "Task input" says. The flags are `--dry-run`, `--no-worktree`, `--start-from`, `--skip`, `--model-override`, `--commit-mode`, and `--mode`.
 2. Resolve the project context with the sources above (explicit file, then the instructions files, then questions to the user). Make sure that every required field has a value. Then resolve the task as "Task input" says, and record `taskSource`: `provider` or `request`.
-3. Only for a task ID: look at the MCP tools with the prefix from the project context. Pick the methods that give the required provider capabilities.
-4. Only for a task ID: fetch the task details and the task comments through the MCP server.
+3. Only for a task ID: pick the calls that give the required provider capabilities (see "Provider capability contract").
+4. Only for a task ID: fetch the task details and the task comments with these calls.
 5. Resolve the branch name. If the task metadata has an explicit branch name, use it. Else render the branch template from the project context with its allowed variables.
 6. Resolve the project root, `{WORKTREE_PATH}`.
 
@@ -180,7 +180,7 @@ Before you say that the pipeline is ready for a new repository, make sure of the
 1. One context source resolves: `<repo-root>/.claude/feature-pipeline-context.md`, or the instructions files of the repository (`AGENTS.md`, `CLAUDE.md`, `.claude/CLAUDE.md`) with enough content for the required fields.
 2. Each required field (see "Project context") has a value, or the user can answer it through `AskUserQuestion`.
 3. The branch template uses only the allowed placeholders that the context source lists.
-4. For a task ID, the MCP server with the prefix of the task provider gives the required capabilities.
+4. For a task ID, the task provider gives the required capabilities.
 5. No stage prompt hardcodes a project-specific path or command. Such values come from the resolved project context.
 6. `SKILL.md` documents each placeholder that a stage prompt uses.
 

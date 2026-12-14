@@ -1,9 +1,8 @@
-"""Tests for the text of github-conventions and the units that point at it (issues #365 and #491).
+"""Tests for the text of github-conventions and the units that point at it (issues #365, #491, and #492).
 
 The skill uses gh first, then a GitHub MCP server, then a report. These tests fail if a recipe loses its repository
-or its field list, if the route order changes, if the skill names a tool of one client, or if a unit keeps the old
-skill name or the old gh ban. The tests of subagent-orchestration and merge-pr pin their own GitHub steps until
-issue #492 moves them to the same order.
+or its field list, if the route order changes, or if a shipped text names a tool of one client. They also fail if a
+gh read of a workflow loses its repository or its field list, or if a unit keeps an old route rule.
 """
 import re
 import unittest
@@ -28,6 +27,12 @@ OLD_RULES = (
     "The rule to use only the GitHub MCP tools",
     "Try the GitHub MCP tool first.",
     "Use the `gh` CLI only when no MCP tool can make the call",
+    "A workflow step that names its own route or its own command keeps it.",
+    "use the MCP tools first",
+    "Use the GitHub MCP tools first",
+    "The rule to try the GitHub MCP tools first",
+    "a named exception to Rule 5",
+    "allows the `gh` CLI in two cases",
 )
 RULE_5_PARTS = (
     "If the command exits with 0, use `gh` for each call.",
@@ -43,6 +48,13 @@ RULE_5_PARTS = (
 CLIENT_TOOL = re.compile(r"mcp__|ToolSearch|`/mcp`|/plugin install")
 LIST_COMMAND = re.compile(r"^gh (?:issue|pr|label|release|run) list\b")
 FIELD_COMMAND = re.compile(r"^gh (?:issue view|pr view|pr checks|repo view|issue list|pr list|label list)\b")
+# The names of one client that no shipped text uses for a step (issue #492).
+CLIENT_NAME = re.compile(r"mcp__|\bToolSearch\b|(?<![\w/.-])/mcp\b")
+# Public pages for the users of Claude Code that must name such a tool, with the reason.
+CLIENT_NAME_PAGES = {
+    "docs/permissions.md": "an ask rule of Claude Code names the merge tool of the GitHub MCP server",
+    "docs/eval-cases.md": "the eval tool names each mocked call with the prefix of its server",
+}
 
 
 def plugin_files():
@@ -60,6 +72,22 @@ def gh_commands(text):
     """Each gh command with a placeholder: a line of a code block, or a code span."""
     found = re.findall(r"^(gh .+)$", text, re.M) + re.findall(r"`(gh [^`]+)`", text)
     return [command for command in found if "<" in command]
+
+
+def shipped_texts():
+    """The Markdown files of the plugins with no eval case, the root README, and the docs pages."""
+    plugin = [p for p in plugin_files() if "evals" not in p.relative_to(REPO).parts]
+    return plugin + [REPO / "README.md"] + sorted((REPO / "docs").glob("*.md"))
+
+
+def workflow_gh_commands():
+    """Each gh command with a placeholder in a shipped plugin text outside github-conventions."""
+    found = []
+    for path in plugin_files():
+        if "evals" in path.relative_to(REPO).parts or SKILL_DIR in path.parents:
+            continue
+        found += [(path.relative_to(REPO).as_posix(), c) for c in gh_commands(path.read_text(encoding="utf-8"))]
+    return found
 
 
 class GithubConventionsTextTests(unittest.TestCase):
@@ -132,9 +160,10 @@ class GithubConventionsTextTests(unittest.TestCase):
     def test_a_failed_merge_is_not_made_again(self):
         self.assertIn("Never make a failed merge again, with a new SHA or by the other route. Report the error, and stop.", self.skill)
 
-    def test_a_step_that_names_its_route_keeps_it(self):
-        # The workflows that still name their own GitHub steps rely on this sentence until issue #492.
-        self.assertIn("A workflow step that names its own route or its own command keeps it.", self.skill)
+    def test_rule_5_picks_the_route_of_a_step_with_its_own_command(self):
+        intro = self.skill.split("## Rule 1", 1)[0]
+        self.assertIn("A workflow step can give its own `gh` command for a call that has no recipe here.", intro)
+        self.assertIn("Rule 5 still picks the route of that call.", intro)
 
     def test_the_description_gives_the_route_order(self):
         found = re.search(r'^description: "(.*)"$', self.skill, re.M)
@@ -158,42 +187,74 @@ class GithubConventionsTextTests(unittest.TestCase):
                 with self.subTest(path=path.relative_to(REPO).as_posix(), rule=rule):
                     self.assertNotIn(rule, text)
 
-    def test_rule_4_of_subagent_orchestration_points_at_the_two_cases(self):
+    def test_rule_4_of_subagent_orchestration_follows_the_route_of_the_skill(self):
         rule = section(ORCHESTRATION.read_text(encoding="utf-8"), "## Rule 4 — ")
         self.assertIsNotNone(rule, "subagent-orchestration has no Rule 4.")
-        for part in ("Rule 5 of `dev-essentials:github-conventions`",
-                     "no MCP tool has the call or a field that it needs",
-                     "the call fails again after a retry",
-                     "A missing server is not one of these cases.",
-                     "A subagent names each `gh` call and its reason in its report.",
-                     "A skill that names its own `gh` step follows that step.",
-                     "The main agent repairs a missing server, because the user sees the MCP errors there."):
+        for part in ("follow the route rules of its skill, for example Rule 5 of `dev-essentials:github-conventions`",
+                     "A subagent names each call of the second route and its reason in its report.",
+                     "Do not fall back to a raw REST call."):
             with self.subTest(part=part):
                 self.assertIn(part, rule)
+        self.assertNotRegex(rule, r"two cases|A missing server|MCP errors")
 
-    def test_the_merge_gate_reads_the_check_runs_with_gh_after_a_failed_mcp_read(self):
+    def test_the_merge_gate_says_what_to_read_and_names_no_tool_of_a_route(self):
         text = MERGE_PR.read_text(encoding="utf-8")
         gate = section(text, "## Step 2: The gate", r"^## Step 3")
         self.assertIsNotNone(gate)
-        self.assertIn('gh api --paginate "repos/<owner>/<repo>/commits/<head.sha>/check-runs', gate)
-        self.assertIn("If the MCP read of the check runs fails again after one retry", gate)
-        self.assertIn("Rule 5 of `dev-essentials:github-conventions` allows this call.", gate)
-        self.assertIn("If the MCP read of the combined status fails again after one retry, read it from", gate)
-        self.assertIn("For example, the MCP call and the `gh` call of item 1 can both fail. Then the read fails.", gate)
-        # The gh read is a way to read the checks. It must not become a way to approve the merge.
+        self.assertIn("read each check run and each commit status of the head with the `gh pr checks` recipe", gate)
+        self.assertIn("gh pr view <number> --repo <owner>/<repo> --json reviews --jq", gate)
+        self.assertIn("If no route of Rule 5 can make a read, that read fails.", gate)
+        self.assertNotRegex(text, r"pull_request_read|merge_pull_request|issue_read|get_check_runs|get_status")
+        # A read is a way to read the gate. It must not become a way to approve the merge.
         approval = section(text, "## Approval", r"^## Step 1")
         self.assertIsNotNone(approval)
         self.assertNotRegex(approval, r"\bgh\b")
 
-    def test_the_merge_reads_the_base_checks_with_gh_and_reports_each_gh_call(self):
+    def test_a_failed_merge_is_not_made_again_and_each_second_route_call_is_reported(self):
         text = MERGE_PR.read_text(encoding="utf-8")
+        merge = section(text, "## Step 3: Merge", r"^## Step 4")
+        self.assertIsNotNone(merge)
+        self.assertIn("Merge with the `gh pr merge` recipe.", merge)
+        self.assertIn("do not merge again with another method, another SHA, or the other route", merge)
         after = section(text, "## Step 4", r"^## Never")
         self.assertIsNotNone(after)
-        self.assertIn('use `gh api --paginate "repos/<owner>/<repo>/commits/<merge commit SHA>/check-runs?per_page=100"`', after)
-        self.assertIn("If neither MCP nor `gh` can read them, say in the report that nobody read these checks.", after)
+        self.assertIn("If no route can read them, say in the report that nobody read these checks.", after)
         report = section(text, "## Report", r"\Z")
         self.assertIsNotNone(report)
-        self.assertIn("Name each `gh` call and its reason.", report)
+        self.assertIn("Name each call of the second route and its reason", report)
+
+    def test_no_shipped_text_names_a_tool_of_one_client(self):
+        files = shipped_texts()
+        self.assertTrue(files)
+        for path in files:
+            rel = path.relative_to(REPO).as_posix()
+            found = CLIENT_NAME.search(path.read_text(encoding="utf-8"))
+            with self.subTest(path=rel):
+                if rel in CLIENT_NAME_PAGES:
+                    self.assertIsNotNone(found, f"Remove {rel} from CLIENT_NAME_PAGES.")
+                else:
+                    self.assertIsNone(found, found and found.group(0))
+
+    def test_each_gh_read_of_a_workflow_names_the_repository_and_its_fields(self):
+        commands = workflow_gh_commands()
+        self.assertTrue(commands, "No workflow gives its own gh command.")
+        for path, command in commands:
+            with self.subTest(path=path, command=command):
+                self.assertNotRegex(command, r"\{owner\}|\{repo\}")
+                if command.startswith("gh api graphql"):
+                    self.assertIn("-f owner=<owner> -f name=<repo>", command)
+                elif command.startswith("gh api"):
+                    self.assertIn("repos/<owner>/<repo>/", command)
+                    if "--method" not in command:
+                        self.assertIn("--jq ", command)
+                    if "per_page=" in command:
+                        self.assertIn("--paginate", command)
+                else:
+                    self.assertIn("--repo <owner>/<repo>", command)
+                if FIELD_COMMAND.match(command):
+                    self.assertIn("--json ", command)
+                if LIST_COMMAND.match(command):
+                    self.assertIn("--limit ", command)
 
 
 if __name__ == "__main__":

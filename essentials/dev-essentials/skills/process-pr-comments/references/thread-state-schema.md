@@ -39,7 +39,7 @@ The entry shape below is logical. Keep it in any form that works in the turn.
 Rules for writing to the set:
 
 - Add an entry only after the action of the comment, or an explicit decision to skip it, completed without error.
-- After a temporary failure (an MCP timeout, a rejected file write), leave the comment unprocessed, so that the next cycle tries again. A failed post of a pending reply is the case below, not this one.
+- After a temporary failure (a timeout of a GitHub call, a rejected file write), leave the comment unprocessed, so that the next cycle tries again. A failed post of a pending reply is the case below, not this one.
 - A pending reply that missed its batch (Rules in `SKILL.md`) has an entry with `replyPosted: false`. The same session does not handle the comment again, and the reply joins the next batch of the session.
 - A skip because of the `tags` filter is not an "explicit skip". Do not add the comment to the set. A later invocation with other `tags` must see the comment again.
 - A skip of a `[Note]` or untagged comment with no action IS an "explicit skip". Add the comment to the set with `action: "noted"`.
@@ -55,7 +55,7 @@ Fields:
 | `verdict` | AutoReview only | One of the verdicts of `automated-review-verification.md`. |
 | `confidence` | AutoReview only | `high`, `medium`, or `low`. |
 | `replyPosted` | yes | `false` with `dry-run` or `no-reply`, and while the reply is pending (`commit-push-resolve.md` § "When replies post"). |
-| `replyCommentId` | optional | The ID that `add_reply_to_pull_request_comment` returns, for the user to look up. |
+| `replyCommentId` | optional | The ID of the posted reply, for the user to look up. |
 | `editedFiles` | optional | The files that this action touched. Empty for drafts and notes. |
 | `issueNumber` | optional | Set right after `[OutOfScope]` tracking created or found a GitHub issue. This holds also for an issue whose reply did not post. A next try of that reply in the session uses this number, and creates no second issue (`tag-actions.md` § "`[OutOfScope]`"). |
 | `cycleNumber` | yes | Starts at 1, and goes up by one in each cycle. |
@@ -92,7 +92,7 @@ The steps use these commands in the same way. They differ in `<target-ref>`, in 
 | --- | --- | --- | --- | --- | --- |
 | Phase 2 step 5, the first classification (Stage 1, `committed-fix-state.md`) | `origin/pull/<prId>/head` | Yes. Run the fetch of command 1 first. | The SHA from the existing affirmative commit claim of the thread. It becomes `claimedSha`. | Derive `assessedState: cured`. Stage 1 only derives this verdict. By default, Stage 2 makes the catch-up resolve after its own test (row 2), before Phase 3 and Phase 4 of this cycle. If `openFindingsMarker` of the thread is `true`, skip the catch-up resolve. Report `T#<id> cured (open findings) — left open` instead. | Derive `assessedState: unconfirmed-commit-claim`. If the SHA resolves, also run command 2 against `HEAD` for `isAncestorOfHead`. The orchestrating session asks the human and waits, or prints a report line (`committed-fix-state.md` § "Report modes"). The full mode does not skip the question. |
 | Stage 2 test before the catch-up resolve (`SKILL.md` § "Dispatch model") | `origin/pull/<prId>/head` | No. Stage 1 already fetched it in this cycle. | The `claimedSha` field of the report for that thread. | Make the `cured` catch-up resolve as the first action of Stage 2, before Phase 3. If `openFindingsMarker` of the thread is `true`, skip the catch-up resolve. Report `T#<id> cured (open findings) — left open` instead. | Do not resolve, and do not act on the thread in this cycle. Print the `unconfirmed-commit-claim` report line. The next cycle derives the state again. |
-| Phase 4 "Resolve threads and report", the test after the push (`commit-push-resolve.md`) | `<pushed-tip>`: the commit or branch state that the push of this cycle produced, not the remote-tracking ref | No. The push of this cycle is the newest state. | The SHA of the commit of this cycle for that thread. For a carried-over thread, the `claimedSha` that Phase 2 step 5 flagged earlier in this cycle. | Call `resolve_thread`, and report the thread as resolved. A carried-over thread also needs a push-and-resolve answer of the human in this session. See group (b) in `commit-push-resolve.md` § "Resolve threads and report". | Report the thread as still open. Do not guess. |
+| Phase 4 "Resolve threads and report", the test after the push (`commit-push-resolve.md`) | `<pushed-tip>`: the commit or branch state that the push of this cycle produced, not the remote-tracking ref | No. The push of this cycle is the newest state. | The SHA of the commit of this cycle for that thread. For a carried-over thread, the `claimedSha` that Phase 2 step 5 flagged earlier in this cycle. | Resolve the thread, and report it as resolved. A carried-over thread also needs a push-and-resolve answer of the human in this session. See group (b) in `commit-push-resolve.md` § "Resolve threads and report". | Report the thread as still open. Do not guess. |
 
 The report fields `claimedSha`, `shaResolvesLocally`, `isAncestorOfHead`, and `isAncestorOfRemote` carry the result of Phase 2 step 5 forward (see § "Stage 1 report"). They go to the test of Stage 2. In the same cycle, they also go to the resolve step of Phase 4 for a carried-over thread. So no later step has to derive them again from the start. But each later step runs the test again against its own target ref, and does not trust the cached values.
 
@@ -118,7 +118,7 @@ Each later cycle runs only the PR-status recheck of Phase 1 (see § "Session lif
 
 ## Stage 1 report — the Phase 2 → Phase 3 handoff
 
-This report is the contract between Stage 1 and Stage 2 of `SKILL.md` § "Dispatch model". Stage 1 (Phases 1 and 2) returns exactly this shape. Stage 2 (Phases 3 to 5) uses it as its only source of thread data. Stage 2 does not call `pull_request_read` `method: get_review_comments` again. Each field exists so that Stage 2 never has to read a raw review-comment payload of GitHub to act.
+This report is the contract between Stage 1 and Stage 2 of `SKILL.md` § "Dispatch model". Stage 1 (Phases 1 and 2) returns exactly this shape. Stage 2 (Phases 3 to 5) uses it as its only source of thread data. Stage 2 does not read the review threads again. Each field exists so that Stage 2 never has to read a raw review-comment payload of GitHub to act.
 
 The report is not stored and not cached across cycles. Each cycle of a `/loop` run runs Stage 1 again from the start, because the thread state changes between cycles: new replies of reviewers, or a push that lands an earlier SHA. § "Committed-fix detection" follows the same rule.
 
@@ -148,11 +148,11 @@ The report is not stored and not cached across cycles. Each cycle of a `/loop` r
 ```
 
 - `summary` lets the orchestrating session report the cycle counts to the user at once, before Stage 2 starts.
-- `summary.systemNoiseDropped` counts the threads that Phase 2 dropped before the classification. These are the bot comments that Phase 2 step 1 skips, and the threads that GitHub already marks `is_resolved` or `is_outdated` (Phase 2 step 2).
+- `summary.systemNoiseDropped` counts the threads that Phase 2 dropped before the classification. These are the bot comments that Phase 2 step 1 skips. They are also the threads that GitHub already marks as resolved or outdated (Phase 2 step 2).
 - `summary.newComments` counts the comments of this cycle that are not yet in `processedCommentIds`. Stage 1 has every input that it needs for this count. The number feeds the "N new comments" figure in the header of the cycle log (`SKILL.md` Phase 5). So Stage 2 does not have to derive it from the `comments` arrays of the threads.
 - `summary.needsStage2Action` does not count a `pr-commit-no-reply` thread, because Stage 2 takes no action on it. The cycle log (Phase 5) still prints its report line. This holds also for a cycle in which no other thread needs action.
 - `summary.untrustedThreads` counts the threads whose top comment is untrusted (`SKILL.md` Phase 2 step 1). `summary.needsStage2Action` does not count them. `summary.trustRead` names the read of write access: `mcp`, `gh`, `failed`, or `none`. `none` means that no login needed the read. A failed read is not a blocker. If `trustRead` is `failed`, `summary.trustReadError` holds the error text of the last failed read. In the other cases, it is `null`. A comment of a bot in the bot list gets `trusted: true`.
-- `blockers` lists in free text the stop conditions that Stage 1 met and did not settle on its own. These are: `owner` or `repo` not given and not in a URL, the target PR not found, and MCP not available. A failed fetch of the PR head ref (§ "Ancestry check") is one more. Subagents do not talk to the user. So Stage 1 reports the condition, and the orchestrating session asks.
+- `blockers` lists in free text the stop conditions that Stage 1 met and did not settle on its own. These are: `owner` or `repo` not given and not in a URL, the target PR not found, and no GitHub route. A failed fetch of the PR head ref (§ "Ancestry check") is one more. Subagents do not talk to the user. So Stage 1 reports the condition, and the orchestrating session asks.
 - If `blockers` is not empty and `threads` is empty, the orchestrating session does not start Stage 2 in this cycle.
 
 ### Per-thread entry
@@ -197,9 +197,9 @@ The report is not stored and not cached across cycles. Each cycle of a `/loop` r
 
 | Field | Required | Notes |
 | --- | --- | --- |
-| `commentId` / `threadNodeId` | yes | The ID of the top comment, for the `T#` tag and for references to other threads. The node ID of the thread, which `pull_request_review_write` `method: resolve_thread` requires. The two IDs differ. Never use one in place of the other. |
-| `htmlUrl` | yes | The `html_url` that `pull_request_read` returns for the top comment of the thread, word for word. Stage 2 uses it for the T# link and for references to other threads. Never build a URL by hand (`commit-push-resolve.md` § "Reply templates"). |
-| `isResolved` / `isOutdated` | yes | The `is_resolved` and `is_outdated` booleans of the thread from Phase 2 step 2. Unless `include-resolved` is set, an entry that stays in the roster has both `false`. |
+| `commentId` / `threadNodeId` | yes | The ID of the top comment, for the `T#` tag and for references to other threads. The node ID of the thread, which the resolve needs. The two IDs differ. Never use one in place of the other. |
+| `htmlUrl` | yes | The URL that the thread read of Phase 2 returns for the top comment of the thread, word for word. Stage 2 uses it for the T# link and for references to other threads. Never build a URL by hand (`commit-push-resolve.md` § "Reply templates"). |
+| `isResolved` / `isOutdated` | yes | The `isResolved` and `isOutdated` booleans of the thread from Phase 2 step 2. Unless `include-resolved` is set, an entry that stays in the roster has both `false`. |
 | `filePath` / `lineStart` / `lineEnd` | yes | The file path and the line range of the thread (Phase 2 step 3). `null` for a thread with no file context, for example the summary banner of an automated review at PR level. |
 | `tags` | yes | The parsed leading bracket tags in order, without brackets, for example `["ToFix","Performance"]`. If no tag parses, `["Note"]` (the rule for untagged comments in Phase 2 step 4). |
 | `isAutomatedReview` | yes | `true` for a comment with an automated-review header or first-line marker. It sends Stage 2 to Phase 3b, which takes precedence over `tags`. |
@@ -277,10 +277,10 @@ Next cycle in <interval> (via /loop).
 - `no reply (awaiting approval)`: the action did not run, because it needs the approval of a human.
 - `no reply (the human handles it)`: a `pr-commit-no-reply` thread that a commit of the PR names. The run posts no reply for it. With `claimedSha: null`, write `no reply (PR commits not read)`.
 - `no reply (untrusted login)`: the top comment of the thread has `trusted: false`. The run posts no reply for it.
-- `reply failed — <short reason>`: an MCP error. The reply stays pending, and joins the next batch of the session (Rules in `SKILL.md`).
-- `resolved (this cycle's push landed it)`: the fix is committed, replied to, and pushed, and the skill resolved the thread with `pull_request_review_write` `method: resolve_thread` (see `commit-push-resolve.md`).
+- `reply failed — <short reason>`: the post failed. The reply stays pending, and joins the next batch of the session (Rules in `SKILL.md`).
+- `resolved (this cycle's push landed it)`: the fix is committed, replied to, and pushed, and the skill resolved the thread (see `commit-push-resolve.md`).
 - `reply posted, pending push`: the reply posted right before the push, but the push failed. The thread is not resolved yet.
-- `pushed, resolve failed — <short reason>`: the commit is pushed and is on the remote, but the `resolve_thread` call failed. Resolve the thread in the GitHub UI. Phase 2 step 5 of each later cycle tries the resolve again.
+- `pushed, resolve failed — <short reason>`: the commit is pushed and is on the remote, but the resolve failed. Resolve the thread in the GitHub UI. Phase 2 step 5 of each later cycle tries the resolve again.
 
 ## Examples
 
@@ -341,5 +341,5 @@ Next cycle in 15m (via /loop). Thread T#17 has 4 exchanges; consider talking it 
 ## Session lifecycle
 
 - Start of a session (the first `/loop` tick, or the first one-shot run): `processedCommentIds` and the PR metadata are empty. Run the Phase 1 bootstrap, then Phases 2 to 5.
-- Later in the session (each later `/loop` tick): reuse `processedCommentIds` and the PR metadata. Skip Phase 1, except the PR-status recheck: the `pull_request_read` call with `method: get` of Phase 1 step 3.
+- Later in the session (each later `/loop` tick): reuse `processedCommentIds` and the PR metadata. Skip Phase 1, except the PR-status recheck: the PR read of Phase 1 step 3.
 - End of the session: the user stops `/loop`, or the PR becomes `merged` or `closed`. When the PR is complete, print a final summary and stop. Do not keep the state across sessions.
