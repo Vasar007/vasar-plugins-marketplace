@@ -221,6 +221,11 @@ A text score alone cannot pass the guide. Record a separate verdict for each ite
 
 ## Known limits of the graders
 
+The `prove-algorithm` cases score the argument separately from the skill call.
+The judge can reject a correct counterexample or accept a claim that a loop repeats without a complete trace.
+For `pa-drift`, compute both results from the given input. For `pa-recheck`, trace the same input back to an earlier state.
+The transition from 128 to 1 alone does not establish a cycle. Keep the native verdict alongside any independent review.
+
 The Pickup graders in `SavedGuideGraderTests` pair calls and results by tool ID in the trace.
 They expect one JSON record per line and the fixed reply format.
 A different field order or a second result on the same line can affect the match.

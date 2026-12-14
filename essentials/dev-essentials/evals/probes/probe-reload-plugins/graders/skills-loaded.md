@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: 'Reloaded: 1 plugin · 35 skills · '
+pattern: 'Reloaded: 1 plugin · 36 skills · '
 target: last_message
 ---

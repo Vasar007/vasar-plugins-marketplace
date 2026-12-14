@@ -41,6 +41,7 @@ In Claude Code, try one of these examples. None of them pushes or deletes. A ste
 | Plugin | First step | Result |
 |---|---|---|
 | `desktop-sounds` | [Preview local setup](./essentials/desktop-sounds/references/windows.md) | See which events can play a sound. The preview writes no files. |
+| `dev-essentials` | `/dev-essentials:prove-algorithm Does this loop terminate for every unsigned byte?` | Supply the code or pseudocode. The skill gives an argument, a counterexample or a reason the claim remains open. |
 | `dev-essentials` | `/dev-essentials:create-html-artifact Update the illustrated guide from the local notes. Save it as guide.html.` | The skill writes a local HTML file with the steps and dated examples. |
 | `dev-essentials` | `/dev-essentials:help-review-pr <pull request URL>` | Run it in a clone of the repository of the pull request. Claude writes an HTML review and edits no code. With `--post=all`, it also posts the findings as comments. |
 | `doc-styles` | "Review this document against the OpenBSD style." | Claude reports each difference from the style. |
@@ -97,6 +98,12 @@ To change this marketplace or add a plugin, start with the [Authoring reference]
 CI does not run the evals, because each eval run calls a model on your account. See [Evals](./docs/evals.md).
 
 See [`CHANGELOG.md`](./CHANGELOG.md) for the changes in each release.
+
+## Algorithm proofs
+
+The [proof skill](./essentials/dev-essentials/skills/prove-algorithm/SKILL.md) also reviews an earlier proof after a change to a caller.
+For a proof by hand, it needs no external tool. A machine proof needs a suitable tool in the project.
+The [research and example](https://github.com/Vasar007/vasar-plugins-marketplace/wiki/Research-Pstack-Algorithm-Proofs) draw on Lauren Tan’s [pstack](https://github.com/cursor/plugins/tree/0a7e681e52d45436846fd182ca728e7d5b5f7435/pstack/skills) under the MIT license.
 
 ## Interview method
 
