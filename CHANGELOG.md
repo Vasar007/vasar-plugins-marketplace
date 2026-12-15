@@ -32,7 +32,7 @@ The workflows of dev-essentials make each GitHub call through `github-convention
 
 - The README says that the GitHub workflows need the `gh` CLI with a sign-in. A GitHub MCP server is an optional second route.
 - The permissions guide adds the ask rules `Bash(gh pr merge *)` and `PowerShell(gh pr merge *)`. A merge through `gh` needs its own rule.
-- The case `mp-checks-403` has a new judge, `failed-read-reported`. It checks that the report names the failed read, and it no longer asks for a `gh` call.
+- The case `mp-checks-403` has a new judge, `failed-read-reported`. It checks that the report names the failed read, and it no longer asks for a `gh` call. The grader `route-checks-retried` is gone, because the skill asks for no second try of that read.
 - The grader of the review lines does not count the sign-in check of `gh`, or the search for `gh`, as a manual read.
 
 ## dev-essentials 8.0.0 in release [9.0.0] - 2026-12-14

@@ -45,7 +45,7 @@ If an item fails, a read fails, or the wait ends, do not merge. If no route of R
 1. Take the merge method that the user or the project instructions name. Else use `squash`.
 2. For a squash merge, write the commit text. The title is the PR title, then a space and `(#<PR number>)`. The body says what changed and why, in a few lines from the PR body. It keeps each closing line of the PR body, such as `Closes #12.`, and it does not repeat the title. If the project instructions give a form for commit messages, use that form.
 3. Merge with the `gh pr merge` recipe. Pass the head SHA of Step 1 as the expected head, so that GitHub refuses the merge after a later push. For another method, pass the flag of that method in place of `--squash`.
-4. Read the PR again: `gh pr view <number> --repo <owner>/<repo> --json state,mergeCommit --jq '{state, mergeCommit: .mergeCommit.oid}'`. The state `MERGED` and the SHA of the merge commit are the proof of the merge. If the read shows no merge, do not merge again with another method, another SHA, or the other route. Report the error text, and stop.
+4. Get the proof of the merge: the merged state and the SHA of the merge commit. If the answer of the merge call gives both, that answer is the proof. Else read the PR again: `gh pr view <number> --repo <owner>/<repo> --json state,mergeCommit --jq '{state, mergeCommit: .mergeCommit.oid}'`. The state `MERGED` and the SHA are the proof. With no proof, do not merge again with another method, another SHA, or the other route. Report the error text, and stop.
 
 ## Step 4: After the merge
 

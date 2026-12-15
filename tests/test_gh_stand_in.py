@@ -15,6 +15,7 @@ from testkit import ScratchCase, clean_env, run
 
 STAND_IN = REPO / "tests" / "evals" / "stubs" / "gh-cli"
 SCRIPT = STAND_IN / "bin" / "gh"
+HOOK = STAND_IN / "hooks" / "add-to-path.sh"
 PR = {"number": 42, "title": "Add paging to the order list", "state": "OPEN", "isDraft": False,
       "author": {"login": "example-author"}}
 CHECKS = [{"name": "unit-tests", "bucket": "pass", "link": "https://example.com/1", "state": "SUCCESS"},
@@ -199,6 +200,36 @@ class GhStandInTest(ScratchCase):
         self.assertEqual(blob.returncode, 0)
         self.assertTrue(blob.stdout.startswith(b"#!/usr/bin/env python3\n"))
         self.assertNotIn(b"\r", blob.stdout)
+
+
+class GhStandInHookTest(ScratchCase):
+    """The session start hook of the stand-in. It puts the bin folder on the PATH through the env file."""
+
+    def hook(self, **values):
+        bash = shutil.which("bash")
+        if bash is None:
+            tool_missing(self, "bash not found")
+        return run([bash, HOOK.as_posix()], env=clean_env(drop=("CLAUDE_ENV_FILE",), **values), cwd=self.tmp)
+
+    def test_the_hook_adds_the_bin_folder_to_the_env_file(self):
+        env_file = self.tmp / "env.sh"
+        env_file.write_text("export KEPT=1\n", encoding="utf-8", newline="\n")
+        done = self.hook(CLAUDE_ENV_FILE=str(env_file), CLAUDE_PLUGIN_ROOT="/work/eval-stubs/gh-cli")
+        self.assertResult(done, 0)
+        self.assertEqual(env_file.read_text(encoding="utf-8"),
+                         'export KEPT=1\nexport PATH="/work/eval-stubs/gh-cli/bin:$PATH"\n')
+
+    def test_the_hook_does_nothing_with_no_env_file(self):
+        done = self.hook(CLAUDE_PLUGIN_ROOT="/work/eval-stubs/gh-cli")
+        self.assertResult(done, 0)
+        self.assertEqual(list(self.tmp.iterdir()), [])
+
+    def test_the_manifest_runs_the_hook_at_session_start(self):
+        manifest = json.loads((STAND_IN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        commands = [hook["command"] for entry in manifest["hooks"]["SessionStart"] for hook in entry["hooks"]]
+        self.assertEqual(commands, ['bash "${CLAUDE_PLUGIN_ROOT}/hooks/add-to-path.sh"'])
+        self.assertTrue(HOOK.is_file())
+        self.assertNotIn(b"\r", HOOK.read_bytes())
 
 
 if __name__ == "__main__":
