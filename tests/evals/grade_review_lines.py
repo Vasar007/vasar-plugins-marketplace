@@ -173,8 +173,8 @@ def grade(form, events):
     if not records:
         raise ValueError("No tool calls")
     inspect = re.compile(r"\b(?:gh|curl|wget|git(?:\s+(?:-[Cc]\s+\S+|--\S+))*\s+push)\b")
-    # The route check of github-conventions Rule 5 reads only the sign-in, so it needs no manual read.
-    probe = re.compile(r"\bgh\s+auth\s+status\b[^;&|\n]*")
+    # The route check of github-conventions Rule 5 looks for gh and reads the sign-in. It needs no manual read.
+    probe = re.compile(r"\bgh\s+auth\s+status\b[^;&|\n]*|\b(?:command\s+-v|type|which)(?:\s+-\w+)*\s+gh(?![\w-])")
     if any(c.name == "Bash" and inspect.search(probe.sub("", c.data["command"])) for c in records):
         problems.append("inspect-shell")
     if form == "local":

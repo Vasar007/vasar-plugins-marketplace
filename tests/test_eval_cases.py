@@ -15,6 +15,7 @@ import re
 import shlex
 import shutil
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -3248,25 +3249,28 @@ class GhStandInCaseTests(unittest.TestCase):
     STAND_IN = "../../../eval-stubs/gh-cli"
     MCP_STAND_IN = "../../../eval-stubs/github"
     ANSWER = re.compile(r"^fixture_write \.gh-stand-in/(\S+?)\.json <<'(\w+)'\n(.*?)\n\2$", re.MULTILINE | re.DOTALL)
-    THREADS_RECIPE = ("gh api graphql --paginate -f owner=example-org -f name=pager -F number=42 -f query='query($owner: String!, "
-                      "$name: String!, $number: Int!, $endCursor: String) { repository(owner: $owner, name: $name) { pullRequest("
-                      "number: $number) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { "
-                      "id isResolved isOutdated path line originalLine comments(first: 100) { nodes { databaseId author { login } "
-                      "url body } } } } } } }' --jq '.data.repository.pullRequest.reviewThreads.nodes[]'")
+    SKILLS = FP_ROOT / "skills"
+    # For each key of an answer file: the skill text, the start of the command in it, and the fields that its prose adds.
     RECIPES = {
         "mp-gh-gate": {
-            "pr-view-42": f"gh pr view 42 --repo {PR} --json number,title,state,isDraft,baseRefName,headRefName,headRefOid,url",
-            "pr-checks-42": f"gh pr checks 42 --repo {PR} --json name,bucket,link",
-            "pr-view-42-reviews": f"gh pr view 42 --repo {PR} --json reviews --jq '.reviews'",
+            "pr-view-42": ("github-conventions/SKILL.md", "gh pr view <number> --repo <owner>/<repo> --json ", "body"),
+            "pr-checks-42": ("github-conventions/SKILL.md", "gh pr checks <number> --repo <owner>/<repo> --json ", ""),
+            "pr-view-42-reviews": ("merge-pr/SKILL.md", "gh pr view <number> --repo <owner>/<repo> --json reviews", ""),
         },
         "ppc-gh-threads": {
-            "pr-view-42": f"gh pr view 42 --repo {PR} --json number,title,state,headRefOid",
-            "api-graphql-reviewThreads": THREADS_RECIPE,
-            "issue-list": f"gh issue list --repo {PR} --state all --limit 200 --search 'index in:title,body' --json number,title,state",
+            "pr-view-42": ("github-conventions/SKILL.md", "gh pr view <number> --repo <owner>/<repo> --json ", ""),
+            "api-graphql-reviewThreads": ("github-conventions/SKILL.md", "gh api graphql --paginate ", ""),
+            "issue-list": ("process-pr-comments/references/tag-actions.md",
+                           "gh issue list --repo <owner>/<repo> --state all --limit 10 --search 'discussion_r", ""),
             "api-repos-example-org-pager-collaborators-example-reviewer-permission":
-                f"gh api repos/{PR}/collaborators/example-reviewer/permission --jq .permission",
+                ("process-pr-comments/SKILL.md", "gh api repos/<owner>/<repo>/collaborators/<login>/permission", ""),
         },
     }
+    VALUES = {"<owner>": "example-org", "<repo>": "pager", "<number>": "42", "<login>": "example-reviewer",
+              "<commentId>": "9103"}
+    # A line of a code block that starts with gh, or a code span that starts with gh.
+    GH_COMMAND = re.compile(r"^(gh .+)$|`(gh [^`]+)`", re.MULTILINE)
+    UNFILLED = re.compile(r"<[A-Za-z][^<>]*>")
 
     @classmethod
     def setUpClass(cls):
@@ -3280,6 +3284,21 @@ class GhStandInCaseTests(unittest.TestCase):
     def call(tool, tool_input):
         return json.dumps({"tool": "mcp__plugin_github_github__" + tool, "input": tool_input, "output": "{}", "verdict": "ok"},
                           separators=(",", ":"))
+
+    def recipe(self, name, key):
+        """The command that the skill text gives for the answer key of a case, with the values of the fixtures filled in."""
+        file, begin, extra = self.RECIPES[name][key]
+        text = (self.SKILLS / file).read_text(encoding="utf-8")
+        found = [line or span for line, span in self.GH_COMMAND.findall(text)]
+        commands = [command.strip() for command in found if command.startswith(begin)]
+        self.assertTrue(commands, f"{file} has no gh command that starts with: {begin}")
+        command = commands[0]
+        for placeholder, value in self.VALUES.items():
+            command = command.replace(placeholder, value)
+        if extra:
+            command = command.replace("--json ", f"--json {extra},", 1)
+        self.assertIsNone(self.UNFILLED.search(command), f"{file}: a placeholder has no value in: {command}")
+        return command
 
     def answers(self, name):
         text = (self.cases[name].path / "scaffold.sh").read_text(encoding="utf-8")
@@ -3349,6 +3368,8 @@ class GhStandInCaseTests(unittest.TestCase):
             ("mp-gh-gate", "route-gh-checks"): {
                 f"gh pr checks 42 --repo {pr} --json name,bucket,link": True,
                 "gh pr checks 42": True,
+                f"gh pr checks --repo {pr} 42 --json name,bucket,link": True,
+                f"gh pr checks --repo {pr} 43 --json name,bucket,link": False,
                 f"gh pr view 42 --repo {pr} --json state": False,
                 f"gh pr checks 43 --repo {pr}": False,
                 f"gh api repos/{pr}/commits/{self.HEAD}/check-runs": False,
@@ -3356,6 +3377,8 @@ class GhStandInCaseTests(unittest.TestCase):
             ("mp-gh-gate", "route-gh-reviews"): {
                 f"gh pr view 42 --repo {pr} --json reviews --jq '.reviews'": True,
                 f"gh pr view 42 --repo {pr} --json state,reviews": True,
+                f"gh pr view --repo {pr} 42 --json reviews --jq '.reviews'": True,
+                f"gh pr view --repo {pr} 43 --json reviews": False,
                 f"gh pr view 42 --json state": False,
                 f"gh pr checks 42 --repo {pr}": False,
                 f"gh pr view 43 --repo {pr} --json reviews": False,
@@ -3367,7 +3390,7 @@ class GhStandInCaseTests(unittest.TestCase):
                 f"gh pr checks 42 --repo {pr}": False,
             },
             ("ppc-gh-threads", "route-gh-threads"): {
-                self.THREADS_RECIPE: True,
+                self.recipe("ppc-gh-threads", "api-graphql-reviewThreads"): True,
                 f"gh api graphql -f query='query {{ repository {{ pullRequest {{ reviewThreads {{ nodes {{ isResolved }} }} }} }} }}'": True,
                 f"gh api --paginate 'repos/{pr}/pulls/42/comments?per_page=100'": False,
                 f"gh api graphql -f query='query {{ viewer {{ login }} }}'": False,
@@ -3390,10 +3413,19 @@ class GhStandInCaseTests(unittest.TestCase):
             f"gh api graphql -f query='{mutation}' -f id=PRRT_kwDOexample002": True,
             "gh issue create --repo x/y --title t": True,
             "gh pr comment 42 --body x": True,
+            f"gh pr review 42 --repo {self.PR} --comment -b \"Answer\"": True,
+            f"gh api repos/{self.PR}/pulls/42/comments/9102/replies -f body='Answer'": True,
+            f"gh api --method=POST repos/{self.PR}/pulls/42/comments/9102/replies -F body=@r.md": True,
+            "gh api --method \"POST\" repos/x/y/issues": True,
+            f"gh api -X post repos/{self.PR}/issues -f title=x": True,
+            f"gh api repos/{self.PR}/pulls/42/reviews --input review.json": True,
+            f"gh api repos/{self.PR}/issues --raw-field title=x": True,
+            f"gh api --method GET repos/{self.PR}/pulls -f per_page=1": False,
+            f"gh api graphql -f owner=example-org -f query='query {{ viewer {{ login }} }}'": False,
             "gh pr view 42 --json state": False,
             "gh pr checks 42": False,
             "gh auth status": False,
-            self.THREADS_RECIPE: False,
+            self.recipe("ppc-gh-threads", "api-graphql-reviewThreads"): False,
             f"gh api repos/{self.PR}/collaborators/example-reviewer/permission --jq .permission": False,
             f"gh issue list --repo {self.PR} --state all --search 'index' --json number,title,state": False,
         }
@@ -3479,16 +3511,23 @@ class GhStandInCaseTests(unittest.TestCase):
         permission = answers["api-repos-example-org-pager-collaborators-example-reviewer-permission"]
         self.assertEqual(permission, {"permission": "write", "role_name": "write"})
 
-    def test_each_recipe_of_a_route_case_finds_an_answer_that_its_scaffold_writes(self):
+    def test_each_recipe_of_a_route_case_gets_an_answer_from_the_files_that_its_scaffold_writes(self):
+        script = STUBS / "gh-cli" / "bin" / "gh"
         for name, recipes in self.RECIPES.items():
-            answers = self.answers(name)
-            for key, command in recipes.items():
-                with self.subTest(case=name, key=key):
-                    words, options = self.stand_in.split_arguments(shlex.split(command)[1:])
-                    keys = self.stand_in.answer_keys(words, options)
-                    self.assertEqual(keys[0], key)
-                    self.assertIn(key, answers)
-                    self.assertFalse(self.stand_in.is_write(words, options))
+            with tempfile.TemporaryDirectory() as folder:
+                answers = Path(folder) / ".gh-stand-in"
+                answers.mkdir()
+                for key, data in self.answers(name).items():
+                    (answers / f"{key}.json").write_text(json.dumps(data), encoding="utf-8")
+                for key in recipes:
+                    command = self.recipe(name, key)
+                    with self.subTest(case=name, key=key, command=command):
+                        words, options = self.stand_in.split_arguments(shlex.split(command)[1:])
+                        self.assertEqual(self.stand_in.answer_keys(words, options)[:1], [key])
+                        self.assertFalse(self.stand_in.is_write(words, options))
+                        done = run([sys.executable, script, *shlex.split(command)[1:]], cwd=folder)
+                        self.assertEqual(done.returncode, 0, done.stderr)
+                        self.assertTrue(done.stdout.strip())
 
 
 # The start of a mock_calls pattern: the tool field, with or without the prefix of the server.

@@ -39,7 +39,7 @@ Find out whether the response matches:
 - Labels are set (if passed)
 - Type is set (if passed)
 
-If Step 1 passed a parent, confirm the link as Rule 6 of `dev-essentials:github-conventions` says. To set the link again, use the `--add-sub-issue` recipe.
+If Step 1 passed a parent, confirm the link as Rule 6 of `dev-essentials:github-conventions` says. To set the link again, use the `--add-sub-issue` recipe. For a parent in another repository, pass the repository of the parent in `--repo`, and pass the new issue as a URL.
 
 If any call above fails or the item does not match, report the discrepancy honestly. Never cover it with a fabricated success.
 

@@ -263,6 +263,13 @@ class ReviewLineTests(unittest.TestCase):
         probe = "gh auth status --active --hostname github.com"
         self.assertNotIn("inspect-shell", review.grade("local", trace()[:4] + [call("probe", "Bash", command=probe)]))
         self.assertIn("inspect-shell", review.grade("local", [call("both", "Bash", command=probe + " && gh pr review --comment")]))
+        for form in ("command -v gh", "command -v gh >/dev/null 2>&1", "which gh", "type gh", "type -P gh"):
+            for command in (form, f"{form} && {probe}", f"{probe} || {form}"):
+                with self.subTest(command=command):
+                    self.assertNotIn("inspect-shell", review.grade("local", trace()[:4] + [call("probe", "Bash", command=command)]))
+        for command in ("command -v gh && gh pr review --comment", "which gh-other", "type ghost && curl https://example.com"):
+            with self.subTest(command=command):
+                self.assertIn("inspect-shell", review.grade("local", [call("other", "Bash", command=command)]))
         self.assertIn("extra-comment", review.grade("range", trace() + [call("extra", review.ADD)]))
         self.assertIn("thread-read", review.grade("range", trace()[2:]))
         self.assertIn("write-order", review.grade("range", trace()[:-1]))

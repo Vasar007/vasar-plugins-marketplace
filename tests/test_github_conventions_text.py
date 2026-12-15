@@ -62,6 +62,13 @@ def plugin_files():
     return [p for base in ("essentials", "dotnet", "knowledge", "workplace") for p in (REPO / base).rglob("*.md")]
 
 
+def plugin_code_files():
+    """The JSON, Python, shell, and PowerShell files of the plugins, with no eval case. Eval cases hold stand-in tool names."""
+    suffixes = {".json", ".py", ".sh", ".ps1"}
+    return [p for base in ("essentials", "dotnet", "knowledge", "workplace") for p in (REPO / base).rglob("*")
+            if p.suffix in suffixes and "evals" not in p.relative_to(REPO).parts]
+
+
 def section(text, start, end=r"^## "):
     """The text from the line that starts with start to the next line that matches end."""
     found = re.search(rf"^{re.escape(start)}.*?(?={end})", text, re.S | re.M)
@@ -160,9 +167,17 @@ class GithubConventionsTextTests(unittest.TestCase):
     def test_a_failed_merge_is_not_made_again(self):
         self.assertIn("Never make a failed merge again, with a new SHA or by the other route. Report the error, and stop.", self.skill)
 
+    def test_the_thread_recipe_reads_the_start_line_of_a_range_comment(self):
+        recipe = next(c for c in self.commands if c.startswith("gh api graphql") and "reviewThreads" in c)
+        self.assertIn("line startLine originalLine originalStartLine comments", recipe)
+        self.assertIn("line, startLine, originalLine, originalStartLine, comments:", recipe)
+
+    def test_the_head_filter_note_gives_the_mcp_form(self):
+        self.assertIn("On the MCP route, pass the head filter as `<owner>:<branch>` and the state `all`", self.skill)
+
     def test_rule_5_picks_the_route_of_a_step_with_its_own_command(self):
         intro = self.skill.split("## Rule 1", 1)[0]
-        self.assertIn("A workflow step can give its own `gh` command for a call that has no recipe here.", intro)
+        self.assertIn("A workflow step can give its own `gh` command. Rule 5 still picks the route of that call.", intro)
         self.assertIn("Rule 5 still picks the route of that call.", intro)
 
     def test_the_description_gives_the_route_order(self):
@@ -192,6 +207,7 @@ class GithubConventionsTextTests(unittest.TestCase):
         self.assertIsNotNone(rule, "subagent-orchestration has no Rule 4.")
         for part in ("follow the route rules of its skill, for example Rule 5 of `dev-essentials:github-conventions`",
                      "A subagent names each call of the second route and its reason in its report.",
+                     "For a system with no such skill, do not use `curl`, a web page, or a script against its API. Report to the user.",
                      "Do not fall back to a raw REST call."):
             with self.subTest(part=part):
                 self.assertIn(part, rule)
@@ -234,6 +250,15 @@ class GithubConventionsTextTests(unittest.TestCase):
                     self.assertIsNotNone(found, f"Remove {rel} from CLIENT_NAME_PAGES.")
                 else:
                     self.assertIsNone(found, found and found.group(0))
+
+    def test_no_plugin_script_or_manifest_names_a_tool_of_one_client(self):
+        files = plugin_code_files()
+        self.assertTrue(files)
+        for path in files:
+            rel = path.relative_to(REPO).as_posix()
+            found = CLIENT_NAME.search(path.read_text(encoding="utf-8"))
+            with self.subTest(path=rel):
+                self.assertIsNone(found, found and found.group(0))
 
     def test_each_gh_read_of_a_workflow_names_the_repository_and_its_fields(self):
         commands = workflow_gh_commands()

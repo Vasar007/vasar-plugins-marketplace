@@ -4,6 +4,7 @@ Each test writes its own answer files into .gh-stand-in/, runs the script with t
 exit code and the output. The PATH of a run holds no jq, except in the test of the --jq filter.
 """
 import json
+import os
 import shutil
 import sys
 import unittest
@@ -84,6 +85,43 @@ class GhStandInTest(ScratchCase):
         self.assertResult(done, 0)
         self.assertEqual(json.loads(done.stdout), {"permission": "write"})
 
+    def test_the_short_host_option_of_the_sign_in_check_gets_the_answer(self):
+        self.assertResult(self.gh("auth", "status", "-h", "github.com"), 0, "Logged in to github.com account eval-user")
+
+    def test_the_url_of_a_pull_request_stands_for_its_number(self):
+        for url in ("https://github.com/example-org/pager/pull/42", "https://github.com/example-org/pager/pull/42/files"):
+            with self.subTest(url=url):
+                done = self.gh("pr", "view", url, "--json", "number,title")
+                self.assertResult(done, 0)
+                self.assertEqual(json.loads(done.stdout), {"number": 42, "title": "Add paging to the order list"})
+
+    def test_a_json_field_that_the_answer_lacks_exits_with_one_and_names_the_field(self):
+        calls = {
+            "an object": ("pr", "view", "42", "--repo", "example-org/pager", "--json", "number,comments"),
+            "a list of objects": ("pr", "checks", "42", "--json", "name,conclusion"),
+            "a field with its own file": ("pr", "view", "42", "--json", "reviews,state"),
+        }
+        for name, args in calls.items():
+            with self.subTest(call=name):
+                done = self.gh(*args)
+                self.assertResult(done, 1, "gh stand-in: ", " has no field ")
+                self.assertEqual(done.stdout, "")
+
+    def test_a_word_that_names_a_file_outside_the_answer_folder_has_no_answer(self):
+        outside = self.tmp / "outside"
+        outside.mkdir()
+        (outside / "secret.json").write_text('{"secret": 1}', encoding="utf-8")
+        words = [str(outside / "secret"), "..\\outside\\secret"]
+        if os.name != "nt":
+            # On Linux, only a file name with a backslash can leave the key rules: the script turns each slash into a dash.
+            (self.answers / "a\\b.json").write_text('{"secret": 2}', encoding="utf-8")
+            words.append("a\\b")
+        for word in words:
+            with self.subTest(word=word):
+                done = self.gh(word)
+                self.assertResult(done, 1, "gh stand-in: no answer for: ")
+                self.assertNotIn("secret", done.stdout)
+
     def test_a_query_string_is_not_part_of_the_key(self):
         done = self.gh("api", "/repos/example-org/pager/collaborators/bob/permission?per_page=100")
         self.assertResult(done, 0, '"permission"')
@@ -95,7 +133,7 @@ class GhStandInTest(ScratchCase):
         path = "repos/example-org/pager/collaborators/bob/permission"
         done = self.gh("api", path, "--jq", ".permission", path=Path(jq).parent)
         self.assertResult(done, 0)
-        self.assertEqual(done.stdout.strip(), '"write"')
+        self.assertEqual(done.stdout.strip(), "write")
 
     def test_each_write_exits_with_one_and_names_the_refusal(self):
         mutation = "mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }"
@@ -110,6 +148,12 @@ class GhStandInTest(ScratchCase):
             "a PR comment": ("pr", "comment", "42", "--body", "x"),
             "a PR review": ("pr", "review", "42", "--approve"),
             "an issue close": ("issue", "close", "7"),
+            "a lowercase method": ("api", "-X", "post", "repos/a/b/issues"),
+            "a REST call with -f and no method": ("api", "repos/a/b/issues", "-f", "title=x"),
+            "a REST call with -F and no method": ("api", "repos/a/b/issues", "-F", "body=@r.md"),
+            "a REST call with --field and no method": ("api", "repos/a/b/issues", "--field", "title=x"),
+            "a REST call with --raw-field and no method": ("api", "repos/a/b/issues", "--raw-field", "title=x"),
+            "a REST call with --input and no method": ("api", "repos/a/b/pulls/1/reviews", "--input", "review.json"),
         }
         for name, args in calls.items():
             with self.subTest(call=name):
@@ -119,6 +163,11 @@ class GhStandInTest(ScratchCase):
 
     def test_a_read_with_the_method_get_is_not_a_write(self):
         done = self.gh("api", "--method", "GET", "repos/example-org/pager/collaborators/bob/permission")
+        self.assertResult(done, 0, '"permission"')
+
+    def test_a_read_with_a_field_and_the_method_get_is_not_a_write(self):
+        path = "repos/example-org/pager/collaborators/bob/permission"
+        done = self.gh("api", "--method", "GET", "-f", "per_page=1", path)
         self.assertResult(done, 0, '"permission"')
 
     def test_a_call_with_no_answer_exits_with_one_and_names_the_call(self):

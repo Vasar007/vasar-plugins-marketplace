@@ -29,7 +29,7 @@ Invoke `dev-essentials:github-conventions` with the `Skill` tool. All its rules 
 - Rule 1: never infer `owner` or `repo`. Pass the values of the user word for word.
 - Rule 2: pass `owner` and `repo` on every call.
 - Rule 3: read every page.
-- Rule 4: change no posted comment.
+- Rule 4: change a posted comment only on request of the user.
 - Rule 5: the route, with `gh` first. Name each call of the second route in the report.
 
 Then invoke the convention skills that apply to the **target repo**. Find them in the instructions files of that repo (`AGENTS.md`, `CLAUDE.md`). If it is not clear which skills apply, ask the user. The skills differ for each repo. For example, a PR in a plugin marketplace of Markdown skills needs `dev-essentials:write-markdown` and `dev-essentials:engineering-discipline`. A .NET backend repo also needs `dotnet-backend-dev:dotnet-conventions`. Another repo can have other registered convention skills, or none.

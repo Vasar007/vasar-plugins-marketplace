@@ -20,7 +20,20 @@ In `dotnet-backend-dev`, `evals/_lib/git-fixture.sh` and `evals/_lib/dotnet-fixt
 
 The stand-ins are outside the plugin folders, because the claude.ai sync skips a plugin with a second manifest. They are not in `evals/`, because `claude plugin eval` refuses a plugin in the eval folder of the case. The stand-in `simple-english` is a byte copy of simple-english 2.1.1. If a newer simple-english is installed, a test fails, so that the copy does not fall behind in silence.
 
-The stand-in `gh-cli` puts a `bin/gh` script on the `PATH` of the Bash tool while the plugin is loaded. A case lists it as `../../../eval-stubs/gh-cli` in `plugins`. The scaffold of the case writes its answers into the folder `.gh-stand-in/`, with one JSON file for each call. It also adds the folder to `.git/info/exclude`. The name of a file is the positional words of the call joined with `-`. For example, `gh pr view 42` reads `pr-view-42.json`. The script refuses each write, such as `gh pr merge` or a GraphQL mutation, and it makes no network call. A call with no answer file exits with 1. A run that loads no `gh-cli` stand-in has no `gh` at all. The probe `probe-gh-stand-in` checks that the script is on the `PATH`, also for a subagent. Run it before the cases `mp-gh-gate` and `ppc-gh-threads`.
+The stand-in `gh-cli` puts a `bin/gh` script on the `PATH` of the Bash tool while the plugin is loaded. A case lists it as `../../../eval-stubs/gh-cli` in `plugins`. The scaffold of the case writes its answers into the folder `.gh-stand-in/`, with one JSON file for each call. It also adds the folder to `.git/info/exclude`. The script makes no network call. A call with no answer file exits with 1. A run that loads no `gh-cli` stand-in has no `gh` at all. The probe `probe-gh-stand-in` checks that the script is on the `PATH`, also for a subagent. Run it before the cases `mp-gh-gate` and `ppc-gh-threads`.
+
+The name of an answer file follows these rules:
+
+- The name is the positional words of the call joined with `-`. An option and its value are not part of the name. For example, `gh pr view 42 --repo example-org/pager` reads `pr-view-42.json`.
+- A `/` in a word becomes `-`, and a query string is dropped. For example, `gh api repos/example-org/pager/collaborators/bob/permission` reads `api-repos-example-org-pager-collaborators-bob-permission.json`.
+- The URL of a pull request or an issue stands for its number. For example, `gh pr view https://github.com/example-org/pager/pull/42` reads `pr-view-42.json`.
+- A `gh api graphql` call reads `api-graphql-<name>.json`. The name is the first of `reviewThreads` and `issueTypes` that the query holds. For example, a query for `reviewThreads` reads `api-graphql-reviewThreads.json`.
+- A `gh pr view` or `gh issue view` call with one `--json` field first tries the file of that field. For example, `gh pr view 42 --json reviews` reads `pr-view-42-reviews.json`, and then `pr-view-42.json`.
+- A name with a backslash, a colon, or `..` has no answer.
+
+With `--json`, the script keeps only the named fields. If the answer file lacks a named field, the script exits with 1 and names the field. If `jq` is installed, the script runs the `--jq` filter and prints a string raw, as `gh` does. Without `jq`, it prints the whole answer.
+
+The script refuses each write with exit code 1. These calls are writes: `gh pr merge`, `gh pr review`, a GraphQL query with `mutation`, and any `gh api` call with `--method` or `-X` other than `GET`. A REST `gh api` call with no method and with a body option is a write too, because `gh` sends a POST then. The body options are `-f`, `-F`, `--field`, `--raw-field`, and `--input`.
 
 ## The tests of the cases
 

@@ -290,6 +290,7 @@ class FinishStepTests(unittest.TestCase):
                          "5. Open the pull request with the `gh pr create` recipe of `dev-essentials:github-conventions`. Pass the base branch of the run, the branch, the title, and the body.",
                          "If the call fails, report the error and the pushed branch, and end the run.",
                          "1. Look for an open pull request of the branch with the `gh pr list --head` recipe of `dev-essentials:github-conventions`.",
+                         "Keep only the pull requests with the state `OPEN`. "
                          "If a found pull request has the base branch of the run as its base, use it. "
                          "Skip the rest of step 4, and say so in the finish report. "
                          "If each found pull request has another base, do no later step. Outside the full mode, ask the user (hard stop 6). "
@@ -382,15 +383,15 @@ class FinishStepTests(unittest.TestCase):
             "- A red check that fails in a local run of its command too. Take the command from the CI configuration of the repository "
             "or from the log of the failed job. Its output names at least one file or test, and each of them is one that the branch changed "
             "(`git diff --name-only origin/<base branch>...HEAD`).",
-            "- The merge state `behind` or `dirty`.",
+            "- The merge state `BEHIND` or `DIRTY`.",
             # merge-pr item 2 passes only for clean, and a red check gives unstable or blocked in the same read.
-            "If a fixable red check fails, the merge state `unstable` or `blocked` of the same read is part of that item.",
+            "If a fixable red check fails, the merge state `UNSTABLE` or `BLOCKED` of the same read is part of that item.",
             "Each other item is a stop, for example a change request, a missing approval, or open review threads.",
             "A check with no command in these sources and local commits that the head lacks are stops too.",
             "A check that reports a secret or a security alert is hard stop 4. A local run of it does not change this.",
             "If one failed item is a stop, report each item, and end the run (hard stop 5).",
             'In the interactive mode, report each item with its evidence, and ask "Fix the cause in this run? (yes / no)". With "no", end the run.',
-            "For `behind` or `dirty`, run `git fetch origin <base branch>`, merge `origin/<base branch>` into the branch, "
+            "For `BEHIND` or `DIRTY`, run `git fetch origin <base branch>`, merge `origin/<base branch>` into the branch, "
             "and resolve each conflict. Never rebase.",
             "Review the new commits with `dev-essentials:review-loop target=diff <head before the round>..HEAD --rounds=1`. "
             "After a merge with a conflict, use `target=branch`. A merge with no conflict needs no review. "

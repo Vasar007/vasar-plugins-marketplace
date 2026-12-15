@@ -171,7 +171,7 @@ Process the repos one after the other, in ascending order of absolute path. The 
    ```
 
 6. **Push gate**. See 9c.8.
-7. **PR creation**. Find the host from `git config --get remote.origin.url`. For a GitHub remote, open the PR with the `gh pr create` recipe of `dev-essentials:github-conventions`. Its Rule 5 picks the route. Take `owner` and `repo` from the `origin` URL of the target repo, and the default branch from step 1. Name that source in the report, as the exception of Rule 1 allows. In the interactive mode, show both values in the push gate of 9c.8. Then the `yes` of the user also approves them. If no route works, use the manual path below, and say so in the report.
+7. **PR creation**. Find the host from `git config --get remote.origin.url`. For a GitHub remote, open the PR with the `gh pr create` recipe of `dev-essentials:github-conventions`. Its Rule 5 picks the route. First write the body to a file outside the repository. Take `owner` and `repo` from the `origin` URL of the target repo, and the default branch from step 1. Name that source in the report, as the exception of Rule 1 allows. In the interactive mode, show both values in the push gate of 9c.8. Then the `yes` of the user also approves them. If no route works, use the manual path below, and say so in the report.
 
    After the PR opens, set its fields: do the steps of `skills/github-conventions/references/pull-request-fields.md` of this plugin. From the base folder of this skill, its path is `../github-conventions/references/pull-request-fields.md`. This PR has no issue, so it gets no labels.
 

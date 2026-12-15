@@ -304,7 +304,7 @@ A removal that ends with `RESULT: REFUSED` or `RESULT: FAILED` keeps that worktr
 
 PR review feedback, follow-up fixes, and build and test runs at the branch HEAD all need the worktree.
 
-You can remove a worktree in these cases. First, the PR is merged, by the rule of the provider (GitHub: `merged: true`, or `state: closed` with `merged_at` set). Second, the user explicitly asks to remove a specific worktree (see Workflow C). Before each removal, read the PR status again.
+You can remove a worktree in these cases. First, the PR is merged, by the rule of the provider (GitHub: `state` is `MERGED`). Second, the user explicitly asks to remove a specific worktree (see Workflow C). Before each removal, read the PR status again.
 
 ---
 
