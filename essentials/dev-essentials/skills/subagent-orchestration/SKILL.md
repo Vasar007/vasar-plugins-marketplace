@@ -97,9 +97,9 @@ The main agent makes these calls itself only in these cases:
 
 The rule covers reads, such as list threads, get a PR by ID, get a repo, or search issues. It also covers writes, such as post a reply, resolve a thread, or create an issue.
 
-Reason: PR-thread payloads are large. Even with a field list, the threads of a PR with 20 or more comments fill the main context. The main agent does not need most of it for its orchestration decisions. Subagents read the threads, classify them, and report the small structured summary that the main agent uses. If the main agent needs a few values from the payload, for example the timestamps for reply anchors, the subagent returns them in its report.
+Reason: even with a field list, the threads of a PR with 20 or more comments fill the main context. Subagents read the threads, classify them, and report a small structured summary. If the main agent needs a few values from the payload, for example the timestamps for reply anchors, the subagent returns them in its report.
 
-If a call to an outside system fails, follow the route rules of its skill, for example Rule 5 of `dev-essentials:github-conventions`. A subagent names each call of the second route and its reason in its report. Do not fall back to a raw REST call.
+For each call to an outside system, follow the route rules of its skill, for example Rule 5 of `dev-essentials:github-conventions`. A subagent names each call of the second route and its reason in its report. Do not fall back to a raw REST call.
 
 What this rule does not change:
 

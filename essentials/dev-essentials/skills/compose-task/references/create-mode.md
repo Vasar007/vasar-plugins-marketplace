@@ -1,7 +1,5 @@
 # Creating in GitHub (`mode: create`): Verified Create, Then Confirm Relationships
 
-Step 3 of `SKILL.md` points here.
-
 **Mandatory verification:** `create` mode always creates, then reads back. Never report a result that did not come from the API.
 
 **Pre-flight conditions.** Both must be true. If one is false, stop.
@@ -15,11 +13,10 @@ Make each call by `dev-essentials:github-conventions`. Its Rule 5 picks the rout
 
 Create the issue with the `gh issue create` recipe, with no `--assignee`. Pass these values:
 
-- The repository: the `owner/repo` of the user, word for word.
 - The title: from the user or from the H1 of the draft.
-- The body: the full content in Markdown (H2 sections, bullets) **without** the H1 title, because GitHub shows its own title. Write it to a file, and pass the file.
+- The body: the full content in Markdown (H2 sections, bullets) **without** the H1 title, because GitHub shows its own title.
 - The labels: the labels that the user gave, and each other label that fits the issue. Do this for every issue, with a type or without one. Pass only labels that exist in the repository (see the label steps below). Without labels, leave them out.
-- The type: the issue type that the user gave or approved, for example `Bug` or `Task`. Without a type, leave it out. Before the create call, list the issue types of the repository with `gh api graphql -f owner=<owner> -f name=<repo> -f query='query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { issueTypes(first: 100) { nodes { name } } } }' --jq '.data.repository.issueTypes.nodes[].name'`. If the list has the type, pass it with `--type` and the spelling of the list. If the call fails, or the list does not have the type, leave the type out. Say so in the report of Step 3. Then the labels also get the label with the name of the type (see the label steps below).
+- The type: the issue type that the user gave or approved, for example `Bug` or `Task`. Without a type, leave it out. Before the create call, list the issue types of the repository with `gh api graphql -f owner=<owner> -f name=<repo> -f query='query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { issueTypes(first: 100) { nodes { name } } } }' --jq '.data.repository.issueTypes.nodes[].name'`. If the list has the type, pass it with `--type` and the spelling of the list. If the call fails, or the list does not have the type, leave the type out. Say so in the report of Step 3.
 
   Never create a label. Before the create call, choose the labels:
 
@@ -42,13 +39,10 @@ Find out whether the response matches:
 - Labels are set (if passed)
 - Type is set (if passed)
 
-If Step 1 passed a parent, read the parent as Rule 6 of `dev-essentials:github-conventions` says:
-
-- If the read shows the expected parent issue, the relationship is confirmed.
-- If it shows no parent or another parent, the attach did not take effect. Do not report the link as set up. Set it with the `--add-sub-issue` recipe, and read it again. If it is still wrong, report the link as not set.
+If Step 1 passed a parent, confirm the link as Rule 6 of `dev-essentials:github-conventions` says. To set the link again, use the `--add-sub-issue` recipe.
 
 If any call above fails or the item does not match, report the discrepancy honestly. Never cover it with a fabricated success.
 
 **Step 3: Report.**
 
-Report the real issue number and the real URL from the read-back. If the user asked for a parent link, state plainly whether the read-back confirmed it. The parent in the create call is not proof of a link. Never construct or invent a URL. The URL comes from the API response only.
+Report the real issue number and the real URL from the read-back. If the user asked for a parent link, state plainly whether the read-back confirmed it.

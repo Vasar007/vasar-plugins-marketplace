@@ -10,7 +10,7 @@ Write concise task descriptions at the architecture level for project planning. 
 
 Focus on **what** and **why**, not on implementation details. The maximum length is **2000 characters** in all modes.
 
-The modes `draft` and `response` need only file tools. The mode `create` makes its GitHub calls by `dev-essentials:github-conventions`. If no route of its Rule 5 works, stop, and tell the user.
+The modes `draft` and `response` need only file tools.
 
 ## Mode Parameter
 
@@ -82,7 +82,7 @@ An edit request without an explicit `mode: create` changes the local Markdown fi
 
 ### 3. Creating in GitHub (`mode: create`)
 
-Write the title and the body as section 1 (Creating a Draft or Response) says, also with no draft. Look for an issue template first. Before you call a GitHub tool, read [references/create-mode.md](references/create-mode.md). It has the pre-flight conditions, the create call, the read-back, and the report.
+Write the title and the body as section 1 (Creating a Draft or Response) says, also with no draft. Look for an issue template first. Before the first GitHub call, read [references/create-mode.md](references/create-mode.md). It has the pre-flight conditions, the create call, the read-back, and the report.
 
 ## Critical Rules
 
@@ -112,5 +112,5 @@ The order export currently uses synchronous polling which blocks request threads
 
 ## Response Style
 
-- Confirm actions: "Created `<notes folder>/Tasks/task-foo.md`", "Here is the description (no file written):" (for `mode: response`), "Created GitHub issue #12345 (verified): `<html_url>`".
+- Confirm actions: "Created `<notes folder>/Tasks/task-foo.md`", "Here is the description (no file written):" (for `mode: response`), "Created GitHub issue #12345 (verified): `<issue URL>`".
 - Ask for clarification only for a missing required input: `owner/repo` in `create` mode. In the main session, ask the user. In a subagent, put the question in your final reply, so that the caller asks the user.

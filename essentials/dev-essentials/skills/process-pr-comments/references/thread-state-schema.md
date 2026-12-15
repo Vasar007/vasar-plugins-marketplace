@@ -49,7 +49,7 @@ Fields:
 | Field | Required | Notes |
 | --- | --- | --- |
 | `pullRequestNumber` | yes | A safety test. The user can invoke the skill for another PR in the same session. Then the skill stops and asks. It never mixes the state of two PRs. |
-| `commentId` | yes | The GitHub comment ID: the number after `#discussion_r` in the `html_url` of the comment. |
+| `commentId` | yes | The GitHub comment ID: the number after `#discussion_r` in the URL of the comment. |
 | `tag` | yes | The primary tag that the skill applied, or `AutoReview` or `Note`. |
 | `action` | yes | One of `fixed`, `drafted`, `noted`, `tracked`, and `skipped`. Write `skipped` only for an explicit final skip, for example the answer `skip` of the user to the approval question of a `[Question]` reply. Never write it for an exclusion by the `tags` filter. |
 | `verdict` | AutoReview only | One of the verdicts of `automated-review-verification.md`. |
@@ -309,7 +309,7 @@ Cycle 2 @ 15:42 — PR #4421 (5 threads checked, 2 new comments)
 2 commits pushed as a1b2c3d.
 ```
 
-The fix of `T#9` was committed in an earlier run, which ended before its go-ahead. So its reply never posted. In cycle 2, Phase 2 step 5 found no AI reply on `T#9`, but the unpushed local commit `9f3a1c2` named it. So the step flagged the thread `unconfirmed-commit-claim` with `claimSource: local-commit`, and the orchestrating session asked the human. The human answered with a push-and-resolve direction for `T#9`. Stage 2 wrote the "Implemented fix" reply from the commit, and posted it with the reply of `T#12` right before the push. The push of cycle 2 carried both commits. The resolve step of Phase 4 then ran the ancestry check again against `<pushed-tip>` and resolved both threads. The resolve call sets `is_resolved` to `true` on GitHub. So the filter of Phase 2 skips both threads in every later fetch.
+The fix of `T#9` was committed in an earlier run, which ended before its go-ahead. So its reply never posted. In cycle 2, Phase 2 step 5 found no AI reply on `T#9`, but the unpushed local commit `9f3a1c2` named it. So the step flagged the thread `unconfirmed-commit-claim` with `claimSource: local-commit`, and the orchestrating session asked the human. The human answered with a push-and-resolve direction for `T#9`. Stage 2 wrote the "Implemented fix" reply from the commit, and posted it with the reply of `T#12` right before the push. The push of cycle 2 carried both commits. The resolve step of Phase 4 then ran the ancestry check again against `<pushed-tip>` and resolved both threads. After the resolve, the filter of Phase 2 skips both threads in every later fetch.
 
 ### Dry-run cycle
 

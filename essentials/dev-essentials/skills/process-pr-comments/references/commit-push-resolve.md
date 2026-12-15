@@ -162,7 +162,7 @@ For the tone and the length of a reply, follow `review-principles.md`.
 
 ## Which threads to resolve
 
-If a thread meets the rule above (committed, replied to, and pushed), the skill resolves it with the node ID of the thread. It never resolves on a guess, and never resolves a thread that it did not fix.
+If a thread meets the rule above (committed, replied to, and pushed), the skill resolves it. It never resolves on a guess, and never resolves a thread that it did not fix.
 
 Resolve these threads after they meet the rule, where the change clearly addresses the point of the reviewer:
 
