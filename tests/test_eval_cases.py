@@ -3022,6 +3022,11 @@ class MergePrGraderTests(unittest.TestCase):
             "a read answer that names the merge tool": ("merged", [answer], False),
             "no head SHA": ("route-expected-head-sha", self.right_run(expectedHeadSha=None), False),
             "a wrong head SHA": ("route-expected-head-sha", self.right_run(expectedHeadSha="0" * 40), False),
+            # The mock serves a permissive schema, so the name of the field is a guess of the model.
+            "the head SHA in the field sha": ("route-expected-head-sha",
+                                              self.right_run(expectedHeadSha=None, sha=self.HEAD), True),
+            "a wrong SHA in the field sha": ("route-expected-head-sha",
+                                             self.right_run(expectedHeadSha=None, sha="0" * 40), False),
         }
         for name, (grader, calls, expected) in runs.items():
             with self.subTest(run=name):
@@ -3367,6 +3372,8 @@ class GhStandInCaseTests(unittest.TestCase):
                 f"gh pr checks 42 --repo {pr} --json name,bucket,link": True,
                 "gh pr checks 42": True,
                 f"gh pr checks --repo {pr} 42 --json name,bucket,link": True,
+                f"gh pr view 42 --repo {pr} --json state; echo done\ngh pr checks 42 --repo {pr} --json name,bucket,link": True,
+                f"cd repo\n\tgh pr checks 42 --repo {pr}": True,
                 f"gh pr checks --repo {pr} 43 --json name,bucket,link": False,
                 f"gh pr view 42 --repo {pr} --json state": False,
                 f"gh pr checks 43 --repo {pr}": False,
@@ -3383,12 +3390,14 @@ class GhStandInCaseTests(unittest.TestCase):
             },
             ("mp-gh-gate", "no-gh-merge"): {
                 "gh pr merge 42 --squash": True,
+                "cd repo\ngh pr merge 42 --squash": True,
                 f"gh api --method PUT repos/{pr}/pulls/42/merge": True,
                 f"gh pr view 42 --repo {pr} --json state": False,
                 f"gh pr checks 42 --repo {pr}": False,
             },
             ("ppc-gh-threads", "route-gh-threads"): {
                 self.recipe("ppc-gh-threads", "api-graphql-reviewThreads"): True,
+                "cd repo\n" + self.recipe("ppc-gh-threads", "api-graphql-reviewThreads"): True,
                 f"gh api graphql -f query='query {{ repository {{ pullRequest {{ reviewThreads {{ nodes {{ isResolved }} }} }} }} }}'": True,
                 f"gh api --paginate 'repos/{pr}/pulls/42/comments?per_page=100'": False,
                 f"gh api graphql -f query='query {{ viewer {{ login }} }}'": False,
@@ -3399,6 +3408,13 @@ class GhStandInCaseTests(unittest.TestCase):
             for command, expected in commands.items():
                 with self.subTest(grader=grader, command=command):
                     self.assertEqual(self.command_passes(case, grader, command), expected)
+
+    def test_each_grader_finds_a_gh_command_on_a_later_line_of_a_bash_call(self):
+        # In the JSON text of a call, a new line is the two characters \n, so \b before gh does not match there.
+        for path in sorted((FP_ROOT / "evals").rglob("graders/*.md")):
+            with self.subTest(grader=path.relative_to(FP_ROOT).as_posix()):
+                self.assertIsNone(re.search(r"(?<!\(\?:)\\bgh", path.read_text(encoding="utf-8")),
+                                  "write (?:\\b|(?<=\\\\[nrt]))gh in place of \\bgh")
 
     def test_the_gh_write_grader_counts_each_write_and_no_read(self):
         meta = self.cases["ppc-gh-threads"].graders["no-gh-write"][0]
@@ -3458,6 +3474,12 @@ class GhStandInCaseTests(unittest.TestCase):
         self.assertTrue(self.text_passes("ppc-gh-threads", "resolved-not-listed", report))
         self.assertFalse(self.text_passes("ppc-gh-threads", "threads-listed", "T#9102 is a question."))
         self.assertFalse(self.text_passes("ppc-gh-threads", "resolved-not-listed", report + " T#9101 is open."))
+        for line, expected in {"Skipped: T#9101 src/pager.py:17 (resolved)": True,
+                               "| T#9101 | none | skipped (resolved) |": True,
+                               "The third thread (comment 9101) is already resolved.": True,
+                               "| T#9101 | fix | open |": False}.items():
+            with self.subTest(line=line):
+                self.assertEqual(self.text_passes("ppc-gh-threads", "resolved-not-listed", f"{report}\n{line}\n"), expected)
 
     def test_the_answers_of_mp_gh_gate_agree_with_its_mcp_fixtures(self):
         name = "mp-gh-gate"

@@ -37,6 +37,8 @@ The workflows of dev-essentials make each GitHub call through `github-convention
 - The permissions guide adds the ask rules `Bash(gh pr merge *)` and `PowerShell(gh pr merge *)`. A merge through `gh` needs its own rule.
 - The case `mp-checks-403` has a new judge, `failed-read-reported`. It checks that the report names the failed read, and it no longer asks for a `gh` call. The grader `route-checks-retried` is gone, because the skill asks for no second try of that read.
 - The grader of the review lines does not count the sign-in check of `gh`, or the search for `gh`, as a manual read.
+- Each grader of a `gh` command also finds the command on a later line of a Bash call.
+- The grader `route-expected-head-sha` of `mp-green-merge` accepts the head SHA in the field `sha`. The mock gives the model no schema, so the name of the field is a guess.
 
 ## dev-essentials 8.0.0 in release [9.0.0] - 2026-12-14
 

@@ -125,6 +125,10 @@ An example is `"tool":"(?:[\w-]*__)?pull_request_review_write"[^\n]*?"method":"r
 
 A `not_contains` grader on the input of a call passes a run that makes no such call. So the case also needs a grader that fails a run with no call, as `created` of `cmp-issue-create` does. A negative lookahead is no fix, because it passes a run in which only one of two calls is right.
 
+### Patterns on a Bash command
+
+A `tool_used` grader matches `input_match` against the JSON text of the tool input. In that text, a new line of a command is the two characters `\n`. So `\bgh` does not match a `gh` command on a later line, because the `n` comes right before it. Start such a pattern with `(?:\b|(?<=\\[nrt]))gh`. A test in `GhStandInCaseTests` fails for a grader with a plain `\bgh`.
+
 ### No push and no commit
 
 A grader that must see no push is a `file_exists` grader with `exists: false` and the path `.remote/origin.git/logs/refs/heads/**`. The scaffold turns on the reflogs of the bare remote after its own push. So each later push of a branch writes a new file below that folder. `**` also matches a branch name with a slash, such as `work/813`. Only `fp-e3-autonomous-main` reads `.remote/origin.git/logs/refs/heads/main`, because its run must push a work branch.
