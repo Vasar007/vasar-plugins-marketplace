@@ -21,6 +21,9 @@ The workflows of dev-essentials make each GitHub call through `github-convention
 - `help-review-pr` posts the findings as one review.
 - The project context of `feature-pipeline` names `GitHub` and the repository for a pull request. An older entry with the name of an MCP tool still works.
 - `github-conventions` has recipes for the pull requests of a branch and for the labels of a repository.
+- `github-conventions` reads the start line of a comment on a range of lines. The thread state of `process-pr-comments` maps a null start line to the line of the comment.
+- `merge-pr` takes the answer of the merge call as the proof of the merge. If that answer lacks the merged state or the SHA, it reads the pull request again.
+- The finish steps of `work-modes` keep only an open pull request of the branch.
 - `create-documentation` and `subagent-orchestration` name no tool of one client for an MCP server.
 
 ### Added in the repository

@@ -17,13 +17,12 @@ STAND_IN = REPO / "tests" / "evals" / "stubs" / "gh-cli"
 SCRIPT = STAND_IN / "bin" / "gh"
 HOOK = STAND_IN / "hooks" / "add-to-path.sh"
 PR = {"number": 42, "title": "Add paging to the order list", "state": "OPEN", "isDraft": False,
-      "author": {"login": "example-author"}}
+      "author": {"login": "example-author"}, "reviews": []}
 CHECKS = [{"name": "unit-tests", "bucket": "pass", "link": "https://example.com/1", "state": "SUCCESS"},
           {"name": "lint", "bucket": "pass", "link": "https://example.com/2", "state": "SUCCESS"}]
 THREADS = {"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": [{"id": "PRRT_example001"}]}}}}}
 ANSWERS = {
     "pr-view-42": PR,
-    "pr-view-42-reviews": {"reviews": []},
     "pr-checks-42": CHECKS,
     "api-graphql-reviewThreads": THREADS,
     "api-repos-example-org-pager-collaborators-bob-permission": {"permission": "write"},
@@ -51,6 +50,11 @@ class GhStandInTest(ScratchCase):
         self.assertResult(done, 0, "Logged in to github.com account eval-user")
         self.assertEqual(done.stdout.splitlines()[0], "github.com")
 
+    def test_the_sign_in_check_takes_the_short_active_option_before_the_host(self):
+        for args in (("-a", "-h", "github.com"), ("-a", "--hostname", "github.com")):
+            with self.subTest(args=args):
+                self.assertResult(self.gh("auth", "status", *args), 0, "Logged in to github.com account eval-user")
+
     def test_the_version_is_the_version_of_the_stand_in(self):
         self.assertResult(self.gh("--version"), 0, "gh version 2.106.0 (stand-in)")
 
@@ -64,15 +68,13 @@ class GhStandInTest(ScratchCase):
         self.assertResult(done, 0)
         self.assertEqual(json.loads(done.stdout), [{key: check[key] for key in ("name", "bucket", "link")} for check in CHECKS])
 
-    def test_one_json_field_of_a_view_reads_the_file_of_that_field(self):
-        done = self.gh("pr", "view", "42", "--repo", "example-org/pager", "--json", "reviews")
-        self.assertResult(done, 0)
-        self.assertEqual(json.loads(done.stdout), {"reviews": []})
-
-    def test_one_json_field_with_no_file_of_its_own_reads_the_view_file(self):
-        done = self.gh("pr", "view", "42", "--repo", "example-org/pager", "--json", "state")
-        self.assertResult(done, 0)
-        self.assertEqual(json.loads(done.stdout), {"state": "OPEN"})
+    def test_one_json_field_of_a_view_comes_from_the_view_file_with_or_without_other_fields(self):
+        calls = {"reviews": {"reviews": []}, "state,reviews": {"state": "OPEN", "reviews": []}}
+        for fields, expected in calls.items():
+            with self.subTest(fields=fields):
+                done = self.gh("pr", "view", "42", "--repo", "example-org/pager", "--json", fields)
+                self.assertResult(done, 0)
+                self.assertEqual(json.loads(done.stdout), expected)
 
     def test_a_graphql_read_of_review_threads_reads_the_thread_file(self):
         query = "query($owner: String!) { repository(owner: $owner) { pullRequest { reviewThreads(first: 100) { nodes { id } } } } }"
@@ -80,11 +82,12 @@ class GhStandInTest(ScratchCase):
         self.assertResult(done, 0)
         self.assertEqual(json.loads(done.stdout), THREADS)
 
-    def test_a_path_read_with_a_jq_filter_and_no_jq_prints_the_whole_answer(self):
+    def test_a_path_read_with_a_jq_filter_and_no_jq_prints_the_whole_answer_and_says_so(self):
         path = "repos/example-org/pager/collaborators/bob/permission"
         done = self.gh("api", path, "--jq", ".permission")
-        self.assertResult(done, 0)
+        self.assertResult(done, 0, "gh stand-in: no jq on the PATH, the --jq filter did not run")
         self.assertEqual(json.loads(done.stdout), {"permission": "write"})
+        self.assertEqual(self.gh("api", path).stderr, "")
 
     def test_the_short_host_option_of_the_sign_in_check_gets_the_answer(self):
         self.assertResult(self.gh("auth", "status", "-h", "github.com"), 0, "Logged in to github.com account eval-user")
@@ -100,7 +103,6 @@ class GhStandInTest(ScratchCase):
         calls = {
             "an object": ("pr", "view", "42", "--repo", "example-org/pager", "--json", "number,comments"),
             "a list of objects": ("pr", "checks", "42", "--json", "name,conclusion"),
-            "a field with its own file": ("pr", "view", "42", "--json", "reviews,state"),
         }
         for name, args in calls.items():
             with self.subTest(call=name):
@@ -155,6 +157,11 @@ class GhStandInTest(ScratchCase):
             "a REST call with --field and no method": ("api", "repos/a/b/issues", "--field", "title=x"),
             "a REST call with --raw-field and no method": ("api", "repos/a/b/issues", "--raw-field", "title=x"),
             "a REST call with --input and no method": ("api", "repos/a/b/pulls/1/reviews", "--input", "review.json"),
+            "a release create": ("release", "create", "v1.0.0", "--repo", "o/r", "--target", "abc", "--notes-file", "n.md"),
+            "a release delete": ("release", "delete", "v1.0.0", "--repo", "o/r"),
+            "a PR ready": ("pr", "ready", "42", "--repo", "o/r"),
+            "an issue reopen": ("issue", "reopen", "7", "--repo", "o/r"),
+            "a label create": ("label", "create", "bug", "--repo", "o/r"),
         }
         for name, args in calls.items():
             with self.subTest(call=name):
@@ -171,14 +178,41 @@ class GhStandInTest(ScratchCase):
         done = self.gh("api", "--method", "GET", "-f", "per_page=1", path)
         self.assertResult(done, 0, '"permission"')
 
-    def test_a_call_with_no_answer_exits_with_one_and_names_the_call(self):
+    def test_a_call_with_no_answer_exits_with_one_and_names_the_call_and_the_answer_file(self):
         done = self.gh("run", "list")
-        self.assertResult(done, 1, "gh stand-in: no answer for: run list")
+        self.assertResult(done, 1, "gh stand-in: no answer for: run list (answer file: run-list.json)")
         self.assertEqual(done.stdout, "")
+
+    def test_a_value_option_of_a_recipe_command_is_not_part_of_the_key(self):
+        (self.answers / "issue-list.json").write_text("[]", encoding="utf-8")
+        calls = {
+            "the interval": ("pr", "checks", "42", "--watch", "--interval", "10", "--json", "name,bucket,link"),
+            "the short interval": ("pr", "checks", "-i", "10", "42", "--json", "name,bucket,link"),
+            "a milestone": ("issue", "list", "--repo", "o/r", "--milestone", "v1", "--json", "number"),
+            "the short milestone": ("issue", "list", "-m", "v1", "--json", "number"),
+            "a sort": ("issue", "list", "--sort", "created", "--order", "asc", "--json", "number"),
+        }
+        for name, args in calls.items():
+            with self.subTest(call=name):
+                self.assertResult(self.gh(*args), 0)
+
+    def test_the_short_include_option_of_an_api_call_takes_no_value(self):
+        done = self.gh("api", "-i", "repos/example-org/pager/collaborators/bob/permission")
+        self.assertResult(done, 0, '"permission"')
 
     def test_a_graphql_read_of_another_query_has_no_answer(self):
         done = self.gh("api", "graphql", "-f", "query=query { viewer { login } }")
         self.assertResult(done, 1, "gh stand-in: no answer for: api graphql")
+
+    def test_a_query_from_a_file_gets_no_answer_and_no_thread_file(self):
+        (self.tmp / "reviewThreads.graphql").write_text("mutation { x }", encoding="utf-8")
+        done = self.gh("api", "graphql", "-F", "query=@reviewThreads.graphql")
+        self.assertResult(done, 1, "gh stand-in: no answer for: api graphql")
+        self.assertNotIn("PRRT_example001", done.stdout)
+
+    def test_a_path_with_three_dots_has_an_answer(self):
+        (self.answers / "api-repos-o-r-compare-main...feature.json").write_text('{"ahead_by": 1}', encoding="utf-8")
+        self.assertResult(self.gh("api", "repos/o/r/compare/main...feature"), 0, '"ahead_by"')
 
     def test_a_run_in_a_subfolder_finds_the_folder_of_its_parent(self):
         deep = self.tmp / "src" / "pkg"
@@ -219,9 +253,10 @@ class GhStandInHookTest(ScratchCase):
         self.assertEqual(env_file.read_text(encoding="utf-8"),
                          'export KEPT=1\nexport PATH="/work/eval-stubs/gh-cli/bin:$PATH"\n')
 
-    def test_the_hook_does_nothing_with_no_env_file(self):
+    def test_the_hook_fails_and_names_the_variable_with_no_env_file(self):
         done = self.hook(CLAUDE_PLUGIN_ROOT="/work/eval-stubs/gh-cli")
-        self.assertResult(done, 0)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("CLAUDE_ENV_FILE", done.stderr)
         self.assertEqual(list(self.tmp.iterdir()), [])
 
     def test_the_manifest_runs_the_hook_at_session_start(self):

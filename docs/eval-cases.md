@@ -28,12 +28,22 @@ The name of an answer file follows these rules:
 - A `/` in a word becomes `-`, and a query string is dropped. For example, `gh api repos/example-org/pager/collaborators/bob/permission` reads `api-repos-example-org-pager-collaborators-bob-permission.json`.
 - The URL of a pull request or an issue stands for its number. For example, `gh pr view https://github.com/example-org/pager/pull/42` reads `pr-view-42.json`.
 - A `gh api graphql` call reads `api-graphql-<name>.json`. The name is the first of `reviewThreads` and `issueTypes` that the query holds. For example, a query for `reviewThreads` reads `api-graphql-reviewThreads.json`.
-- A `gh pr view` or `gh issue view` call with one `--json` field first tries the file of that field. For example, `gh pr view 42 --json reviews` reads `pr-view-42-reviews.json`, and then `pr-view-42.json`.
-- A name with a backslash, a colon, or `..` has no answer.
+- A name with a backslash or a colon has no answer. A `gh api graphql` call with a query from a file (`-F query=@name`) has no answer either.
+- The script knows the options that take a value in the commands of the recipes. A value of an unknown option becomes a part of the name. If a call has no answer, the message names the file that the script looked for.
 
-With `--json`, the script keeps only the named fields. If the answer file lacks a named field, the script exits with 1 and names the field. If `jq` is installed, the script runs the `--jq` filter and prints a string raw, as `gh` does. Without `jq`, it prints the whole answer.
+With `--json`, the script keeps only the named fields. If the answer file lacks a named field, the script exits with 1 and names the field. If `jq` is installed, the script runs the `--jq` filter and prints a string raw, as `gh` does. Without `jq`, it prints the whole answer and one line on stderr that says so.
 
-The script refuses each write with exit code 1. These calls are writes: `gh pr merge`, `gh pr review`, a GraphQL query with `mutation`, and any `gh api` call with `--method` or `-X` other than `GET`. A REST `gh api` call with no method and with a body option is a write too, because `gh` sends a POST then. The body options are `-f`, `-F`, `--field`, `--raw-field`, and `--input`.
+The script refuses each write with exit code 1. These calls are writes:
+
+- `gh pr` with `create`, `comment`, `edit`, `close`, `review`, `ready`, or `merge`.
+- `gh issue` with `create`, `comment`, `edit`, `close`, or `reopen`.
+- `gh release` with `create`, `edit`, `delete`, or `upload`, and `gh label create`.
+- A GraphQL query with `mutation`.
+- Any `gh api` call with `--method` or `-X` other than `GET`.
+
+A REST `gh api` call with no method and with a body option is a write too, because `gh` sends a POST then. The body options are `-f`, `-F`, `--field`, `--raw-field`, and `--input`.
+
+The script does not read `--repo`, so a call with a wrong or missing repository gets the same answer as a right one. It also answers a `--jq` call that has no `--json`, where real `gh` refuses it. A grader reads these two points in the command text.
 
 ## The tests of the cases
 

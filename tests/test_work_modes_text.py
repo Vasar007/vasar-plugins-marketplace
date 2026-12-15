@@ -290,7 +290,7 @@ class FinishStepTests(unittest.TestCase):
                          "5. Open the pull request with the `gh pr create` recipe of `dev-essentials:github-conventions`. Pass the base branch of the run, the branch, the title, and the body.",
                          "If the call fails, report the error and the pushed branch, and end the run.",
                          "1. Look for an open pull request of the branch with the `gh pr list --head` recipe of `dev-essentials:github-conventions`.",
-                         "Keep only the pull requests with the state `OPEN`. "
+                         "Keep only the open pull requests (`OPEN`). "
                          "If a found pull request has the base branch of the run as its base, use it. "
                          "Skip the rest of step 4, and say so in the finish report. "
                          "If each found pull request has another base, do no later step. Outside the full mode, ask the user (hard stop 6). "

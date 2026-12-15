@@ -3253,7 +3253,7 @@ class GhStandInCaseTests(unittest.TestCase):
         "mp-gh-gate": {
             "pr-view-42": ("github-conventions/SKILL.md", "gh pr view <number> --repo <owner>/<repo> --json ", "body"),
             "pr-checks-42": ("github-conventions/SKILL.md", "gh pr checks <number> --repo <owner>/<repo> --json ", ""),
-            "pr-view-42-reviews": ("merge-pr/SKILL.md", "gh pr view <number> --repo <owner>/<repo> --json reviews", ""),
+            "pr-view-42 reviews": ("merge-pr/SKILL.md", "gh pr view <number> --repo <owner>/<repo> --json reviews", ""),
         },
         "ppc-gh-threads": {
             "pr-view-42": ("github-conventions/SKILL.md", "gh pr view <number> --repo <owner>/<repo> --json ", ""),
@@ -3419,6 +3419,8 @@ class GhStandInCaseTests(unittest.TestCase):
             f"gh api repos/{self.PR}/pulls/42/reviews --input review.json": True,
             f"gh api repos/{self.PR}/issues --raw-field title=x": True,
             f"gh api --method GET repos/{self.PR}/pulls -f per_page=1": False,
+            "gh api --paginate graphql -f owner=example-org -f query='query { x { reviewThreads } }'": False,
+            "gh api -H 'Accept: application/json' graphql -f query='query { viewer { login } }'": False,
             f"gh api graphql -f owner=example-org -f query='query {{ viewer {{ login }} }}'": False,
             "gh pr view 42 --json state": False,
             "gh pr checks 42": False,
@@ -3460,7 +3462,7 @@ class GhStandInCaseTests(unittest.TestCase):
     def test_the_answers_of_mp_gh_gate_agree_with_its_mcp_fixtures(self):
         name = "mp-gh-gate"
         answers = self.answers(name)
-        self.assertEqual(sorted(answers), ["pr-checks-42", "pr-view-42", "pr-view-42-reviews"])
+        self.assertEqual(sorted(answers), ["pr-checks-42", "pr-view-42"])
         pull, view = self.fixture(name, "get"), answers["pr-view-42"]
         self.assertEqual(view["headRefOid"], self.HEAD)
         self.assertEqual(
@@ -3474,7 +3476,7 @@ class GhStandInCaseTests(unittest.TestCase):
         self.assertEqual([(check["name"], check["link"]) for check in checks], [(run["name"], run["html_url"]) for run in runs])
         self.assertEqual({check["bucket"] for check in checks}, {"pass"})
         self.assertEqual({run["conclusion"] for run in runs}, {"success"})
-        self.assertEqual(answers["pr-view-42-reviews"], {"reviews": self.fixture(name, "get_reviews")})
+        self.assertEqual(view["reviews"], self.fixture(name, "get_reviews"))
 
     def test_the_answers_of_ppc_gh_threads_agree_with_its_mcp_fixtures(self):
         name = "ppc-gh-threads"
@@ -3518,10 +3520,11 @@ class GhStandInCaseTests(unittest.TestCase):
                 for key, data in self.answers(name).items():
                     (answers / f"{key}.json").write_text(json.dumps(data), encoding="utf-8")
                 for key in recipes:
-                    command = self.recipe(name, key)
-                    with self.subTest(case=name, key=key, command=command):
+                    with self.subTest(case=name, key=key):
+                        command = self.recipe(name, key)
                         words, options = self.stand_in.split_arguments(shlex.split(command)[1:])
-                        self.assertEqual(self.stand_in.answer_keys(words, options)[:1], [key])
+                        # A key with a space names a second recipe that reads the same answer file.
+                        self.assertEqual(self.stand_in.answer_keys(words, options)[:1], [key.split(" ")[0]])
                         self.assertFalse(self.stand_in.is_write(words, options))
                         done = run([sys.executable, script, *shlex.split(command)[1:]], cwd=folder)
                         self.assertEqual(done.returncode, 0, done.stderr)

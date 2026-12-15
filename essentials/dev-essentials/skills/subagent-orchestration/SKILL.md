@@ -99,7 +99,7 @@ The rule covers reads, such as list threads, get a PR by ID, get a repo, or sear
 
 Reason: even with a field list, the threads of a PR with 20 or more comments fill the main context. Subagents read the threads, classify them, and report a small structured summary. If the main agent needs a few values from the payload, for example the timestamps for reply anchors, the subagent returns them in its report.
 
-For each call to an outside system, follow the route rules of its skill, for example Rule 5 of `dev-essentials:github-conventions`. A subagent names each call of the second route and its reason in its report. For a system with no such skill, do not use `curl`, a web page, or a script against its API. Report to the user. Do not fall back to a raw REST call.
+For each call to an outside system, follow the route rules of its skill, for example Rule 5 of `dev-essentials:github-conventions`. A subagent names each call of the second route and its reason in its report. For a system with no such skill, use no CLI tool, no `curl`, no web page, and no script against its API. Report to the user.
 
 What this rule does not change:
 

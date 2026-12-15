@@ -178,7 +178,6 @@ class GithubConventionsTextTests(unittest.TestCase):
     def test_rule_5_picks_the_route_of_a_step_with_its_own_command(self):
         intro = self.skill.split("## Rule 1", 1)[0]
         self.assertIn("A workflow step can give its own `gh` command. Rule 5 still picks the route of that call.", intro)
-        self.assertIn("Rule 5 still picks the route of that call.", intro)
 
     def test_the_description_gives_the_route_order(self):
         found = re.search(r'^description: "(.*)"$', self.skill, re.M)
@@ -207,11 +206,10 @@ class GithubConventionsTextTests(unittest.TestCase):
         self.assertIsNotNone(rule, "subagent-orchestration has no Rule 4.")
         for part in ("follow the route rules of its skill, for example Rule 5 of `dev-essentials:github-conventions`",
                      "A subagent names each call of the second route and its reason in its report.",
-                     "For a system with no such skill, do not use `curl`, a web page, or a script against its API. Report to the user.",
-                     "Do not fall back to a raw REST call."):
+                     "For a system with no such skill, use no CLI tool, no `curl`, no web page, and no script against its API. Report to the user."):
             with self.subTest(part=part):
                 self.assertIn(part, rule)
-        self.assertNotRegex(rule, r"two cases|A missing server|MCP errors")
+        self.assertNotRegex(rule, r"two cases|A missing server|MCP errors|raw REST call")
 
     def test_the_merge_gate_says_what_to_read_and_names_no_tool_of_a_route(self):
         text = MERGE_PR.read_text(encoding="utf-8")
