@@ -6,7 +6,7 @@ when_to_use: "Examples: read a PR or its review threads, post a comment, or open
 
 # GitHub Conventions
 
-Apply these rules to each GitHub call in issue and pull request (PR) work. A workflow step that names its own route or its own command keeps it. These rules pick the route only where a step names none. In a long workflow, give large reads, such as review threads, to a subagent (`dev-essentials:subagent-orchestration` Rule 4).
+Apply these rules to each GitHub call in issue and pull request (PR) work. A workflow step can give its own `gh` command. Rule 5 still picks the route of that call. In a long workflow, give large reads, such as review threads, to a subagent (`dev-essentials:subagent-orchestration` Rule 4).
 
 ## Rule 1 — Never substitute or infer the repository
 
@@ -77,17 +77,21 @@ Reads:
 ```text
 gh issue view <number> --repo <owner>/<repo> --json number,title,state,body,labels,comments --jq '{number, title, state, body, labels: [.labels[].name], comments: [.comments[] | {author: .author.login, url, body}]}'
 gh issue list --repo <owner>/<repo> --state all --limit 200 --label '<label>' --json number,title,state
+gh label list --repo <owner>/<repo> --limit 1000 --json name --jq '.[].name'
 gh issue list --repo <owner>/<repo> --state all --limit 200 --search '<words> in:title,body' --json number,title,state
 gh pr view <number> --repo <owner>/<repo> --json number,title,state,isDraft,baseRefName,headRefName,headRefOid,mergeable,mergeStateStatus,author,url
 gh pr checks <number> --repo <owner>/<repo> --json name,bucket,link
+gh pr list --repo <owner>/<repo> --head <branch> --state all --limit 100 --json number,state,url,baseRefName,headRefOid,headRepositoryOwner --jq '.[] | select(.headRepositoryOwner.login == "<owner>") | {number, state, url, baseRefName, headRefOid}'
 gh api --paginate 'repos/<owner>/<repo>/pulls/<number>/comments?per_page=100' --jq '.[] | {id, in_reply_to_id, path, line, original_line, user: .user.login, html_url, body}'
-gh api graphql --paginate -f owner=<owner> -f name=<repo> -F number=<number> -f query='query($owner: String!, $name: String!, $number: Int!, $endCursor: String) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { id isResolved isOutdated path line originalLine comments(first: 100) { nodes { databaseId author { login } url body } } } } } } }' --jq '.data.repository.pullRequest.reviewThreads.nodes[] | {id, isResolved, isOutdated, path, line, originalLine, comments: [.comments.nodes[] | {id: .databaseId, author: .author.login, url, body}]}'
+gh api graphql --paginate -f owner=<owner> -f name=<repo> -F number=<number> -f query='query($owner: String!, $name: String!, $number: Int!, $endCursor: String) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { id isResolved isOutdated path line startLine originalLine originalStartLine comments(first: 100) { nodes { databaseId author { login } url body } } } } } } }' --jq '.data.repository.pullRequest.reviewThreads.nodes[] | {id, isResolved, isOutdated, path, line, startLine, originalLine, originalStartLine, comments: [.comments.nodes[] | {id: .databaseId, author: .author.login, url, body}]}'
 ```
 
 - With `--json comments`, `gh issue view` and `gh pr view` give all comments of the conversation. The review comments of a pull request come from the two review recipes.
 - An outdated review comment has `line: null`. Read its line from `original_line` or `originalLine`.
 - The GraphQL recipe reads the first 100 comments of a thread. If a thread gives 100 comments, read its comments with the REST recipe.
-- With `--json`, `gh pr checks` exits with 0 also for a failed check. Read `bucket`: `pass`, `fail`, `pending`, `skipping`, or `cancel`.
+- `gh pr checks` lists the check runs and the commit statuses of the head. With `--json`, it exits with 0 also for a failed check. Read `bucket`: `pass`, `fail`, `pending`, `skipping`, or `cancel`. With no check and no status, it prints `no checks reported` and exits with 1.
+- `gh pr list --head` takes the branch name with no owner. The `--jq` filter keeps the pull requests whose branch is in a repository of `<owner>`.
+- On the MCP route, pass the head filter as `<owner>:<branch>` and the state `all`, because GitHub ignores a bare branch.
 - The REST list of review comments has no thread state. Read `isResolved` and the thread `id` from the GraphQL call.
 
 Writes:

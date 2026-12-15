@@ -4,3 +4,6 @@
 # Keep LF in shell scripts and JSON files on Windows, so that eval scaffolds and plugin hooks run in Bash.
 *.sh text eol=lf
 *.json text eol=lf
+
+# Keep LF in the scripts of eval stand-ins, so that their first line works on Linux.
+tests/evals/stubs/*/bin/* text eol=lf

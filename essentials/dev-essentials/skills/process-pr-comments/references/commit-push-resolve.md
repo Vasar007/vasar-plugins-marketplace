@@ -17,7 +17,7 @@ Stage 2 runs in the orchestrating session (`SKILL.md` § "Dispatch model"). It r
 
 Stage 2 writes the reply right after the commit, and the reply posts right before the push (§ "When replies post"). The reply never claims too much: it reports a commit, not a change that a reviewer can already see. A resolve says more: it tells the reviewer that the fix is visible. That is true only after the push lands. So the skill resolves a thread only after the push of its fix landed, never before. The push needs an explicit go-ahead of the user for each push (see Rules in `SKILL.md`), unless the run is in the full mode. It comes once per cycle, after every thread below is built, tested, committed, and has its pending reply.
 
-To resolve a thread, call `mcp__plugin_github_github__pull_request_review_write` with `method: resolve_thread` and `threadId`. The schema of the tool also requires `owner`, `repo`, and `pullNumber` on every call, although `resolve_thread` does not use their values. Pass the values from Phase 1. A resolve of an already resolved thread does nothing.
+To resolve a thread, use the recipe of `dev-essentials:github-conventions` that resolves a thread, with the node ID of the thread (`threadNodeId`). A resolve of an already resolved thread does nothing.
 
 ## Steps for each thread
 
@@ -43,7 +43,7 @@ Do these steps in order for each thread that this cycle fixes, before you go on 
    - A commit for several threads puts every `T#<id>` in the subject. Such a commit is a `squash` commit, or a commit for threads with the same note (§ "Threads with the same note"). If the subject gets longer than 72 characters, keep every `T#<id>` in it.
    - With `no-commit`, skip the commit and the push. Leave the edits staged for the human, and reply with the "staged" template below.
    - **Do not ask the user to approve a commit**. Commits stay automatic. The push is different (see below). Feedback of the user on an earlier cycle, for example "LGTM, proceed", does not change the commit default to `no-commit`. A user who wants to inspect before the commit says so with the `no-commit` flag.
-4. **Reply**: write the reply with the templates below, as a pending reply. Name the LOCAL commit SHA of step 3. The reply does not claim a push. Post it with `mcp__plugin_github_github__add_reply_to_pull_request_comment` at the time that § "When replies post" gives. Write no other state. Phase 2 step 5 of a later cycle finds the fix again from the posted reply. Before the post, it finds the fix from the `T#<commentId>` in the commit message (`committed-fix-state.md` § "Local commit with no reply").
+4. **Reply**: write the reply with the templates below, as a pending reply. Name the LOCAL commit SHA of step 3. The reply does not claim a push. Post it as a reply to the first comment of the thread, with the reply recipe of `dev-essentials:github-conventions`. § "When replies post" gives the time of the post. Write no other state. Phase 2 step 5 of a later cycle finds the fix again from the posted reply. Before the post, it finds the fix from the `T#<commentId>` in the commit message (`committed-fix-state.md` § "Local commit with no reply").
 
 Repeat steps 1 to 4 for every thread of the cycle before the push.
 
@@ -87,9 +87,9 @@ This step runs after the push of this cycle succeeds. It covers these groups of 
 
 **Group (a), the threads of this cycle**. Skip a thread with `openFindingsMarker: true` (see `deep-fix.md`). For each other thread, run the ancestry check (`thread-state-schema.md` § "Ancestry check") for its commit SHA against `<pushed-tip>`. `<pushed-tip>` is the commit or branch state that the push of this cycle produced, not the remote-tracking ref.
 
-- The check passes. This is the normal case, because the push carried the commit. Call `pull_request_review_write` with `method: resolve_thread`, `threadId: <threadNodeId>` from the Phase 2 roster, and `owner`, `repo`, and `pullNumber` from Phase 1.
+- The check passes. This is the normal case, because the push carried the commit. Resolve the thread with its `threadNodeId` from the Phase 2 roster.
   - On success, report: `T#<id> resolved — <file>:<line>, commit <sha> pushed as part of this cycle.`
-  - On an MCP error, report: `T#<id> pushed but resolve failed (<short reason>) — resolve manually via GitHub UI.`
+  - On an error, report: `T#<id> pushed but resolve failed (<short reason>) — resolve manually via GitHub UI.`
 - The check fails: the commit is not on the pushed branch, for example because it was dropped or rebased away. Do not call resolve. Report the thread as still open. Do not guess.
 
 **Group (b), the `unconfirmed-commit-claim` threads of this cycle**. The resolve depends on the answer of the human to the question of Phase 2 step 5, not on the ancestry alone. The answer lives in the conversation of this session or `/loop` run, not in a file. It has to last only until Phase 4 of this cycle. Both of these conditions must hold before you resolve such a thread:
@@ -111,7 +111,7 @@ A fix can also be committed in an earlier run that ended before its go-ahead, wi
 
 For both kinds of claim, Stage 1 tests whether `claimedSha` is a local commit ahead of `origin/pull/<prId>/head`. The Rules in `SKILL.md` and `committed-fix-state.md` § "SHA and ancestry check" give the test. Only such a claim gets the push-and-resolve question, and only its answer gives the cycle a push to make. Then the cycle goes through the go-ahead, the post, and the push, as for a commit of this cycle. Any other claim gets a report line that says that no push can carry it (`committed-fix-state.md` § "Report modes").
 
-In normal runs, this catch-up path is rare. After a resolve call succeeds, `is_resolved` of the thread becomes true on GitHub, and the Phase 2 filter drops the thread in each later fetch. The path exists for a failed resolve call, and for a reply from a time before the skill resolved threads. It works across sessions and invocations, because it depends on the thread history of GitHub and on real git ancestry, not on a file.
+In normal runs, this catch-up path is rare. After a resolve succeeds, the thread is resolved on GitHub, and the Phase 2 filter drops the thread in each later fetch. The path exists for a failed resolve call, and for a reply from a time before the skill resolved threads. It works across sessions and invocations, because it depends on the thread history of GitHub and on real git ancestry, not on a file.
 
 If the push approval does not come in this cycle, no thread of this cycle is resolved. If the push fails after the replies posted, the threads stay open with their replies. After the push lands, Phase 2 step 5 of a later cycle finds the reply and resolves the thread. A new try of the same push does the same. The cycle log already shows `N commits ready, not yet pushed — push when ready`.
 
@@ -127,7 +127,7 @@ If three or more threads carry the **same note of the reviewer** at different ca
 
 Each reply starts with a **leading tag part** on the first line. It has the `**[AI]**` or `**[AI][Draft]**` marker, and other bold reviewer-style tags as needed. At its end, it has a bold `**[T#<commentId>]**` thread tag as a deep link.
 
-**Link format of the T# tag**. Use the `html_url` field of the comment from `pull_request_read`. Do not build the URL by hand (see `dev-essentials:github-conventions` § "Thread anchors and `html_url`").
+**Link format of the T# tag**. Use the URL of the comment from the thread read of Phase 2. Do not build the URL by hand (see `dev-essentials:github-conventions` § "Thread anchors and `html_url`").
 
 ```markdown
 **[[T#<commentId>](<html_url>)]**
@@ -162,7 +162,7 @@ For the tone and the length of a reply, follow `review-principles.md`.
 
 ## Which threads to resolve
 
-The skill calls `resolve_thread` (with the node ID of the thread) only for a thread that meets the rule above: committed, replied to, and pushed. It never resolves on a guess, and never resolves a thread that it did not fix.
+If a thread meets the rule above (committed, replied to, and pushed), the skill resolves it. It never resolves on a guess, and never resolves a thread that it did not fix.
 
 Resolve these threads after they meet the rule, where the change clearly addresses the point of the reviewer:
 
@@ -178,4 +178,4 @@ Never resolve these threads:
 - a thread whose `deep-fix` run ended `stop-max-rounds` with open findings (`openFindingsMarker: true`, see `deep-fix.md`)
 - every thread that does not meet the rule yet
 
-Never call `unresolve_thread`, unless the user explicitly asks to reopen a specific thread.
+Never reopen a thread, unless the user explicitly asks to reopen a specific thread.

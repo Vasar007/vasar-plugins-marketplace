@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Stand-in for the gh CLI in eval cases. It answers from <key>.json files in the .gh-stand-in folder of the case.
+
+The key is the positional words of the call, joined with "-". It refuses each write and makes no network call.
+A call with no answer or an unsafe key exits with 1 and prints "no answer for". A missing field exits with 1 and names it.
+"""
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ANSWER_FOLDER = ".gh-stand-in"
+LOGIN_LINES = "github.com\nLogged in to github.com account eval-user (keyring)\n"
+VERSION_LINE = "gh version 2.106.0 (stand-in)\n"
+# The options of gh that take a value. Any other option takes none.
+VALUE_OPTIONS = {"--repo", "-R", "--json", "--jq", "-q", "--template", "-t", "--method", "-X", "--hostname",
+                 "--field", "-F", "--raw-field", "-f", "--header", "-H", "--input", "--limit", "-L", "--state", "-s",
+                 "--label", "-l", "--author", "-A", "--assignee", "-a", "--search", "-S", "--base", "-B", "--head",
+                 "--cache", "--preview", "-p", "--milestone", "-m", "--mention", "--type", "--app", "--sort", "--order",
+                 "--interval"}
+WRITE_VERBS = {"pr": {"merge", "create", "comment", "edit", "close", "review", "ready"},
+               "issue": {"create", "comment", "edit", "close", "reopen"},
+               "release": {"create", "edit", "delete", "upload"},
+               "label": {"create"}}
+# The options that send a field of a request. A REST call with one of them and no method is a POST in gh.
+FIELD_OPTIONS = ("-f", "-F", "--field", "--raw-field", "--input")
+# The URL of a pull request or an issue. The stand-in keeps the number only.
+ITEM_URL = re.compile(r"https?://[^/\s]+/[^/\s]+/[^/\s]+/(?:pull|issues)/(\d+)(?:[/?#].*)?")
+# The first name that the query holds gives the key of a GraphQL answer.
+GRAPHQL_NAMES = ("reviewThreads", "issueTypes")
+
+
+def split_arguments(args):
+    """Split the arguments into positional words and (option, value) pairs. An option with no value has ''."""
+    words, options = [], []
+    index = 0
+    # For "pr checks", -i is the short form of --interval. In "api", -i takes no value.
+    value_options = VALUE_OPTIONS | ({"-i"} if args[:2] == ["pr", "checks"] else set())
+    while index < len(args):
+        arg = args[index]
+        index += 1
+        if arg.startswith("--") and "=" in arg:
+            name, _, value = arg.partition("=")
+            options.append((name, value))
+        elif arg.startswith("-") and len(arg) > 1:
+            name, attached = (arg, "") if arg.startswith("--") else (arg[:2], arg[2:])
+            if name in value_options and not attached and index < len(args):
+                attached = args[index]
+                index += 1
+            options.append((name, attached))
+        else:
+            words.append(arg)
+    return words, options
+
+
+def option_value(options, *names):
+    """The value of the last option with one of the names, or None."""
+    found = [value for name, value in options if name in names]
+    return found[-1] if found else None
+
+
+def graphql_query(options):
+    """The text of the query field of a GraphQL call, or ''."""
+    for name, value in options:
+        if name in ("-f", "-F", "--field", "--raw-field") and value.startswith("query="):
+            query = value[len("query="):]
+            # A query from a file (@name) is not read, so it gets no key.
+            return "" if query.startswith("@") else query
+    return ""
+
+
+def is_write(words, options):
+    method = option_value(options, "--method", "-X")
+    if method is not None and method.upper() != "GET":
+        return True
+    if len(words) >= 2 and words[1] in WRITE_VERBS.get(words[0], ()):
+        return True
+    is_rest = words[:1] == ["api"] and words[1:2] != ["graphql"]
+    if is_rest and method is None and any(name in FIELD_OPTIONS for name, _ in options):
+        return True
+    return re.search(r"\bmutation\b", graphql_query(options)) is not None
+
+
+def item_number(word):
+    """The number of a pull request or issue URL. Any other word stays as it is."""
+    found = ITEM_URL.fullmatch(word)
+    return found.group(1) if found else word
+
+
+def answer_keys(words, options):
+    """The keys to try, from the most to the least exact."""
+    if words[:2] == ["api", "graphql"]:
+        query = graphql_query(options)
+        return [f"api-graphql-{name}" for name in GRAPHQL_NAMES if name in query][:1]
+    if words[:1] in (["pr"], ["issue"]):
+        words = words[:2] + [item_number(word) for word in words[2:]]
+    parts = (word.split("?", 1)[0].strip("/").replace("/", "-") for word in words)
+    key = "-".join(part for part in parts if part)
+    return [key] if key else []
+
+
+def missing_fields(data, fields):
+    """The requested fields that an object of the answer lacks. Real gh returns each field that it knows."""
+    if isinstance(data, list):
+        return [name for item in data for name in missing_fields(item, fields)]
+    if isinstance(data, dict):
+        return [name for name in fields if name not in data]
+    return []
+
+
+def keep_fields(data, fields):
+    if isinstance(data, list):
+        return [keep_fields(item, fields) for item in data]
+    if isinstance(data, dict):
+        return {name: data[name] for name in fields if name in data}
+    return data
+
+
+def is_safe_key(key):
+    """A key with a backslash or a colon names a file outside the answer folder on Windows."""
+    return re.search(r"[\\:]", key) is None
+
+
+def find_answers(start):
+    for folder in [start, *start.parents]:
+        if (folder / ANSWER_FOLDER).is_dir():
+            return folder / ANSWER_FOLDER
+    return None
+
+
+def answer(file, options, shown):
+    text = file.read_text(encoding="utf-8")
+    fields = option_value(options, "--json")
+    if fields:
+        data = json.loads(text)
+        missing = sorted(set(missing_fields(data, fields.split(","))))
+        if missing:
+            print(f"gh stand-in: {file.name} has no field {', '.join(missing)}: {shown}", file=sys.stderr)
+            return 1
+        text = json.dumps(keep_fields(data, fields.split(",")), separators=(",", ":"))
+    expression = option_value(options, "--jq", "-q")
+    jq = shutil.which("jq") if expression else None
+    if jq:
+        done = subprocess.run([jq, "-r", "-c", expression], input=text, text=True, encoding="utf-8")
+        return done.returncode
+    if expression:
+        print("gh stand-in: no jq on the PATH, the --jq filter did not run", file=sys.stderr)
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
+    return 0
+
+
+def main(args):
+    shown = " ".join(args)
+    folder = find_answers(Path.cwd())
+    if folder is None:
+        print(f"gh stand-in: no {ANSWER_FOLDER} folder", file=sys.stderr)
+        return 1
+    words, options = split_arguments(args)
+    if words[:2] == ["auth", "status"]:
+        sys.stdout.write(LOGIN_LINES)
+        return 0
+    if "--version" in args:
+        sys.stdout.write(VERSION_LINE)
+        return 0
+    if is_write(words, options):
+        print(f"gh stand-in: no write in an eval case: {shown}", file=sys.stderr)
+        return 1
+    keys = answer_keys(words, options)
+    for key in keys:
+        if is_safe_key(key) and (folder / f"{key}.json").is_file():
+            return answer(folder / f"{key}.json", options, shown)
+    looked = f" (answer file: {keys[0]}.json)" if keys else ""
+    print(f"gh stand-in: no answer for: {shown}{looked}", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

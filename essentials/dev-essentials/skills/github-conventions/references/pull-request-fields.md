@@ -14,7 +14,7 @@ The labels come from the GitHub issue of the task. If the task is not a GitHub i
 
 1. Read the labels of the issue: `gh issue view <issue> --repo <owner>/<repo> --json labels --jq '.labels[].name'`, or the MCP tool that reads the labels of an issue. Pass the `owner`, the `repo`, and the number of the issue, as the task names them (Rule 1). If the run already read the issue, use the labels of that read.
 2. If the issue is in the repository of the pull request, keep each label.
-3. If the issue is in another repository, keep only the labels that the repository of the pull request has. List them with `gh label list --repo <owner>/<repo> --limit 1000 --json name --jq '.[].name'`, or read each label with the MCP tool. The match of a name ignores case. Pass the spelling of that repository.
+3. If the issue is in another repository, keep only the labels that the repository of the pull request has. List them with the `gh label list` recipe of `SKILL.md`, or read each label with the MCP tool. The match of a name ignores case. Pass the spelling of that repository.
 4. Name each label that you did not keep in the report.
 5. If a read of this section fails, fix the call, and make it one more time. If it fails again, name each label that the read did not give as not set, with the error. Then go on with the next section.
 

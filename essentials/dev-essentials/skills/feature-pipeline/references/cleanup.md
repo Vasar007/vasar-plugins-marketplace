@@ -8,22 +8,13 @@ Steps 2 and 4 both use this status, so look it up only once.
 
 - Step 9b merged the PR in this run, or found it merged: the PR is merged. Skip the lookup.
 - No PR: `pr` in `pipeline-state.json` is `null` (a branch-only flow, or the run created no PR). Skip the lookup. No PR exists to wait for.
-- A PR exists: fetch the PR status from GitHub again, with the `pr` fields of `pipeline-state.json`. Follow `dev-essentials:github-conventions` Rules 1 and 2.
+- A PR exists: read the state of the PR again with the `gh pr view` recipe of `dev-essentials:github-conventions`, with the `pr` fields of `pipeline-state.json`. Follow Rules 1, 2, and 5 of that skill.
 
-  ```text
-  mcp__plugin_github_github__pull_request_read(
-      method="get",
-      owner=<pr.owner>,
-      repo=<pr.repo>,
-      pullNumber=<pr.number>
-  )
-  ```
-
-  If the GitHub MCP call fails (MCP not loaded, a network error, or an authentication timeout), stop and ask the user: `GitHub PR lookup failed; should I proceed with cleanup based on the cached state, or wait?` Do not skip the lookup silently and continue to the archive or the worktree removal. In the full mode, do not stop. Skip the archive and the worktree removal, and report the failed lookup.
+  If the read fails on each route (no route, a network error, or an authentication time-out), stop and ask the user: `GitHub PR lookup failed; should I proceed with cleanup based on the cached state, or wait?` Do not skip the lookup silently and continue to the archive or the worktree removal. In the full mode, do not stop. Skip the archive and the worktree removal, and report the failed lookup.
 
 If a PR exists, step 2 (archive) and step 4 (worktree removal) use the PR eligibility test. The action of a step can run in one of these cases:
 
-- The PR `state` is `closed`, and `merged` is `true`.
+- The PR is merged.
 - The user explicitly asks for that action now. Examples for step 2: "archive the task logs now", "go ahead and archive", "archive it anyway". Examples for step 4: "clean up the worktree", "remove the worktree", "you can drop the worktree now". An equivalent explicit instruction also counts.
 
 The test does not cover the case without a PR. Steps 2 and 4 handle that case in different ways. Without a PR, the archive can run, but the worktree removal never runs on its own.

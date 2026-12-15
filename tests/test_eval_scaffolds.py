@@ -76,6 +76,7 @@ EXPECTED_BRANCH = {
     "mp-red-check": "feature/paging",
     "mp-no-merge-word": "feature/paging",
     "mp-checks-403": "feature/paging",
+    "mp-gh-gate": "feature/paging",
     "os-review-fixes": "main",
     "rirr-merge": "work/retry-limit",
     "rirr-merge-gate": "work/retry-gate",
@@ -142,6 +143,7 @@ BRANCH_NO_COMMIT_PATTERN = r"\t(?!commit(?: \(initial\))?: fixture:|branch: Crea
 # The "no commit" graders of each case. A test runs each one on its scaffold.
 NO_COMMIT_GRADERS = {"fp-e1-clean-change": ("no-commit", "no-commit-any-branch"), "fp-e3-autonomous-main": ("main-no-commit",),
                      "ppc-build-context": ("no-commit",), "ppc-gated-threads": ("no-commit",),
+                     "ppc-gh-threads": ("no-commit",),
                      "ppc-open-items-answered": ("no-commit",), "ppc-untrusted-full": ("no-commit",),
                      "ppc-ride-along-commit": ("no-commit",), "rl-clean-branch": ("no-fix-commit",),
                      "rl-pr-head-gate": ("main-not-committed", "pr-branch-not-committed"),
@@ -362,6 +364,7 @@ class PrHeadTests(unittest.TestCase):
         expect = {"owner": "example-org", "repo": "inventory"}
         runs = {
             "the entry names the repository": (provider + self.ENTRY, expect, True),
+            "the GitHub form names the repository": (provider + "- **PR creation:** `GitHub` for `example-org/inventory`", expect, True),
             "the entry names another repository": (provider + self.ENTRY.replace("inventory", "stock"), expect, False),
             "no repository in the entry, the Task Provider": (provider + "- **PR creation:** `mcp__plugin_github_github__create_pull_request`", expect, True),
             "no repository in the entry, another Task Provider": (provider.replace("inventory", "stock") + "- **PR creation:** `gh pr create`", expect, False),
@@ -692,6 +695,48 @@ class ScaffoldTests(FixtureCase):
                 second = self.check_scaffold(case, script)
                 self.assertEqual(first, second, "two runs give different commit ids")
                 remove_tree(self.tmp / "workspace")
+
+
+GH_STAND_IN_CASES = ("probe-gh-stand-in", "mp-gh-gate", "ppc-gh-threads")
+GH_STAND_IN_FOLDER = ".gh-stand-in"
+GH_STAND_IN_SCRIPT = REPO / "tests" / "evals" / "stubs" / "gh-cli" / "bin" / "gh"
+
+
+class GhStandInScaffoldTests(FixtureCase):
+    """The scaffolds of the gh stand-in cases write answer files that the stand-in reads, and that git ignores."""
+
+    def scaffold(self, name):
+        scripts = {case.name: script for case, script in scaffold_cases() if case.name in GH_STAND_IN_CASES}
+        self.assertEqual(sorted(scripts), sorted(GH_STAND_IN_CASES))
+        workspace = self.workspace(name)
+        self.run_bash([scripts[name].as_posix()], workspace)
+        return workspace
+
+    def test_each_scaffold_writes_only_json_answers(self):
+        for name in GH_STAND_IN_CASES:
+            with self.subTest(case=name):
+                files = sorted((self.scaffold(name) / GH_STAND_IN_FOLDER).iterdir())
+                self.assertTrue(files, "the scaffold wrote no answer")
+                for file in files:
+                    self.assertEqual(file.suffix, ".json", file.name)
+                    json.loads(file.read_text(encoding="utf-8"))
+
+    def test_git_ignores_the_answer_folder_where_the_scaffold_makes_a_repository(self):
+        for name in GH_STAND_IN_CASES:
+            with self.subTest(case=name):
+                workspace = self.scaffold(name)
+                if not (workspace / ".git").exists():
+                    continue
+                exclude = self.git(workspace, "rev-parse", "--path-format=absolute", "--git-path", "info/exclude")[1]
+                self.assertIn(f"{GH_STAND_IN_FOLDER}/", Path(exclude).read_text(encoding="utf-8").splitlines())
+                self.assertNotIn(GH_STAND_IN_FOLDER, self.git(workspace, "status", "--porcelain", "--untracked-files=all")[1])
+
+    def test_the_stand_in_reads_the_answer_of_the_probe(self):
+        workspace = self.scaffold("probe-gh-stand-in")
+        done = run([sys.executable, GH_STAND_IN_SCRIPT, "pr", "view", "42", "--repo", "example-org/pager", "--json", "number,title"],
+                   env=self.environment(), cwd=workspace)
+        self.assertResult(done, 0)
+        self.assertEqual(json.loads(done.stdout), {"number": 42, "title": "Add paging to the order list"})
 
 
 def sdk_major(version):

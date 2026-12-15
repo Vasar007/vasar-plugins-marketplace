@@ -4,7 +4,7 @@ The master agent reads this file before it writes Task Comment #1 or Task Commen
 
 ## Rules for both comments
 
-Write the comment in English, and keep it short. Post it to the task through the MCP server of the task provider. If the provider supports Markdown comments, use short headings and flat bullets. Else post the same content as plain text. If the post fails, stop at once. After a successful post, record the time and the comment ID of the provider (if one exists) in `taskComments` of `pipeline-state.json`.
+Write the comment in English, and keep it short. Post it to the task with the comment call of the task provider. For GitHub Issues, that is the `gh issue comment` recipe of `dev-essentials:github-conventions`. If the provider supports Markdown comments, use short headings and flat bullets. Else post the same content as plain text. If the post fails, stop at once. After a successful post, record the time and the comment ID of the provider (if one exists) in `taskComments` of `pipeline-state.json`.
 
 ## Task Comment #1
 

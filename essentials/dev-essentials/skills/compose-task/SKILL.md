@@ -10,7 +10,7 @@ Write concise task descriptions at the architecture level for project planning. 
 
 Focus on **what** and **why**, not on implementation details. The maximum length is **2000 characters** in all modes.
 
-The modes `draft` and `response` need only file tools. The mode `create` needs the GitHub MCP tools (`mcp__plugin_github_github__*`). If they are missing, stop, and ask the user to reconnect them with `/mcp` (`dev-essentials:github-conventions` Rule 5).
+The modes `draft` and `response` need only file tools.
 
 ## Mode Parameter
 
@@ -82,11 +82,11 @@ An edit request without an explicit `mode: create` changes the local Markdown fi
 
 ### 3. Creating in GitHub (`mode: create`)
 
-Write the title and the body as section 1 (Creating a Draft or Response) says, also with no draft. Look for an issue template first. Before you call a GitHub tool, read [references/create-mode.md](references/create-mode.md). It has the pre-flight conditions, the create call, the read-back, and the report.
+Write the title and the body as section 1 (Creating a Draft or Response) says, also with no draft. Look for an issue template first. Before the first GitHub call, read [references/create-mode.md](references/create-mode.md). It has the pre-flight conditions, the create call, the read-back, and the report.
 
 ## Critical Rules
 
-1. **Never create an issue without explicit `mode: create`.** `draft` and `response` modes never call any GitHub MCP tool (read or write).
+1. **Never create an issue without explicit `mode: create`.** `draft` and `response` modes make no GitHub call (read or write).
 2. **No invented issue numbers or URLs.** Only report issue numbers and URLs that appear in actual API responses. If the read-back fails, report the failure.
 3. **Never infer or substitute `owner/repo`.** Use the values that the user supplied, verbatim (see `dev-essentials:github-conventions` Rule 1).
 4. **No implementation details**: no line-by-line code changes, no implementation steps, no code blocks or snippets, no file paths, and no specific class or interface names. Do not use jargon such as "inject", "inherit from", or "implement interface".
@@ -112,5 +112,5 @@ The order export currently uses synchronous polling which blocks request threads
 
 ## Response Style
 
-- Confirm actions: "Created `<notes folder>/Tasks/task-foo.md`", "Here is the description (no file written):" (for `mode: response`), "Created GitHub issue #12345 (verified): `<html_url>`".
+- Confirm actions: "Created `<notes folder>/Tasks/task-foo.md`", "Here is the description (no file written):" (for `mode: response`), "Created GitHub issue #12345 (verified): `<issue URL>`".
 - Ask for clarification only for a missing required input: `owner/repo` in `create` mode. In the main session, ask the user. In a subagent, put the question in your final reply, so that the caller asks the user.

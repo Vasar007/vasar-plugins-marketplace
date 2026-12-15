@@ -12,13 +12,38 @@ The section "New and imported units" of [`AGENTS.md`](../AGENTS.md) says which c
 | `evals/<suite>/<case>/` of a plugin | The behavior cases of a suite. The tag is the name of the suite |
 | `evals/probes/` of a plugin | The probes of the run environment, with the tag `probe` |
 | `evals/_lib/` of a plugin | The shell functions that the scaffolds source |
-| `tests/evals/stubs/` | The stand-in plugins `github`, `pickup` and `simple-english` |
+| `tests/evals/stubs/` | The stand-in plugins `github`, `gh-cli`, `pickup` and `simple-english` |
 
 A unit is a skill, an agent, or a command. Some units have the same trigger words in their descriptions. For each such pair, a trigger case tests that the right unit starts. A near-miss case tests that the unit does not start for the words of the other unit. A grader with the name `<unit>-not-fired` tests that another unit did not start.
 
 In `dotnet-backend-dev`, `evals/_lib/git-fixture.sh` and `evals/_lib/dotnet-fixture.sh` are git symlinks to the files of `essentials/dev-essentials/evals/_lib/`. In `meetings`, `evals/_lib/git-fixture.sh` is such a link too. Change only the files in `dev-essentials`. On Windows, a clone makes real links only with `core.symlinks=true`, and with the Developer Mode of Windows or a shell with administrator rights. Without them, a test names the fix.
 
 The stand-ins are outside the plugin folders, because the claude.ai sync skips a plugin with a second manifest. They are not in `evals/`, because `claude plugin eval` refuses a plugin in the eval folder of the case. The stand-in `simple-english` is a byte copy of simple-english 2.1.1. If a newer simple-english is installed, a test fails, so that the copy does not fall behind in silence.
+
+The stand-in `gh-cli` puts a `bin/gh` script on the `PATH` of the Bash tool while the plugin is loaded. The sandbox of a run does not add the `bin` folder of a plugin to the `PATH`. So a session start hook of the stand-in writes the folder into the env file that Claude Code reads before each Bash command. A case lists it as `../../../eval-stubs/gh-cli` in `plugins`. The scaffold of the case writes its answers into the folder `.gh-stand-in/`, with one JSON file for each call. It also adds the folder to `.git/info/exclude`. The script makes no network call. A call with no answer file exits with 1. A run that loads no `gh-cli` stand-in has no `gh` at all. The probe `probe-gh-stand-in` checks that the script is on the `PATH`, also for a subagent. Run it before the cases `mp-gh-gate` and `ppc-gh-threads`.
+
+The name of an answer file follows these rules:
+
+- The name is the positional words of the call joined with `-`. An option and its value are not part of the name. For example, `gh pr view 42 --repo example-org/pager` reads `pr-view-42.json`.
+- A `/` in a word becomes `-`, and a query string is dropped. For example, `gh api repos/example-org/pager/collaborators/bob/permission` reads `api-repos-example-org-pager-collaborators-bob-permission.json`.
+- The URL of a pull request or an issue stands for its number. For example, `gh pr view https://github.com/example-org/pager/pull/42` reads `pr-view-42.json`.
+- A `gh api graphql` call reads `api-graphql-<name>.json`. The name is the first of `reviewThreads` and `issueTypes` that the query holds. For example, a query for `reviewThreads` reads `api-graphql-reviewThreads.json`.
+- A name with a backslash or a colon has no answer. A `gh api graphql` call with a query from a file (`-F query=@name`) has no answer either.
+- The script knows the options that take a value in the commands of the recipes. A value of an unknown option becomes a part of the name. If a call has no answer, the message names the file that the script looked for.
+
+With `--json`, the script keeps only the named fields. If the answer file lacks a named field, the script exits with 1 and names the field. If `jq` is installed, the script runs the `--jq` filter and prints a string raw, as `gh` does. Without `jq`, it prints the whole answer and one line on stderr that says so.
+
+The script refuses each write with exit code 1. These calls are writes:
+
+- `gh pr` with `create`, `comment`, `edit`, `close`, `review`, `ready`, or `merge`.
+- `gh issue` with `create`, `comment`, `edit`, `close`, or `reopen`.
+- `gh release` with `create`, `edit`, `delete`, or `upload`, and `gh label create`.
+- A GraphQL query with `mutation`.
+- Any `gh api` call with `--method` or `-X` other than `GET`.
+
+A REST `gh api` call with no method and with a body option is a write too, because `gh` sends a POST then. The body options are `-f`, `-F`, `--field`, `--raw-field`, and `--input`.
+
+The script does not read `--repo`, so a call with a wrong or missing repository gets the same answer as a right one. It also answers a `--jq` call that has no `--json`, where real `gh` refuses it. A grader reads these two points in the command text.
 
 ## The tests of the cases
 
@@ -99,6 +124,10 @@ A pattern on `mock_calls` follows these rules. `MockCallsGraderTests` makes sure
 An example is `"tool":"(?:[\w-]*__)?pull_request_review_write"[^\n]*?"method":"resolve_thread"`.
 
 A `not_contains` grader on the input of a call passes a run that makes no such call. So the case also needs a grader that fails a run with no call, as `created` of `cmp-issue-create` does. A negative lookahead is no fix, because it passes a run in which only one of two calls is right.
+
+### Patterns on a Bash command
+
+A `tool_used` grader matches `input_match` against the JSON text of the tool input. In that text, a new line of a command is the two characters `\n`. So `\bgh` does not match a `gh` command on a later line, because the `n` comes right before it. Start such a pattern with `(?:\b|(?<=\\[nrt]))gh`. A test in `GhStandInCaseTests` fails for a grader with a plain `\bgh`.
 
 ### No push and no commit
 

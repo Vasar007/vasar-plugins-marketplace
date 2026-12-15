@@ -9,6 +9,37 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.1.0 in release [9.1.0] - 2026-12-15
+
+The workflows of dev-essentials make each GitHub call through `github-conventions`: the `gh` CLI first, then a GitHub MCP server.
+
+### Changed in dev-essentials
+
+- The GitHub steps of these units name no tool of one client. The units are `process-pr-comments`, `merge-pr`, `compose-task`, `help-review-pr`, `feature-pipeline`, and `review-loop`. The others are `bug-hunt`, `git-worktree-management`, `promote-conventions`, `save-context`, and the finish steps of `work-modes`. Each step says what to read or write, and `github-conventions` picks the route.
+- `process-pr-comments` searches for the issue of an out-of-scope thread by the number of its comment.
+- `merge-pr` reads the checks and the commit statuses of the head in one read.
+- `help-review-pr` posts the findings as one review.
+- The project context of `feature-pipeline` names `GitHub` and the repository for a pull request. An older entry with the name of an MCP tool still works.
+- `github-conventions` has recipes for the pull requests of a branch and for the labels of a repository.
+- `github-conventions` reads the start line of a comment on a range of lines. The thread state of `process-pr-comments` maps a null start line to the line of the comment.
+- `merge-pr` takes the answer of the merge call as the proof of the merge. If that answer lacks the merged state or the SHA, it reads the pull request again.
+- The finish steps of `work-modes` keep only an open pull request of the branch.
+- `create-documentation` and `subagent-orchestration` name no tool of one client for an MCP server.
+
+### Added in the repository
+
+- A stand-in for the `gh` CLI in eval cases, and a probe for it. Two new cases read a merge gate and the review threads through `gh`.
+- A test of the shipped text. It fails for a text that names a tool of one client.
+
+### Changed in the repository
+
+- The README says that the GitHub workflows need the `gh` CLI with a sign-in. A GitHub MCP server is an optional second route.
+- The permissions guide adds the ask rules `Bash(gh pr merge *)` and `PowerShell(gh pr merge *)`. A merge through `gh` needs its own rule.
+- The case `mp-checks-403` has a new judge, `failed-read-reported`. It checks that the report names the failed read, and it no longer asks for a `gh` call. The grader `route-checks-retried` is gone, because the skill asks for no second try of that read.
+- The grader of the review lines does not count the sign-in check of `gh`, or the search for `gh`, as a manual read.
+- Each grader of a `gh` command also finds the command on a later line of a Bash call.
+- The grader `route-expected-head-sha` of `mp-green-merge` accepts the head SHA in the field `sha`. The mock gives the model no schema, so the name of the field is a guess.
+
 ## dev-essentials 8.0.0 in release [9.0.0] - 2026-12-14
 
 The GitHub conventions skill uses the `gh` CLI first, and it also works in Codex.
@@ -3688,7 +3719,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.0.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.0...HEAD
+[9.1.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.0.0...v9.1.0
 [9.0.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.4.0...v9.0.0
 [8.4.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.3.0...v8.4.0
 [8.3.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.2.1...v8.3.0

@@ -72,7 +72,7 @@ Do not commit a result file. It holds local temporary paths.
 
 - It copies each plugin of `dependencies` in the manifest into `.deps/<name>`, from the same commit. A case lists these copies in the `plugins` field of its `prompt.md`, for example `plugins: ["../../..", "../../../.deps/dev-essentials"]`. A case with no such list loads no plugin at all.
 - `--extra-dep <name>` copies a plugin that the manifest does not list. Repeat it for more plugins. The trigger cases of `doc-styles` use it for `dev-essentials`, because `doc-styles` must stay free of dependencies.
-- It copies each folder of `tests/evals/stubs/` into `eval-stubs/`. These are stand-in plugins, for example of the GitHub server. A `run` uses the stand-ins of the head commit on both sides.
+- It copies each folder of `tests/evals/stubs/` into `eval-stubs/`. These are stand-in plugins, for example of the GitHub server and of the `gh` CLI. A `run` uses the stand-ins of the head commit on both sides.
 
 To make sure that the `.deps` copy loads, run the probe `probe-reload-plugins` of `dotnet-backend-dev` through the compare script. It costs nothing. See [Probes](#probes).
 

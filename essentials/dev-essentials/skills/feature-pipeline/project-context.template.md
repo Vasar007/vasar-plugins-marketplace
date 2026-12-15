@@ -7,7 +7,7 @@
 Optional. Without this section, the pipeline runs every task as a plain request and posts no task comments.
 
 - **Name:** <provider display name, for example GitHub Issues, Jira, or Linear>
-- **MCP server prefix:** <tool-name prefix for the capability lookup, for example `mcp__plugin_github_github__` or `mcp__jira__`>
+- **MCP server:** <the MCP server of the provider, for example `jira`. For GitHub Issues, leave it out: the pipeline uses `dev-essentials:github-conventions`.>
 - **Project / organization:** <project identifier, for example `my-org/my-repo` on GitHub>
 
 ## Worktree
@@ -32,7 +32,7 @@ Optional. Without this section, the pipeline runs every task as a plain request 
 - **Lint fix** (optional): <command, or empty>
 - **Migration** (optional): <command, or empty>
 - **Push:** <for example `git push -u origin HEAD`>
-- **PR creation:** <for example `mcp__plugin_github_github__create_pull_request` for `my-org/my-repo`, or `gh pr create`. An MCP tool needs the repository of the PR. If the issues of the Task Provider are in another repository, name the repository of the code here. If the push command pushes to a fork, also name the owner of the fork. This part is optional. Only an MCP PR tool uses it. It does not work for a fork that the organization of the repository owns, because the MCP tool has no `head_repo` field. For example: `mcp__plugin_github_github__create_pull_request` for `my-org/my-repo`, fork owner `my-user`.>
+- **PR creation:** <`GitHub` with the repository of the PR, for example `GitHub` for `my-org/my-repo`, or a shell command such as `gh pr create`. If the issues of the Task Provider are in another repository, name the repository of the code here. If the push command pushes to a fork, also name the owner of the fork. This does not work for a fork that an organization owns. For example: `GitHub` for `my-org/my-repo`, fork owner `my-user`.>
 
 ## Guidance Files
 

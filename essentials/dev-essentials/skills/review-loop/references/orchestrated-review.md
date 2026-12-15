@@ -63,7 +63,7 @@ Prompt template:
 You are building a fact map of a large review target. A reviewer will read the map to decide where
 to look, so the reviewer does not have to read everything. You map. You do not review.
 
-Target: <branch diff origin/<base>...HEAD | PR <id> via GitHub MCP | commit range | file set>
+Target: <branch diff origin/<base>...HEAD | PR <id> via GitHub | commit range | file set>
 <Include exactly what Phase 1 already resolved: branch/PR refs, or the file list, per the
 target's resolution row in SKILL.md Phase 1. Do not ask the subagent to re-resolve the target.>
 
@@ -95,7 +95,7 @@ Areas, from the script group_diff.py. Map the files area by area. Do not regroup
 <AREAS>
 
 Tasks:
-1. <If target=pr: call `pull_request_read` per `dev-essentials:github-conventions` (explicit
+1. <If target=pr: read the PR per `dev-essentials:github-conventions` (explicit
    `owner` and `repo` on the call).>
 2. Run: git diff --stat <range>; git log --oneline <range>. Then run
    git diff -U0 <range> -- <path> for one area or one file at a time. For a renamed file, pass
@@ -204,6 +204,6 @@ The orchestrator does this step itself, with no subagent. First, match each Area
 
 The orchestrator reads only the lines that the findings point to. It reads them itself, with `Read` or with a targeted `git show <Source tree-ish>:<path> | sed -n`. The usual total is a few hundred lines for the whole target, at any target size.
 
-For each finding, make sure that the diagnosis matches the lines. If the anchor is a few lines off, correct it. If the lines disprove the finding, drop it, and record it as REJECT-at-source in the list of rejected findings of Phase 9. If the findings become PR threads, make this check with care, because a posted comment cannot be edited through MCP. `help-review-pr` reads the lines again in its Phase 6 before the post.
+For each finding, make sure that the diagnosis matches the lines. If the anchor is a few lines off, correct it. If the lines disprove the finding, drop it, and record it as REJECT-at-source in the list of rejected findings of Phase 9. If the findings become PR threads, make this check with care, because a posted comment stays as it is (`dev-essentials:github-conventions` Rule 4). `help-review-pr` reads the lines again in its Phase 6 before the post.
 
 With these lines, the orchestrator has all that it needs for the normal output of Phase 3. It writes the standard reviewer report in the **Full format** of `references/reviewer-briefs.md`, from the collated and checked findings, with no Fix plan line. The report has the same summary table, the same severity and type columns, and the same footer "Review made by `<MODEL>`". The footer names the model that wrote the synthesis. The body of the report says that Area Explorer subagents found the findings, so that the record of Phase 9 stays honest about their source. Give that report to Phase 4 in the same way as the report of a single reviewer. Phase 4 and the later phases run as for a single reviewer, except step 5a. The Area Explorers return a fix direction, not a fix plan. So in `dev-essentials:review-loop`, the report has no Fix plan line, and step 5a plans the fixes with one plan dispatch.
