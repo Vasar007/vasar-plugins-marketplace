@@ -75,7 +75,7 @@ class OutsidePluginTests(unittest.TestCase):
 
     def test_the_audit_of_optimize_skill_ships_its_criteria(self):
         report_format = unit_texts()["skills/optimize-skill/references/audit-report-format.md"]
-        self.assertIn("### Text quality criteria", report_format)
+        self.assertIn("## Text quality criteria", report_format)
 
 
 class CentralRuleTests(unittest.TestCase):

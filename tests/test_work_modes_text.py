@@ -210,7 +210,7 @@ class UnitRuleTests(unittest.TestCase):
             "Pass no flag. This also applies to `--plan` and to the `--mode` of this run.",),
         "skills/optimize-skill/SKILL.md": (
             "This step is an exception to the critical-decision rule of `dev-essentials:work-modes`.",
-            "| Step 2 item 5: delete a file that this run did not create | Ask before Step 3, unless the user approved it before | Same | No stop |"),
+            "| Step 2: delete a file that this run did not create | Ask before Step 3, unless the user approved it before | Same | No stop |"),
         "skills/trim-artifacts/SKILL.md": ("| Step 5: deletion gate | Stop | Stop | Put the lists into the final message, and continue |",),
         "skills/merge-pr/SKILL.md": (
             "A yes of the user to a question of this session that names the merge is a request in their own words.",),
