@@ -64,7 +64,7 @@ Read `dev-essentials:subagent-orchestration` before the first dispatch. Its rule
 - **One task per commit** in the final stack. Do not merge two tasks into one commit or split one task across two, unless the user asks.
 - **Plan files stay out of commits**. Never stage a plan file of this run, and name the plan paths in the final report. A later reader of the history does not have the plans (`dev-essentials:engineering-discipline` Rule 3). Also, a repo can ignore the plan folder, and then `git add` of a plan file fails.
 - **Own every red signal** from each build or test run in this session (`dev-essentials:engineering-discipline` Rule 1). Never call one "pre-existing", and do not search the history to find out whether it predates the batch.
-- **Do not improvise.** Ask the user about an unclear plan item, an ambiguous review finding, or a task that is bigger than its plan. Do not guess. In the full mode, decide as `dev-essentials:work-modes` says.
+- **Decisions**. Ask the user about a critical decision that the plan does not settle, or if two readings give different results. Else take the default that follows the plan and the code, and list it in the report. In the full mode, decide as `dev-essentials:work-modes` says.
 - The plan files are the source of truth. Keep them up to date as tasks complete.
 
 ## Progress tracking for the user

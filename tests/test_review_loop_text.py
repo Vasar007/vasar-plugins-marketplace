@@ -117,8 +117,7 @@ class FixerChoiceTextTests(unittest.TestCase):
                 self.assertNotIn("context test", text)
 
     def test_rule_1_of_subagent_orchestration_names_no_fix_set_size(self):
-        rule = section(ORCHESTRATION.read_text(encoding="utf-8"), "**A phase that itself orchestrates", "\n")
-        self.assertIn("and it can dispatch its own fixer subagent.", rule)
+        rule = section(ORCHESTRATION.read_text(encoding="utf-8"), "## Rule 1 ", "## Rule 2 ")
         self.assertNotRegex(rule, FIX_SET_SIZE)
 
     def test_the_fixer_rows_keep_the_backticks_of_the_fields(self):

@@ -58,7 +58,7 @@ Read `dev-essentials:subagent-orchestration` before the first dispatch. Its rule
 
 ## Guardrails
 
-- **Do not improvise**. If the right resolution of a research finding, a plan ambiguity, or a review finding is unclear, ask the user. Do not guess. In the full mode, decide as `dev-essentials:work-modes` says.
+- **Decisions**. Ask the user about a critical decision that the plan does not settle, or if two readings give different results. Else take the default that follows the plan and the code, and list it in the report. In the full mode, decide as `dev-essentials:work-modes` says.
 - **Own every red signal** from the build and test steps of Phase 2 and Phase 3 in this session (`dev-essentials:engineering-discipline` Rule 1). Never call one "pre-existing", and do not search the history to find out whether it predates this run.
 - **Push only in Phase 5.** The file `references/finish.md` of `dev-essentials:work-modes` gives the approval rules of the push.
 
