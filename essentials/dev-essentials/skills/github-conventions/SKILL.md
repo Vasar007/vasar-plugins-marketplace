@@ -42,6 +42,7 @@ One exception: outside the interactive mode, a workflow that documents it can ta
 4. If one call fails, find the cause first, for example a wrong number or a missing field. Fix the call, and make it one more time. If it fails again, and the other route can make the same call, use that route for this call only. Else report the error. After a failed write, do Rule 4 first.
 5. Name each call of the second route and its reason in the report. Here the second route is the route that item 4 picks for one call. If item 1 finds `gh` not usable, say so once.
 6. The route changes no approval gate. A post, a push, a new issue, or a merge needs the same approval on each route.
+7. The two routes can act as two GitHub accounts. A rule of the user on the account or the route wins over items 1 to 4. If the user names an account, read the login of the route before a write, for example with `gh api user --jq .login`. If it is another account, stop. If a write fails because the account has no access, do not send it by the other route. Report the error.
 
 ## Rule 6 — Read a link back from its source
 

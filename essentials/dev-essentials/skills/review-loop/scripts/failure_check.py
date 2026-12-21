@@ -100,8 +100,8 @@ the verdict is also SAME-AT-PARENT. A lint that prints one line for each file pr
 lines for a new problem in a file that already fails. Then the verdict is SAME-AT-PARENT too.
 In an export, such output with no error line gives OTHER.
 Each MADE or EXPORTED line has a REMOVED line after it. A MADE line with no REMOVED
-line names a worktree that is still there. Remove it with `git worktree remove --force`.
-An EXPORTED line with no REMOVED line names a plain folder that is still there. Delete it.
+line names a worktree that is still there. Report it as a leftover.
+An EXPORTED line with no REMOVED line names a plain folder that is still there. Report it too.
 A WARN line names a worktree or a folder that the script cannot delete. On Windows, a stop
 runs taskkill for the process tree of the command, and then ends each process of the job object
 of the command. If the command cannot join a job, taskkill can miss a Git Bash program of it.

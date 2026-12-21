@@ -123,7 +123,7 @@ How to apply:
 
 ## Rule 7 — Complete the user's stated direction, don't revert to the easier shape
 
-The user can hand off an in-progress refactor (uncommitted or WIP) and ask you to fix errors or to make it compile. In that case, complete the direction that the user started. Never make it compile with a revert to the earlier shape that is easier to compile. Example: you add back a singleton that the user was removing on purpose. If the edit of a subagent overwrote uncommitted work of the user, restore it from the git index or the stash. Examples: `git show :<path>`, `git restore --worktree <path>`. Do not rebuild it from memory, and do not discard it.
+The user can hand off an in-progress refactor (uncommitted or WIP) and ask you to fix errors or to make it compile. In that case, complete the direction that the user started. Never make it compile with a revert to the earlier shape that is easier to compile. Example: you add back a singleton that the user was removing on purpose. If the edit of a subagent overwrote uncommitted work of the user, look for it in the git index and the stash, for example with `git show :<path>`. If you find it, restore it. Else stop, and tell the user. Do not rebuild it from memory, and do not discard it.
 
 The user can say that the reason for an existing workaround is gone ("we did X because of Y, and Y is no longer true"). Then treat the workaround as obsolete, and prefer to remove it over more patches around it. But removal is still a decision of the same class as Rule 2. Make the intent clear, and get the explicit go-ahead of the user before you delete the construct and its tests or helpers. Do not keep a silent patch on a workaround whose premise is gone. Do not remove it silently either.
 
@@ -136,7 +136,7 @@ A green build can hide a reversed refactor, an unapproved removal or a behavior 
 How to apply:
 
 - Before you "fix" a broken WIP build, read the diff of the user to infer the target design. If the target is truly ambiguous, treat the choice as a critical decision (Rule 2). Ask, and do not pick the alternative that compiles easily.
-- Restore overwritten uncommitted edits from the git index or the stash before you rebuild them from memory.
+- Restore overwritten uncommitted edits only from the git index or the stash, never from memory.
 - If a stated constraint is gone, propose to remove the workaround. Wait for explicit approval before you delete it. Removal is a consent point, not a solo move.
 - Under a refactor-only scope, do not touch cross-session or behavioral scenarios. Changes of existing tests are only mechanical swaps with identical assertions and counts. An example is a new mock target after a call moved to a new collaborator. A spec elsewhere can ask for a semantic change to production code. Under this scope, roll that change back anyway, and report the conflict instead of a silent choice.
 - Make sure that every "green" claim on a WIP fix comes from a real, fresh build or test run. A stale IDE diagnostic or a stale binary can hide the exact regression that this rule guards against. See the false-green trap in `dev-essentials:dotnet-build-test` Rule 2.

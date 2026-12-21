@@ -20,8 +20,10 @@ GIT_USER = (("user.name", "Test"), ("user.email", "test@example.com"))
 
 
 def remove_tree(path):
-    """Delete a folder. Make a read-only file writable and try again, because git makes read-only files on Windows."""
+    """Delete a folder. Make a read-only file or folder writable and try again."""
     def fix(function, target, _error):
+        # Linux needs a writable parent folder. Windows needs a writable file.
+        os.chmod(os.path.dirname(target), stat.S_IRWXU)
         os.chmod(target, stat.S_IWRITE)
         function(target)
 

@@ -40,7 +40,7 @@ Do these steps in order for each thread that this cycle fixes, before you go on 
    ```
 
    - With `squash`, do not run step 4 after each thread (see the exception above). First collect the fixes of steps 1 and 2 for every thread. Then make ONE commit at the end of the cycle, with every `T#<id>` in the subject, for example `PR #42 T#12 T#14: <summary>`. Only then run step 4 for each thread.
-   - A commit for several threads puts every `T#<id>` in the subject. Such a commit is a `squash` commit, or a commit for threads with the same note (§ "Threads with the same note"). If the subject gets longer than 72 characters, keep every `T#<id>` in it.
+   - A commit for several threads puts every `T#<id>` in the subject. Such a commit is a `squash` commit, a commit for threads with the same note (§ "Threads with the same note"), or a commit of mixed edits (§ "One file, several threads"). If the subject gets longer than 72 characters, keep every `T#<id>` in it.
    - With `no-commit`, skip the commit and the push. Leave the edits staged for the human, and reply with the "staged" template below.
    - **Do not ask the user to approve a commit**. Commits stay automatic. The push is different (see below). Feedback of the user on an earlier cycle, for example "LGTM, proceed", does not change the commit default to `no-commit`. A user who wants to inspect before the commit says so with the `no-commit` flag.
 4. **Reply**: write the reply with the templates below, as a pending reply. Name the LOCAL commit SHA of step 3. The reply does not claim a push. Post it as a reply to the first comment of the thread, with the reply recipe of `dev-essentials:github-conventions`. § "When replies post" gives the time of the post. Write no other state. Phase 2 step 5 of a later cycle finds the fix again from the posted reply. Before the post, it finds the fix from the `T#<commentId>` in the commit message (`committed-fix-state.md` § "Local commit with no reply").
@@ -117,7 +117,9 @@ If the push approval does not come in this cycle, no thread of this cycle is res
 
 ## One file, several threads
 
-If one file holds the edits of several threads, copy the file to a scratch path outside the repository. Then reset the file to `HEAD`. Apply the edit of each thread again, and commit it, before you go on to the next thread. After the last commit, copy the scratch file back. So an edit of the user from before this run is not lost. If `git diff` still shows an edit of the user, leave it uncommitted, and name the file in the report.
+Commit the fix of one thread before you edit the file for the next thread. If the edits of several threads are already mixed, make one commit for these threads. Never reset the file to split them.
+
+The file can hold an uncommitted edit of the user from before this run. Then stage only your own lines, for example with a patch and `git apply --cached`. Leave the edit of the user in the file, and name the file in the report.
 
 ## Threads with the same note
 

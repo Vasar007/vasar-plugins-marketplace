@@ -183,7 +183,7 @@ Do not report these issues. Other processes handle them, or they are out of scop
 
 ## Precedents
 
-1. Logging high-value secrets in plain text is a vulnerability. Logging URLs is safe.
+1. Logging high-value secrets in plain text is a vulnerability. Logging a URL is safe, unless it holds a secret, for example a token in its query.
 2. UUIDs are unguessable and need no extra validation.
 3. Environment variables and CLI flags are trusted values.
 4. Resource management issues (memory or file-descriptor leaks) are not valid findings.
