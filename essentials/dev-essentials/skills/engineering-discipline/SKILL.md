@@ -85,7 +85,7 @@ How to apply:
 
 ## Rule 5 — No "verified"/"confirmed" claims without solid proof; no fake blockers
 
-Never state `verified`, `confirmed`, `broken`, or `breaks` as a fact without solid, representative proof. Proof is passing tests with verbatim output (a real `Failed: X, Passed: Y, Total: Z` line), or a run of the real system. An isolated repro, static reasoning, or the tracing story of a subagent is not proof. Label a conclusion that rests only on a repro or on reasoning as a THEORY, not as a fact. If the user reports what they saw on the live system, accept it as ground truth, and apply the change. Do not argue against it from a repro.
+Never state `verified`, `confirmed`, `broken`, or `breaks` as a fact without solid, representative proof. Proof is passing tests with verbatim output (a real `Failed: X, Passed: Y, Total: Z` line), or a run of the real system. An isolated repro, static reasoning, or the tracing story of a subagent is not proof. Label a conclusion that rests only on a repro or on reasoning as a THEORY, not as a fact. If the user reports what they saw on the live system, accept it as ground truth. Do not argue against it from a repro. If the user asked for a change, apply it.
 
 A deciding claim is a claim about a mechanism that a decision, a fix, or a bug report depends on. Examples: persistence timing, key semantics, call order, and reachability. Before you state a deciding claim, read the two or three key methods yourself. Do not pass on the summary of a research subagent as an established fact. Subagent research is good for breadth and for the first search, not for the final claim that a decision depends on.
 
@@ -99,7 +99,7 @@ How to apply:
 
 ## Rule 6 — Surface overblown or analyzer-dodging code, don't bury it
 
-If you, or a subagent that you dispatched, produce code that is larger or more complex than the task needed, tell the user. Signs: long if/else ladders, many optional parameters with branched setup, variables that only pass state, deep nesting, and repeated lines that a builder chain can replace. Tell the user in the same response that reports the change, before the user finds it. Put it first, not after a "tests green" summary.
+If you, or a subagent that you dispatched, produce code that is larger or more complex than the task needed, tell the user. Signs: long if/else ladders, many optional parameters with branched setup, variables that only pass state, deep nesting, long conditional builder chains, and repeated lines that a builder chain can replace. Tell the user in the same response that reports the change, before the user finds it. Put it first, not after a "tests green" summary.
 
 The same holds for a static-analyzer or linter warning during the implementation, for example a rule for method length or cyclomatic complexity. Decide whether an extraction is reasonable. Does it match a natural sub-unit that the plan already implies, without a change to the chosen design? If yes, extract, and report the extraction. If an extraction changes the approved design, do not extract only to avoid the warning. Suppress the warning explicitly with an inline suppression directive and a comment that points to a follow-up. Report the suppression as a decision that the user needs to see.
 
@@ -107,7 +107,7 @@ An oversized refactor or an extraction can change the design. Apply Rule 2 even 
 
 How to apply:
 
-- Before you report a change, scan its diff once for these signs, in every mode. It is a short read, so it needs no subagent.
+- After each implementation or refactor turn, scan the diff yourself for these signs before you respond, in every mode.
 - For each hit, say what grew too large, why, and at least one simpler shape.
 - If an analyzer diagnostic fires, cite its rule ID. Decide between extraction and suppression against the approved design shape, and report the decision to the user in the same turn. Never resolve it silently, in either direction.
 - This applies to your own inline edits and to the edits of a subagent. You own the final shape of the diff, no matter who drafted it.

@@ -88,9 +88,9 @@ Other cases:
 
 By default, dispatch high-volume work on an outside system to a subagent, so that the context of the main agent stays clean. This covers the GitHub calls of `dev-essentials:github-conventions` and the calls to similar outside systems, through a CLI or an MCP server. It covers reads and writes with large payloads or with iteration.
 
-Examples are the threads of a PR, a series of replies, and a search over many issues. The main agent does such work itself only if the user explicitly asked it to ("post the replies yourself"). A "proceed" or a "continue" is not an explicit ask.
+Examples are the threads of a PR, a series of replies, and a search over many issues. The main agent does such work itself only if the user explicitly asked it to, for example with "post replies (DO IT by yourself) and push (1 command, do it by yourself)". Even then, a subagent fetches the threads and returns the timestamps. A "proceed" or a "continue" is not an explicit ask.
 
-A single small call, a read or a write, stays in the main agent, for example the status of one PR or one new issue. Its usual approval still holds.
+The main agent can make one small read itself, such as the status of one PR. It makes an outside write itself only if the user explicitly asks it to, or if the workflow gives that write to the main agent. The usual approval still holds.
 
 Reason: even with a field list, the threads of a PR with 20 or more comments fill the main context. Subagents read the threads, classify them, and report a small structured summary. If the main agent needs a few values from the payload, for example the timestamps for reply anchors, the subagent returns them in its report.
 
@@ -105,7 +105,7 @@ What this rule does not change:
 
 Do not pass the `Agent` tool's `name` parameter. If agent teams are on in an interactive session, a named subagent starts as a teammate, not as a plain subagent. Claude Code does not ask first. A teammate is a separate, long-lived session in a team, with its own mailbox and idle notices. That is the wrong shape for "do this, report back, done." You do not need a name to reach the subagent later: a dispatch returns an agent ID (see the limits below for the exceptions), and `SendMessage` accepts that ID.
 
-Never use `TaskCreate`, `TaskUpdate`, `TaskList`, or `TodoWrite` as a shared task list between subagents with `owner` or `blockedBy` ownership. Never make subagents send messages to each other. That is team coordination, not delegation, and it is out of scope here. You can use the task tools alone in the orchestrating session to track your own progress for the user.
+Never use `team_name`. Never use `TaskCreate`, `TaskUpdate`, `TaskList`, or `TodoWrite` as a shared task list between subagents with `owner` or `blockedBy` ownership. Never make subagents send messages to each other. That is team coordination, not delegation, and it is out of scope here. You can use the task tools alone in the orchestrating session to track your own progress for the user.
 
 The correct dispatch shape has these fields. Leave out `model` for an agent type whose file sets it (see "How a model gets applied" in `references/model-selection.md`).
 
@@ -117,7 +117,7 @@ Agent(
     description:   "Short 3-5 word label",
     prompt:        "<complete, self-contained brief>"
 )
-# no name
+# no name, no team_name
 ```
 
 Pass `effort` as `references/model-selection.md` § Effort says.
@@ -157,7 +157,7 @@ Every git call in the work of the subagent uses `git -C "<absolute-worktree-path
 These verification gates belong in every such brief:
 
 - **Pre-flight** (the first action of the subagent): `git -C "<worktree>" rev-parse --abbrev-ref HEAD` prints the expected branch name. If it does not, stop. Also save the output of `git -C "<main-repo-root>" status --porcelain` for the Post-edit gate.
-- **Post-edit** (once, after the last edit and before a commit): run `git -C "<main-repo-root>" status --porcelain -- <paths>`. `<paths>` are the files that the subagent edited, relative to the worktree root. The output must hold no entry that the Pre-flight output did not hold. This shows that no edit leaked into the main repo. Look only at these paths, because other agents can change other files of the main repo at the same time. If the worktree is the main repo root, skip this gate. If the gate fails, stop, and report the paths. Do not revert them, because another agent can own them.
+- **Post-edit** (after each batch of edits): run `git -C "<main-repo-root>" status --porcelain -- <paths>`. `<paths>` are the files that the subagent edited, relative to the worktree root. The output must hold no entry that the Pre-flight output did not hold. This shows that no edit leaked into the main repo. Look only at these paths, because other agents can change other files of the main repo at the same time. If the worktree is the main repo root, skip this gate. If the gate fails, stop, and report the paths. Do not revert them, because another agent can own them.
 
 No `.bak` files. The Edit tool already fails loudly on a content mismatch. So manual backups are not necessary, and they pollute the tree.
 

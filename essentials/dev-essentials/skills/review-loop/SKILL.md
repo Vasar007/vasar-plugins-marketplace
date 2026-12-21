@@ -25,7 +25,7 @@ These rules hold for the whole run.
 - **Respect `--rounds`**. Do not loop past the maximum. Report the unresolved findings under "Deferred items" in the final summary.
 - **Build and test after every fix pass (Phase 6)**. No flag skips Phase 6 after a fix pass. This session owns every red signal after a fix round: investigate and fix it, or escalate to the user.
 - **Take the round number from the cycle counter of this skill**. The counter starts at 1. Never take the round number from the conversation history.
-- Before the first fix, Phase 5 compares `HEAD` with the reviewed head. This holds for `target=pr`, and for a `target=diff` whose right side is not `HEAD`.
+- Before the first fix, Phase 5 compares `HEAD` with the reviewed head. This holds for `target=pr` and for `target=diff`.
 
 ## When not to use
 
@@ -102,7 +102,7 @@ The run format says what the orchestrator checks itself and how the run reports 
 
 After Phase 2, state the run format in a few lines. If Phase 1 has a scope hint, add it. Do not wait for an answer. If the calling workflow already stated the same run format in this session, do not state it again.
 
-- Check scope: if the orchestrator is not the fixer, it checks the structure only. It makes sure that the target resolved and that each finding has a severity, a type, and a file reference. It makes sure that the fixer gave a verdict for each finding that it received. It also reads the Phase 6 result, and makes sure that each Phase 7 commit holds only the intended files. The fixer tests the content of each finding (APPLY, PARTIAL, or REJECT). If the orchestrator is the fixer (Phase 5, step 5b), it reads the cited code and tests each finding itself. The re-review of the next round tests each fix. The fixes of the last round get no re-review, and the final report says so. The orchestrator does not re-read the cited code to test the verdict of a fixer subagent again.
+- Check scope: if the orchestrator is not the fixer, it checks the structure only. It makes sure that the target resolved and that each finding has a severity, a type, and a file reference. It makes sure that the fixer gave a verdict for each finding that it received. It also reads the Phase 6 result, and makes sure that each Phase 7 commit holds only the intended files. The fixer tests the content of each finding (APPLY, PARTIAL, or REJECT). If the orchestrator is the fixer (Phase 5, step 5b), it reads the cited code and tests each finding itself. The re-review of the next round tests each fix. The fixes of the last round get no re-review, and the final report says so. Unless the user asks for this check, the orchestrator does not re-read the cited code to test the verdict of a fixer subagent again.
 - Reporting: when a cycle report goes to a file, chat gets at most one short status line for that cycle, for example "Cycle 1: 6 findings, 4 fixed, build passed, continue". If a cycle report goes to chat, print it. The Brief format and the full cycle reports go where the "Report destination rules" say. The Brief format is in `references/output-formats.md`. Questions that block the run still go to chat: the Phase 4 acknowledgment (in the interactive mode), and any finding that needs a decision of the user (outside the full mode). If the instructions of the user define an end-of-run report format, the final report uses it. Else print the Phase 9 summary. In both cases, the final report holds the `Stop verdict:` line of the done test. If a calling workflow runs this skill, give the Phase 9 summary to that workflow. Print only the status line, the `Stop verdict:` line, the fixed-file paths of the done test, and a `Not covered:` line that is not `none`.
 - Agreement: unless the user objects, the run format applies from the statement after Phase 2. In the interactive mode, the acknowledgment of the Phase 4 triage is also the agreement. In these cases the agreement is implicit, and the run does not stop for it: the run is not in the interactive mode, the user asked for full autonomy, or the request gives the same rules. The user can change the format at any time.
 
@@ -143,7 +143,7 @@ Turn `target=` into a diff or a set of files. Follow this table exactly. Do not 
 | `class <FQN>` | Find the class with `grep -rn "class <SimpleName>"` under the repository root. If exactly one match exists, take that file and line range. If no match or more than one match exists, **stop and ask the user**: "Which file and line range contains `<FQN>`?" Never pick a candidate in silence. |
 | `method <FQN>` | First find the file of the containing type, as for `class <FQN>` (`grep -rn "class <ContainingType>"` under the repository root). If no file or more than one file matches, **stop and ask the user** which file to use. In that file, search for `\b<MethodName>\b` followed by `(` on the same line or within 2 lines, for long parameter lists. If **exactly one** match exists, take the lines from the method declaration to its closing brace. Count braces, or read up to the next method or the end of the class. If **no match or more than one match** exists (overloads), **stop and ask the user**: "Found `<N>` matches for method `<MethodName>` in `<file>`. Which line range do you want me to review?" Do not pick in silence. |
 
-For a diff, keep the command and do not read the full diff here. In the command, replace each ref with its SHA from `git rev-parse`. Then each reviewer sees the same state. Read only the size, with `--stat`, to choose the dispatch shape of Phase 3.
+For a diff, keep the command, and do not read the full diff here. Resolve both ends once with `git rev-parse`, also an omitted `HEAD`, and use these SHAs for the diff, the log, and the source reads of every reviewer. A diff with uncommitted changes has no such SHA: write it one time to a patch file outside the repository. Read only the size, with `--stat`, to choose the dispatch shape of Phase 3.
 
 A free-form scope hint, for example "phases 5-13" or "cleanup module", goes into the reviewer brief as a context hint. The Brief format of the cycle repeats it as "scope hint: `<text>`", so that the user sees that the hint arrived.
 
@@ -158,8 +158,6 @@ Before the dispatch, resolve `--reviewer`. Use these rules exactly:
 - The skill has no `--fixer` option. If a run gives it, ignore it, and print a warning: "`--fixer` is not an option. The fixer is the orchestrator or a `general-purpose` subagent."
 - `--audit-team-args` with no `--reviewer audit-team`: if the user gave no `--reviewer` at all, read the args as an implicit `--reviewer audit-team`. Do not discard them in silence. If `--reviewer` has another value, ignore `--audit-team-args`, and print a warning: "`--audit-team-args` is set, but `--reviewer` is `<value>`, not `audit-team`. Ignoring `--audit-team-args`."
 
-After Phase 2, state the run format (see "Run format"). Do not wait for an answer.
-
 ### Phase 3 — Round-N review
 
 Before you write the reviewer brief or resolve `--reviewer-focus` tokens, read `references/reviewer-briefs.md`. It has the Common Rules, the Full format of the reviewer report, and one brief for each target type. It also has the valid `--reviewer-focus` tokens and the rule for unknown tokens.
@@ -168,7 +166,7 @@ Build each reviewer prompt from these parts. For `audit-team`, build no prompt. 
 
 1. The Common Rules and the Full format, word for word.
 2. The brief for the target type, with its placeholders filled in. Set Round N from the cycle counter of this skill.
-3. The absolute path of the repository, and the diff command or the file path and lines that Phase 1 resolved. The reviewer runs the command or reads the file itself.
+3. The absolute path of the repository, and what Phase 1 resolved: the diff command, the path of the patch file, or the file path and lines. The reviewer runs the command or reads the file itself.
 4. For `target=pr <id>`: the thread sections of the `pr` brief, filled from the threads of Phase 1. If Phase 1 found open threads, the section "Open reviewer threads" is always present. The section "Previously addressed in this PR" comes only with `--include-resolved`.
 
 Dispatch the reviewers as `dev-essentials:subagent-orchestration` Rule 3 says. For more than one reviewer, put all `Agent` calls in one message, so that they run at the same time. Pass `--reviewer-model` in the `model` field of each reviewer call. Pass `--reviewer-effort` in the `effort` field of each reviewer call. After a `dual` review, merge the findings that name the same defect into one finding before Phase 4. Keep the higher severity, and name both reviewers.
@@ -219,7 +217,7 @@ Phase 9 lists every deferred finding, deferred by `--skip` or by the judgment ab
 
 A run that continues as `--dry-run` skips Phases 5, 6, and 7, and Phase 8 stops (see "Flag interaction matrix").
 
-**Head gate for `target=diff <range>`**. If the right side of the range is not `HEAD`, the same risk holds. The fixer then edits a branch that the findings do not cite. Before the first fix of the run, compare `git rev-parse HEAD` with `git rev-parse <right side of the range>`. If the two SHAs are equal, continue. Also run `git symbolic-ref -q HEAD`, as for `target=pr`. If the SHAs differ or HEAD is detached, follow the same choices as for `target=pr`: ask the user, or in the full mode continue as `--dry-run`. A range with `HEAD` on the right side, or with no right side (`A..` or `A...`), needs only the test for a detached HEAD. A single revision `A` compares with the working tree, and needs the same test.
+**Head gate for `target=diff <range>`**. The same risk holds: the fixer can edit a branch that the findings do not cite. Before the first fix of the run, compare `git rev-parse HEAD` with the right-hand SHA of Phase 1, also for a range that ends in `HEAD` or has no right side. Also run `git symbolic-ref -q HEAD`, as for `target=pr`. If the SHAs differ or HEAD is detached, follow the same choices as for `target=pr`: ask the user, or in the full mode continue as `--dry-run`. A single revision `A` compares with the working tree, so it needs only the test for a detached HEAD.
 
 **Step 5a: the reviewer model plans the fix, and the fixer only carries it out**. Every finding cleared for a fix gets a fix _approach_ from the model of the reviewer (`--reviewer-model`) before the fixer edits anything. The approach is the **Fix plan** line of the finding in the reviewer report. It gives the general approach, the architecture, and the direction, **not** code line by line. It follows how the existing code already handles the same case. So no separate dispatch plans the fixes. One plan dispatch on `--reviewer-model` at `--reviewer-effort` runs only for the findings that have no usable plan. Give it all such findings of the cycle in one call, with the triage decision of each. A finding has no usable plan in these cases:
 
@@ -248,7 +246,7 @@ The rules that the fixer must follow:
 - **Never touch unrelated files**. Edit only the files that the triage names, plus a directly related supporting file that the fix structurally needs (see section 6 of `references/verify-fix-discipline.md`). Examples: the matching `*Tests.cs` for a finding about missing test coverage, or the registration file for a finding about a missing configuration option. The strict no-drift default still applies: do not start unrelated refactors.
 - **Do not over-fix**. Fix the named issue. Do not refactor the code around it, and do not fix nearby issues that are not on the triage list.
 - **Be honest about uncertainty**. Mark an ambiguous finding as PARTIAL or REJECT, with reasons. Do not skip it in silence, and do not apply it blindly.
-- If the intent of the reviewer is unclear, do not guess. Keep only the part of the edit that a primary source proves, and mark the finding PARTIAL. If no part is proven, undo the edit and mark the finding REJECT. In both cases, put the open question in the reason.
+- After each fix, make sure that the edit matches the intent of the reviewer. If the intent is unclear, do not guess. Keep only the part of the edit that a primary source proves, and mark the finding PARTIAL. If no part is proven, undo the edit and mark the finding REJECT. In both cases, put the open question in the reason.
 - Report the verdict of every finding, REJECT included. Discard nothing in silence.
 
 Follow `dev-essentials:engineering-discipline` Rule 2: make no critical decision alone that the triage does not allow. Examples: a change of a public signature, a new DI dependency, or a weaker test assertion.

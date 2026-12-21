@@ -56,7 +56,7 @@ These do not count:
 
 ## 4. Common rejection patterns
 
-The reviewer says that something is missing, misnamed, or broken: a field, a method, a cross-reference. Read the schema, the source file, or the path before you act. An absent item can be absent on purpose.
+For a claim about a tool or a plugin, read its official schema or docs, or a working example that proves the claim. Before you add a missing entry, find out whether the tool finds it by itself: then it is absent on purpose. For a name or a path, read the source or look at the path.
 
 ---
 

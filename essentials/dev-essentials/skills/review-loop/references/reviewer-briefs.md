@@ -38,7 +38,7 @@ Every reviewer report must follow these rules. Each brief below ends with "Apply
 
 **Type categories**: one for each finding: `Bug`, `Reliability`, `Security`, `Performance`, `Maintainability`, `Test`, `Style`, `Architecture`, `Spec`, `Docs`. Use `Spec` or `Docs` for targets that are not code.
 
-**Read the code, not only the diff**: read the changed code in full context. The diff alone hides effects across files.
+**Read the code, not only the diff**: read each changed file in full at the reviewed revision, and the code that the change calls. For a deleted file, read its old revision. The diff alone hides effects across files. Name each part that you cannot read as not covered.
 
 **Broad searches**: if you have the `Agent` tool, you can give a broad search to the agent type `dev-essentials:code-locator`. An example is the other callers of a method. Give it the absolute worktree path and the question. It returns locations only. Read the lines that your finding depends on, and make the judgment yourself.
 
@@ -122,7 +122,7 @@ The `branch`, `pr`, `commits`, and `diff` briefs hold the placeholder `<DIFF_FOC
 
 **Focus areas (in priority order):**
 
-1. **Bugs and logic errors**. Also look at the code that the changed code calls.
+1. **Bugs and logic errors**. Wrong conditions, wrong mappings, broken callers.
 2. **Security**. Injection, credential exposure, broken auth, unsafe deserialization, CORS bypass.
 3. **Data integrity**. Broken FK relationships, silent truncation, lost updates, operations that are not atomic.
 4. **Performance**. N+1 queries, unbounded collection loads, synchronous I/O that blocks the pool.
@@ -161,7 +161,7 @@ Find the problems that this diff brings in. Phase 4 triages your report, and a f
 
 <DIFF_FOCUS_LIST>
 
-**Coherence check (mandatory):** find out whether the changes are coherent across commits, and report each break as a finding. A later commit can hide a regression from an earlier commit. Run `git log origin/<TARGET_BRANCH>..origin/pull/<PR_ID>/head` to see the commit sequence. Do not use `git log <BASE>..HEAD`, because `HEAD` is not the source branch of the PR here.
+**Coherence check (mandatory):** find out whether the changes are coherent across commits, and report each break as a finding. A later commit can hide a regression from an earlier commit. Run `git log <TARGET_SHA>..<PR_HEAD_SHA>` to see the commit sequence. Do not use `git log <BASE>..HEAD`, because `HEAD` is not the source branch of the PR here.
 
 **Scope hint:** `<SCOPE_HINT>`. This is a focus note, not a hard boundary. If the hint is empty, leave this line out.
 

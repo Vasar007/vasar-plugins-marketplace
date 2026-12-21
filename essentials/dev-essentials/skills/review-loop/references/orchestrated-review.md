@@ -70,12 +70,8 @@ target's resolution row in SKILL.md Phase 1. Do not ask the subagent to re-resol
 Also resolve, alongside the diff range above, a **source tree-ish** — a single ref usable with
 `git show <tree-ish>:<path>` (a diff range like `A...B` is not valid there). Resolution by target:
 
-- `target=branch` → `HEAD`.
-- `target=pr <id>` → `origin/pull/<id>/head` (the head ref of the PR that SKILL.md Phase 1
-  fetched for the diff).
-- `target=commits <N>` → `HEAD`.
-- `target=diff <range>` → the range's right-hand endpoint (`HEAD` when the range has no explicit
-  right side).
+- a branch, PR, or commits target → the head SHA that SKILL.md Phase 1 resolved.
+- `target=diff <range>` → the right-hand SHA of the range.
 
 Report it separately from the diff range — the two are never interchangeable.
 
