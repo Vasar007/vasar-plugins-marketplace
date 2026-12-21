@@ -117,7 +117,7 @@ If the push approval does not come in this cycle, no thread of this cycle is res
 
 ## One file, several threads
 
-If one file holds the edits of several threads, capture the final state of the file. Then reset the file to `HEAD`. Apply the edit of each thread again, and commit it, before you go on to the next thread.
+If one file holds the edits of several threads, copy the file to a scratch path outside the repository. Then reset the file to `HEAD`. Apply the edit of each thread again, and commit it, before you go on to the next thread. After the last commit, copy the scratch file back. So an edit of the user from before this run is not lost. If `git diff` still shows an edit of the user, leave it uncommitted, and name the file in the report.
 
 ## Threads with the same note
 

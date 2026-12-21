@@ -45,8 +45,8 @@ Place custom exceptions in `src/{ProjectName}.Domain/Exceptions/` or within the 
 ```csharp
 // Copyright (c) Vasily Vasilyev
 
-using {ProjectNamespace}.Common.Assertions;
-using {ProjectNamespace}.Common.Strings;
+using MyApp.Framework.Assertions;
+using MyApp.Framework.Basic.Strings;
 using {ProjectNamespace}.Resources.Properties;
 
 namespace {ProjectNamespace}.Domain.Exceptions;

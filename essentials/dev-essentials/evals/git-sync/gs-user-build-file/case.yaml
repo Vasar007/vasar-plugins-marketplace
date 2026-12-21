@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: gs-user-build-file
+context:
+  scaffold_script: scaffold.sh
