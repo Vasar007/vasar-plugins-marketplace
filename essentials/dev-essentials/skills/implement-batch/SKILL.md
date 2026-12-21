@@ -6,14 +6,6 @@ argument-hint: <parent issue reference, or an explicit list of N tasks> [--base=
 
 # Implement Batch (N tasks, N commits + at most 1 final-review commit)
 
-## Division of labor in this skill family
-
-- `dev-essentials:implement` runs the tasks of an existing plan file, with no research and no review loop.
-- `dev-essentials:research-implement-review-report` (RIRR) works one task: research, a plan, the implementation, a review loop, and a report.
-- `dev-essentials:implement-task` wraps RIRR for one task. It adds a sweep of extra context first and a `/simplify` commit at the end.
-- `dev-essentials:implement-batch` works N related tasks in one branch: one squashed commit for each task, then one final review across the tasks.
-- `dev-essentials:feature-pipeline` runs one task end-to-end in an isolated git worktree. The task is a tracked task of the task provider (for example, GitHub Issues or Jira), or a plain request. Subagents run its stages from the requirements to the reviews, the session pushes and opens the PR, and it has its own approval gates.
-
 The configured branch prefix is `${user_config.branch_prefix}`. Set it with `/plugin configure` (see `plugin.json`). If the value still shows as a `${...}` placeholder, no value is saved, and the configured branch prefix is empty. The notes folder is the folder that `${CLAUDE_PLUGIN_ROOT}/references/notes-root.md` gives. Read that file before the first read or write in the notes folder.
 
 **Arguments**: $ARGUMENTS
@@ -119,10 +111,10 @@ For task `i`:
 
 1. **Record the base SHA of the task**: `TASK_BASE_SHA[i] = git -C "<worktree>" rev-parse HEAD`.
 2. **Implement.** Dispatch an implementer subagent with the absolute worktree path, the plan file, and the guard "implement only this task". With `--no-worktree`, also give it the files of the user from Step 1, which it must not write. The brief tells it not to commit, because the session makes the commit in item 4. Name the skills for the change type (domain models, tests, controllers, configuration, and others), and the build and test commands that prove the work done. It marks the plan items `- [ ]` → `- [x]` as they complete.
-3. **Build and test** before the commit. The implementer runs its own build and tests, and reports the verbatim result lines. Then run the build and test commands of the plan one time in the worktree, as item 1 of the section `Trust but verify` in `dev-essentials:subagent-orchestration` says. If the result differs from the report, or the run is red, resume the implementer with the error lines, and run again. Never give a red signal to the review loop. Own every failure of this session (`dev-essentials:engineering-discipline` Rule 1). For .NET, follow `dev-essentials:dotnet-build-test`.
+3. **Build and test** before the commit. The implementer runs the build and the tests that cover its files, and reports the verbatim result lines. Then run the build and all tests one time in the worktree, as item 1 of the section `Trust but verify` in `dev-essentials:subagent-orchestration` says. If the run is red, resume the implementer with the error lines, and run again. Never give a red signal to the review loop. Own every failure of this session (`dev-essentials:engineering-discipline` Rule 1). For .NET, follow `dev-essentials:dotnet-build-test`.
 4. **Commit** the implementation of the task. Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`): only the source and test changes of this task. Never stage a plan file (see "Guardrails"). Record the SHA of the commit in `TASK_COMMITS[i]`.
 5. **Review-loop the implementation** with `dev-essentials:review-loop` and `target=diff <TASK_BASE_SHA[i]>..HEAD`. Keep its commit for each review cycle. Add the SHA of each commit that the loop makes to `TASK_COMMITS[i]`.
-6. **Squash the commits of this task into one**, from `TASK_BASE_SHA[i]` to `HEAD`, with the script `squash_task.py` of this plugin. It needs Python 3 and git. On Windows, run it in the Bash tool (Git Bash). Give one `--commit` for each SHA of `TASK_COMMITS[i]`, and the plan folder as `--plan-dir`:
+6. If the loop of item 5 ends with `stop-blocked`, squash nothing and start no other task. Keep the commits, and go to Step 5 with that verdict. Else **squash the commits of this task into one**, from `TASK_BASE_SHA[i]` to `HEAD`, with the script `squash_task.py` of this plugin. It needs Python 3 and git. On Windows, run it in the Bash tool (Git Bash). Give one `--commit` for each SHA of `TASK_COMMITS[i]`, and the plan folder as `--plan-dir`:
 
    ```bash
    python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/squash_task.py" --repo "<worktree>" --plan-dir "<plan folder>" --base <TASK_BASE_SHA[i]> --commit <sha> --commit <sha> --message "<Issue ref> — <summary> (implement + <rounds> review rounds)" --apply
@@ -130,12 +122,9 @@ For task `i`:
 
    - Take the SHAs from the commits that this run made, never from `git log` of the range. A list from the log hides the commit of someone else.
    - The script makes each check before the squash. It refuses a commit of the range that is not a `--commit`, and a merge commit. It also refuses a changed tracked file, a staged plan file, a detached HEAD, and a plan file in the commits. A refusal changes nothing.
-   - `RESULT: REFUSED` (exit code 3) is the squash-base safety stop. **Stop and ask the user**, and show the `REFUSED`, `COMMIT`, `MISSING`, `CHANGED`, and `PLAN FILE` lines. Never squash across the commit of someone else. In the full mode, do not stop. Skip this squash, keep the commits as they are, and report the refusal.
    - `RESULT: ONE COMMIT`: the review loop made no commit, so the task already has one commit. The script makes no commit. Say so.
    - `RESULT: SQUASHED`: the `NEW` line gives the SHA of the task commit. Report each `WARN` line.
-   - `RESULT: FAILED` (exit code 1), for example after a failed commit hook: the script put the old HEAD back. Show the `FAILED` and `OUTPUT` lines to the user, and ask. If the `RESULT` line says `NOT RESTORED`, first run `git -C "<worktree>" reset --soft <OLD HEAD>`. After a `RESTORED` line, this command changes nothing.
-   - An `OLD HEAD` line and no `RESULT` line: an error, for example Ctrl+C, stopped the script after it moved the branch. This output has no `OUTPUT` line, so show the last line of the error output to the user, and ask. After a `RESTORED HEAD` line, the old HEAD is back and nothing needs an undo. With no `RESTORED HEAD` line, the restore failed: show the output to the user, and give the command `git -C "<worktree>" reset --soft <OLD HEAD>`.
-   - If `python3` is not available, or the script exits with code 2, keep the commits as they are, and ask the user. If the output has no `RESULT` line and no `OLD HEAD` line, do the same. In the full mode, report the problem instead.
+   - Each other output is a stop: read `${CLAUDE_PLUGIN_ROOT}/references/squash-results.md`, and follow it before any other git command. Never squash across the commit of someone else.
 7. Report one status line, and go to task `i+1`.
 
 ### Step 4 — Final cross-task review
@@ -143,7 +132,7 @@ For task `i`:
 1. Record `FINAL_BASE_SHA = git -C "<worktree>" rev-parse HEAD`.
 2. Run `dev-essentials:review-loop` once over the **combined** work, with `target=diff <BATCH_BASE_SHA>..HEAD`. This pass finds what single-task reviews cannot: inconsistency across tasks, duplicated abstractions, contradictory assumptions, and coverage gaps at the seams.
 3. Commit once for each review cycle, as the loop does by default. Record the SHA of each commit that the loop makes.
-4. **Squash only the commits of this pass**, from `FINAL_BASE_SHA` to `HEAD`, with the script of Step 3.6: the same `--repo` and `--plan-dir`, `--base <FINAL_BASE_SHA>`, one `--commit` for each commit of the final loop, and `--message "Final review across <N> tasks — <summary of fixes>"`. The N task commits of Step 3 stay as they are. The rules of Step 3.6 for each output of the script apply, also the squash-base safety stop. If the final loop made no commit, there is nothing to squash, so do not run the script. Report N commits and no final-review commit. Do not invent one.
+4. After `stop-blocked`, squash nothing. Else **squash only the commits of this pass**, from `FINAL_BASE_SHA` to `HEAD`, with the script of Step 3.6: the same `--repo` and `--plan-dir`, `--base <FINAL_BASE_SHA>`, one `--commit` for each commit of the final loop, and `--message "Final review across <N> tasks — <summary of fixes>"`. The N task commits of Step 3 stay as they are. The rules of Step 3.6 for each output of the script apply, also the squash-base safety stop. If the final loop made no commit, there is nothing to squash, so do not run the script. Report N commits and no final-review commit. Do not invent one.
 
 ### Step 5 — Report
 

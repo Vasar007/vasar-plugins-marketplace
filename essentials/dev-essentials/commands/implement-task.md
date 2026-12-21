@@ -5,14 +5,6 @@ argument-hint: <issue reference or task description> [--base=<branch>] [--worktr
 
 # Implement Task (context sweep → full cycle → simplify commit)
 
-## Division of labor in this command family
-
-- `dev-essentials:implement` runs the tasks of an existing plan file, with no research and no review loop.
-- `dev-essentials:research-implement-review-report` (RIRR) works one task: research, a plan, the implementation, a review loop, and a report.
-- `dev-essentials:implement-task` wraps RIRR for one task. It adds a sweep of extra context first and a `/simplify` commit at the end.
-- `dev-essentials:implement-batch` works N related tasks in one branch: one squashed commit for each task, then one final review across the tasks.
-- `dev-essentials:feature-pipeline` runs one task end-to-end in an isolated git worktree. The task is a tracked task of the task provider (for example, GitHub Issues or Jira), or a plain request. Subagents run its stages from the requirements to the reviews, the session pushes and opens the PR, and it has its own approval gates.
-
 This command owns only the order of the phases, the worktree, the context sweep (Phase 2), and the `/simplify` commit (Phase 4). It also owns the finish steps (Phase 6). Do not reimplement RIRR, `/simplify`, or `dev-essentials:git-worktree-management`.
 
 The configured branch prefix is `${user_config.branch_prefix}`. If the value still shows as a `${...}` placeholder, no value is saved, and the configured branch prefix is empty. The notes folder is the folder that `${CLAUDE_PLUGIN_ROOT}/references/notes-root.md` gives. Read that file before the first read or write in the notes folder.
@@ -138,8 +130,8 @@ Skip this phase only with `--no-simplify`. `/simplify` is an external skill that
 1. Dispatch one subagent that runs `Skill(skill: "simplify")` (or `/simplify`) exactly once on `<RUN_BASE_SHA>..HEAD` in the worktree, and then does steps 2 to 4. Name the range in the call, because the skill defaults to "the changed code" and this run is already committed. One pass, not a loop.
 2. Tell the skill to look for complexity that this run added. Examples: a guard that no failure needs, an abstraction with one caller, logic that a helper already covers, useless indirection, or code at the wrong altitude.
 3. Scope: a simpler diff with the same behavior. Out of scope: code that this run did not change, and a change of behavior or of a public contract. Also out of scope: a deleted or weaker test, and a swallowed error path. If a cleanup needs one of these, stop that cleanup. Put the question in your report, so that the caller asks the user (`dev-essentials:engineering-discipline` Rule 2). In the full mode, keep the code and list the skipped cleanup in the report.
-4. Build and test again. A test that the cleanup breaks is a regression of this session (Rule 1 of the same skill). For .NET, follow `dev-essentials:dotnet-build-test`.
-5. When the subagent reports, read the verbatim result lines of its build and test run. Then run the build and the tests one time in the worktree, as item 1 of the section `Trust but verify` in `dev-essentials:subagent-orchestration` says. If the result differs from the report, or the run is red, resume the subagent with the error lines. Do not commit before the run is green.
+4. Build, and run the tests that cover the changed files. A test that the cleanup breaks is a regression of this session (Rule 1 of the same skill). For .NET, follow `dev-essentials:dotnet-build-test`.
+5. When the subagent reports, read the verbatim result lines of its build and test run. Then run the build and all tests one time in the worktree, as item 1 of the section `Trust but verify` in `dev-essentials:subagent-orchestration` says. If the run is red, resume the subagent with the error lines. Do not commit before the run is green.
 6. Commit the cleanup as **a separate commit on top**. Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`).
 
    ```bash
