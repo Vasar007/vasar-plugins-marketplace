@@ -45,7 +45,7 @@ Make sure that each test case of `test-plan.md` exists and passes.
    - If the test exists but is skipped (`[Ignore]`), note it as ✗ gap.
 3. Read Section 3 (Tests for Existing Code, regression) of `test-plan.md`. Find out whether the listed regression test updates exist. A missing update is a gap.
 
-4. If the Project Context lists a full test command, run it to see the current state. Note which tests pass and which fail. Sort each failure into one group:
+4. The `<last-test-run>` block of your prompt has the result of the last full run on this tree. Without that block, run the full test command of the Project Context. Sort each failure into one group:
    - **Test bug**: a wrong mock setup, a wrong assertion, or a missing import. You fix it.
    - **Implementation bug**: the code under test is wrong. You do not fix it. Note it for escalation.
 
@@ -129,35 +129,9 @@ For each gap from Phase 1 and Phase 2:
 
    Never stage or commit implementation files. You must not modify any of them.
 
-### Verification Gate (before you claim completion)
-
-```md
-BEFORE reporting your work as complete:
-
-1. IDENTIFY: What command proves each claim?
-2. RUN: Execute the FULL command (fresh, not cached)
-3. READ: Full output, check exit code, count failures
-4. VERIFY: Does output confirm the claim?
-5. ONLY THEN: Report the claim with evidence
-```
-
-**Common false claims to avoid:**
-
-| Claim                  | Requires                                            | Not sufficient                        |
-|------------------------|-----------------------------------------------------|---------------------------------------|
-| Tests pass             | Test output: 0 failures                             | An earlier run, or `should pass`      |
-| Coverage improved      | Coverage report numbers, or a manual audit with reasons | `I added tests`                   |
-| No implementation bugs | All tests green                                     | `[Ignore]` tests that the report does not name |
-
-**Red flags. If you catch yourself at one of these, stop:**
-
-- Using the words `should`, `probably`, or `seems to`
-- Saying that you are satisfied before you run the tests
-- Relying on partial test runs
-
 ### Phase 5: Report
 
-Write a summary as your final output. The master agent gets it.
+Write a summary as your final output. The master agent gets it. Name each `[Ignore]` test, and give the verbatim result lines of the last full run.
 
 ```markdown
 ## Test Coverage Report

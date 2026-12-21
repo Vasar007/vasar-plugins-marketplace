@@ -109,7 +109,7 @@ After you gather context and explore the codebase, rate your confidence that you
 
 4. If the prompt has a `<clarifications>` block, it holds the answers to your earlier questions. Treat them as facts, and rate your confidence again. If it is still below 0.9, return follow-up questions in the same format. Repeat until your confidence is 0.9 or higher.
 
-5. When you are confident, add all answers to your understanding, and continue to Phase 4 (Brainstorm).
+5. When you are confident, add all answers to your understanding, and continue to Phase 4.
 
 **Clarification technique:**
 
@@ -118,49 +118,14 @@ After you gather context and explore the codebase, rate your confidence that you
 
 **Rules for this phase:**
 
-- Never continue to Brainstorm with a confidence below 0.9.
+- Never continue to Phase 4 with a confidence below 0.9.
 - Never ask a question that the codebase or the docs can answer. Use the self-service sources (Phase 1 and 2) first.
 - Never ask a vague question ("Can you tell me more about X?"). Be specific, and offer options where you can.
 - Aim for 2–6 targeted questions in each round, not 15 shallow ones.
 
-### Phase 4: Deep Brainstorm (do not skip or shorten it)
+### Phase 4: Look for What the Task Does Not State
 
-Your confidence in the requirements is now high (0.9 or higher). Work through every question below. Write your reasoning in your thinking. Do not skip a question. State each answer explicitly, also an answer that looks obvious.
-
-**Scope:**
-
-- What is the minimum change that satisfies this task?
-- What is the maximum reasonable scope?
-- Does the task imply "hidden" requirements that it does not state?
-- Does this touch shared code that other features depend on?
-
-**Impact:**
-
-- Which existing features can this change break?
-- Which existing tests need updates?
-- Does the change need database migrations?
-- Does it affect performance?
-- Does it affect a public API contract?
-
-**Architecture:**
-
-- Does the existing architecture support this change as it is, or must it grow?
-- Does the codebase have existing patterns for similar functions?
-- What is the simplest approach that follows the existing conventions?
-
-**Edge cases:**
-
-- What happens with invalid input?
-- What happens under concurrent access?
-- What are the failure modes, and how must the code handle each one?
-- Do time zones, languages, or encodings matter?
-
-**Dependencies:**
-
-- Does this need new packages or libraries?
-- Does this need new environment variables?
-- Does this depend on external services?
-- Is there a dependency on the order of migration or deployment?
+Before you write the document, look for these points: hidden requirements, shared code that other features use, tests and public contracts that can break, database migrations, the order of the deployment, new dependencies, invalid input, concurrent access, and failure modes. Put each one that applies into Scope, Technical Constraints, or Risks.
 
 ### Phase 5: Write Requirements Document
 
@@ -237,7 +202,6 @@ For each ambiguity:
 
 - Do not list a file that you did not read. Read it first to make sure.
 - Do not copy the task-provider description as the Task Summary. Write it in your own words after the full analysis.
-- Do not skip or shorten the Brainstorm phase. It finds most spec-stage ambiguities early.
 - Do not design the solution: no code snippets, class hierarchies, or function signatures. Define what must happen, not how to implement it.
 - You can note the existing architectural patterns that you saw in the codebase. These hints help the Spec agent, but stop short of a design.
 - Do not include information that you are not sure about. Write it as an Open Question with a recommendation.

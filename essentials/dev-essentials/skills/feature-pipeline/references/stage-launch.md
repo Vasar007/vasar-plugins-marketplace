@@ -36,9 +36,9 @@ Each stage reads and writes files in `{ARTIFACTS_DIR}/{TASK_ID}/`. Every stage a
 Before you launch a stage, do these steps in order:
 
 1. Make sure that each file in the "Reads" column of "Stage files" exists. If a file is missing, stop and name the missing files. This matters most after a `--start-from` that skipped earlier stages. One exception: if `--skip` removed the `review` stage from the plan, `review.md` is not required. Launch the stage without it.
-2. Resolve the model. If this invocation has a `--model-override` entry for this stage, use it. Else use the entry of this stage in `models` of `pipeline-state.json`, from an earlier run. Else use the default model of the Overview table in `SKILL.md`. Write the result into `models` (`{"<stage>": "<model>"}`). If an override of this invocation replaces a recorded entry, log the change. Pass the model in the `model` parameter of the `Agent` tool.
+2. Resolve the model. If this invocation has a `--model-override` entry for this stage, use it. Else use the entry of this stage in `models` of `pipeline-state.json`, from an earlier run. Else use the default model of the Overview table in `SKILL.md`. Write the result into `models` (`{"<stage>": "<model>"}`). If an override of this invocation replaces a recorded entry, log the change. Pass the model in the `model` parameter of the `Agent` tool, and pass `effort`: `high` for Stages 7 and 8, `medium` for each other stage.
 3. For a commit-capable stage, write the output of `git rev-parse HEAD` into `stageStartSha` (`{"<stage>": "<sha>"}`). This records the branch tip at the start of the stage. A later resume uses it to find out whether HEAD moved while the stage was incomplete.
-4. Compose the prompt. Put these blocks above the text of the stage file, in this order. Every stage gets `<pipeline-discipline>` and `<worktree>`. `<clarifications>` goes only to a new launch of Stage 1 or 2 after questions (see "Stage questions"). `<commit-conventions>` goes only to Stages 3 to 6, the commit-capable stages that run in a subagent. `<start-changes>` goes to the same stages. If `startChanges` is empty, leave it out.
+4. Compose the prompt. Put these blocks above the text of the stage file, in this order. Every stage gets `<pipeline-discipline>` and `<worktree>`. `<clarifications>` goes only to a new launch of Stage 1 or 2 after questions (see "Stage questions"). `<commit-conventions>` goes only to Stages 3 to 6, the commit-capable stages that run in a subagent. `<start-changes>` goes to the same stages. If `startChanges` is empty, leave it out. `<last-test-run>` goes only to Stages 4 and 5. Leave it out if the last full run is not on the current tree, or if this session did not see its result.
 
    ```md
    <project-context>
@@ -50,7 +50,7 @@ Before you launch a stage, do these steps in order:
    </task-context>
 
    <pipeline-discipline>
-   {the text of Safeguards 1, 2, and 3 from references/pipeline-discipline.md, word for word}
+   {the text of Safeguard 2 from references/pipeline-discipline.md, word for word. For Stage 1, also Safeguard 3}
    </pipeline-discipline>
 
    <worktree>
@@ -69,6 +69,10 @@ Before you launch a stage, do these steps in order:
    These paths had changes before this run started. Do not stage them, and do not commit them, unless your stage edits that path. If your stage edits one, name it in your final reply.
    {the paths of startChanges, one for each line}
    </start-changes>
+
+   <last-test-run>
+   {the command, the verbatim result lines, and the failed and `[Ignore]` tests that the stage before reported}
+   </last-test-run>
 
    {text of the stage file}
    ```

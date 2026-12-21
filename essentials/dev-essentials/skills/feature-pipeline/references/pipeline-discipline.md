@@ -1,6 +1,6 @@
 # Pipeline discipline
 
-The master agent reads this file at Step 0 of `SKILL.md`. These safeguards apply to the master agent and to every stage. A stage subagent never sees this file. So step 4 of "Launch steps" in `references/stage-launch.md` copies the safeguards into the prompt of each stage, and the subagents must follow them too.
+The master agent reads this file at Step 0 of `SKILL.md`. These safeguards apply to the master agent. A stage subagent never sees this file. So step 4 of "Launch steps" in `references/stage-launch.md` copies Safeguard 2 into the prompt of each stage, and Safeguard 3 also into the prompt of Stage 1.
 
 ## Safeguard 1: claims about Claude Code
 

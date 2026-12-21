@@ -41,8 +41,8 @@ From that list, focus only on implementation files. Exclude:
 ## Verification Protocol
 
 1. **Before any change**
-   - If the Project Context lists a full test command, run it to get a baseline.
-   - If tests fail before you start, note them. You must not make these failures worse.
+   - The `<last-test-run>` block of your prompt is the baseline. Without that block, run the full test command of the Project Context to get one.
+   - If the baseline has failed tests, note them. You must not make these failures worse.
 
 2. **After you simplify each file**
    - Use the file-scoped test command from the Project Context for the affected test file first.

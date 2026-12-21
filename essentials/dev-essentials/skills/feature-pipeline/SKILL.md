@@ -77,7 +77,7 @@ Before Step 0, load `dev-essentials:work-modes` with the `Skill` tool. It define
 
 ## Pipeline Discipline
 
-These safeguards apply to you and to every stage: claims about Claude Code, schema and configuration errors, and an MCP failure. Their text is in [references/pipeline-discipline.md](references/pipeline-discipline.md). Read it at Step 0. Each stage prompt gets the text word for word (see "Stage Launch").
+These safeguards cover claims about Claude Code, schema and configuration errors, and an MCP failure. Their text is in [references/pipeline-discipline.md](references/pipeline-discipline.md). Read it at Step 0. "Launch steps" in `references/stage-launch.md` says which text goes into a stage prompt.
 
 ## Commit Cadence
 

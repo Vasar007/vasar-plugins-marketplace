@@ -22,7 +22,6 @@
 - 2. Test Cases
 - 3. Tests for Existing Code (regression)
 - 4. Coverage Expectations
-- Test Design Principles
 - Rules
 - Completion Criteria
 
@@ -174,20 +173,7 @@ A numbered list of all steps across all files, in the order that the Implementat
 2. Modify `path/to/repository.ext`: add a new method (Step 2.1)
 3. ...
 
-**Step granularity:** make each step one atomic action (2-5 minutes):
-
-- "Write implementation code": one step
-- "Write tests": one step
-- "Run tests to make sure that they pass": one step
-
-Put the exact run commands, with the expected output, in each step. Use the test commands from the Project Context section above, where it has them.
-
-Example:
-
-```md
-Run: `<file-scoped test command for path/to/test.file>`
-Expected: PASS — all tests green
-```
+**Step granularity:** make each step one change that can be built and tested alone: the code and its tests. Name the test command of the step. Take it from the Project Context section above, where it has one.
 
 The order must make sure that:
 
@@ -223,7 +209,7 @@ Structure:
 ## 1. Test Strategy Overview
 
 - The testing framework and the configuration that this repository uses
-- The overall mocking approach for this task
+- The overall mocking approach for this task. Mock only external services and the database.
 - The test file organization (where new test files go, and the naming convention)
 - The test commands from the Project Context section above (full test, file-scoped test, coverage), for the Implementation agent
 
@@ -267,29 +253,6 @@ List each existing test that this change makes you modify:
 - Whether the repository has a dedicated coverage command (see the Project Context)
 
 ---
-
-## Test Design Principles
-
-Each test validates one behavior from the spec:
-
-1. Each test targets one behavior and has a clear name.
-2. Tests use real code. Use mocks only where you cannot avoid them (external services, the database).
-
-**Good test design:**
-
-| Quality      | Good                                | Bad                                                 |
-|--------------|-------------------------------------|-----------------------------------------------------|
-| Minimal      | One thing. "and" in the name? Split it. | `test('validates email and domain and whitespace')` |
-| Clear        | The name describes the behavior     | `test('test1')`                                     |
-| Shows intent | Demonstrates the desired API        | Hides what the code must do                         |
-
-**If you are stuck on a test design:**
-
-| Problem                   | Solution                                                 |
-|---------------------------|----------------------------------------------------------|
-| You do not know how to test it | Write the API that you wish for. Write the assertion first. |
-| The test is too complex   | The design is too complex. Simplify the interface.       |
-| You must mock everything  | The code is too coupled. Use dependency injection.       |
 
 ## Rules
 

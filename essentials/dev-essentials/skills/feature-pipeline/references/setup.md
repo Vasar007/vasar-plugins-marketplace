@@ -1,6 +1,6 @@
 # Setup (Step 0)
 
-The master agent reads this file at Step 0 of `SKILL.md`. It has the project context, the provider contract, and sub-steps 1 to 15 of Step 0. It also has the format of `task-context.md` and a portability check for a new repository.
+The master agent reads this file at Step 0 of `SKILL.md`. It has the project context, the provider contract, and sub-steps 1 to 15 of Step 0. It also has the format of `task-context.md`.
 
 ## Contents
 
@@ -9,7 +9,6 @@ The master agent reads this file at Step 0 of `SKILL.md`. It has the project con
 - Provider capability contract
 - Step 0 sub-steps
 - Task context file
-- Portability check for a new repository
 
 ## Project context
 
@@ -36,31 +35,7 @@ Optional fields. They do not block the pipeline:
 - Artifacts Directory: the repository-relative path for the pipeline artifacts. The default is `tasks`.
 - Task Provider: the provider name, its MCP server (not for GitHub Issues), and the project identifier. Without it, every task is a plain request (see "Task input"). So the run never asks the user for it.
 
-Resolution algorithm:
-
-```text
-resolved := {}
-
-if exists(<repo-root>/.claude/feature-pipeline-context.md):
-    resolved := parse_sections(that file)
-
-if any required field is still missing AND an instructions file exists
-        (<repo-root>/AGENTS.md, <repo-root>/CLAUDE.md, <repo-root>/.claude/CLAUDE.md):
-    derive missing fields from the sections of each such file,
-    and from each file that they import with `@`:
-      - Project Overview + Repository Structure  -> Repository
-      - Build Commands / Running Tests            -> Commands
-      - General Working Rules / Code Style /
-        Conventions / Architecture                -> Key Conventions
-    (log each derivation so the user can audit it)
-    if two files give different values for one field:
-        ask user via AskUserQuestion
-
-for each required field still missing:
-    ask user via AskUserQuestion
-    store the answer in `resolved` (and, if the explicit context file
-    exists, offer to append the answer to it at end of run)
-```
+Log each value that you derive from an instructions file, so that the user can audit it. If the explicit context file exists, offer at the end of the run to add the answers of the user to it.
 
 The resolved context goes into each stage prompt as the `<project-context>` block ("Stage Launch" in `SKILL.md`). The project-specific values stay readable text in that block. They are not placeholders.
 
@@ -172,29 +147,3 @@ The master agent writes `{ARTIFACTS_DIR}/{TASK_ID}/task-context.md` once, at sub
 Use `"none"` for each value that the task provider does not have. The doc candidates come from sub-step 8.
 
 For a request, the Title is the first sentence of the request, with at most 80 characters. The Description is the request word for word. Every other value is `"none"`.
-
-## Portability check for a new repository
-
-Before you say that the pipeline is ready for a new repository, make sure of these facts:
-
-1. One context source resolves: `<repo-root>/.claude/feature-pipeline-context.md`, or the instructions files of the repository (`AGENTS.md`, `CLAUDE.md`, `.claude/CLAUDE.md`) with enough content for the required fields.
-2. Each required field (see "Project context") has a value, or the user can answer it through `AskUserQuestion`.
-3. The branch template uses only the allowed placeholders that the context source lists.
-4. For a task ID, the task provider gives the required capabilities.
-5. No stage prompt hardcodes a project-specific path or command. Such values come from the resolved project context.
-6. `SKILL.md` documents each placeholder that a stage prompt uses.
-
-Static checks (run them from the root of the consumer repository):
-
-`<skill-folder>` is the skill folder that `SKILL.md` names.
-
-```bash
-# Explicit context file (if present)
-cat .claude/feature-pipeline-context.md
-
-# Find any leaked project-specific tokens in the installed plugin's stage prompts
-rg --no-heading --line-number '<repo-specific-token-1>|<repo-specific-token-2>|<repo-specific-command>' "<skill-folder>/stages"
-
-# List remaining placeholders in the SKILL file and stages
-rg --no-heading --line-number '\{[A-Z0-9_]+\}' "<skill-folder>"
-```

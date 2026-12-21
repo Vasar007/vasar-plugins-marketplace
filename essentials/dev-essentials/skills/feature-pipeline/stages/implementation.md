@@ -126,24 +126,24 @@ Address each item:
    - Run the affected test scope.
    - **`per-step` mode**: one commit for each fixed finding. When the fix is green, commit it with an explicit `git add <path>`, never `-A` or `.`, and follow the injected `<commit-conventions>` block. This is the authoritative granularity for the commits of the Human Approve #2 fix rounds. It matches the granularity of Phase 3 (one commit for each spec step).
 3. Do not address items marked as Warnings or Suggestions. Address only the Blocking items, or the build errors after the Build Gate.
-4. After you resolve all blocking items or build errors, run the full test command from the Project Context again.
 
 ### Phase 5: Final Verification
 
 After all steps are done:
 
-1. Run the full test command from the Project Context again.
-   - All new tests must pass.
-   - If no full test command is available, report that explicitly.
-
-2. Run the lint command from the Project Context, where it has one.
+1. Run the lint command from the Project Context, where it has one.
    - Fix the lint errors in the files that you changed.
    - If a lint fix command is available, you can use it.
    - If no lint command is available, report that explicitly.
 
-3. Make sure that tests cover each `Must have` acceptance criterion of `requirements.md`:
-   - For each `Must` criterion, find a passing test.
+2. Make sure that tests cover each `Must have` acceptance criterion of `requirements.md`:
+   - For each `Must` criterion, find its test.
    - If a `Must` criterion has no test, write one.
+
+3. Run the full test command from the Project Context on this final state.
+   - All new tests must pass. After a later edit, run it again.
+   - Give its verbatim result lines and the names of the failed tests in your final reply. The next stage uses them as its baseline.
+   - If no full test command is available, report that explicitly.
 
 4. Stage or commit the changes. `{COMMIT_MODE}` decides:
 
@@ -159,13 +159,9 @@ After all steps are done:
 
 ## Rules
 
-- FOLLOW the execution order of the spec exactly. Do not skip, reorder, or improvise.
-- WRITE the implementation before the tests of each step. Then run the tests.
-- TEST after each logical block. Do not collect untested changes.
 - Do not make architectural decisions. If the spec is unclear about a signature, implement its most literal reading. If an instruction is unclear in another way, stop and report (see "Blocked? Stop").
 - Do not change the function signatures, type definitions, or class structures of `spec.md`. The human approved them.
 - Do not add comments, docstrings, or type annotations to code that you did not change. Touch only what the spec requires.
-- The commit behavior depends on the mode. In `finalization` mode (default), do not commit. Only stage. The Finalization stage makes the one commit. In `per-step` mode, commit each green step or fix as you go, and follow the injected `<commit-conventions>` block.
 - USE the existing mock utilities and test patterns of the codebase. Do not invent new patterns, unless `test-plan.md` explicitly asks for them.
 - RESPECT the project-wide constraints of the Key Conventions section of the Project Context (Phase 2 step 4).
 

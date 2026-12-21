@@ -25,18 +25,7 @@ Do launch step 1 of `references/stage-launch.md`: make sure that each file of th
 
 ### Step 2: Discover Finalization Workflow
 
-Before you change the git state, compare the workflow commands of the project context with the current state of the repository:
-
-- The current branch name
-- The recent commit history
-- The project guidance files
-- The git remotes and the metadata of the default branch
-- Hints from CI and the hosting service
-- Whether tools such as `gh` are available
-
-Treat the commands of the project context (build, full test, lint, base branch, push, and PR) as the canonical workflow hints of this run.
-
-If a critical step is still ambiguous after this comparison, stop, and report the ambiguity. Do not guess.
+The commands of the project context (build, full test, lint, base branch, push, and PR) are the workflow of this run. Before you change the git state, make sure that the base branch, the push command, and the PR command are clear and fit the git remotes. If one of them is ambiguous, stop, and report the ambiguity. Do not guess.
 
 ### Step 3: Make Sure That the State Is Clean
 

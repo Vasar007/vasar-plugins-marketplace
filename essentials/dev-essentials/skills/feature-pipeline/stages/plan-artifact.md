@@ -53,13 +53,7 @@ Output path:
 
 ### Step 5: Run the pre-completion checks
 
-Before you report completion, run the "Before you finish" checks of `create-html-artifact`. They include at least these checks:
-
-- Every row in a summary, AC, or step table has a matching anchored detail section. No deep link is dead.
-- Each mermaid block passes the checks of `references/mermaid-gotchas.md` of `dev-essentials:create-html-artifact`.
-- Grep the HTML for `<script src=...>` references. Make sure that they are pinned to `mermaid@10.9.1` and `@highlightjs/cdn-assets@11`, and that none is unpinned or points at an npm-style `/lib/` path.
-- Grep the HTML for `<link`. Make sure that no `<link rel="stylesheet" href="...">` points at an external URL.
-- Read `references/pitfalls.md` of `dev-essentials:create-html-artifact` for the other common mistakes before you call the work done.
+Before you report completion, run the "Before you finish" checks of `create-html-artifact`.
 
 ### Step 6: Report
 
@@ -81,5 +75,5 @@ Your work is done when:
 
 1. The HTML file is at the path of Step 4.
 2. Each deep link in the artifact resolves to a real anchored section.
-3. The grep checks of Step 5 pass.
+3. The checks of Step 5 pass.
 4. Your final output is the `ARTIFACT: <path>` line.
