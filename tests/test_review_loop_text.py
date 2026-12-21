@@ -143,12 +143,6 @@ class AuditTeamCountTextTests(unittest.TestCase):
         self.assertIn("must produce `/audit-team <path> 5 opus`", line)
         self.assertNotIn("the default of `/audit-team`", line)
 
-    def test_the_spec_example_passes_the_fixed_count(self):
-        example = read("examples/spec-review.md")
-        self.assertIn("gets the fixed value `5` of the adapter", example)
-        self.assertIn("`/audit-team specs/changes/add-tenant-quotas/proposal.md 5 opus`", example)
-        self.assertNotIn("the default of `/audit-team`", example)
-
     def test_the_command_keeps_the_team_route_for_an_explicit_count(self):
         command = AUDIT_TEAM.read_text(encoding="utf-8")
         self.assertIn("With a count, the run takes the team route. With no count, it takes the two-view route.", command)

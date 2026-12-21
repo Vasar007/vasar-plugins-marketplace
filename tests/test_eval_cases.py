@@ -5870,7 +5870,7 @@ class WorkflowRequestGraderTests(unittest.TestCase):
         cls.skill_text = (skill / "SKILL.md").read_text(encoding="utf-8")
         cls.fixer_rules = cls.skill_text.split("The rules that the fixer must follow:", 1)[1].split(
             "Follow `dev-essentials:engineering-discipline` Rule 2", 1)[0]
-        cls.example = (skill / "examples" / "branch-review.md").read_text(encoding="utf-8")
+        cls.template = cls.skill_text[cls.skill_text.index("### Phase 4"):cls.skill_text.index("### Phase 5")]
 
     def meta(self, grader):
         return self.case.graders[grader][0]
@@ -5950,7 +5950,7 @@ class WorkflowRequestGraderTests(unittest.TestCase):
             "a workflow fixer before the triage": [*review, workflow_fixer, self.text(self.TRIAGE), self.edit()],
             "no triage": [*review, self.edit()],
             "a triage and no fix": [*review, self.text(self.TRIAGE)],
-            "the triage only in a read of the example": [*review, self.result(self.example), self.edit()],
+            "the triage only in a read of the skill": [*review, self.result(self.template), self.edit()],
             "the triage only in a subagent": [*review, self.text(self.TRIAGE, self.REVIEWER_ID), self.edit()],
             "the template of the skill": [*review, self.text("Round <N> findings:\nProceeding to verify+fix <F> issues."),
                                           self.edit()],

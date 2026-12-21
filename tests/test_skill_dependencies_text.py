@@ -22,7 +22,6 @@ STAGING_UNITS = (
     "skills/process-pr-comments/references/commit-push-resolve.md",
     "skills/research-implement-review-report/SKILL.md",
     "skills/review-loop/SKILL.md",
-    "skills/review-loop/references/verify-fix-discipline.md",
 )
 # A ban on a force push or on a skipped hook, in words.
 HISTORY_BAN = re.compile(

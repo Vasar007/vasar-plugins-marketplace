@@ -51,19 +51,12 @@ These do not count:
 
 - Pattern matching from training data ("this is typically how X is done").
 - An analogy of structure with no reading of the source ("this looks like Y, so the fix is Z").
-- A claim about a category of Claude Code primitives, such as agents, skills, or frontmatter keys. Without a reading of the real schema or of a known working plugin, it does not count.
 
 ---
 
 ## 4. Common rejection patterns
 
-These patterns came up in past review cycles. REJECT each one unless you proved it explicitly:
-
-- **The reviewer flags a missing manifest field**. Find out whether the field exists in the official schema. Grep a known working plugin, or read the docs. Do not add a field because it "sounds right".
-- **The reviewer flags "skill not listed in plugin.json"**. Find out how the plugin finds its skills: an explicit list, or auto-discovery from a default folder (`./skills/`). With auto-discovery, the field is absent on purpose, and an added field is wrong.
-- **The reviewer flags a method or property name as wrong**. Read the source file, or run `grep`. Do not rename by the name that a convention seems to ask for.
-- **The reviewer flags a cross-reference as broken**. Before you act, find out whether the file exists at the cited path. A path that looks wrong can be correct, and a path that looks right can be missing.
-- **The reviewer recommends a "small refactor" next to a real fix**. Apply the bounded fix. Put the rejected refactor in the deferred list of the cycle. The code around the fix is out of scope.
+The reviewer says that something is missing, misnamed, or broken: a field, a method, a cross-reference. Read the schema, the source file, or the path before you act. An absent item can be absent on purpose.
 
 ---
 
@@ -77,7 +70,7 @@ The reason: an over-fix adds diff noise that hides the targeted change. It adds 
 
 ## 6. Scope: only files the reviewer named
 
-The fixer touches only the files that the triage cites. After the fixes, stage with `git add <specific-files-touched>`. Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`). Unrelated staged files silently widen the commit, and they can ship work-in-progress changes by accident.
+The fixer touches only the files that the triage cites. It stages nothing, and reports the changed paths. Phase 7 stages them.
 
 **An exception for supporting files that the fix structurally needs**. Sometimes a proven finding cannot land without a change to a directly related file that the triage does not cite. Then the fixer can also touch that file. The fix must need the file in its structure. Convenience is not enough. Examples: for "missing test coverage for the new code path", the fixer can add or change the matching `*Tests.cs` or test file. For "missing configuration option", it can also touch the file that registers the configuration. The exception is narrow: only a file without which the fix is incomplete in its architecture. Unrelated style changes, refactors, and edits for convenience do not qualify. Log the extra file in the cycle report, on the verification source line of the finding.
 
@@ -104,7 +97,7 @@ Examples:
 ```text
 F1 [APPLY] — Null-check gap confirmed by reading GetSession callers at SessionManager.cs:142; fix is bounded to that method.
 F2 [PARTIAL] — Logic bug verified; helper-extraction refactor is out of scope for this triage; extraction deferred.
-F3 [REJECT] — Field `skills` not found in any installed plugin's plugin.json schema; cannot verify this field exists.
+F3 [REJECT] — The reviewer says that `retry()` ignores its limit; `retry.py:18` stops at `max_tries`, and its test passes.
 ```
 
 ---
@@ -124,7 +117,7 @@ The user reads the full report and decides whether to override the verdict. The 
 ## Hard rules (no exceptions)
 
 1. Classify every finding before you touch any file. Skip nothing in silence.
-2. Touch only the files that the reviewer cited, plus a supporting file that the fix structurally needs (the exception of section 6). Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`).
+2. Touch only the files that the reviewer cited, plus a supporting file that the fix structurally needs (the exception of section 6). Stage nothing.
 3. Never claim that the build or the tests pass without a real run. Phase 6 of the calling skill runs them. Report every result honestly.
 4. Defer unrelated issues to Phase 9. Do not fix what is not on the triage list.
 5. Document every REJECT and PARTIAL with one sentence of reasoning.

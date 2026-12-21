@@ -6,6 +6,7 @@ Phase 3 of `review-loop` builds each reviewer prompt from this file. Paste the C
 
 - Common Rules
 - Full format
+- Focus list for a diff
 - `branch`: Full branch diff against base
 - `pr <id>`: Pull request diff
 - `commits <N>` / `last-N`: Last N commits only
@@ -115,24 +116,32 @@ aggregates them in the cycle summary).
 
 ---
 
+## Focus list for a diff
+
+The `branch`, `pr`, `commits`, and `diff` briefs hold the placeholder `<DIFF_FOCUS_LIST>`. Paste this list in its place:
+
+**Focus areas (in priority order):**
+
+1. **Bugs and logic errors**. Also look at the code that the changed code calls.
+2. **Security**. Injection, credential exposure, broken auth, unsafe deserialization, CORS bypass.
+3. **Data integrity**. Broken FK relationships, silent truncation, lost updates, operations that are not atomic.
+4. **Performance**. N+1 queries, unbounded collection loads, synchronous I/O that blocks the pool.
+5. **Object lifetime**. An object that a longer-lived one holds past its scope, for example a scoped service in a singleton.
+6. **Contract breaks**. Changes of the REST API shape, interface violations, changes of event schemas.
+7. **Test coverage**. Critical paths and changes of behavior without tests, and new tests that cannot fail for a bug.
+
+---
+
 ## `branch` — Full branch diff against base
 
-**Scope:** `git diff origin/<BASE>...HEAD`. The diff is below.
+**Scope:** in `<REPO_PATH>`, run `git diff <BASE_SHA>...<HEAD_SHA>`. Read the whole diff.
 **Round:** Round `<N>`. Use this value. Do not infer it from the conversation.
 
 Find the problems that this diff brings in. Phase 4 triages your report, and a fixer applies your fix plan of each finding that holds.
 
-**Focus areas (in priority order):**
+<DIFF_FOCUS_LIST>
 
-1. **Bugs and logic errors**. Read the changed files in full, not only the diff hunks. The diff alone hides effects across files, so also load the files that the changed code calls.
-2. **Security**. Injection, credential exposure, broken auth, unsafe deserialization, CORS bypass.
-3. **Data integrity**. Broken FK relationships, silent truncation, lost updates, operations that are not atomic.
-4. **Performance**. N+1 queries, unbounded collection loads, synchronous I/O that blocks the pool.
-5. **DI lifetime**. A scoped service captured in a singleton, a transient EF context in the wrong lifetime.
-6. **Contract breaks**. Changes of the REST API shape, interface violations, changes of event schemas.
-7. **Test coverage**. Critical paths and changes of behavior without tests, and new tests that cannot fail for a bug.
-
-**Coherence check (mandatory):** find out whether the changes are coherent across commits, and report each break as a finding. A later commit can hide a regression from an earlier commit. Read `git log origin/<BASE>..HEAD` to see the commit sequence.
+**Coherence check (mandatory):** find out whether the changes are coherent across commits, and report each break as a finding. A later commit can hide a regression from an earlier commit. Read `git log <BASE_SHA>..<HEAD_SHA>` to see the commit sequence.
 
 **Scope hint:** `<SCOPE_HINT>`. This is a focus note, not a hard boundary. If the hint is empty, leave this line out.
 
@@ -148,17 +157,9 @@ Apply common rules.
 
 Find the problems that this diff brings in. Phase 4 triages your report, and a fixer applies your fix plan of each finding that holds.
 
-The diff below comes from PR `<PR_ID>`. The remote-tracking refs `origin/<TARGET_BRANCH>` and `origin/pull/<PR_ID>/head` (the head of the PR) exist locally. **Do not rely on `HEAD`**, because it can point to a local branch that has nothing to do with this PR.
+**Scope:** in `<REPO_PATH>`, run `git diff <TARGET_SHA>...<PR_HEAD_SHA>`. Read the whole diff. The remote-tracking refs `origin/<TARGET_BRANCH>` and `origin/pull/<PR_ID>/head` (the head of the PR) exist locally. **Do not rely on `HEAD`**, because it can point to a local branch that has nothing to do with this PR.
 
-**Focus areas (in priority order):**
-
-1. **Bugs and logic errors**. Read the changed files in full, not only the diff hunks. The diff alone hides effects across files, so also load the files that the changed code calls.
-2. **Security**. Injection, credential exposure, broken auth, unsafe deserialization, CORS bypass.
-3. **Data integrity**. Broken FK relationships, silent truncation, lost updates, operations that are not atomic.
-4. **Performance**. N+1 queries, unbounded collection loads, synchronous I/O that blocks the pool.
-5. **DI lifetime**. A scoped service captured in a singleton, a transient EF context in the wrong lifetime.
-6. **Contract breaks**. Changes of the REST API shape, interface violations, changes of event schemas.
-7. **Test coverage**. Critical paths and changes of behavior without tests, and new tests that cannot fail for a bug.
+<DIFF_FOCUS_LIST>
 
 **Coherence check (mandatory):** find out whether the changes are coherent across commits, and report each break as a finding. A later commit can hide a regression from an earlier commit. Run `git log origin/<TARGET_BRANCH>..origin/pull/<PR_ID>/head` to see the commit sequence. Do not use `git log <BASE>..HEAD`, because `HEAD` is not the source branch of the PR here.
 
@@ -194,12 +195,12 @@ Apply common rules.
 
 ## `commits <N>` / `last-N` — Last N commits only
 
-**Scope:** `git diff HEAD~<N>..HEAD`. The diff is below.
+**Scope:** in `<REPO_PATH>`, run `git diff <BASE_SHA>..<HEAD_SHA>`. Read the whole diff.
 **Round:** Round `<N_ROUND>`. Use this value.
 
 Find the problems in the last `<N>` commits only. The scope is narrower than a full branch review.
 
-**Focus areas:** the same list as the `branch` brief (bugs, security, data integrity, performance, DI lifetime, contract breaks, test coverage), on the narrower diff only.
+<DIFF_FOCUS_LIST>
 
 **Coherence check:** find out whether the `<N>` commits are consistent with each other, and report each break as a finding. A commit in the middle of the set must not leave the code in a state that a later commit quietly repairs.
 
@@ -209,10 +210,10 @@ Apply common rules.
 
 ## `diff <range>` — Arbitrary git diff range
 
-**Scope:** `git diff <RANGE>`. The diff is below.
+**Scope:** in `<REPO_PATH>`, run `git diff <RANGE>`. Read the whole diff.
 **Round:** Round `<N>`. Use this value.
 
-Apply the focus list of the `branch` brief (bugs, security, data integrity, performance, DI lifetime, contract breaks, test coverage) to the given diff range.
+<DIFF_FOCUS_LIST>
 
 No coherence check is implied outside the given range. If `<RANGE>` is part of a larger branch, you do not have to look at commits outside it.
 
@@ -222,7 +223,7 @@ Apply common rules.
 
 ## `file <path>` — Full file review (not a diff)
 
-**Scope:** the full contents of `<PATH>`. The file contents are below.
+**Scope:** the full contents of `<PATH>`. Read the whole file.
 **Round:** Round `<N>`. Use this value.
 
 You are doing a **complete-file review**, not a diff review. There is no "before" state. Judge the file as it is now. Issues that were always present, not only recent ones, are valid findings here.
@@ -234,7 +235,7 @@ You are doing a **complete-file review**, not a diff review. There is no "before
 3. **Missing error handling**. Unhandled exceptions, unchecked return values, and partial-failure paths that leave state corrupt.
 4. **Test coverage**. For a source file: do tests cover its public and internal contracts?
 5. **Architecture**. Layer violations, circular dependencies, and responsibilities in the wrong place.
-6. **Docs**. Misleading or missing XML docs, and comments that contradict the code.
+6. **Docs**. Misleading or missing doc comments, and comments that contradict the code.
 
 Apply common rules.
 
@@ -254,7 +255,7 @@ Phase 1 already resolved the FQN to a file and a line range, so no ambiguity is 
 1. **The class**. Bugs, missing null checks, wrong logic, risks from state changes.
 2. **Caller surface**. Do the callers use the API correctly? Is the API contract clear enough to prevent misuse?
 3. **Test coverage**. Do the tests cover the constructor variants, the error paths, and the edge cases?
-4. **DI lifetime**. The lifetime is correct for the dependencies of the class.
+4. **Object lifetime**. The class holds no dependency past the scope of that dependency.
 5. **Architecture**. Does this class belong in this layer?
 
 Report what is wrong at the symbol. Also name the callers and the tests that break under a fix of the issue.
@@ -288,7 +289,7 @@ Apply common rules.
 
 ## `spec <path>` — Specification / design document review
 
-**Scope:** the full contents of `<PATH>`. The file contents are below.
+**Scope:** the full contents of `<PATH>`. Read the whole file.
 **Round:** Round `<N>`. Use this value.
 
 You are reviewing a **specification or design document**, not code. Read it as a skeptical implementer who must build exactly what it says, nothing more and nothing less. Your job is to find gaps, ambiguities, and contradictions before anyone writes an implementation.
@@ -322,7 +323,7 @@ Apply common rules. The "Tests" rule does not apply here. Use "missing error pat
 
 ### Dual review
 
-With `--reviewer dual`, both reviewers get the same brief and the same diff or content. In each brief, replace the default focus list with one of these lists:
+With `--reviewer dual`, both reviewers get the same brief and the same diff command or path. In each brief, replace the default focus list with one of these lists:
 
 - Reviewer A: correctness, security, and edge cases.
 - Reviewer B: requirements, repository conventions, tests, and simplicity.
@@ -343,7 +344,7 @@ If the user passes `--reviewer-focus`, replace the default focus list in the bri
 | `contracts` | Changes of the REST API shape, interface violations, changes of event schemas. |
 | `test-coverage` | Paths and changes of behavior without tests, weak assertions, new tests that cannot fail for a bug. |
 | `architecture` | Layer violations, circular dependencies, responsibilities in the wrong place. |
-| `docs` | Misleading XML docs, comments that contradict the code, missing docs. |
+| `docs` | Misleading doc comments, comments that contradict the code, missing docs. |
 
 If no token in the list is valid, use the default focus list. Print a warning to the user in chat at the start of Phase 3, before the reviewer dispatch. If only some tokens are not valid, use the valid tokens only, and print a warning that names the others.
 

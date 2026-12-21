@@ -9,7 +9,6 @@ Phase 4 of `SKILL.md` uses this file. All severity and type tokens in this file 
 - Action mapping
 - The `blocking` flag: severity-independent
 - Triage-presentation format (Phase 4)
-- `--skip` interaction matrix
 - Type taxonomy
 
 ---
@@ -46,7 +45,7 @@ Style only. Examples: wrong indentation, a trailing space, a comment that repeat
 
 **Default**: `--skip none`. Nothing is deferred by its severity label. Every finding goes to the merit-based triage of Phase 4 instead (see the section "Default configuration" and Phase 4 of `SKILL.md`).
 
-Each token in `--skip` is independent. `--skip medium,low` defers Medium and Low, but a Nit can still get a fix. Valid tokens: `blocker`, `critical`, `high`, `medium`, `low`, `nit`. The token `none` is a special value. It means "skip nothing by label, and triage every severity", and it is the default.
+Each token in `--skip` is independent. `--skip medium,low` defers Medium and Low, but a Nit can still get a fix. Valid tokens: `blocker`, `critical`, `high`, `medium`, `low`, `nit`. The token `none` is a special value. It means "skip nothing by label, and triage every severity", and it is the default. A token defers a finding to the Phase 9 list. It never clears a merge blocker, so Phase 8 still counts a deferred Blocker, Critical, or High.
 
 ---
 
@@ -79,21 +78,6 @@ An unresolved `blocking: true` finding forces `stop-max-rounds`, at any severity
 After all reviewer output is in, and before any fix, print the `Round <N> findings` block of Phase 4 in `SKILL.md`. That template is the canonical one, including the `(<Y> blocking)` count of each severity. Wait for the acknowledgment of the user only in the interactive mode.
 
 A row whose severity is in `--skip` shows `(deferred — --skip <token>)`. A row whose severity is not in `--skip` shows `(will fix)`. With `--skip none`, no row shows a `--skip` deferral. If Phase 4 deferred a finding of that severity on its merits, the row shows `(will fix <F>; deferred <D> on merit)`.
-
----
-
-## `--skip` interaction matrix
-
-| `--skip` value | Severities fixed now | Severities deferred |
-|----------------|---------------------|---------------------|
-| `none` _(default)_ | Blocker, Critical, High, Medium, Low, Nit | _(none)_ |
-| `nit` | Blocker, Critical, High, Medium, Low | Nit |
-| `low,nit` | Blocker, Critical, High, Medium | Low, Nit |
-| `medium,low,nit` | Blocker, Critical, High | Medium, Low, Nit |
-| `critical,high,medium,low,nit` | Blocker only | Critical, High, Medium, Low, Nit |
-| `blocker` | Critical, High, Medium, Low, Nit | Blocker (deferred to the Phase 9 deferred list. No later cycle of this run fixes it. Use this only to ship known-broken code on purpose.) |
-
-Any subset of the tokens is valid. Each token that the value leaves out can get a fix. Each token in the value is deferred. The rows above are examples, not the full set.
 
 ---
 

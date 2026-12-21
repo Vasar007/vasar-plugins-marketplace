@@ -35,7 +35,7 @@ Inside a spec-first or plan-first workflow, you must not make a critical decisio
 
 If the artifact does not authorize the decision, stop. Cite where the decision lives, or pause and ask the user. If the choice is real, also propose an amendment to the artifact in the same session.
 
-A refactor merged two public endpoints. A null default in one path and tests that accepted null hid a bug that breaks production. Never weaken a test or invent a default to get a green result. Report the gap instead.
+Never weaken a test or invent a default to get a green result. Report the gap instead.
 
 How to apply:
 
@@ -79,16 +79,13 @@ A catch that hides an exception can let a test pass after a regression. Even a c
 
 How to apply:
 
-- If the system under test cannot run to the point that a test needs, extend the mock or the fixture. Never catch the failure.
-- For an expected exception, use the assertion helper of the framework, never a manual try/catch.
 - Never tune (narrow or widen) an existing catch filter as a review fix. Delete the catch and make the system under test run cleanly.
 - Before you call a test file done, grep it for `try` and `catch`. The grep must find no match in a test method body, except in a test that asserts an exception with the framework's own mechanism.
-- The same ban holds for production code. Never add or broaden a try/catch only to make a failing path stop failing.
 - In general, any shortcut that hides a red signal without making the code work is the same crutch. Stop and do it properly, or stop and ask (Rule 2).
 
 ## Rule 5 — No "verified"/"confirmed" claims without solid proof; no fake blockers
 
-Never state `verified`, `confirmed`, `broken`, or `breaks` as a fact without solid, representative proof. Proof is passing tests with verbatim output (a real `Failed: X, Passed: Y, Total: Z` line), or a run of the real system. An isolated repro, static reasoning, or the tracing story of a subagent is not proof. Label a conclusion that rests only on a repro or on reasoning as a THEORY, not as a fact. If the user reports what they saw on the live system, accept it as ground truth. Do not argue against it from a repro.
+Never state `verified`, `confirmed`, `broken`, or `breaks` as a fact without solid, representative proof. Proof is passing tests with verbatim output (a real `Failed: X, Passed: Y, Total: Z` line), or a run of the real system. An isolated repro, static reasoning, or the tracing story of a subagent is not proof. Label a conclusion that rests only on a repro or on reasoning as a THEORY, not as a fact. If the user reports what they saw on the live system, accept it as ground truth, and apply the change. Do not argue against it from a repro.
 
 A deciding claim is a claim about a mechanism that a decision, a fix, or a bug report depends on. Examples: persistence timing, key semantics, call order, and reachability. Before you state a deciding claim, read the two or three key methods yourself. Do not pass on the summary of a research subagent as an established fact. Subagent research is good for breadth and for the first search, not for the final claim that a decision depends on.
 
@@ -98,11 +95,6 @@ Weak evidence can rule out a correct fix. False blockers hide real decisions.
 
 How to apply:
 
-- `verified`, `confirmed`, `broken`, and `breaks` need verbatim output of passing tests or a run of the real system. Label anything less as THEORY.
-- If the user reports a live-system result that contradicts your repro or your reasoning, believe the user and apply the change. Do not argue from the repro.
-- Before you state a deciding claim to the user, read the methods yourself.
-- Before you list an item as an open question or a blocker, look for an answer in the spec or the design doc.
-- Sort each candidate item into one of these groups: "has a sensible default, take it and move on", or "blocks progress". Only the second group goes into the list of blockers.
 - Answer the question that the user asked. Do not expand a narrow question into a survey of the subsystem around it.
 
 ## Rule 6 — Surface overblown or analyzer-dodging code, don't bury it
@@ -115,9 +107,8 @@ An oversized refactor or an extraction can change the design. Apply Rule 2 even 
 
 How to apply:
 
-- After each implementation or refactor turn, scan the diff for hot spots before you respond. Hot spots: methods with many optional parameters and branched setup, deep if/else chains, long conditional builder chains, repeated boilerplate, and variables that only pass state.
-- Do the scan yourself, in every mode. It is a short read of one diff, so it needs no subagent.
-- If you find a hot spot, put it first in the response: what grew too large, why, and at least one simpler shape. Do not add it as a footnote after the green-build report.
+- Before you report a change, scan its diff once for these signs, in every mode. It is a short read, so it needs no subagent.
+- For each hit, say what grew too large, why, and at least one simpler shape.
 - If an analyzer diagnostic fires, cite its rule ID. Decide between extraction and suppression against the approved design shape, and report the decision to the user in the same turn. Never resolve it silently, in either direction.
 - This applies to your own inline edits and to the edits of a subagent. You own the final shape of the diff, no matter who drafted it.
 
@@ -136,8 +127,6 @@ A green build can hide a reversed refactor, an unapproved removal or a behavior 
 How to apply:
 
 - Before you "fix" a broken WIP build, read the diff of the user to infer the target design. If the target is truly ambiguous, treat the choice as a critical decision (Rule 2). Ask, and do not pick the alternative that compiles easily.
-- Restore overwritten uncommitted edits only from the git index or the stash, never from memory.
-- If a stated constraint is gone, propose to remove the workaround. Wait for explicit approval before you delete it. Removal is a consent point, not a solo move.
 - Under a refactor-only scope, do not touch cross-session or behavioral scenarios. Changes of existing tests are only mechanical swaps with identical assertions and counts. An example is a new mock target after a call moved to a new collaborator. A spec elsewhere can ask for a semantic change to production code. Under this scope, roll that change back anyway, and report the conflict instead of a silent choice.
 - Make sure that every "green" claim on a WIP fix comes from a real, fresh build or test run. A stale IDE diagnostic or a stale binary can hide the exact regression that this rule guards against. See the false-green trap in `dev-essentials:dotnet-build-test` Rule 2.
 

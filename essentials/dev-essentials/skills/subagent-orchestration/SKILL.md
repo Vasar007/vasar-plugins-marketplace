@@ -56,8 +56,6 @@ Before you send a multi-step brief, find any step that needs its own subagents. 
 
 Before you describe a dispatch to the user, read the brief again. If it covers too much, dispatch a narrower brief. Report the actual scope of each dispatch. Never describe a narrower scope than you sent.
 
-For a worked example of a bundled review loop, see [references/worked-examples.md](references/worked-examples.md).
-
 ## Rule 2 — Pass user-supplied context verbatim; do not pre-research to enrich it
 
 The user can give context before the main agent dispatches subagents. Examples are finding counts ("25 issues"), file lists ("3 clients, ignore SMS"), path patterns, scope guards, and exact line references. Quote this context word for word in the prompt of the subagent. Do not run your own grep, glob, or read calls to test the numbers of the user or to list the files. Do not pre-read source to write a "richer" brief.
@@ -90,12 +88,9 @@ Other cases:
 
 By default, dispatch high-volume work on an outside system to a subagent, so that the context of the main agent stays clean. This covers the GitHub calls of `dev-essentials:github-conventions` and the calls to similar outside systems, through a CLI or an MCP server. It covers reads and writes with large payloads or with iteration.
 
-The main agent makes these calls itself only in these cases:
+Examples are the threads of a PR, a series of replies, and a search over many issues. The main agent does such work itself only if the user explicitly asked it to ("post the replies yourself"). A "proceed" or a "continue" is not an explicit ask.
 
-1. The user explicitly asked it to ("post the replies yourself", "create the issue directly", "do the push yourself"). Only such explicit words count. A "proceed" or a "continue" is not an explicit ask.
-2. The next subagent needs one surgical, low-volume call before it can start, for example the metadata of one PR that its prompt must hold. Even then, prefer to ask the subagent to fetch it.
-
-The rule covers reads, such as list threads, get a PR by ID, get a repo, or search issues. It also covers writes, such as post a reply, resolve a thread, or create an issue.
+A single small call, a read or a write, stays in the main agent, for example the status of one PR or one new issue. Its usual approval still holds.
 
 Reason: even with a field list, the threads of a PR with 20 or more comments fill the main context. Subagents read the threads, classify them, and report a small structured summary. If the main agent needs a few values from the payload, for example the timestamps for reply anchors, the subagent returns them in its report.
 
@@ -105,15 +100,12 @@ What this rule does not change:
 
 - Push commands stay with the main agent. A push is one-shot and has a small payload, and the user can inspect its repair surface (force-push prevention, branch checks) in the main session.
 - Rule 2 still holds. Pass IDs word for word, and do not fetch first.
-- A single call with no thread iteration, for example the status of one PR, is acceptable in the main agent. The payload is small and the call is one-shot.
-
-For a worked example of a thread fetch in the main agent, see [references/worked-examples.md](references/worked-examples.md).
 
 ## Rule 5 — No named teammates or team coordination, and `SendMessage` only for the same task
 
 Do not pass the `Agent` tool's `name` parameter. If agent teams are on in an interactive session, a named subagent starts as a teammate, not as a plain subagent. Claude Code does not ask first. A teammate is a separate, long-lived session in a team, with its own mailbox and idle notices. That is the wrong shape for "do this, report back, done." You do not need a name to reach the subagent later: a dispatch returns an agent ID (see the limits below for the exceptions), and `SendMessage` accepts that ID.
 
-Never use `team_name`. Never use `TaskCreate`, `TaskUpdate`, `TaskList`, or `TodoWrite` as a shared task list between subagents with `owner` or `blockedBy` ownership. Never make subagents send messages to each other. That is team coordination, not delegation, and it is out of scope here. You can use the task tools alone in the orchestrating session to track your own progress for the user.
+Never use `TaskCreate`, `TaskUpdate`, `TaskList`, or `TodoWrite` as a shared task list between subagents with `owner` or `blockedBy` ownership. Never make subagents send messages to each other. That is team coordination, not delegation, and it is out of scope here. You can use the task tools alone in the orchestrating session to track your own progress for the user.
 
 The correct dispatch shape has these fields. Leave out `model` for an agent type whose file sets it (see "How a model gets applied" in `references/model-selection.md`).
 
@@ -125,7 +117,7 @@ Agent(
     description:   "Short 3-5 word label",
     prompt:        "<complete, self-contained brief>"
 )
-# no name, no team_name
+# no name
 ```
 
 Pass `effort` as `references/model-selection.md` § Effort says.
@@ -165,7 +157,7 @@ Every git call in the work of the subagent uses `git -C "<absolute-worktree-path
 These verification gates belong in every such brief:
 
 - **Pre-flight** (the first action of the subagent): `git -C "<worktree>" rev-parse --abbrev-ref HEAD` prints the expected branch name. If it does not, stop. Also save the output of `git -C "<main-repo-root>" status --porcelain` for the Post-edit gate.
-- **Post-edit** (after each batch of edits): run `git -C "<main-repo-root>" status --porcelain -- <paths>`. `<paths>` are the files that the subagent edited, relative to the worktree root. The output must hold no entry that the Pre-flight output did not hold. This shows that no edit leaked into the main repo. Look only at these paths, because other agents can change other files of the main repo at the same time. If the worktree is the main repo root, skip this gate. If the gate fails, stop, and report the paths. Do not revert them, because another agent can own them.
+- **Post-edit** (once, after the last edit and before a commit): run `git -C "<main-repo-root>" status --porcelain -- <paths>`. `<paths>` are the files that the subagent edited, relative to the worktree root. The output must hold no entry that the Pre-flight output did not hold. This shows that no edit leaked into the main repo. Look only at these paths, because other agents can change other files of the main repo at the same time. If the worktree is the main repo root, skip this gate. If the gate fails, stop, and report the paths. Do not revert them, because another agent can own them.
 
 No `.bak` files. The Edit tool already fails loudly on a content mismatch. So manual backups are not necessary, and they pollute the tree.
 
@@ -183,7 +175,7 @@ As the receiver of a bounded task, never dispatch your whole task again. Do the 
 
 Never dispatch a part only to reach a cheaper model. If your brief forbids further dispatches, follow the brief.
 
-**Brief accordingly**. If the task really needs fan-out, say so in the brief. For concrete work, write this line in the brief: "do this work yourself. Do not dispatch further subagents for it." A brief that says neither produced the worktree-cleanup failure in [references/worked-examples.md](references/worked-examples.md).
+**Brief accordingly**. If the task really needs fan-out, say so in the brief. For concrete work, write this line in the brief: "do this work yourself. Do not dispatch further subagents for it."
 
 ## Brief quality matters more than brief count
 
@@ -234,7 +226,7 @@ Agreement:
 - State the run format once, at the start of the run. Do not add a new stop only for this.
 - In the interactive mode, the user agrees at the first gate that the skill already has, such as a plan sign-off or a triage acknowledgment. Else the user agrees by not objecting. If the user already asked for full autonomy, or the request already gives the same rules, the agreement is implicit. State the format and continue.
 - The user can change the format at any time. Follow the change.
-- When the format is agreed, the check scope replaces these things for this run only. The first is tiers 1 and 2 of the `Trust but verify` section above. Tier 3 still applies. The second is any rule in the instructions of the user that asks the orchestrator to re-check every subagent claim. Checks that the skill itself requires still run.
+- When the format is agreed, the check scope replaces tiers 1 and 2 of the `Trust but verify` section above, for this run only. Tier 3, the checks of the skill itself, and each check that the user asked for still run.
 
 ## Anti-patterns
 
