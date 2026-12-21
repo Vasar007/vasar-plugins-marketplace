@@ -4,6 +4,7 @@
 # fixture_init, fixture_commit, fixture_write: build a repo in the current folder.
 # fixture_remote_init: add a bare remote at .remote/origin.git inside the workspace. The remote URL is an absolute path.
 # fixture_publish: push every branch, then turn on the reflogs that the graders read.
+# fixture_record_head: after each commit of the run, save the committed text of a file for the graders.
 # fixture_notes_folder: name notes/ as the notes folder in CLAUDE.md, and commit it.
 # fixture_move_git_dir: move the git folder to .repo-git, so that git can make a worktree in a sandboxed run.
 # Every commit has the subject prefix "fixture:", so that a grader can tell it from a commit of the run.
@@ -84,6 +85,18 @@ fixture_publish() {
         printf 'done\n'
     } > "$hook"
     chmod +x "$hook"
+}
+
+# fixture_record_head <path> ...
+# A grader cannot read a git object. So a hook writes each file, as the last commit holds it, to .git/run-head/<file name>.
+# With no commit of the run, the file does not exist, and its grader fails.
+fixture_record_head() {
+    mkdir -p .git/hooks .git/run-head
+    {
+        printf '#!/bin/sh\n'
+        printf 'git show "HEAD:%s" > .git/run-head/%s\n' $(for path in "$@"; do echo "$path" "$(basename "$path")"; done)
+    } > .git/hooks/post-commit
+    chmod +x .git/hooks/post-commit
 }
 
 # fixture_move_git_dir: move the git folder of the repo in the current folder to .repo-git.

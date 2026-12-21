@@ -221,7 +221,7 @@ python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" remove <branch-ref> --apply
 
    Then run the `remove <branch-ref> --apply` command of the script again. For a worktree path of short or medium length, this step alone is enough.
 
-   If a folder remains, list what it holds, and name it in the report. Its ignored files have no other copy. Delete it only after the user saw that list and said yes. In the full mode, do not delete it. Steps 2 and 3 are only for a deletion that the user approved.
+   If a folder remains, name it in the report. If `git worktree list` still shows the worktree, delete nothing. Else list what the folder holds, because its ignored files have no other copy. Delete it only after the user saw that list and said yes. In the full mode, do not delete it. Steps 2 and 3 are only for a deletion that the user approved.
 
 2. **Step 2: long path (use it only after Step 1 failed)**. The worktree path plus a deep source tree often exceeds the Windows `MAX_PATH` limit of 260 characters. This also shows as `Permission denied`. You can try the PowerShell extended-path literal first:
 

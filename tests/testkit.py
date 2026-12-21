@@ -23,7 +23,8 @@ def remove_tree(path):
     """Delete a folder. Make a read-only file or folder writable and try again."""
     def fix(function, target, _error):
         # Linux needs a writable parent folder. Windows needs a writable file.
-        os.chmod(os.path.dirname(target), stat.S_IRWXU)
+        if Path(target) != Path(path):
+            os.chmod(os.path.dirname(target), stat.S_IRWXU)
         os.chmod(target, stat.S_IWRITE)
         function(target)
 

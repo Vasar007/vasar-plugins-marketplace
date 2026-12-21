@@ -9,6 +9,33 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.1.1, dotnet-backend-dev 1.8.6 in release [9.1.1] - 2026-12-22
+
+Texts that said opposite things about a deletion, a push, or an approval now say one thing: the stricter one.
+
+### Fixed in dev-essentials
+
+- `git-worktree-management` lists a folder that git left behind, and deletes it only after a yes of the user. In the full mode, it keeps the folder.
+- `git-sync` restores a shared build file only if the file was clean before the command that changed it.
+- `process-pr-comments` commits no edit of the user in a file that a thread touches, and never resets such a file. Before a push, it makes sure that the branch is the source branch of the pull request.
+- After a deep fix with an open blocking finding, `process-pr-comments` posts and pushes nothing in every mode, and asks the user.
+- `merge-pr` does not merge a pull request with an open review thread.
+- `feature-pipeline` asks for the final approval again if a stage ran after the last approval. It posts its second task comment one time only. It runs no migration on a database that it does not know.
+- `github-conventions` reads the login before a write if the user names an account. It never sends a write that failed for missing access by the other route.
+- The finish steps of `work-modes` take a check command from the CI configuration, never from a log.
+- `review-loop` reports a folder that its check script cannot delete, and does not force the deletion.
+- `engineering-discipline` restores overwritten work of the user from the git index or the stash. It never rebuilds that work from memory.
+
+### Fixed in dotnet-backend-dev
+
+- The samples use one namespace for each shared type, and each pointer names a section that exists.
+- `add-migration` says one thing about a failed migration.
+- `add-configuration-option` computes a sum of timeouts, not a number of items.
+
+### Changed in the repository
+
+- Five eval cases: an edit of the user in a build file, and one in a file under review. The others are a worktree folder that git cannot delete, an open review thread, and a comment under another GitHub account.
+
 ## dev-essentials 8.1.0 in release [9.1.0] - 2026-12-15
 
 The workflows of dev-essentials make each GitHub call through `github-conventions`: the `gh` CLI first, then a GitHub MCP server.
@@ -3719,7 +3746,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.1...HEAD
+[9.1.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.0...v9.1.1
 [9.1.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.0.0...v9.1.0
 [9.0.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.4.0...v9.0.0
 [8.4.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.3.0...v8.4.0

@@ -209,7 +209,7 @@ Before the first edit of the run, make sure that `git branch --show-current` pri
 
 Apply the matrix in [references/tag-actions.md](references/tag-actions.md) to each comment. It has the action, the reply, and the examples for each tag. The gates of the matrix follow "Autonomy": outside the interactive mode, the Bucket A1 gates do not stop, and only the full mode passes the Bucket A2 gates. A comment with an automated-review header goes to Phase 3b, whatever its tags. Reviewers write the tags in bold at the very start of the comment, for example `**[ToFix]**`. Use the same form for the tags in replies.
 
-The size cut-off is your judgment, not a hard rule. About 20 lines, one file, and no public API change is only a guideline. It applies to `[ToFix]`, `[Performance]`, `[PX]`, and trivial `[Suggestion]`. It does not apply to the automated-review path (see Phase 3b step 5). A per-thread override of the reviewer wins over this cut-off. It wins over no flag of the user: with `no-edit` or `strict`, it approves no edit.
+The size cut-off is your judgment, not a hard rule. About 20 lines, one file, and no public API change is only a guideline. It applies to `[ToFix]`, `[Performance]`, `[PX]`, and trivial `[Suggestion]`. It does not apply to the automated-review path (see Phase 3b step 5). A per-thread override of the reviewer wins over this cut-off. `just fix it` approves no edit under `no-edit` or `strict`. A draft-first override wins in every mode.
 
 - `just fix it` or `no draft, apply directly`, in the thread or in chat: implement and commit, also where the default is a draft. The intent of the reviewer must be clear.
 - `show me a draft first`, `don't commit yet`, or `let me see the diff`: draft only for that thread, also for a trivial change. Write a pending `**[AI][Draft]**` reply and wait.
@@ -244,7 +244,7 @@ Minimum steps:
 Phase 4 runs in Stage 2, except the push, which the orchestrating session runs (see "Who pushes"). Read [references/commit-push-resolve.md](references/commit-push-resolve.md) before the first commit of the cycle. It has the full steps, the reply templates, and the rules for thread resolution. In short, for each thread that this cycle fixes:
 
 1. **Build and test**: build the affected projects and run the affected tests. If the build fails or a test regresses, do not commit.
-2. **Stage**: `git add` only the files of this thread (Rule 4 of `dev-essentials:git-sync`).
+2. **Stage**: stage only your own lines in the files of this thread, and no edit of the user (Rule 4 of `dev-essentials:git-sync`).
 3. **Commit**: one commit for each thread by default, with the subject `PR #<prId> T#<commentId>: <short imperative summary>`. `squash` makes one commit at the end of the cycle. `no-commit` skips the commit and the push.
 4. **Reply**: write the reply with the LOCAL commit SHA as a pending reply. Do not post it yet. The reply does not claim a push.
 

@@ -123,7 +123,7 @@ How to apply:
 
 ## Rule 7 — Complete the user's stated direction, don't revert to the easier shape
 
-The user can hand off an in-progress refactor (uncommitted or WIP) and ask you to fix errors or to make it compile. In that case, complete the direction that the user started. Never make it compile with a revert to the earlier shape that is easier to compile. Example: you add back a singleton that the user was removing on purpose. If the edit of a subagent overwrote uncommitted work of the user, look for it in the git index and the stash, for example with `git show :<path>`. If you find it, restore it. Else stop, and tell the user. Do not rebuild it from memory, and do not discard it.
+The user can hand off an in-progress refactor (uncommitted or WIP) and ask you to fix errors or to make it compile. In that case, complete the direction that the user started. Never make it compile with a revert to the earlier shape that is easier to compile. Example: you add back a singleton that the user was removing on purpose. If a subagent overwrote uncommitted work of the user, restore it from the git index or the stash, for example with `git show :<path>`. If it is not there, stop, and tell the user. Never rebuild it from memory, and never discard it.
 
 The user can say that the reason for an existing workaround is gone ("we did X because of Y, and Y is no longer true"). Then treat the workaround as obsolete, and prefer to remove it over more patches around it. But removal is still a decision of the same class as Rule 2. Make the intent clear, and get the explicit go-ahead of the user before you delete the construct and its tests or helpers. Do not keep a silent patch on a workaround whose premise is gone. Do not remove it silently either.
 

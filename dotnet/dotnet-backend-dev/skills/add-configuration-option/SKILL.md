@@ -79,7 +79,7 @@ public sealed record {Feature}Options : IValidatableObject
     public Boolean IsEnabled { get; set; } = true;
 
     /// <summary>
-    /// Gets the computed total time of all retries, in seconds.
+    /// Gets the sum of the retry timeouts, in seconds.
     /// </summary>
     /// <remarks>
     /// Computed properties derive values from other options. Use expression-bodied members

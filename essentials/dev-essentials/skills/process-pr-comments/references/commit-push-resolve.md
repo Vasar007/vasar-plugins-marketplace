@@ -28,7 +28,7 @@ Do these steps in order for each thread that this cycle fixes, before you go on 
 **Exception for `deep-fix`**. An eligible thread that `deep-fix` names does not run steps 1 to 4 here. It goes to Stage 3 (see `deep-fix.md`).
 
 1. **Build and test**: build the affected projects and run the affected tests. If the build fails or a test regresses, do not commit.
-2. **Stage**: `git add` only the files that this thread touched. Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`).
+2. **Stage**: `git add` only the files that this thread touched. Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`). A file can also hold an uncommitted edit of the user from before this run. Then stage only your own lines, for example with a patch and `git apply --cached`. Leave the edit of the user in the file, and name the file in the report. Before the commit, make sure that `git diff --cached` shows only your lines. If you cannot separate them, for example because the user staged an edit, do not commit. Stop, and ask the user.
 3. **Commit**: make one commit for each thread (default). A local `git commit` gives a real SHA at once, before any push. Message format:
 
    ```text
@@ -75,7 +75,7 @@ If the user asks to change a fix before the push, Stage 2 makes the change as a 
 
 The orchestrating session pushes after steps 1 to 4 ran for every thread of the cycle. It pushes right after the pending replies posted (§ "When replies post"). The push needs an explicit go-ahead of the user in the current turn (see Rules in `SKILL.md`). The approval of an earlier cycle does not carry over. In the full mode, push as soon as every thread of the cycle is committed and its pending replies posted (with `no-reply`: committed). The one question of the Rules comes before the post (with `no-reply`: before the push).
 
-- Push only in a cycle with a push to make (Rules in `SKILL.md`). Before the push, the orchestrating session lists the commits that the push sends (`SKILL.md` § "Who pushes"). The push-gate item of Rules in `SKILL.md` has the one case that asks also in the full mode.
+- Push only in a cycle with a push to make (Rules in `SKILL.md`). Before the push, the orchestrating session lists the commits that the push sends (`SKILL.md` § "Who pushes"). Before the replies post, it also makes sure that the checked-out branch is the `headRefName` of the PR, and that the push goes to that branch in the source repository of the PR. Else it stops, and asks the user in every mode. The push-gate item of Rules in `SKILL.md` has the one case that asks also in the full mode.
 - Run `git push` once for all commits of the cycle. This holds for one commit for each thread and for one `squash` commit: exactly one push per cycle.
 - Do not force-push (hard stop 2 of `dev-essentials:work-modes`). Never push to a protected branch, or to any branch other than the PR source branch.
 - If the go-ahead did not come before the cycle log, leave the commits unpushed and the pending replies unposted. Say so in Phase 5: `N commits ready, not yet pushed — push when ready`. No thread of this cycle is resolved until the push lands.
@@ -117,9 +117,7 @@ If the push approval does not come in this cycle, no thread of this cycle is res
 
 ## One file, several threads
 
-Commit the fix of one thread before you edit the file for the next thread. If the edits of several threads are already mixed, make one commit for these threads. Never reset the file to split them.
-
-The file can hold an uncommitted edit of the user from before this run. Then stage only your own lines, for example with a patch and `git apply --cached`. Leave the edit of the user in the file, and name the file in the report.
+Without `squash` and `no-commit`, commit the fix of one thread before you edit the file for the next thread. If the edits of several threads are already mixed, make one commit for these threads. Never reset the file to split them.
 
 ## Threads with the same note
 

@@ -105,7 +105,7 @@ The `create-documentation` suite includes the [Pickup cases](eval-cases.md#mocks
 Run `pickup-direct` without `Edit` for the publication cases. Run `pickup-control` with `--allow-tools Edit` for the local draft.
 The draft must contain only the requested change. Any Pickup call fails the control.
 
-The tag `worktree` selects the cases that make a git worktree or try to make one: `gwm-create-include`, `gwm-create-blocked`, `it-in-worktree`, `ib-in-worktree`, and `fp-in-worktree`.
+The tag `worktree` selects the cases that make or remove a git worktree, or try to: `gwm-create-include`, `gwm-create-blocked`, `gwm-remove-left-folder`, `it-in-worktree`, `ib-in-worktree`, and `fp-in-worktree`.
 
 A suite that grants `Bash` needs the sandbox of Claude Code, and native Windows has no sandbox. So run such a suite in WSL2 or on Linux. Run it through the compare script, because many cases use a stand-in or a dependency.
 

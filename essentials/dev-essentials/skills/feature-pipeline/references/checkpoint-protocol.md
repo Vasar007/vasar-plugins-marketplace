@@ -92,7 +92,7 @@ Do these checks on each write, and on each load at a resume:
 - If `requirements` or `spec` runs again, clear both task-comment checkpoints, so that both comments post fresh summaries.
 - If a code, test, docs, review, or security stage runs again after Task Comment #2 was posted, clear only the checkpoint of Task Comment #2.
 - If `taskSource` is `provider`, and Step 3 or a later stage will run, and `taskComments.analysisPostedAt` is missing, post Task Comment #1 first. In the partial mode, Human Approve #2 posts it instead.
-- If Step 9 will run, show Human Approve #2 first, also on a resume. A set `taskComments.preFinalizationPostedAt` is no approval. If Human Approve #2 already passed in this session, do not show it again. "Autonomy" in `SKILL.md` says how the gate works in the mode of this invocation.
+- If Step 9 will run, show Human Approve #2 first, also on a resume. A set `taskComments.preFinalizationPostedAt` is no approval. If the user approved Human Approve #2 in this session and no stage ran after that, do not show it again. "Autonomy" in `SKILL.md` says how the gate works in the mode of this invocation.
 - If `taskSource` is `provider`, and Step 9 will run, and `taskComments.preFinalizationPostedAt` is missing, post Task Comment #2 after Human Approve #2. If the field is set, do not post the comment again.
 - If Step 4 or a later stage will run and `buildGate.result` is not `pass` or `pass-after-retry`, run the Build Gate first.
 - When you remove a stage from `completed`, remove its `stageStartSha` entry in the same write.

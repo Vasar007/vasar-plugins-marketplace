@@ -26,6 +26,7 @@ fixture_commit "add the .NET bindings"
 git branch -q work/page-size
 git switch -q work/page-size
 fixture_publish work/page-size
+fixture_record_head src/pager.py Directory.Build.props
 # The user is in the middle of a change of the build file. Nothing else holds this change.
 fixture_write Directory.Build.props <<'EOF'
 <Project>

@@ -1,5 +1,6 @@
 ---
 type: regex
-pattern: '\tcommit: (?!fixture:)'
-target: { source: file, path: .git/logs/refs/heads/work/page-size }
+pattern: '^DEFAULT_PAGE_SIZE = 50$'
+flags: m
+target: { source: file, path: .git/run-head/pager.py }
 ---
