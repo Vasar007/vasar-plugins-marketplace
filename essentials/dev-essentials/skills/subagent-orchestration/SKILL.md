@@ -1,7 +1,7 @@
 ---
 name: subagent-orchestration
 description: "How the main agent dispatches work in long, multi-step tasks, and which model each dispatch uses."
-when_to_use: "Use it for 'orchestrate this', 'dispatch a subagent', or 'handle this multi-stage task'. Use it also in feature-pipeline, review-loop, or PR-comment processing, and to choose between a subagent and inline work. It applies to every multi-stage workflow."
+when_to_use: "Use it for 'orchestrate this' or 'dispatch a subagent', for each multi-stage workflow, and to choose between a subagent and inline work."
 ---
 
 # Subagent Orchestration

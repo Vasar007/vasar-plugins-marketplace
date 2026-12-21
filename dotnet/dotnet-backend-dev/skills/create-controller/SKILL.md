@@ -1,7 +1,7 @@
 ---
 name: create-controller
 description: Implement a .NET WebAPI controller from the generated interface of a spec-first OpenAPI definition.
-when_to_use: Use it for "create controller", "add endpoint", or "add API method".
+when_to_use: Use it for "create controller" or "implement the endpoint". The spec must already have the operation.
 ---
 
 # Create Controller Implementation

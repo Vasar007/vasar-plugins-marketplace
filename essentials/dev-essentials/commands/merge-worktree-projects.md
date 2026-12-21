@@ -48,19 +48,22 @@ The script finds the `projects/` folder as "Purpose" says. Its `--help` text giv
 
 1. Always run the script first without `--apply`. This dry run reads only. It prints the plan, then the lines `TOTAL`, `PLAN <code>`, and `RESULT`.
 2. If the output has a `CUT` line, the plan is too long to show in full, and the script does not apply it. Run the script again for each main folder, and handle each plan on its own. The plan of one main folder can still have a `CUT` line. Then split its worktree folders into parts. Run the script for each part, and exclude the other parts with `--exclude=`. Make the parts smaller until no plan has a `CUT` line. Show and approve each plan on its own.
-3. Without `--apply` in `$ARGUMENTS`, report the plan as Step 6 says. End the report with "Re-run with `--apply` to execute this exact plan."
+3. Without `--apply` in `$ARGUMENTS`, report the plan as "Report" says. End the report with "Re-run with `--apply` to execute this exact plan."
 4. With `--apply`, show the user the plan and one explicit line: "About to delete: `<folder>`, `<folder>`, …". The folders are the folders of the `DELETE` lines. If the plan has no `DELETE` line, the line is "Nothing to delete". Ask for approval with the **AskUserQuestion** tool (proceed with exactly this plan: yes/no). On any answer other than an explicit "yes", stop with nothing changed.
 5. Only after an explicit "yes", run the script again with the same arguments and `--apply --confirm <code>`. If the call has `--`, put these flags before it. The code is the code of the `PLAN` line that the user approved. The script makes the plan again. If the plan changed, it exits with 4 and changes nothing. Then show the new plan, and ask again. Never pass a code that the user did not approve.
 
-## Steps of the script
+## Output of the script
 
-The script does Steps 1 to 5 by fixed rules. In short:
+The script applies fixed rules, and it pairs the folders only by name. Read each pair of the plan before the approval. In each line below, `W` is a worktree folder, and `M` is its main folder:
 
-1. Discover the merge group. A folder `W` is a worktree folder of the main folder `M` in one case only: the name of `W` is the name of `M`, then `--claude-worktrees-` or `--worktrees-`, then more text. The case of the leading drive-letter segment (`D--` and `d--`) does not count. So a project that only shares the start of the path, for example `...-app-tools`, does not merge in. A folder below the main checkout with `.worktrees-` in its path does pair. Read each pair of the plan before the approval.
-2. Safety check. If a file or a folder in `W` changed in about the last 2 hours, the script skips `W` (a `SKIP` line). A running session writes its transcript as it works, so this rule also skips the folder of a running session. The script also skips a `W` that is a link or that matches two main folders. A link on the side of `M` skips the whole group of `M`. That is a link at `M` itself, at `memory/`, in `memory/`, or at the index of `M`.
-3. Collision check. If `M` has an entry with the name of a top-level entry of `W`, the script stops the pair (a `STOP` line). Examples are a session file `<uuid>.jsonl` and a session folder `<uuid>/`. If `W` holds a link, the script also stops the pair. A stopped pair changes nothing. The folder `memory/` and the file `MEMORY.md` of `W` are not part of this check. If `W` holds an entry named `memory` or `MEMORY.md` in another case or of another kind, the script stops the pair too.
-4. Merge `memory/`. A fact file of `W/memory/` with a new name moves to `M/memory/`. A file with the same name and the same bytes is dropped, and the copy of `M` stays. A file with the same name and other bytes moves under the first free name of `<name>-2.md` to `<name>-9.md`. With no free name, the file stays in `W/memory/`, and the pair is partially retained. The memory index of each side is `memory/MEMORY.md`, else the top-level `MEMORY.md`. The script appends each pointer line of the `W` index whose link target, after the renames, the `M` index does not name yet. If `M` has no index, the script creates `M/memory/MEMORY.md` from the `W` index. Then it removes the `W` index. If a pointer line names a file that stayed, the script keeps the `W` index. A pointer line is a line with a Markdown link. The script also keeps the `W` index for a line with no link that the `M` index does not hold. It also keeps it for a pointer line whose file the `M` index names with other words. A heading does not count. An `INDEX` line then shows that line. If `W/memory/` is then empty, the script deletes it.
-5. Migrate and clean up. The script moves every other top-level entry of `W` into `M`. If `W` is then empty, the script deletes it. Else, a `KEEP` line names what is left.
+- `EXCLUDED`: a folder that `--exclude=` left out.
+- `SKIP`: the script leaves `W`, or the whole group of `M`, as it is. The line gives the reason, for example a change in about the last 2 hours.
+- `STOP`: the pair does not change, for example because `M` already has an entry with the same name.
+- `MEMORY`: a memory file of `W` that moves, gets a new name, or stays.
+- `INDEX`: the lines that go into the memory index of `M`, or the reason that `W` keeps its index.
+- `MOVE`: the other entries of `W` that go to `M`.
+- `DELETE`: a `W` that is empty after the merge.
+- `KEEP`: a `W` that is not empty after the merge, and what is left.
 
 These parts stay with you:
 
@@ -70,14 +73,14 @@ These parts stay with you:
 - An `INDEX` line that says that the worktree folder keeps its index. Report the index line that it shows. The script already appended the pointer lines of that index. Only the shown line needs a merge by hand. For a line with no link or with other words, the next run deletes the worktree index in one of these cases. Either the `M` index holds the same line, word for word, or the user removed the line from the worktree index. The `INDEX` line can also say that a line points at a file that stays. Then the index stays until that file leaves the `memory/` folder of the worktree folder. The `MEMORY` line names that file.
 - A `FAILED` line (exit 1). Report it, and run a dry run again to show what is left. Do not run `--apply` again without a new approval. A failed run can change the `memory/` folder of the worktree folder and not delete it. In that case, the new dry run skips that folder as recent. Then ask the user whether the folder is safe. If the user says yes, pass `--allow-recent=<folder>`.
 
-## Step 6 — Report
+## Report
 
 Give these facts for each main project, from the output of the script:
 
 - The number of merged worktree folders.
 - The total number of moved session files and folders (the `MOVE` lines and the `TOTAL` line).
 - Each memory file that needs a manual review after a collision.
-- Each pair that Step 2 skipped for recent activity.
+- Each `SKIP` line for recent activity.
 - The `EXCLUDED` lines: each excluded main folder, and the count of the excluded worktree folders of each main folder.
 
 Say clearly whether this was a **dry run** (nothing changed, see "Modes and safety gate") or an **applied** run (the run executed the approved plan). Keep the report short. It is a routine maintenance report.

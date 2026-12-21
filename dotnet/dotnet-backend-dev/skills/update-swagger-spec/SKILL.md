@@ -1,7 +1,7 @@
 ---
 name: update-swagger-spec
 description: Add or change an OpenAPI spec with [TBD] descriptions, then run a build to regenerate the API code.
-when_to_use: Use it for "update swagger", "add API endpoint", "modify OpenAPI spec", or "add REST operation".
+when_to_use: Use it for "update swagger", "modify OpenAPI spec", or a new or changed operation in the spec. For the controller of an operation that the spec already has, use create-controller.
 ---
 
 # Update the OpenAPI Spec

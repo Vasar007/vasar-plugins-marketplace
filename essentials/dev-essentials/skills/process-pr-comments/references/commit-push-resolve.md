@@ -36,7 +36,7 @@ Do these steps in order for each thread that this cycle fixes, before you go on 
 
    <1-3 lines explaining *why*, referencing the reviewer's point>
 
-   Co-Authored-By: Claude <noreply@anthropic.com>
+   <the Co-Authored-By trailer that the session gives>
    ```
 
    - With `squash`, do not run step 4 after each thread (see the exception above). First collect the fixes of steps 1 and 2 for every thread. Then make ONE commit at the end of the cycle, with every `T#<id>` in the subject, for example `PR #42 T#12 T#14: <summary>`. Only then run step 4 for each thread.

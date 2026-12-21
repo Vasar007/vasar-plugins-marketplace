@@ -1,8 +1,8 @@
 # Audit report format
 
 The auditor reads this file before it writes the audit report. The orchestrator reads it at
-step 1 to test the form of the report. For a full worked report, see
-[../examples/bug-hunt-audit.md](../examples/bug-hunt-audit.md).
+step 1 to test the form of the report. Only for an open question of form, open the full report
+in [../examples/bug-hunt-audit.md](../examples/bug-hunt-audit.md). If the two differ, this file wins.
 
 ## Guideline sources
 

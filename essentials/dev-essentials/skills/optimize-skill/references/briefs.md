@@ -85,9 +85,9 @@ Target files:
 Repository: {REPO} at commit {BASE_SHA}. Read the help text of each script, not its code.
 
 1. Read {SKILL_DIR}/references/audit-report-format.md. It gives the guideline sources, what to
-   look for, the categories, the report sections, and the item form. Then read
-   {SKILL_DIR}/examples/bug-hunt-audit.md as the model of the report form. It is an audit of
-   a different skill.
+   look for, the categories, the report sections, and the item form. Take the form from this
+   file. Open {SKILL_DIR}/examples/bug-hunt-audit.md only for an open question of form. It is
+   an audit of a different skill. If the two differ, the format file wins.
 2. Read each guideline source yourself, and quote the passages that you use.
 3. Read the earlier audits and plans: {EARLIER_AUDITS}. Do not repeat or undo their items.
 4. Read every target file in full. Measure SKILL.md with wc -c -w.

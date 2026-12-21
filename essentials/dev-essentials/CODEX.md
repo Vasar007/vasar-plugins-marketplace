@@ -32,4 +32,5 @@ No workflow needs another plugin.
 
 Check all paths in a patch before a write. The optional `kb` plugin needs a trusted root and active Codex hooks.
 Run the project checks and review the diff. Record open questions and test results in the task files before you change sessions.
+If a skill asks for a Claude trailer or footer, use the attribution of the actual client and of the user. Never claim an author that did not write the change.
 Use the sync method of the project. Avoid two writers in the same folder.

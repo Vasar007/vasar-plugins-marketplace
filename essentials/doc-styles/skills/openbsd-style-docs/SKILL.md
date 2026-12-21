@@ -331,11 +331,9 @@ read "Documents in other languages" in `references/phrases.md`.
 4. Fill in the sections in canonical order. Delete the empty ones.
 5. Run every example, if possible.
 6. Do the self-check below.
-7. Reply in the chat. This skill sets no style for the reply. Follow the
-   reply rules of the session, for example those of `simple-english`. If
-   the session has none, write short prose with no headings, no bullet
-   lists and no bold. Name the file that you wrote, the facts that you
-   could not verify, and the examples that you could not run.
+7. Reply in the chat by the reply rules of the session. Name the file that
+   you wrote, the facts that you could not verify, and the examples that
+   you could not run.
 
 When you rewrite an existing document, keep all facts. Remove marketing,
 repetition and filler. Move content into the canonical sections.

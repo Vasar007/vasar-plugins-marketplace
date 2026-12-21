@@ -30,13 +30,6 @@ The project provides runtime wrapper interfaces in `MyApp.Framework.Basic.Wrappe
 
 If no matching interface exists for your domain wrapper (for example, a bespoke value object without `IStringWrapper<T>`), implement the same test pattern manually: exercise Empty/IsEmpty, `FromValue` factory, equality/ordering, `ToString`, and validation checks rather than inheriting from a base test class.
 
-**Wrapper interfaces** (from `MyApp.Framework.Basic.Wrappers`):
-
-- `IStringWrapper<T>` for string-based IDs
-- `IGuidWrapper<T>` for GUID-based IDs
-- `IInt32Wrapper<T>` for integer-based IDs
-- `IInt64Wrapper<T>`, `IDecimalWrapper<T>`, `IDateTimeWrapper<T>`, and others
-
 ## GUID Wrapper Pattern
 
 **Simplest case**: override only `CreateNewWrapperValue()`:

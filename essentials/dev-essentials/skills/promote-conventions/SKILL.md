@@ -7,7 +7,7 @@ argument-hint: "[approve <numbers> | approve all promotes | approve none | defer
 
 # Promote Conventions
 
-This skill promotes the approved items of a triage into a marketplace plugin. The triage comes from `dev-essentials:audit-personal-conventions`. Only the user starts this skill, because it changes files, versions, and other repos. It follows the workflow of an earlier ad-hoc promotion of personal memory into a marketplace.
+This skill promotes the approved items of a triage into a marketplace plugin. The triage comes from `dev-essentials:audit-personal-conventions`. Only the user starts this skill, because it changes files, versions, and other repos.
 
 **Hard requirement: no hardcoded marketplace or host name**. Each mention of "the marketplace" resolves from `--marketplace=` and from the `name` field of that `marketplace.json`. This holds for the skill text, its phase prompts, its output templates, and its examples. The target can be a different marketplace than the one that ships this skill. Do not name this marketplace, another specific marketplace, or a specific host in prose, templates, or examples. One exception: you can name the source marketplace of an external, optional tool that this skill mentions.
 

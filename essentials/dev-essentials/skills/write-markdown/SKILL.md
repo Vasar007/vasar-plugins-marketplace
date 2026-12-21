@@ -10,24 +10,13 @@ Create and maintain Markdown files that pass markdownlint validation with zero w
 
 ## Tooling Setup
 
-These are setup notes for the user. Do not install tools or create or change configuration files (`.markdownlint.json`, `.vscode/settings.json`) unless the user asks. Use the existing markdownlint configuration of the repo. If `markdownlint` is not installed, tell the user. Then apply the rules by hand. The [markdownlint rule list](https://github.com/DavidAnson/markdownlint/blob/main/doc/Rules.md) names them.
-
-### Editor Extension
-
-If the editor (for example, VS Code) has a markdownlint extension, install it. For VS Code, install the [vscode-markdownlint](https://marketplace.visualstudio.com/items?itemName=DavidAnson.vscode-markdownlint) extension:
-
-```bash
-code --install-extension DavidAnson.vscode-markdownlint
-```
+Do not install tools or create or change configuration files (`.markdownlint.json`, `.vscode/settings.json`) unless the user asks. Use the existing markdownlint configuration of the repo. If `markdownlint` is not installed, tell the user. Then apply the rules by hand. The [markdownlint rule list](https://github.com/DavidAnson/markdownlint/blob/main/doc/Rules.md) names them.
 
 ### CLI Tool for Validation
 
 Use [markdownlint-cli](https://github.com/igorshubovych/markdownlint-cli) for command-line validation:
 
 ```bash
-# Install globally
-npm install -g markdownlint-cli
-
 # Lint specific files
 markdownlint "Docs/**/*.md"
 
@@ -49,12 +38,12 @@ markdownlint --config .markdownlint.json "README.md"
 
 ### Preferred Validation Workflow
 
-Before you commit a Markdown file:
+After you change a Markdown file:
 
 1. Run auto-fix: `markdownlint --fix "path/to/file.md"`
 2. Check: `markdownlint "path/to/file.md"`
 3. If the exit code is `1`, fix each reported rule and run `markdownlint` again. Repeat until the exit code is `0`. After three failed fix attempts, or for an error outside the changed code, stop and report the last errors. If `markdownlint` prints its usage text, the path matched no file, even when the exit code is `0`. Fix the path and run it again. If the exit code is `2` to `4`, report the error and do not loop.
-4. When the exit code is `0`, review the changes and commit.
+4. When the exit code is `0`, the file is done. This skill does not commit.
 
 ## Rules beyond the linter
 
@@ -148,24 +137,6 @@ If the user asks for a configuration and the repo has none, create `.markdownlin
 | MD024 | error    | `siblings_only: true` | Allow same heading text in different sections            |
 | MD033 | error    | Allow specific tags   | Enable `<details>`, `<summary>` for collapsible sections |
 | MD041 | error    | `false`               | Not all files need H1 as first line                      |
-
-## Editor Settings
-
-Set up the editor to lint Markdown as you type and to fix the warnings on save. For VS Code, add this to `.vscode/settings.json`:
-
-```json
-{
-  "[markdown]": {
-    "editor.formatOnSave": true,
-    "editor.wordWrap": "on",
-    "editor.rulers": [120]
-  },
-  "markdownlint.run": "onType",
-  "editor.codeActionsOnSave": {
-    "source.fixAll.markdownlint": "explicit"
-  }
-}
-```
 
 ## Cross-References
 

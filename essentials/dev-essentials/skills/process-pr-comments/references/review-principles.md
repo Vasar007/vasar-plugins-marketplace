@@ -13,7 +13,6 @@ The examples below show the tone. The exact reply templates are in `commit-push-
 
 - Principles: applied to author-side replies
 - Anti-patterns
-- Quick sanity check before posting a reply
 
 ## Principles — applied to author-side replies
 
@@ -29,7 +28,7 @@ Say `we could rename this…`, not `rename this…`. Say `I've renamed X to Y`, 
 
 Example templates:
 
-- Implementing: `**[AI]** Fixed: renamed TenantID → TenantId. Diff staged locally.`
+- Implementing: `**[AI]** Fixed: renamed TenantID → TenantId. Committed as a1b2c3d.`
 - Pushing back: `**[AI][Draft]** Current shape preferred — the enclosing method owns the invariant. Happy to change if you see a case I'm missing.`
 
 ### 3. Prefer "we" over "you"
@@ -86,7 +85,7 @@ If a thread goes in circles, follow "Stalemate detection" in `SKILL.md`: stop th
 Defaults:
 
 - Fix confirmation: 1 line.
-- Draft answer: at most 3 lines. Link to the code. Do not paste it.
+- Draft answer: at most 3 lines, unless the reviewer asked for depth. Link to the code. Do not paste it.
 - Rejection / counter-proposal: ≤ 3 lines with one-line reasoning.
 
 If the explanation needs more, put the detail in chat for the human. Keep the thread reply a pointer: `**[AI][Draft]** Pushing back — detail in session chat. Short version: <one-line>.`
@@ -98,14 +97,3 @@ If the explanation needs more, put the detail in chat for the human. Keep the th
 - **Apology padding**, for example `sorry for the confusion, my bad, I should have…`. Remove it entirely. State the fix or the reasoning.
 - **Unsolicited improvements**. Code changes outside the comment of the reviewer, made `while you're at it`, bloat the PR and break the scope.
 - **Narrating resolution in reply text**. The reply body states what was done: fixed, committed, or pushed. It does not also say "resolved" or "this is done now". The resolve call marks a thread as resolved, and the skill makes it only after the push of the fix landed (`SKILL.md` Phase 4). The thread state on GitHub carries that signal, not the words of the reply. For a thread that the skill leaves open on purpose (`commit-push-resolve.md` § "Which threads to resolve"), do not suggest a resolution at all.
-
-## Quick sanity check before posting a reply
-
-1. Does the reply stay within the PR's scope?
-2. Is it phrased as a statement or request, not a command?
-3. If it contains judgement, does it cite a principle or a verifiable anchor?
-4. Is it ≤ 3 short lines (unless the reviewer asked for depth)?
-5. Does it avoid narrating resolution in the reply text itself (letting the mechanical resolve action carry that signal instead)?
-6. Is the `**[AI]**` or `**[AI][Draft]**` marker present?
-
-If any answer is "no", rewrite the reply before posting.

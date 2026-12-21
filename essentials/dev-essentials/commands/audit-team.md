@@ -1,5 +1,5 @@
 ---
-description: Multi-agent team review of artifacts/designs from different perspectives
+description: Review a design or another artifact from several professional points of view. By default, the session and one independent agent review it. With a count, a team of agents does.
 ---
 
 Review artifacts or designs from several professional points of view.
