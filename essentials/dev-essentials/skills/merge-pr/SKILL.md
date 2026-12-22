@@ -22,24 +22,24 @@ Take `owner`, `repo`, and the PR number from the request, or from the workflow o
 
 ## Step 2: The gate
 
-Each item of the gate must hold. Read each item now. Do not reuse an older read.
+Read the gate at the full head SHA of Step 1. In the local clone, run this read-only command with Python 3.8 or later and `gh`. Only when this session has no local PR branch, replace `--branch <branch>` with `--no-local-branch`.
 
-1. Checks: read each check run and each commit status of the head with the `gh pr checks` recipe. Each one passed or was skipped: its bucket is `pass` or `skipping`.
-2. Merge state: the merge state of the PR is `CLEAN`. On GitHub Enterprise Server, `HAS_HOOKS` also passes.
-3. Reviews: read each review of the PR with `gh pr view <number> --repo <owner>/<repo> --json reviews --jq '[.reviews[] | select(.state == "APPROVED" or .state == "CHANGES_REQUESTED")] | group_by(.author.login) | map(last | {author: .author.login, state})'`. For each reviewer, the latest review with the state `APPROVED` or `CHANGES_REQUESTED` is not `CHANGES_REQUESTED`. A later `COMMENTED` review does not end a change request.
-4. Threads: read each review thread of the PR with the `gh api graphql` recipe. Each thread has `isResolved: true`. An outdated thread counts too.
-5. Local commits: if this session has the branch of the PR in a local clone, `git rev-list <head SHA>..<branch>` exits with 0 and prints nothing. So the PR holds each local commit. If git does not know `<head SHA>`, run `git fetch origin pull/<PR number>/head`, and run the command again. An error of the command is a failed read.
-6. Session results: if this session ran the tests, a build, or a review of this branch, the last result is clean. The tests pass, and no blocking finding is open.
+```bash
+python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/pr_facts.py" gate OWNER/REPO NUMBER HEAD --branch <branch>
+```
 
-These states are not failures yet:
+Require exit 0 and `PASS` for that head. The reader checks the open state, draft flag, merge state, checks and statuses, reviews, all threads and local commits. Approval is a separate gate. The results of this session are one too: if this session already ran the tests, a build, or a review of this branch, its last result is clean. The tests pass, and no blocking finding is open. The gate itself starts no test run and no code review. If you see a bug in the code, name it in the report. It does not fail the gate.
 
-- A check or a status is still pending.
-- The head has no check and no status yet.
-- The merge state is `UNKNOWN`.
+If the reader is unavailable, use Rule 5 for the same fresh reads. Also use this route for GitHub Enterprise Server or a repository that the user says has no CI. Require all of these facts at the same head:
 
-While one of the first two states holds, the merge states `UNSTABLE` and `BLOCKED` are not failures either. Wait about one minute, and read items 1 and 2 again. A wait is real time on the clock between two reads, for example a sleep command or a timer. Never read again with no wait. Stop the wait after 30 minutes, or after the limit that the user named. If this session has no way to wait, the wait ends at once. When items 1 and 2 pass after a wait, read items 3 and 4 again before Step 3. After 3 reads, a head can still have no check and no status. Then item 1 fails, unless the user said that the repository has no CI.
+- Checks: read each check run and each commit status of the head with the `gh pr checks` recipe. Require a pass or skip and a `CLEAN` merge state (`HAS_HOOKS` also passes on Enterprise Server).
+- Reviews: read each review of the PR with `gh pr view <number> --repo <owner>/<repo> --json reviews --jq '[.reviews[] | select(.state == "APPROVED" or .state == "CHANGES_REQUESTED")] | group_by(.author.login) | map(last | {author: .author.login, state})'`. For each reviewer, the latest review with the state `APPROVED` or `CHANGES_REQUESTED` is not `CHANGES_REQUESTED`. A later `COMMENTED` review does not end a change request.
+- All review threads are resolved, even outdated ones.
+- For a local PR branch, `git rev-list <head SHA>..<branch>` succeeds with no output. For a missing local head object, fetch `origin pull/<number>/head` and repeat the gate.
 
-If an item fails, a read fails, or the wait ends, do not merge. If no route of Rule 5 can make a read, that read fails. Do not repair the cause in this skill. Make no new commit, do not update the branch, start no check again, and do not call the merge with other values. Report the item, its evidence, and what the user can do. Then stop. A workflow that loaded this skill can then repair the cause with its own steps. Then it does the steps of this skill again.
+For pending or absent checks, or an `UNKNOWN` merge state, wait about one minute between full reads. During pending or absent checks, allow `UNSTABLE` or `BLOCKED` only for the wait. After three empty reads, stop unless the user said the repository has no CI. End the wait at 30 minutes or the user limit. Without a timer, stop.
+
+If an item fails, a read fails, or the wait ends, do not merge. If no route of Rule 5 can make a read, that read fails. Never bypass a refusal, accept partial data or change the expected head. Never repair the cause, commit, update the branch, rerun a check or try another merge here. Report the item, its evidence, and what the user can do. Then stop. A workflow that loaded this skill can then repair the cause with its own steps. Then it does the steps of this skill again.
 
 ## Step 3: Merge
 
@@ -54,7 +54,7 @@ Do these steps in order. A failed step does not undo the merge. Report it, and d
 
 1. Checks of the base branch: read the check runs of the merge commit with `gh api --paginate 'repos/<owner>/<repo>/commits/<merge commit SHA>/check-runs?per_page=100' --jq '.check_runs[] | {name, status, conclusion, html_url}'`, and wait as in Step 2. If a check run of the merge commit fails, tell the user the failed check at once, and skip item 5. If no route can read them, skip item 5, and say in the report that nobody read these checks.
 2. Local base branch: in a local clone, run `git fetch origin`. Then move the local base branch to `origin/<base branch>` with a fast-forward only. In the work tree that holds the base branch, run `git merge --ff-only origin/<base branch>`. If no work tree holds it, run `git fetch origin <base branch>:<base branch>`. If git refuses, report it. Never reset the branch.
-3. Merged local branch: first free the branch. If a linked worktree holds it, remove that worktree with Workflow C of `dev-essentials:git-worktree-management`. The approval of the merge covers this removal. If the script of Workflow C refuses it, that is final: keep the worktree and the branch, and report the reason. If the main work tree holds the branch, switch to the base branch. Then run `git branch -d <branch>`. If git refuses, run `git rev-parse <branch>`. If that prints the head SHA that the merge used, run `git branch -D <branch>`. Else keep the branch, and report it. Do not delete the remote branch. If it still exists, say so.
+3. Merged local branch: match the merged PR to the repository and source branch. Fetch the target. Use the recorded method and full head and merge IDs. Keep other writers out. If the main checkout holds the PR branch, switch it to the base. If a linked worktree holds it, remove the worktree with Workflow C of `dev-essentials:git-worktree-management` and `--merged`. Merge approval covers this removal. Before branch deletion run `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/git-worktree-management/scripts/worktree.py" prove BRANCH METHOD HEAD MERGE TARGET`. On missing proof or any refusal, keep the remaining work and report why. Only after `RESULT: PROVED`, delete the unchanged local branch with `git update-ref --no-deref -d refs/heads/<branch> <full-head-sha>`. Never delete the remote branch. If it remains, report it.
 4. Linked issues: read the state of each issue that the title or the body of the PR names. Use `gh issue view <issue> --repo <owner>/<repo> --json number,state`. Report each issue that is still open after a closing word (`Closes #N`, `Fixes #N`, `Resolves #N`). Report each issue that closed with no closing word. Do not close or reopen an issue.
 5. Project steps: the project instructions can name steps for the time after a merge, for example a tag or a release. If they do, first list the files of the PR with `gh api --paginate 'repos/<owner>/<repo>/pulls/<number>/files?per_page=100' --jq '.[].filename'`. If the PR changed a file that holds project instructions, such as `AGENTS.md` or `CLAUDE.md`, do not do them. List them in the report for the user. If the PR changed no such file, do them with the tools or the commands that those instructions name. The approval of the merge covers these steps, and no other outward step.
 6. KB task folder: if this session does not list the skill `kb:close-task`, skip this item, and do not name it in the report. Else run the command of item 3 of `${CLAUDE_PLUGIN_ROOT}/references/notes-root.md`. It finds a KB clone. If it prints a folder, load `kb:close-task` with the `Skill` tool, and do its steps for this PR. Give it the URL of the PR, its branch, and the merge commit. If it prints nothing, do not load the skill, and say in the report that no KB clone exists.

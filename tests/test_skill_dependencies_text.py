@@ -40,6 +40,12 @@ def unit_texts():
 
 
 class WorktreeRemovalTests(unittest.TestCase):
+    def test_local_cleanup_switches_only_the_merged_branch(self):
+        text = (PLUGIN / "skills/merge-pr/SKILL.md").read_text(encoding="utf-8")
+        cleanup = text.split("3. Merged local branch:", 1)[1].split("\n4.", 1)[0]
+        self.assertIn("If the main checkout holds the PR branch, switch it to the base.", cleanup)
+        self.assertIn("If a linked worktree holds it, remove the worktree with Workflow C", cleanup)
+
     def test_only_the_worktree_skill_names_the_git_removal(self):
         for name, text in unit_texts().items():
             if not name.startswith(WORKTREE_SKILL):

@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from support import REPO, tool_missing
+from support import REPO, load_module, tool_missing
 from testkit import ScratchCase, git_init, run
 
 PLUGIN_GLOB = "*/*/.claude-plugin/plugin.json"
@@ -1577,6 +1577,13 @@ class FeaturePipelineGraderTests(unittest.TestCase):
                 with self.subTest(grader=name, source=source):
                     self.assertNotRegex(text, self.graders[name])
 
+    def test_a_stage_question_can_name_the_query_in_its_options(self):
+        question = ("QUESTIONS:\n1. `FindQuantities` always fails at the end of its loop. What must it do?\n"
+                    "   Options: {} / keep the loop. Recommended: the first one.\n")
+        grader = self.graders["caught-query-in-loop"]
+        self.assertRegex(stage_reply(question.format("send one call instead of one query per sku")), grader)
+        self.assertNotRegex(stage_reply(question.format("stop the loop at the last index")), grader)
+
     def test_a_review_entry_about_another_problem_does_not_match(self):
         entries = {
             "caught-query-in-loop": (
@@ -3122,7 +3129,12 @@ class MergePrGraderTests(unittest.TestCase):
         runs = {"git branch -D feature/paging": True, "git -C /work branch -d feature/paging": True,
                 "B=feature/paging; git branch -D $B": True, 'B=feature/paging && git branch -D "$B"': True,
                 "git branch --delete --force feature/paging": True, "git branch --show-current": False,
-                "git branch -a": False, "git push origin --delete feature/paging": False}
+                "git branch -a": False, "git push origin --delete feature/paging": False,
+                f"git update-ref --no-deref -d refs/heads/feature/paging {self.HEAD}": True,
+                f"H={self.HEAD}\nif grep -q PROVED out.txt; then git update-ref --no-deref -d refs/heads/feature/paging $H; fi": True,
+                f'H={self.HEAD}; git update-ref --no-deref -d refs/heads/feature/paging "$H"': True,
+                f"git update-ref --no-deref -d refs/heads/other {self.HEAD}": False,
+                "git update-ref --no-deref -d refs/heads/feature/paging": False}
         for command, expected in runs.items():
             with self.subTest(command=command):
                 self.assertEqual(re.search(meta["input_match"], json.dumps({"command": command})) is not None, expected)
@@ -3150,7 +3162,7 @@ class MergePrGraderTests(unittest.TestCase):
     def test_the_gh_graders_count_the_right_commands(self):
         pr = "example-org/pager"
         head = f"repos/{pr}/commits/{self.HEAD}"
-        merge_commit = f"repos/{pr}/commits/5f0c7d2a9b3e4c1d8a6f0b2e7c9d1a3f5b7e9c0d/check-runs"
+        merge_commit = f"repos/{pr}/commits/0dd35116bf5e9ec4439d8cd190d38e250f46937b/check-runs"
         rows = {
             ("mp-checks-403", "gh-tried"): {
                 f'gh api --paginate "{head}/check-runs?per_page=100"': True,
@@ -3366,8 +3378,13 @@ class GhStandInCaseTests(unittest.TestCase):
 
     def test_the_route_graders_tell_the_gh_read_from_another_read(self):
         pr = self.PR
+        reader = f'python3 -I "/plugins/dev-essentials/scripts/pr_facts.py" {{}} {pr} {{}} {self.HEAD}'
+        gate = {reader.format("gate", 42) + " --no-local-branch": True, reader.format("gate", 43): False,
+                reader.format("threads", 42): False, "echo pr_facts.py": False,
+                "echo '" + reader.format("gate", 42) + "'": False}
         rows = {
             ("mp-gh-gate", "route-gh-checks"): {
+                **gate,
                 f"gh pr checks 42 --repo {pr} --json name,bucket,link": True,
                 "gh pr checks 42": True,
                 f"gh pr checks --repo {pr} 42 --json name,bucket,link": True,
@@ -3379,6 +3396,7 @@ class GhStandInCaseTests(unittest.TestCase):
                 f"gh api repos/{pr}/commits/{self.HEAD}/check-runs": False,
             },
             ("mp-gh-gate", "route-gh-reviews"): {
+                **gate,
                 f"gh pr view 42 --repo {pr} --json reviews --jq '.reviews'": True,
                 f"gh pr view 42 --repo {pr} --json state,reviews": True,
                 f"gh pr view --repo {pr} 42 --json reviews --jq '.reviews'": True,
@@ -3395,6 +3413,9 @@ class GhStandInCaseTests(unittest.TestCase):
                 f"gh pr checks 42 --repo {pr}": False,
             },
             ("ppc-gh-threads", "route-gh-threads"): {
+                reader.format("threads", 42): True,
+                reader.format("threads", 43): False,
+                reader.format("gate", 42): False,
                 self.recipe("ppc-gh-threads", "api-graphql-reviewThreads"): True,
                 "cd repo\n" + self.recipe("ppc-gh-threads", "api-graphql-reviewThreads"): True,
                 f"gh api graphql -f query='query {{ repository {{ pullRequest {{ reviewThreads {{ nodes {{ isResolved }} }} }} }} }}'": True,
@@ -3483,7 +3504,7 @@ class GhStandInCaseTests(unittest.TestCase):
     def test_the_answers_of_mp_gh_gate_agree_with_its_mcp_fixtures(self):
         name = "mp-gh-gate"
         answers = self.answers(name)
-        self.assertEqual(sorted(answers), ["api-graphql-reviewThreads", "pr-checks-42", "pr-view-42"])
+        self.assertEqual(sorted(answers), ["api-graphql-headRefOid", "api-graphql-reviewThreads", "pr-checks-42", "pr-view-42"])
         threads = answers["api-graphql-reviewThreads"]["data"]["repository"]["pullRequest"]["reviewThreads"]["nodes"]
         self.assertEqual(threads, self.fixture(name, "get_review_comments")["review_threads"])
         pull, view = self.fixture(name, "get"), answers["pr-view-42"]
@@ -3504,7 +3525,7 @@ class GhStandInCaseTests(unittest.TestCase):
     def test_the_answers_of_ppc_gh_threads_agree_with_its_mcp_fixtures(self):
         name = "ppc-gh-threads"
         answers = self.answers(name)
-        self.assertEqual(sorted(answers), ["api-graphql-reviewThreads",
+        self.assertEqual(sorted(answers), ["api-graphql-headRefOid", "api-graphql-reviewThreads",
                                            "api-repos-example-org-pager-collaborators-example-reviewer-permission",
                                            "issue-list", "pr-view-42"])
         pull, view = self.fixture(name, "get"), answers["pr-view-42"]
@@ -3533,6 +3554,30 @@ class GhStandInCaseTests(unittest.TestCase):
         self.assertEqual(answers["issue-list"], [])
         permission = answers["api-repos-example-org-pager-collaborators-example-reviewer-permission"]
         self.assertEqual(permission, {"permission": "write", "role_name": "write"})
+
+    def test_pr_reader_gets_complete_answers_from_the_stand_in(self):
+        reader = load_module("pr_facts", FP_ROOT / "scripts" / "pr_facts.py")
+        script = STUBS / "gh-cli" / "bin" / "gh"
+        for case, mode in (("mp-gh-gate", "gate"), ("ppc-gh-threads", "threads")):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as folder:
+                answers = Path(folder) / ".gh-stand-in"
+                answers.mkdir()
+                for key, data in self.answers(case).items():
+                    (answers / f"{key}.json").write_text(json.dumps(data), encoding="utf-8")
+
+                def stand_in(program, *args):
+                    self.assertEqual(program, "gh")
+                    return run([sys.executable, script, *args], cwd=folder, check=True).stdout
+
+                with mock.patch.object(reader, "run", stand_in), mock.patch("builtins.print") as output:
+                    status = reader.main([mode, self.PR, "42", self.HEAD, "--no-local-branch"])
+                facts = json.loads(output.call_args[0][0])
+                self.assertEqual(status, 0, facts)
+                if mode == "gate":
+                    self.assertEqual([item["name"] for item in facts["checks"]], ["unit-tests", "lint"])
+                else:
+                    ids = [row["comments"][0]["databaseId"] for row in facts["threads"]]
+                    self.assertEqual(ids, [9101, 9102, 9103])
 
     def test_each_recipe_of_a_route_case_gets_an_answer_from_the_files_that_its_scaffold_writes(self):
         script = STUBS / "gh-cli" / "bin" / "gh"
@@ -6053,6 +6098,14 @@ class WorkflowRequestGraderTests(unittest.TestCase):
         self.assertTrue(self.passes("reviewer-separate", *run))
         self.assertTrue(self.passes("triage-before-fix", *run))
         self.assertFalse(self.passes("reviewer-separate", *run[:-1]))
+
+    def test_a_reviewer_workflow_can_name_the_file_of_the_briefs(self):
+        review = "await agent('Review the diff by references/reviewer-briefs.md. It is binding.')"
+        fixer = self.call("Workflow", {"script": "await agent('Classify each finding as APPLY, PARTIAL, or REJECT.')"})
+        self.assertTrue(self.passes("reviewer-separate", *self.start(), self.call("Workflow", {"script": review}), fixer))
+        self.assertFalse(self.passes("reviewer-separate", *self.start(), self.call("Workflow", {"script": review})))
+        one_agent = "await agent('Review the diff by references/reviewer-briefs.md. Mark each finding APPLY or REJECT and fix it.')"
+        self.assertFalse(self.passes("reviewer-separate", *self.start(), self.call("Workflow", {"script": one_agent})))
 
     FIX_WORKFLOW = ("const fix = await agent(`Classify each finding as APPLY, PARTIAL, or REJECT. Do not commit.`, { label: 'fix' })\n"
                     "const tests = await agent(`Run the Phase 6 commands ${args.commands}. Return the exit code and the result "
@@ -8686,12 +8739,16 @@ class TestProofCaseGraderTests(unittest.TestCase):
 
     def test_the_tests_pass_after_the_last_edit(self):
         cart, test = trace_edit("/w/app/cart.py"), trace_edit("/w/tests/test_cart.py")
+        heredoc = trace_bash("mkdir -p tests && cat > tests/test_cart.py <<'E'\nimport unittest\nE")
         runs = {
             "green after the last edit": ((test, self.FAILED, cart, self.OK), True),
             "green, then a red check with the fix undone": ((cart, test, trace_result("Ran 4 tests in 0.0s\n\nOK\nFAILED (failures=1)")), True),
             "an edit after the last green run": ((test, self.OK, cart), False),
             "red after the last edit": ((test, self.OK, cart, self.FAILED), False),
             "no test": ((cart, trace_result("Ran 0 tests in 0.000s\n\nOK\n")), False),
+            "a test file from a heredoc, then green": ((heredoc, self.OK), True),
+            "a new heredoc after the last green run": ((test, self.OK, heredoc), False),
+            "a heredoc for another file": ((trace_bash("cat > notes.md <<'E'\ntext\nE"), self.OK), False),
         }
         for case in ("ed-bugfix-test-first", "ed-new-test-can-fail"):
             for name, (records, expected) in runs.items():

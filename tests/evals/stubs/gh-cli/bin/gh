@@ -29,7 +29,7 @@ FIELD_OPTIONS = ("-f", "-F", "--field", "--raw-field", "--input")
 # The URL of a pull request or an issue. The stand-in keeps the number only.
 ITEM_URL = re.compile(r"https?://[^/\s]+/[^/\s]+/[^/\s]+/(?:pull|issues)/(\d+)(?:[/?#].*)?")
 # The first name that the query holds gives the key of a GraphQL answer.
-GRAPHQL_NAMES = ("reviewThreads", "issueTypes")
+GRAPHQL_NAMES = ("reviewThreads", "issueTypes", "headRefOid")
 
 
 def split_arguments(args):

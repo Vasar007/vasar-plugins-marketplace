@@ -27,7 +27,7 @@ The name of an answer file follows these rules:
 - The name is the positional words of the call joined with `-`. An option and its value are not part of the name. For example, `gh pr view 42 --repo example-org/pager` reads `pr-view-42.json`.
 - A `/` in a word becomes `-`, and a query string is dropped. For example, `gh api repos/example-org/pager/collaborators/bob/permission` reads `api-repos-example-org-pager-collaborators-bob-permission.json`.
 - The URL of a pull request or an issue stands for its number. For example, `gh pr view https://github.com/example-org/pager/pull/42` reads `pr-view-42.json`.
-- A `gh api graphql` call reads `api-graphql-<name>.json`. The name is the first of `reviewThreads` and `issueTypes` that the query holds. For example, a query for `reviewThreads` reads `api-graphql-reviewThreads.json`.
+- A `gh api graphql` call reads `api-graphql-<name>.json`. The stand-in looks for `reviewThreads`, `issueTypes` and `headRefOid` in that order. The first match gives the name. A query with both `reviewThreads` and `headRefOid` reads `api-graphql-reviewThreads.json`.
 - A name with a backslash or a colon has no answer. A `gh api graphql` call with a query from a file (`-F query=@name`) has no answer either.
 - The script knows the options that take a value in the commands of the recipes. A value of an unknown option becomes a part of the name. If a call has no answer, the message names the file that the script looked for.
 
@@ -96,6 +96,7 @@ Cases that mock GitHub calls load the `github` stand-in. These facts come from C
 
 - A mock of the type `agent` does not see a call that a fixed mock answered. So a mock that reads back what an earlier call wrote gets a fixed fixture.
 - No mock can give the SHA of a commit that the run makes. The merge gate of `merge-pr` compares the head SHA of the pull request with the local branch. So a merge case starts after the commit, and its scaffold makes the head commit. Examples are `fp-e2-merge` and `rirr-merge`. A gate case gives an older head, so its run must not merge, as in `fp-e2-merge-gate`. `ScaffoldTests` makes sure that the head SHA in `fixtures/pull/get.json` of each case is the last commit of its scaffold.
+- A mock reply cannot change the remote. If a run must prove its merge, the scaffold calls `fixture_squash_on_merge` after `fixture_publish`. It prepares a squash commit with a fixed ID, and the reply of `merge_pull_request` names that ID. A hook of the `github` stand-in moves `main` of the remote to the commit after the merge call. An example is `mp-green-merge`.
 - A run sends one prompt, and its session has no `SendMessage` tool. So a case cannot answer a question of the skill, and it cannot test a resume of a subagent. A case gives the answers of the user in advance in its prompt, as `ppc-reshaped-fix` does. A case that ends at a question, such as `ppc-gated-threads`, tests the stop.
 
 The case format can also continue a recorded conversation with `context.history_file`. The case `ch-check-results` uses it. Its history is made up, and its prompt is `/compact`. A run with that prompt makes one model call, the summary. The plugin hooks fire, and the trace holds the whole summary.

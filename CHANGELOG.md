@@ -9,6 +9,18 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.4.0 in release [9.4.0] - 2026-12-22
+
+### Added in dev-essentials
+
+- `merge-pr` and `process-pr-comments` now share a reader for pull request data. If a page is missing or the head changes, the reader stops.
+- Before local branch cleanup, `merge-pr` now requires proof of the merge and the exact branch tip.
+
+### Changed in the tests
+
+- The merge of the case `mp-green-merge` creates a real squash commit on its disposable remote. So the run can prove the merge.
+- Eight graders accept more correct runs. They know the new reader and a test file from a shell command. They also know a reviewer that reads its brief from a file, and a question with its options on the next line.
+
 ## dev-essentials 8.3.1, dotnet-backend-dev 1.8.8, meetings 0.1.1, kb 0.8.2 in release [9.3.1] - 2026-12-22
 
 Small contradictions and old values in the skill texts are gone.
@@ -3871,7 +3883,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.1...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.4.0...HEAD
+[9.4.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.1...v9.4.0
 [9.3.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.0...v9.3.1
 [9.3.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.2.1...v9.3.0
 [9.2.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.2.0...v9.2.1

@@ -1,1 +1,19 @@
-{"name": "github", "version": "0.0.0", "description": "Stand-in for the GitHub MCP server in eval cases. Mock files answer every call."}
+{
+  "name": "github",
+  "version": "0.0.0",
+  "description": "Stand-in for the GitHub MCP server in eval cases. Mock files answer every call.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "mcp__.*__merge_pull_request",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/apply-merge.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
