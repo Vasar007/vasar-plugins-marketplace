@@ -36,7 +36,7 @@ GIT_SUBCOMMANDS = ("status", "log", "show")
 
 
 def script_rules(kb_path):
-    """The allow rules of the three KB scripts, with the full path of the clone."""
+    """The allow rules for a clone without the combined text check."""
     return [f"Bash(bash {kb_path}/_claude/tools/kb-search.sh *)",
             f"Bash(python3 -B {kb_path}/_claude/tools/ste-check.py *)",
             f"Bash(python3 -B {kb_path}/_claude/tools/md-check.py *)"]
@@ -353,6 +353,20 @@ class CheckScriptTests(BashCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout.splitlines(), ["OS: linux", "All pieces are in place."])
 
+    def test_only_a_clone_with_the_combined_text_check_needs_its_rule(self):
+        home, clone, gitconfig = self.complete_home()
+        self.stub("crontab", 'echo "kb-sync.sh"')
+        rule = f"Bash(python3 -B {clone.as_posix()}/_claude/tools/text-check.py *)"
+        settings = f"{self.bash_home(home)}/.claude/settings.json"
+        self.assertEqual(self.missing_lines(self.run_complete(home, clone, gitconfig)), [])
+        self.write_clone_file(clone, "_claude/tools/text-check.py", "")
+        self.assertEqual(self.missing_lines(self.run_complete(home, clone, gitconfig)),
+                         [f"MISSING: allow rule: {rule} is not in permissions.allow in {settings}."])
+        allow, ask = rules(clone.as_posix())
+        self.settings_with(home, clone, [*allow, rule], ask)
+        done = self.run_complete(home, clone, gitconfig)
+        self.assertEqual(done.stdout.splitlines(), ["OS: linux", "All pieces are in place."])
+
     def test_missing_rules_are_reported_in_order_with_the_clone_path(self):
         home, clone, gitconfig = self.complete_home()
         self.stub("crontab", 'echo "kb-sync.sh"')
@@ -553,6 +567,7 @@ class CheckScriptTests(BashCase):
         for name in names:
             with self.subTest(name=name):
                 clone = self.make_clone_with_hooks_path(self.tmp / name)
+                self.write_clone_file(clone, "_claude/tools/text-check.py", "")
                 allow, ask = rules(clone.as_posix())
                 self.settings_with(home, clone, allow, ask)
                 missing = self.missing_lines(self.run_complete(home, clone, gitconfig))
@@ -564,6 +579,7 @@ class CheckScriptTests(BashCase):
         home = self.tmp / "home"
         (home / ".claude").mkdir(parents=True)
         project = self.make_clone_with_hooks_path(self.tmp / "project")
+        self.write_clone_file(project, "_claude/tools/text-check.py", "")
         self.stub("crontab", "exit 1")
         for extra in ({"CLAUDE_PROJECT_DIR": str(project)}, {"KB_DIR": "project"}):
             with self.subTest(extra=extra):
