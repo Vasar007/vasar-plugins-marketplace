@@ -93,7 +93,7 @@ To change this marketplace or add a plugin, start with the [Authoring reference]
 
 1. Run `claude plugin validate .`, and `claude plugin validate ./<group>/<plugin>` for each plugin that you changed.
 2. Run `git add` on each new `.md` file, because the linters read only the files that git tracks.
-3. Run all tests with `python3 -m unittest discover -s tests -v`. See [Testing](./docs/testing.md).
+3. Run all tests with `python3 tools/run_tests.py`. See [Testing](./docs/testing.md).
 
 CI does not run the evals, because each eval run calls a model on your account. See [Evals](./docs/evals.md).
 
