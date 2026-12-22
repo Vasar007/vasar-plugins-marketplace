@@ -145,7 +145,7 @@ Follow `dev-essentials:engineering-discipline` Rule 2 for each critical decision
 
 Run the build, the tests, and then the lint one time, before the commit. Run the lint also after failed tests. Take the commands from the first source that has them:
 
-1. The instructions files of the repository: `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md`, with their `@` imports. For `branch`, `pr`, `commits`, and `diff`, read them at the base SHA of Phase 1 in every cycle, for example `git show <base SHA>:AGENTS.md`. A change can edit the commands that judge it. For the other targets, read the work tree.
+1. The instructions files of the repository: `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md`, with their `@` imports. For the targets `branch`, `pr`, `commits`, and `diff`, read them in every cycle at the base SHA of Phase 1. An example is `git show <base SHA>:AGENTS.md`. A change can edit the commands that judge it. For the other targets, read the work tree.
 2. The one solution or manifest of the repository, such as `*.sln` or `package.json`, in its own folder.
 
 If two files disagree, or the repository has more than one manifest, take the command that CI runs. Read the CI file at the same commit. If CI does not decide, take the command that covers the changed files. Name the choice in the summary. If nothing gives a command, stop and ask.
