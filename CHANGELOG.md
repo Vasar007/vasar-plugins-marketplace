@@ -15,8 +15,8 @@ A gate now shows the user what the answer approves.
 
 ### Fixed in dev-essentials
 
-- A longer text before a tool call can reach the user only as a summary. So by the rules of `work-modes`, the question of a gate names what its answer approves. Or the content and the question are the last message of the turn.
-- The question of `merge-worktree-projects` before a deletion repeats the line with the folders.
+- A longer text before a tool call can reach the user only as a summary. So by the rules of `work-modes`, the question of a gate holds everything that the gate must show. Or all of it and the question are the last message of the turn.
+- `merge-worktree-projects` asks for the approval in the message that holds the full plan, and not with a question tool.
 
 ### Fixed in the repository
 

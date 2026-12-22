@@ -50,7 +50,7 @@ In the full mode, stops 3 to 5 end the run with a report. A workflow can say to 
 ## Rules for every mode
 
 - Ask a question only at a hard stop. Ask also where a gate row, the text of the workflow, or a rule below says to ask. Do not ask in other cases.
-- A text before a tool call can reach the user only as a short summary. So the question of a gate names what its answer approves, for example the commits, the replies, and the target. If that is too long for a question, end the turn with one message that holds the content and the question.
+- A text before a tool call can reach the user only as a short summary. So the question of a gate holds everything that the gate must show, for example each commit, each reply, each open problem, the target of a push, and each file that a deletion removes. If that is too long for a question, end the turn with one message that holds all of it and the question.
 - At a gate that does not stop, save what the gate shows in its usual file. If the gate has no file, put the content in the final report. Then take the default of the gate, and continue.
 - A mode removes stops. It adds no steps, except the outward steps of the full mode in the list above. A step that runs only with a flag, such as `--commit-push`, still needs that flag, and the flag is the approval of that step.
 - If the request names two modes, stop before the first step, and ask the user once which mode to use.
