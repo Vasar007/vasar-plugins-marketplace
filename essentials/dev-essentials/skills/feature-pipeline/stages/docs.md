@@ -5,7 +5,7 @@ Make the docs true again after this task. `spec.md` and `requirements.md` in the
 - Look at the guidance, architecture, and testing docs of the Project Context, and at the doc candidates of the Task Context.
 - Update each statement and each reference that this task made false. Add new contracts, patterns, settings, or conventions where the docs already cover their kind.
 - If the repository clearly keeps one doc for each task, update or create the doc of `{TASK_ID}`: a summary, the main decisions, and the known limits.
-- If a REST API changed, update its OpenAPI spec, and run the API lint and bundle commands of the Project Context. Never edit a generated folder by hand.
+- If a REST API changed, update its OpenAPI spec, and run the API lint and bundle commands that the Project Context has. Never edit a generated folder by hand.
 
 Change only documentation files, and delete none. The two review stages read the code at the same time. Leave text alone that this task did not make false. Keep the style of each file, and keep new entries short.
 

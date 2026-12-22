@@ -29,7 +29,7 @@ Look also for text that two readers follow in two ways, and for a path or a comm
 
 ## Facts from the skill docs
 
-The docs can change. If an item depends on a fact, read the page first. If you cannot read it, say so under Sources, and start the claim with "Not proven:".
+The docs can change. Read both pages before the audit. If you cannot read one, say so under Sources, and start the claim with "Not proven:".
 
 From [the skill docs of Claude Code](https://code.claude.com/docs/en/skills):
 

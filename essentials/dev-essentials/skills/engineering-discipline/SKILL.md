@@ -10,7 +10,7 @@ Apply these rules all session.
 
 ## Rule 1 — Own every red signal in your session
 
-A red signal is a failing test, a compile error, or a failure of a linter or a validator. If you see one, fix it. "It failed before my change" is no reason to skip it. You can run an older commit to find the cause, but never to excuse the failure.
+A red signal is a failing test, a compile error, or a failure of a linter or a validator. If you see one, fix it. "It failed before my change" is no reason to skip it. Do not search the history for its author. You can run an older commit to find the cause, but never to excuse the failure.
 
 If the fix is out of scope, for example in unrelated code, tell the user and ask before you go on. If a test fails against your new code, look for the defect in the code or the design. Do not relax the assertion.
 
@@ -54,7 +54,7 @@ If a mock lacks a behavior, extend the mock. For an expected exception, use the 
 
 ## Rule 5 — No "verified" without proof, and no fake blockers
 
-Say `verified`, `confirmed`, or `broken` only with proof: the verbatim result line of a test run, or a run of the real system. Call a conclusion from reasoning or from an isolated repro a THEORY. What the user saw on the live system is a fact.
+Say `verified`, `confirmed`, or `broken` only with proof: the verbatim result line of a test run, or a run of the real system. An old binary can give a false green. Call a conclusion from reasoning or from an isolated repro a THEORY. What the user saw on the live system is a fact.
 
 Before you state how a mechanism works, and a fix or a decision depends on it, read the key code yourself. The summary of a subagent is not enough.
 

@@ -26,7 +26,7 @@ In `draft` mode, the user creates the issue. If the user explicitly asks for tex
 
 **Trigger phrases:**
 
-- `draft`: the default, also for an unqualified request such as "write a task" or "update". It shows a preview after it writes the file.
+- `draft`: the default, also for an unqualified request such as "write a task" or "update". "Preview" and "just show me" are also `draft`. It shows a preview after it writes the file.
 - `response`: the user asks for no file, or for the text itself in chat. Examples: "return the description in chat" or "do not write a file".
 - `create`: "publish", "create a GitHub issue", "add to GitHub", "create the issue".
 

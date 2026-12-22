@@ -43,16 +43,17 @@
 - `planArtifact`: `{ "path": "<repo-relative path>", "status": "rendered" | "failed" | "skipped" }`.
 - `startChanges`: the paths that the user changed before the run. A resume keeps the recorded list.
 
-Two optional keys are not in the schema. `autoFixRound` is `true` after the first fix round. `editedStartChanges` lists the paths of `startChanges` that a stage edited. A missing key means `false` and `[]`.
+Two optional keys are not in the schema. `autoFixRound` is `true` after the first fix round. `editedStartChanges` lists the paths of `startChanges` that a stage edited. A new run writes `[]` for it. Without `autoFixRound`, no fix round ran. Without `editedStartChanges`, the edited paths are unknown.
 
-After each write, and on a resume, parse the file. If it is not valid JSON, stop at once. Stop also for an unknown stage name or a missing schema key. An older file can lack `taskSource`, `pr`, `models`, `stageStartSha`, `planArtifact`, `commitMode`, or `startChanges`. Such a key takes the value that the schema above shows.
+After each write, and on a resume, parse the file. If it is not valid JSON, stop at once. Stop also for an unknown stage name, a missing schema key, or a value of the wrong type. An older file can lack `taskSource`, `pr`, `models`, `stageStartSha`, `planArtifact`, `commitMode`, or `startChanges`. Such a key takes the value that the schema above shows.
 
 ## Updates and resume
 
 - Update the file after each stage, each gate result, and each posted comment.
 - A resume starts at the first stage that is not in `completed`. `--start-from=<stage>` overrides this point. `--skip=<stage>` removes a stage from the plan.
-- When a stage runs again, remove the later stages that depend on its result from `completed`. After `spec`, that includes `plan-artifact`. Remove the `stageStartSha` entry of each removed stage in the same write.
-- When `requirements` or `spec` runs again, clear the checkpoints of both task comments. When a later stage runs again, clear only the checkpoint of Task Comment #2.
+- When a stage runs again, first remove it and the later stages that depend on its result from `completed`. After `spec`, that includes `plan-artifact`. Remove the `stageStartSha` entry of each removed stage in the same write. For `implementation`, also set `buildGate.result` to `null`.
+- When `requirements` or `spec` runs again, clear the checkpoints of both task comments. When a stage from `implementation` to `security-review` runs again, clear only the checkpoint of Task Comment #2. A new try of `finalization` clears none, because the comment is already posted.
+- If a resume starts at `implementation` and no fix round ran, do Human Approve #1 first, unless the user approved it in this session.
 - If `analysisPostedAt` is missing before Step 3 or a later stage, Task Comment #1 is due. The gate table gives its time for each mode.
 - If `buildGate.result` is not `pass` or `pass-after-retry`, run the Build Gate before Step 4 or a later stage.
 - Before Step 9, show Human Approve #2 in each mode that stops there, also on a resume. A posted Task Comment #2 is no approval. If the user approved it in this session and no stage ran after that, do not show it again.

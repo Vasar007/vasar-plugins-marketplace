@@ -52,8 +52,8 @@ If the project context has a Pre-build command, run it. If it fails, stop at onc
 
 Do these steps in this order:
 
-1. If `pipeline-state.json` exists, this run is a resume. Read it, and do the interruption check of `checkpoint-protocol.md`. Else create it, with the start changes in `startChanges`.
-2. Resolve `{COMMIT_MODE}`: the `--commit-mode` of this invocation, else the recorded `commitMode`, else `finalization`. Do the mode-change check of `checkpoint-protocol.md` before you write a changed value. Log the change.
+1. If `pipeline-state.json` exists, this run is a resume. Read it, and do the interruption check of `checkpoint-protocol.md`. Else create it with the values of this run, also the task source, the branch, and the start changes.
+2. Resolve `{COMMIT_MODE}`: the `--commit-mode` of this invocation, else the recorded `commitMode`, else `finalization`. Do the mode-change check of `checkpoint-protocol.md` before you write a changed value. Record the resolved value, and log a change.
 3. Unless this run resumes a request, write `task-context.md`.
 
 ## Task context file

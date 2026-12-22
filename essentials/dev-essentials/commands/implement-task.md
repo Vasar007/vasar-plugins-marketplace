@@ -5,7 +5,7 @@ argument-hint: <issue reference or task description> [--base=<branch>] [--worktr
 
 # Implement Task (context sweep → full cycle → simplify commit)
 
-This command owns only the order of the phases, the worktree, the context sweep (Phase 2), and the `/simplify` commit (Phase 4). It also owns the finish steps (Phase 6). Do not reimplement RIRR, `/simplify`, or `dev-essentials:git-worktree-management`.
+This command owns only the order of the phases, the worktree, the context sweep (Phase 2), and the `/simplify` commit (Phase 4). It also owns the finish steps (Phase 6). Do not reimplement `dev-essentials:research-implement-review-report` (RIRR), `/simplify`, or `dev-essentials:git-worktree-management`.
 
 The configured branch prefix is `${user_config.branch_prefix}`. If the value still shows as a `${...}` placeholder, no value is saved, and the configured branch prefix is empty. The notes folder is the folder that `${CLAUDE_PLUGIN_ROOT}/references/notes-root.md` gives. Read that file before the first read or write in the notes folder.
 

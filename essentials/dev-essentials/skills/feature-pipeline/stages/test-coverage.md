@@ -6,8 +6,8 @@ Change only test files. Never change implementation code, the test framework, it
 
 - `<last-test-run>` is the baseline. Without it, run the full test command.
 - A missing or skipped test of the plan is a gap, also a regression update of its section 3.
-- Find untested branches and functions with the coverage command of the Project Context, or by reading the changed code.
-- A new test must be able to fail. The code exists already, so a new test can pass at once. Then break its expected value for a short time, and make sure that it fails for that reason.
+- Find untested branches and functions with the coverage command of the Project Context. Run it again after the last edit, and report that result. Without a command, read the changed code.
+- A new test must be able to fail. The code exists already, so a new test can pass at once. Then break its expected value for a short time, and make sure that it fails for that reason. If it still passes, write the test again.
 - Fix a wrong test in at most 3 attempts. If the code under test is wrong, do not touch the code. Skip the test with the skip marker of its framework, for example `[Ignore("Blocked by implementation bug: <description>")]`, and report it.
 
 At the end, run the full test command. In the `per-step` mode, make one commit with all test files.

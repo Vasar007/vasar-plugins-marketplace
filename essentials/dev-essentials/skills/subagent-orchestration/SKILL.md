@@ -21,7 +21,7 @@ Choose what goes to a subagent, its model, and its brief. Then check the result.
 
 **The choice of the user wins** over this table, over the ladder, and over the defaults of each skill. Never correct a model that the user set for the session.
 
-**The ladder: effort, then model.** A model and an effort that a skill names are the start for that step. A step falls short in two cases. First, its self-test (the check that the brief names) fails, and it fails again after one resume with the error lines. Second, its reviewer reports a finding that blocks the merge. Then run the step again one effort level higher, up to `high`. If it falls short there too, move it one model up at `medium`: Haiku, Sonnet, Opus, Fable. Each new level gets one resume again. After three moves, or at Fable at `high`, stop, and report the step. A move from `low` to `medium` does not count. Say each move in one line.
+**The ladder: effort, then model.** A model and an effort that a skill names are the start for that step. A step falls short in these cases. First, its self-test (the check that the brief names) fails, and it fails again after one resume with the error lines. Second, its reviewer reports a finding that blocks the merge. Then run the step again one effort level higher, up to `high`. If it falls short there too, move it one model up at `medium`: Haiku, Sonnet, Opus, Fable. Each new level gets one resume again. After three moves, or at Fable at `high`, stop, and report the step. A move from `low` to `medium` does not count. Say each move in one line.
 
 - A limit of tries that a skill names wins over the ladder.
 - The levels `xhigh` and `max` need the word of the user or of a skill.
@@ -34,7 +34,7 @@ Facts about the `Agent` tool:
 - A session cannot change its own model. For another model, dispatch a subagent with the `model` parameter: `opus`, `sonnet`, `haiku`, or `fable`.
 - Pass `effort` to a general agent type. If the tool or the model has no effort levels, the ladder moves only the model.
 - A fork (`subagent_type: "fork"`) has the full conversation, and it ignores `model` and `effort`.
-- The files of `dev-essentials:code-locator`, `dev-essentials:fact-gatherer`, and `dev-essentials:test-runner` set their model, so leave out `model`. These agents do not load `AGENTS.md` or `CLAUDE.md`, so the brief gives the project rules that they need.
+- For a code search, a fact question, or a long test run, use `dev-essentials:code-locator`, `dev-essentials:fact-gatherer`, or `dev-essentials:test-runner`. Their files set the model, so leave out `model`. These agents do not load `AGENTS.md` or `CLAUDE.md`, so the brief gives the project rules that they need.
 - Do not set `CLAUDE_CODE_EFFORT_LEVEL`. It overrides the effort of every subagent.
 
 If the session runs on Sonnet, an Opus subagent makes the plan, the review, and each critical decision without the user. If the session runs on Haiku, tell the user before the first dispatch that the orchestration needs Opus or Sonnet.
@@ -48,7 +48,7 @@ Dispatch work only for one of these reasons. Do all other work in the main loop.
 3. Independent view: a review of work that the main agent wrote, in an unattended run or as the product of the task.
 4. Tool isolation: the work needs a different tool set, for example read-only.
 
-Three more reasons are a workflow that names the dispatch, a step that needs a stronger model, and Rule 4. A cheaper model is no reason.
+Other valid reasons are a workflow that names the dispatch, a step that needs a stronger model, and Rule 4. A cheaper model is no reason.
 
 A step that asks the user stays in the main session, because a subagent cannot reach the user. So run `dev-essentials:process-pr-comments` there. If the user asked only for a plan, pass `dry-run`. A step that needs subagents of its own, such as `dev-essentials:review-loop`, is not a part of another brief. End that brief before it, read the report, and run the step yourself.
 
@@ -72,7 +72,7 @@ For each call to an outside system, follow the route rules of its skill, for exa
 
 Do not pass `name` or `team_name`. With agent teams on, a named agent starts as a long-lived teammate and not as a subagent. Subagents do not send messages to each other and share no task list.
 
-Record the agent ID of each dispatch. Use `SendMessage` with that ID only to resume or correct the same task. If it fails, dispatch a new subagent with the same brief and the work that is done.
+Record the agent ID of each dispatch. The built-in `Explore` and `Plan` agents return no ID, so nobody can resume them. Use `SendMessage` with that ID only to resume or correct the same task. If it fails, dispatch a new subagent with the same brief and the work that is done.
 
 ## Rule 6 — Name the worktree in each brief that can write
 
@@ -88,7 +88,7 @@ Never pass your whole task on to another subagent. For concrete work, the brief 
 
 ## The brief
 
-A subagent sees only its brief. Give the goal, the facts and decisions so far, the scope limits, and the skills to load. Give also the commands that prove the result, the form of the report, and the condition to stop.
+A subagent sees only its brief. Give the goal, the facts and decisions so far, the scope limits, and the skills to load. Say whether it can dispatch subagents. Give also the commands that prove the result, the form of the report, and the condition to stop.
 
 ## Proof of a change
 
@@ -98,8 +98,8 @@ If no smoke, integration, or end-to-end test covers the change, name that missin
 
 ## Trust but verify
 
-1. Cheap facts, by the orchestrator: the files exist, the counts match, the result lines show a pass, and each commit holds only the intended files. A subagent that edits code runs the build and only the tests that cover its files. Before a commit or a push, run the build and the full test command one time in the main loop. A green run after the last edit counts. In a green run, each command exits with 0, at least one test passed, and no test failed. If the project names no test command, run the tests that cover the changed files. For a run of more than 10 minutes, or for several worktrees at the same time, dispatch `dev-essentials:test-runner`. Tell it about the long run, and name the test filter or the whole suite.
-2. Content, by an agent: a verifier or a reviewer checks whether a finding or a claim is true. Do not redo its work.
+1. Cheap facts, by the orchestrator: the files exist, the counts match, the result lines show a pass, and each commit holds only the intended files. A subagent that edits code runs the build and only the tests that cover its files. Before a commit or a push, run the build and the full test command one time in the main loop. A green run after the last edit counts. In a green run, each command exits with 0, at least one test passed, and no test failed. If the project names no test command, run the tests that cover the changed files. A test scope of a stack skill, such as `dev-essentials:dotnet-build-test`, wins. Add no run after each report. Print only the result lines and the errors. For a run of more than 10 minutes, or for several worktrees at the same time, dispatch `dev-essentials:test-runner`. Tell it about the long run, and name the test filter or the whole suite.
+2. Content, by an agent: a verifier or a reviewer checks whether a finding or a claim is true. If there is none and the next step depends on the content, dispatch one. Do not redo its work.
 3. Spot-check, by the orchestrator, before a push, a deletion, a post, or a recommendation that the user acts on. Read only the lines that the action depends on. After a rebase, run the build and the tests again.
 
 In a fan-out, match each report to its unit. A failed, stopped, or cut-off agent gives no report. Keep its partial findings, but the unit is not covered. Give the unit one resume or one new dispatch. If that fails too, name the unit in the final report as not covered. Never report a clean result for it. A limit of tries that a skill names wins.

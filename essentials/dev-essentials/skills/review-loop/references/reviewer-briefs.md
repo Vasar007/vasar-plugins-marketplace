@@ -47,6 +47,7 @@ With `--reviewer dual`, both reviewers get the same scope. Replace the focus lis
 - If the material does not answer a question, file the question as a finding of type `Docs` or `Spec`.
 - If a missing test can catch a real bug or a change of behavior, ask for it. Ask for no other test. Do not ask for a test of a constant, a label, or a message text, unless another system, a script, or stored data reads it. Do not ask for one test for each case of a map that only holds data.
 - Report a new test that cannot fail for a bug, for example one that only reads back a constant. A test that calls the code and compares the result with an expected value can fail. Do not report such a test, even for a label.
+- Use only these words for the severity and the type.
 - Severities:
   - `Blocker`: data loss, a security hole, a broken contract, or a crash.
   - `Critical`: a wrong result with a large impact.

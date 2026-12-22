@@ -2,12 +2,12 @@
 
 Implement `spec.md` and the tests of `test-plan.md`. Both are in the artifacts folder, with `requirements.md` for the background. The plan is approved, so its signatures, types, architecture, and execution order are fixed.
 
-If `review-feedback.md` exists in the artifacts folder, this run is a re-entry. Then do only "Re-entry" and "Finish".
+If `review-feedback.md` exists in the artifacts folder, this run is a re-entry. Then do only "Re-entry" and "Finish". "Stop and report" holds too.
 
 ## Work
 
 1. Run the full test command of the Project Context for a baseline. Report each earlier failure (Rule 1 of `dev-essentials:engineering-discipline`). Do not fix it, unless the spec says so, and do not make it worse.
-2. Follow section 4 of `spec.md` step by step. Write the code and the tests of each step, and run the smallest test scope that covers them.
+2. Follow section 4 of `spec.md` step by step. Write the code and the tests of each step, and run the smallest test scope that covers them. Before the code that needs a migration, run the migration command, within the limit of "Stop and report".
 3. In the `per-step` mode, make one commit for each step.
 
 Follow the Key Conventions and the guidance files. Use the mocks, fixtures, and test patterns that the code already has. Change only what the spec needs. Never weaken an existing test to make the code pass.
@@ -19,7 +19,7 @@ Stop, and report the blocker, in these cases. Do not improvise.
 - An instruction is unclear, or a dependency or a required command is missing.
 - A test still fails after 3 fix attempts.
 - The spec needs another signature or architecture to work. Finish the steps that do not depend on it first.
-- A migration has no command, or its command changes a shared or a production database. If you do not know which database it changes, do not run it.
+- A migration has no command, its command fails, or its command changes a shared or a production database. If you do not know which database it changes, do not run it.
 
 ## Re-entry
 

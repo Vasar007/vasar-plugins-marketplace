@@ -15,7 +15,7 @@ Write it in the artifacts folder, before the test plan, with these headings:
 ```markdown
 ## 1. Resolved Questions
 
-<for each open question of the requirements: the question, the recommendation, your decision, and the reason. Mark a decision that only the user can make as open.>
+<for each open question of the requirements: the question, the recommendation, your decision (Accept or Modify), and the reason. Mark a decision that only the user can make as open.>
 
 ## 2. Architecture Overview
 
@@ -59,7 +59,7 @@ Write it in the artifacts folder, with these headings:
 
 ### <acceptance criterion>
 
-| Test name | Setup / Mocks | Input | Expected behavior |
+| Test file and name | Setup / Mocks | Input | Expected behavior |
 | --- | --- | --- | --- |
 
 **Mocking details:** <what to mock and why, the existing mocks to reuse, and new fixtures>
@@ -74,4 +74,4 @@ Write it in the artifacts folder, with these headings:
 <what must have tests, and what stays untested, with the reason>
 ```
 
-Each acceptance criterion has at least one test, and each test belongs to a step of the spec.
+Each acceptance criterion has at least one test, and each test belongs to a step of the spec. Plan the error, edge, and boundary cases too. For an access rule, that includes a denied and a missing identity.

@@ -12,11 +12,11 @@ Do items 1 and 3 of "Launch" in `references/stage-launch.md`. Make sure that the
 
 Run the build command and then the full test command, one time each, as item 1 of "Trust but verify" in `dev-essentials:subagent-orchestration` says. If one fails, stop. Do not fix the cause here. If the project has no test command, say so in the final report.
 
-Run the lint command. If it fails, run the lint fix command, and then the tests and the lint again. If the lint still fails, stop.
+If the project context has a lint command, run it. If it fails, run the lint fix command, if there is one, and then the tests and the lint again. If the lint still fails, stop.
 
 ## 3. Commit
 
-A start change is a path of `startChanges` in `pipeline-state.json`. If `editedStartChanges` does not name it, it does not belong to the run. Each other change of a tracked file does.
+A start change is a path of `startChanges` in `pipeline-state.json`. If `editedStartChanges` does not name it, or if the edited paths are unknown, it does not belong to the run. Each other change of a tracked file does.
 
 In the `per-step` mode, create no commit. Only artifacts and the start changes that do not belong to the run can be uncommitted. If `git status` shows another change, stop, and report the files.
 
@@ -24,7 +24,7 @@ In the `finalization` mode:
 
 - Stage each unstaged change of a tracked file that belongs to the run. Leave out every untracked file, because the stages already staged their new files.
 - List each path that you leave out under "Not committed" in the final report, but no artifacts.
-- Commit only the staged paths of the run, by the block "Commit conventions" of `references/stage-launch.md`. `git diff --cached --name-only --no-renames` lists the staged paths, with both paths of a rename. It also lists staged start changes. Leave those out.
+- Commit only the staged paths of the run, by the block "Commit conventions" of `references/stage-launch.md`. `git diff --cached --name-only --no-renames` lists the staged paths, with both paths of a rename. It also lists staged start changes. Leave out those that do not belong to the run.
 - The body gives the reason of the change, from section 1 of `requirements.md`.
 - On a resume, HEAD can already be the commit of this run. If the index holds no other change of the run, do not commit again.
 
@@ -36,9 +36,9 @@ If the project context gives no push command, say so, and do not push. If the cu
 
 If the project context gives no PR command, skip this step, and report the branch.
 
-Take the title and the body from section 1 of `requirements.md` and section 1 of `spec.md`. Include the task URL. Name no pipeline artifact.
+Take the title and the body from section 1 of `requirements.md` and section 1 of `spec.md`. Follow the title rule of the repository. If the task has a URL, include it. Name no pipeline artifact.
 
-Follow a form for the body that the project rules give. If the repository has a PR template, or gives no form for the PR body, load the skill `dev-essentials:compose-pr`. For a template, follow the rules for a template in its step "5. Generate PR Description". With no form, use the form and the writing rules of that step. In both cases, use the task URL as the closing line, and keep its "Length Constraints". For the size of the diff, use `git diff --stat origin/<base branch>...HEAD`. Skip its other steps, and do not save its draft file. A project rule that asks only for some content, such as a link, is no form.
+Follow a form for the body that the project rules give. If the repository has a PR template, or gives no form for the PR body, load the skill `dev-essentials:compose-pr`. For a template, follow the rules for a template in its step "5. Generate PR Description". With no form, use the form and the writing rules of that step. In both cases, use that URL as the closing line, and keep its "Length Constraints". For the size of the diff, use `git diff --stat origin/<base branch>...HEAD`. Skip its other steps, and do not save its draft file. A project rule that asks only for some content, such as a link, is no form.
 
 Open the PR as the PR creation entry says:
 

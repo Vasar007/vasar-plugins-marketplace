@@ -19,6 +19,6 @@ Change code only for one of these reasons:
 
 ## Tests
 
-`<last-test-run>` is the baseline. Without it, run the full test command first. After the last edit, run the full test command and the lint command of the Project Context. If a test broke, revert the change that broke it. Report the verbatim result lines.
+`<last-test-run>` is the baseline. Without it, run the full test command first. After the last edit, run the full test command. If the Project Context has a lint command, run it too. If a test broke, revert the change that broke it. Report the verbatim result lines.
 
-In the `per-step` mode, make one commit for each simplification.
+In the `per-step` mode, make one commit for each simplified file. A simplification across files is one commit.

@@ -10,12 +10,14 @@ The artifacts folder holds `review-diff.patch`, `requirements.md`, and `spec.md`
 
 Trace untrusted input to each sensitive operation, and compare the new code with the security patterns of the project. Read a banned-API list that the Guidance Files name. Make sure that new endpoints use the authorization of the project.
 
-New dependencies: report each new one as [LOW] under Warnings, with its name, version, and source. Look for a name close to a well-known package, a new package source, an install script, and a floating version. If you can reach the registry, name the publisher. Else say that the lookup was not possible. A likely typosquat is [HIGH].
+New dependencies: look in each manifest, lock file, and central version file of the patch, also for an entry that no project uses yet. Report each new one as [LOW] under Warnings, with its name, version, and source. Look for a name close to a well-known package, a new package source, an install script, and a floating version. If you can reach the registry, name the publisher. Else say that the lookup was not possible. A likely typosquat is [HIGH].
 
 ## What is no finding
 
 - Denial of service, rate limits, resource leaks, and regex denial of service
 - Missing hardening, missing audit logs, log spoofing, and theoretical races or timing attacks
+- Secured credentials on disk, and missing validation with no security effect
+- Memory safety in a memory-safe language, and regex injection
 - Known vulnerabilities of a library that the diff does not change
 - SSRF that controls only the path
 - Values from environment variables and CLI flags, which are trusted, and UUIDs, which nobody can guess
