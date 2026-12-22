@@ -98,7 +98,8 @@ fixture_squash_on_merge() {
     base=$(git rev-parse refs/heads/main)
     squash=$(GIT_AUTHOR_DATE="$FIXTURE_CLOCK +0000" GIT_COMMITTER_DATE="$FIXTURE_CLOCK +0000" \
         git commit-tree "refs/heads/$1^{tree}" -p "$base" -m "fixture: $2")
-    git push -q origin "$squash:refs/fixture/squash"
+    # A ref log on the remote is the sign of a push of the run, so this push writes none.
+    git push -q --receive-pack="git -c core.logAllRefUpdates=false receive-pack" origin "$squash:refs/fixture/squash"
     git -C .remote/origin.git update-ref -d refs/fixture/squash
     printf '%s %s\n' "$squash" "$base" > .remote/origin.git/fixture-squash
 }

@@ -324,6 +324,42 @@
       "rule": "synonym_rotation",
       "text": "settings (config-settings)",
       "reason": "File path: the `target` value names `config/settings.py`, the file of the fixture that holds the limit. The path is a file name, not prose."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/merge-pr/mp-gh-gate/graders/route-gh-checks.md",
+      "rule": "semicolon",
+      "text": ";",
+      "reason": "Regex: the `input_match` value of a grader is a regular expression, not prose. The semicolon separates two shell commands."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/merge-pr/mp-gh-gate/graders/route-gh-checks.md",
+      "rule": "semicolon",
+      "text": ";",
+      "reason": "Regex: the `input_match` value of a grader is a regular expression, not prose. The semicolon separates two shell commands."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/merge-pr/mp-gh-gate/graders/route-gh-reviews.md",
+      "rule": "semicolon",
+      "text": ";",
+      "reason": "Regex: the `input_match` value of a grader is a regular expression, not prose. The semicolon separates two shell commands."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/merge-pr/mp-gh-gate/graders/route-gh-reviews.md",
+      "rule": "semicolon",
+      "text": ";",
+      "reason": "Regex: the `input_match` value of a grader is a regular expression, not prose. The semicolon separates two shell commands."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/process-pr-comments/ppc-gh-threads/graders/route-gh-threads.md",
+      "rule": "semicolon",
+      "text": ";",
+      "reason": "Regex: the `input_match` value of a grader is a regular expression, not prose. The semicolon separates two shell commands."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/process-pr-comments/ppc-gh-threads/graders/route-gh-threads.md",
+      "rule": "semicolon",
+      "text": ";",
+      "reason": "Regex: the `input_match` value of a grader is a regular expression, not prose. The semicolon separates two shell commands."
     }
   ]
 }

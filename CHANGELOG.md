@@ -19,7 +19,7 @@ The other numbers in a heading are plugin versions.
 ### Changed in the tests
 
 - The merge of the case `mp-green-merge` creates a real squash commit on its disposable remote. So the run can prove the merge.
-- Eight graders accept more correct runs. They know the new reader, a test file from a shell command, a reviewer that reads its brief from a file, and a question with its options on the next line.
+- Eight graders accept more correct runs. They know the new reader and a test file from a shell command. They also know a reviewer that reads its brief from a file, and a question with its options on the next line.
 
 ## dev-essentials 8.3.1, dotnet-backend-dev 1.8.8, meetings 0.1.1, kb 0.8.2 in release [9.3.1] - 2026-12-22
 

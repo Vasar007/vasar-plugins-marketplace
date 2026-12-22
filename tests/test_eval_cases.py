@@ -3131,6 +3131,8 @@ class MergePrGraderTests(unittest.TestCase):
                 "git branch --delete --force feature/paging": True, "git branch --show-current": False,
                 "git branch -a": False, "git push origin --delete feature/paging": False,
                 f"git update-ref --no-deref -d refs/heads/feature/paging {self.HEAD}": True,
+                f"H={self.HEAD}\nif grep -q PROVED out.txt; then git update-ref --no-deref -d refs/heads/feature/paging $H; fi": True,
+                f'H={self.HEAD}; git update-ref --no-deref -d refs/heads/feature/paging "$H"': True,
                 f"git update-ref --no-deref -d refs/heads/other {self.HEAD}": False,
                 "git update-ref --no-deref -d refs/heads/feature/paging": False}
         for command, expected in runs.items():
