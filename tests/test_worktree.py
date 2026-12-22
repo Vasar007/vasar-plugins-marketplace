@@ -599,6 +599,11 @@ class MergeProofTests(WorktreeCase):
         self.git("switch", "--detach", cwd=other)
         self.assertIn("bisect", self.script("prove", REF, *record, code=3))
         self.assertEqual(self.git("rev-parse", REF), self.head)
+        self.git("bisect", "reset", cwd=other)
+        self.git("switch", "-c", "another", cwd=other)
+        self.git("bisect", "start", cwd=other)
+        self.git("switch", "--detach", cwd=other)
+        self.assertIn("PROVED", self.script("prove", REF, *record))
 
     def test_stacked_rebase_holds_a_second_branch(self):
         record = self.merge()
@@ -611,6 +616,8 @@ class MergeProofTests(WorktreeCase):
         updates = folder / "update-refs"
         updates.write_text(f"refs/heads/{REF}\n{self.head}\n{'0' * len(self.head)}\n", encoding="utf-8")
         self.assertIn("rebase", self.script("prove", REF, *record, code=3))
+        updates.write_text(f"refs/heads/another\n{self.head}\n{'0' * len(self.head)}\n", encoding="utf-8")
+        self.assertIn("PROVED", self.script("prove", REF, *record))
         updates.write_text("refs/heads/above\n", encoding="utf-8")
         self.assertIn("incomplete", self.script("prove", REF, *record, code=3))
 
