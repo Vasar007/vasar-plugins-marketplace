@@ -9,6 +9,19 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.2.1 in release [9.2.1] - 2026-12-22
+
+A gate now shows the user what the answer approves.
+
+### Fixed in dev-essentials
+
+- A longer text before a tool call can reach the user only as a summary. So by the rules of `work-modes`, the question of a gate holds everything that the gate must show. Or all of it and the question are the last message of the turn.
+- `merge-worktree-projects` asks for the approval in the message that holds the full plan, and not with a question tool.
+
+### Fixed in the repository
+
+- The tests of the WSL tools turn off the detached maintenance of git. It is the likely cause of a cleanup that failed once in the CI.
+
 ## dev-essentials 8.2.0, dotnet-backend-dev 1.8.7, doc-styles 1.1.11 in release [9.2.0] - 2026-12-22
 
 The skills now say what a workflow does, and leave the way to the model. The stages, gates, modes, output formats, and stops stay.
@@ -3808,7 +3821,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.2.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.2.1...HEAD
+[9.2.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.2.0...v9.2.1
 [9.2.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.3...v9.2.0
 [9.1.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.2...v9.1.3
 [9.1.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.1...v9.1.2

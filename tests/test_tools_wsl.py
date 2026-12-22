@@ -121,7 +121,8 @@ class WslCase(ScratchCase):
         self.write_exe(self.stubs / "wsl.exe", STUB_WSL)
         self.log = self.tmp / "wsl.log"
         config = self.tmp / "gitconfig"
-        config.write_bytes(b"")
+        # A detached maintenance process of git can write to the clone while the cleanup deletes it.
+        config.write_bytes(b"[gc]\n\tautoDetach = false\n[maintenance]\n\tautoDetach = false\n")
         self.env = clean_env(drop=("ANTHROPIC_API_KEY", "WSL_DISTRO", "TOOLS_DIR", "MOUNT_MARKER"),
                              PATH=f"{self.stubs}{os.pathsep}{os.environ['PATH']}", HOME=str(self.home),
                              WSL_UNC_ROOT="", WSL_STUB_LOG=str(self.log), GIT_CONFIG_GLOBAL=str(config),

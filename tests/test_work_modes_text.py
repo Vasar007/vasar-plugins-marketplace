@@ -69,6 +69,8 @@ LEFTOVERS = ('- Under "Leftovers", each scratch path that the run did not remove
              "(hard stop 1). Scratch that the run removed needs no line, also not in the list of deletions.")
 RULES = (
     "- Ask a question only at a hard stop. Ask also where a gate row, the text of the workflow, or a rule below says to ask. Do not ask in other cases.",
+    "- A text before a tool call can reach the user only as a short summary. So the question of a gate holds everything that the gate must show. Examples are each commit, each reply, each open problem, the target of a push, and each file that a deletion removes. "
+    "If that is too long for a question, end the turn with one message that holds all of it and the question.",
     "- At a gate that does not stop, save what the gate shows in its usual file. If the gate has no file, put the content in the final report. Then take the default of the gate, and continue.",
     "- A mode removes stops. It adds no steps, except the outward steps of the full mode in the list above. A step that runs only with a flag, such as `--commit-push`, still needs that flag, and the flag is the approval of that step.",
     "- If the request names two modes, stop before the first step, and ask the user once which mode to use.",
@@ -156,6 +158,11 @@ class WorkModesSkillTests(unittest.TestCase):
         for rule in RULES:
             with self.subTest(rule=rule):
                 self.assertIn(rule, rules)
+
+    def test_the_merge_command_asks_in_the_message_that_holds_the_plan(self):
+        # This command does not load work-modes, so it holds the rule itself.
+        text = read(PLUGIN / "commands/merge-worktree-projects.md")
+        self.assertIn("end the turn with one message that holds the full plan, one explicit line, and the question.", text)
 
 
 class GatedUnitTests(unittest.TestCase):
