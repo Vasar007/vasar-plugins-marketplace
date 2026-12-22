@@ -9,6 +9,13 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.4.0 in release [9.4.0] - 2026-12-22
+
+### Added in dev-essentials
+
+- `merge-pr` and `process-pr-comments` now share a reader for pull request data. If a page is missing or the head changes, the reader stops.
+- Before local branch cleanup, `merge-pr` now requires proof of the merge and the exact branch tip.
+
 ## dev-essentials 8.3.0 in release [9.3.0] - 2026-12-22
 
 ### Added in dev-essentials
@@ -3837,7 +3844,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.4.0...HEAD
+[9.4.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.0...v9.4.0
 [9.3.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.2.1...v9.3.0
 [9.2.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.2.0...v9.2.1
 [9.2.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.3...v9.2.0
