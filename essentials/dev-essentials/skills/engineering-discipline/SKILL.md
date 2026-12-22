@@ -24,7 +24,7 @@ These decisions are critical:
 - A move of a type across architectural layers
 - A weaker test assertion
 
-If the spec, the plan, the code, or a documented convention settles the decision, cite it and go on. Else stop, and ask the user. Ask also if two readings of the task give different results. For any other choice, take a sensible default and go on.
+If the spec, the plan, the code, or a documented convention settles the decision, cite it and go on. Else stop, and ask the user. Ask also about two readings of the task with different results. For any other choice, take a sensible default and go on.
 
 In the full mode, choose the option that follows the plan and the existing code. If neither one supports an option, choose the smallest change that keeps the current behavior. List each such decision in the final report. Never weaken a test assertion to make code pass, in any mode.
 

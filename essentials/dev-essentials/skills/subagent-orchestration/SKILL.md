@@ -6,7 +6,7 @@ when_to_use: "Use it for 'orchestrate this' or 'dispatch a subagent', and for ea
 
 # Subagent Orchestration
 
-Decide what goes to a subagent, on which model, with which brief, and how to check the result. A dispatch that a workflow skill names stays as that skill says.
+Choose what goes to a subagent, its model, and its brief. Then check the result. A dispatch that a workflow skill names stays as that skill says.
 
 ## Model selection
 
@@ -48,7 +48,7 @@ Dispatch work only for one of these reasons. Do all other work in the main loop.
 
 Three more reasons are a workflow that names the dispatch, a step that needs a stronger model, and Rule 4. A cheaper model is no reason.
 
-A step that asks the user stays in the main session, because a subagent cannot reach the user. So run `dev-essentials:process-pr-comments` there, with `dry-run` if the user asked only for a plan. A step that needs subagents of its own, such as `dev-essentials:review-loop`, is not a part of another brief. End that brief before it, read the report, and run the step yourself.
+A step that asks the user stays in the main session, because a subagent cannot reach the user. So run `dev-essentials:process-pr-comments` there. If the user asked only for a plan, pass `dry-run`. A step that needs subagents of its own, such as `dev-essentials:review-loop`, is not a part of another brief. End that brief before it, read the report, and run the step yourself.
 
 In the final reply, add one line that starts with `Route:` and names each dispatch with its reason. The reasons are `context`, `parallel work`, `independent view`, `tool isolation`, `workflow`, `stronger model`, and `outside system`. An example is `Route: code search (context), two fixes (parallel work)`. With no dispatch, write `Route: main loop`.
 
