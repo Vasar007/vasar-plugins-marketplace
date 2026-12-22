@@ -9,6 +9,22 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.3.0 in release [9.3.0] - 2026-12-22
+
+### Added in dev-essentials
+
+- Before automatic cleanup, `git-worktree-management` now tests the branch and worktree against the merged head. It replays the merge against its first parent. If proof fails, it keeps the local work.
+- `research-sources` now compares each page with the original list of points. It reports missing or repeated verdicts and local citations that name no file or line.
+
+### Fixed in dev-essentials
+
+- The plan of `merge-worktree-projects` now shows the full name of each folder that it proposes to delete.
+
+### Maintainer tools
+
+- The pull request summary shows the size of the listing and each changed skill file in bytes.
+- The test runner reports the revision and the test counts. If no test passes, the run fails.
+
 ## dev-essentials 8.2.1 in release [9.2.1] - 2026-12-22
 
 A gate now shows the user what the answer approves.
@@ -3821,7 +3837,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.2.1...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.0...HEAD
+[9.3.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.2.1...v9.3.0
 [9.2.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.2.0...v9.2.1
 [9.2.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.3...v9.2.0
 [9.1.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.2...v9.1.3
