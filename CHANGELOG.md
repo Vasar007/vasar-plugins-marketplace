@@ -9,6 +9,12 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## kb 0.8.1 in release [9.1.3] - 2026-12-22
+
+### Fixed in kb
+
+- If the clone has `text-check.py`, `/kb:setup` now shows the missing allow rule for its full path. The rules for the two separate tools stay in place.
+
 ## dev-essentials 8.1.2 in release [9.1.2] - 2026-12-22
 
 ### Fixed in dev-essentials
@@ -3752,7 +3758,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.2...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.3...HEAD
+[9.1.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.2...v9.1.3
 [9.1.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.1...v9.1.2
 [9.1.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.0...v9.1.1
 [9.1.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.0.0...v9.1.0
