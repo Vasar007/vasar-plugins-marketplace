@@ -51,6 +51,19 @@ jobs:
       - name: Install PyYAML
         run: python3 -m pip install PyYAML==6.0.3
 
+      - name: Compare agent text with the base
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          base=$(git merge-base "$BASE" "$HEAD")
+          python3 tools/agent_size.py "$base" "$HEAD" >> "$GITHUB_STEP_SUMMARY" || {
+            echo 'Agent size report unavailable. See the workflow log.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+
       # The tests of the eval fixtures build and test a .NET solution.
       - uses: actions/setup-dotnet@v6
         with:
@@ -69,7 +82,7 @@ jobs:
       - name: Run the tests and the linters
         env:
           SIMPLE_ENGLISH_DIR: ${{ github.workspace }}/.simple-english
-        run: python3 -m unittest discover -s tests -v
+        run: python3 tools/run_tests.py
 
   # The tests of the plugin scripts and the maintainer tools on Windows: Git Bash, PowerShell, and Windows paths (issue #182).
   test-windows:
@@ -87,6 +100,9 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Install PyYAML for the size report
+        run: python -m pip install PyYAML==6.0.3
+
       - name: Run the tests of the plugin scripts and the maintainer tools
         working-directory: tests
-        run: python -m unittest -v test_backup_move test_merge_projects test_failure_check test_group_diff test_squash_task test_worktree test_check_report test_trim_report test_shipped_text_check test_openbsd_lint test_kb_plugin test_compact_hook test_changelog_merge test_codex_marketplace test_codex_notes test_codex_eval test_eval_shells test_eval_results test_release test_testkit test_support test_desktop_sounds
+        run: python ../tools/run_tests.py test_run_tests test_backup_move test_merge_projects test_failure_check test_group_diff test_squash_task test_worktree test_check_report test_trim_report test_shipped_text_check test_openbsd_lint test_kb_plugin test_compact_hook test_changelog_merge test_codex_marketplace test_codex_notes test_codex_eval test_eval_shells test_eval_results test_release test_testkit test_support test_desktop_sounds test_agent_size test_source_page

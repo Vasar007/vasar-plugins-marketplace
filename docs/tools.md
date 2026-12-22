@@ -4,12 +4,16 @@ This page is for a maintainer of this repository. The folder `tools/` holds scri
 
 | Script | Job |
 | --- | --- |
+| `tools/agent_size.py` | Compare the listing and skill sizes at two commits |
+| `tools/run_tests.py` | Run the selected tests and require at least one pass |
 | `tools/changelog_merge.py` | Merge `main` into an open branch with no conflict in `CHANGELOG.md` and `plugin.json` |
 | `tools/release.py` | Write the release section of a version bump, and the notes of the GitHub release |
 | `tools/eval_results.py` | Read the result files and the traces of eval runs |
 | `tools/wsl/` | Run the unit suite and eval runs in WSL2 from Git Bash on Windows |
 
-Each Python script needs Python 3.7 or later and uses only the standard library. Run it with `python3 -I` from the repository root. Each shell script runs in Bash. Run each script with `--help` for its options, its exit codes, and each case in which it refuses to run. The tests are in `tests/test_changelog_merge.py`, `tests/test_eval_results.py`, `tests/test_release.py`, and `tests/test_tools_wsl.py`.
+Each Python script needs Python 3.7 or later. The agent size report also needs PyYAML. Run each Python tool with `python3 -I` from the repository root. Each shell script runs in Bash. Run each script with `--help` for its options, its exit codes, and each case in which it refuses to run. The tests are in `tests/test_changelog_merge.py`, `tests/test_eval_results.py`, `tests/test_release.py`, and `tests/test_tools_wsl.py`.
+
+Use `python3 -I tools/agent_size.py BASE HEAD` to compare two commits. The report counts the UTF-8 bytes of the descriptions and `when_to_use` fields of the skills, agents and commands. It lists each changed `SKILL.md` file with its size at both commits. The pull request summary compares the head with the merge base. A report failure does not block the merge.
 
 The scripts that change files stage nothing. If a script refuses, it prints a line that starts with `STOP` with the reason, and it changes no file. If it cannot write a file, the exit code is 1, and its `RESULT` line gives the count of the written files.
 
@@ -93,7 +97,7 @@ To run the whole unit suite of a committed branch, run this in Git Bash:
 bash tools/wsl/unit-tests.sh /c/path/to/clone my-branch
 ```
 
-The script clones the branch into a new folder and runs `python3 -m unittest discover -s tests -v` there. It uses the newest release of the simple-english linter, or the release of `--linter-tag`. Put each option before the two arguments. The run gets its own `/tmp/plugin-evals` through a private mount, so it does not touch the NuGet folder of an active eval run. If Linux refuses the mount, pass `--no-private-mount`, but only while no eval run is active. The exit code is the exit code of the suite. The script also prints each retry of a .NET scaffold after the CLR crash of issue 261.
+The script clones the branch into a new folder and runs `python3 tools/run_tests.py` there. It uses the newest release of the simple-english linter, or the release of `--linter-tag`. Put each option before the two arguments. The run gets its own `/tmp/plugin-evals` through a private mount, so it does not touch the NuGet folder of an active eval run. If Linux refuses the mount, pass `--no-private-mount`, but only while no eval run is active. The exit code is the exit code of the suite. The script also prints each retry of a .NET scaffold after the CLR crash of issue 261.
 
 To run one command of `tests/evals/compare_versions.py`, run this in Git Bash:
 

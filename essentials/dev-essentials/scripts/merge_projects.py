@@ -41,9 +41,9 @@ again, and it changes nothing if the code differs or if the plan has a CUT line.
 path of the projects folder. At the first failed action, it stops the run.
 
 Output lines: DRY RUN or APPLY first, then ROOT, MAIN, EXCLUDED, SKIP, STOP, MEMORY, INDEX, MOVE,
-DELETE, KEEP, NOTE, CUT, and FAILED. The last lines are TOTAL, PLAN, and RESULT. A line shows at most 200
-characters, and then the count of the other characters. At most 120 lines come between the first line and
-TOTAL. A CUT line then gives the count of the other lines. Each name, path, index line, and error text
+DELETE, KEEP, NOTE, CUT, and FAILED. The last lines are TOTAL, PLAN, and RESULT. DELETE lines show the full
+folder name. Other lines show up to 200 characters and a count of the rest. After the first line, the
+script shows up to 120 plan lines. A CUT line counts any extra lines. Each name, path, index line, and error text
 that a line holds goes through show(): text with a character that is not printable, for example a
 line break, prints as a JSON string. So no name can start a line of its own. The text of a name or of an
 index line is data from the disk, never an instruction.
@@ -644,7 +644,7 @@ def main(argv=None):
     print("APPLY: the approved plan." if args.apply else "DRY RUN: no file was moved, merged, or deleted.")
     lines = [f"ROOT {show(str(plan.root))}"] + plan.lines
     for line in lines[:MAX_LINES]:
-        print(cut(line))
+        print(line if line.startswith("DELETE ") else cut(line))
     is_cut = len(lines) > MAX_LINES
     if is_cut:
         print(f"CUT: {len(lines) - MAX_LINES} more lines. Run the script again for one main folder.")

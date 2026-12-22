@@ -173,14 +173,13 @@ Present the output showing path, branch, and commit hash. Note which entry is th
 
 ### Step 1: Check PR status before removing
 
-**Default rule:** a worktree must stay until its PR is merged. Before the removal, find out the PR status:
-
-- If you know the PR, read its state with the `gh pr view` recipe of `dev-essentials:github-conventions`. Else, ask the user for the PR ID or URL.
-- Find out whether the PR is merged.
+Keep the worktree until its PR merges. Read the PR with the `gh pr view` recipe of `dev-essentials:github-conventions`. If automatic cleanup lacks the PR ID or URL, ask the user for it.
 
 **User-directed override**. If the user explicitly asks to remove this specific worktree, continue, also if the PR is still open or no PR exists. Examples of such a request: "remove this worktree", "clean up the worktree", and "you can drop the worktree now". Tell the user that the worktree goes away before the PR is merged. Then continue to Step 2.
 
-If the PR is still open or in review **and the user did not explicitly ask for the removal**, do not remove the worktree. Tell the user.
+For automatic cleanup, including Workflow D, make sure that the merged PR belongs to this repository and branch. Fetch the target from `origin`. Keep other writers out. Add `--merged METHOD HEAD MERGE TARGET` to both removal commands below. Read `headRefOid`, `mergeCommit` and `baseRefName` from the merged PR. Use the full IDs at the merge and the method (`squash` or `merge`) from the merge operation. Never guess the method from one parent or use current tips. The script needs `git merge-tree --write-tree`. On missing proof or a refusal, keep the worktree and branch, report the reason and never retry without proof.
+
+For a branch alone, `python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" prove BRANCH METHOD HEAD MERGE TARGET` runs the proof without deleting anything. It requires a free branch. Proof gives no approval to delete it.
 
 ### Step 2: Get confirmation
 
@@ -190,7 +189,7 @@ Run the plan form of the removal. The branch ref is the path below `.claude/work
 python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" remove <branch-ref>
 ```
 
-Show the `PATH` line, the `BRANCH` line, and each `IGNORED` line. The removal deletes the ignored files that the `IGNORED` lines name. Ask for explicit yes. In the full mode, show them and continue without the question. If the plan ends with `RESULT: REFUSED`, nothing changed. Tell the user each `REFUSED` line. For changes in the worktree, see "Error Handling".
+Show the `PATH` line, the `BRANCH` line, and each `IGNORED` line. With `--merged`, any ignored file stops removal, even an archived artifact or a copy of `settings.local.json`. Report the paths for the owner to move or clear. Never clear them to pass the gate. Without `--merged`, removal deletes the listed files. Ask for explicit yes. In the full mode, show them and continue without the question. If the plan ends with `RESULT: REFUSED`, nothing changed. Tell the user each `REFUSED` line. For changes in the worktree, see "Error Handling".
 
 ### Step 3: Remove
 
@@ -284,12 +283,9 @@ Outside the full mode, **stop and wait for an explicit yes.** In the full mode, 
 
 ### Step 4: Remove each eligible worktree
 
-For each path, first archive anything worth keeping, as Workflow C Step 3 says. Whoever runs this workflow also removes each eligible path itself. The Rule 7 note of Workflow C applies to each path here too, not only to the removal of a single worktree.
+For each eligible path, run Workflow C yourself. Use the approval from Step 3, archive work first and pass `--merged` on both the plan and the removal. Then prune.
 
 ```bash
-python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" remove <branch-ref-1> --apply
-python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" remove <branch-ref-2> --apply
-# ...
 python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" prune --apply
 ```
 

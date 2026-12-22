@@ -149,6 +149,7 @@ class WslCase(ScratchCase):
         self.repo = git_init(self.tmp / "repo")
         self.git("checkout", "-q", "-b", "main")
         self.commit("README.md", "demo\n", "base")
+        self.commit("tools/run_tests.py", (REPO / "tools/run_tests.py").read_text(encoding="utf-8"), "test runner")
         self.git("checkout", "-q", "-b", "work/one")
         self.commit("tests/test_ok.py", "import unittest\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n"
                     "        pass\n", "a passing test")
@@ -221,12 +222,19 @@ class UnitTestsTests(WslCase):
         self.assertIn("HEAD: ", out)
         self.assertIn("a stand-in compare script", out)
         self.assertIn("LINTER: v9.9.9", out)
+        self.assertIn("Ran 2, passed 2, skipped 0", out)
         self.assertIn("\nOK\n", out)
         clones = self.tools / "test-clones"
         self.assertEqual([p.suffix for p in clones.iterdir()], [".log"], "the clone is gone, the log stays")
         self.assertEqual(list((self.tools / "bundles").iterdir()), [], "the runner removes its bundle")
         self.assertFalse((self.tools / "nuget-private").exists(), "no private mount")
         self.assertIn(" -e bash -lc bash ", self.log.read_text(encoding="utf-8"))
+
+    def test_branch_before_the_runner_gives_a_reason(self):
+        self.git("branch", "older", "main^")
+        out = self.script("unit-tests.sh", "--linter-tag", "v9.9.9", self.repo, "older", code=3)
+        self.assertIn("STOP: the branch lacks tools/run_tests.py", out)
+        self.assertFalse(any((self.tools / "test-clones").iterdir()))
 
     def test_failed_suite_gives_its_exit_code(self):
         out = self.script("unit-tests.sh", "--linter-tag", "v9.9.9", "--no-private-mount", self.repo, "bad", code=1)

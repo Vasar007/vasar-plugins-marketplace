@@ -36,7 +36,7 @@ If the request names a source, skip this step.
 
 1. Search the official places of the subject first, then each catalog that the project names, then the web.
 2. Pick by real use: an official place, a known author, or many users. Prefer a source with a method, such as steps, a stop rule, or a record format, over a short prompt. Skip a copy or a fork of a source that you picked.
-3. Stop at the cap, or after a search that finds no new source.
+3. Select from catalog descriptions first. Every source whose contents you open counts toward the cap, even during selection. Stop at the cap or after a search that finds no new source.
 4. List each found source that you do not read, with the reason. The report of the run holds the list.
 
 ## 3. Get the material
@@ -48,7 +48,7 @@ If the request names a source, skip this step.
 
 Each reader does this step on the page of its source. Do it yourself only for a source that you read yourself.
 
-Give each point of a source an ID and one verdict:
+List the IDs of all points before you judge them. Each reader returns this list with the page. Give each point one verdict:
 
 - `already there`: the project does it. Cite the file and the line.
 - `no change`: the point does not fit the goal, or no user of the project meets its problem. Give the reason.
@@ -56,7 +56,15 @@ Give each point of a source an ID and one verdict:
 
 ## 5. Record
 
-Make sure that each source has one page in the folder of the pages, in the form of `references/page-format.md`. For a change goal, make sure that the license of each page agrees with your license read of step 3. If it does not, correct the page. Write the page of each source that you read yourself. Update the list of sources. For a run with two or more sources, or with step 2, also write one report of the run. Its file is `<goal slug>-report.md` in the folder of the pages, or the file that the request names. The slug is a short kebab-case form of the goal line. The report lists the sources, the candidates of each source, each found source that the run did not read, and what is not proven.
+Write the pages for the sources you read yourself. For each page, run this command with Python 3.8 or later. Take the IDs from Step 4, never from the finished table. Fix errors and run it again. If the shell or Python is unavailable, compare the IDs, verdicts and citations yourself and report that limit.
+
+```bash
+python3 -I "${CLAUDE_SKILL_DIR}/scripts/check_page.py" <page> <IDs...> --root <project-folder>
+```
+
+For `already there`, cite at least one file and line in the project. Repeat `--root` for another project in scope. Review other references, claims and measurements yourself. Keep external evidence.
+
+Make sure that each source has one page in the folder of the pages, in the form of `references/page-format.md`. For a change goal, make sure that the license of each page agrees with your license read of step 3. If it does not, correct the page. Update the list of sources. For a run with two or more sources, or with step 2, also write one report of the run. Its file is `<goal slug>-report.md` in the folder of the pages, or the file that the request names. The slug is a short kebab-case form of the goal line. The report lists the sources, the candidates of each source, each found source that the run did not read, and what is not proven.
 
 ## 6. Hand off
 

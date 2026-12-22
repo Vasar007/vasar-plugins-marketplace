@@ -29,7 +29,15 @@ Subcommands:
          not track it, git ignores it in the new worktree, and the new worktree has no such file.
       With --plan, do step 1 and step 2 only: print the plan and change nothing. A missing ignore rule
       then gives an IGNORE line and no refusal.
-  remove <branch> [--apply]
+  prove <branch> <method> <head> <merge> <target>
+      For a local branch that no worktree uses, prove a squash or regular merge. Do not delete the branch.
+      First confirm the merged PR, its repository and branches on the host. Fetch the target from origin.
+      Give the method (squash or merge) and both full commit IDs from the merge record, never from current tips.
+      The proof needs git merge-tree --write-tree. It reads origin and replays the merge against its first
+      parent in a temporary object store. Keep other writers out until cleanup ends.
+  remove <branch> [--merged METHOD HEAD MERGE TARGET] [--apply]
+      For cleanup after a merge, use --merged with the same evidence as prove. Require the exact worktree,
+      branch and head, with no pending operation or ignored files. Keep --merged on the run with --apply.
       Without --apply, print the plan and change nothing. With --apply, run "git worktree remove <path>".
       It refuses a folder that git does not list, a locked worktree, a worktree with a change or an
       untracked file, a tracked file with the flag skip-worktree or assume-unchanged, another worktree
@@ -75,6 +83,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REMOTE = "origin"
@@ -121,13 +130,17 @@ def emit_all(kind, items):
         emit(f"{kind} ... {len(items) - MAX_PATHS} more")
 
 
-def git_result(cwd, *args, data=None):
+def git_result(cwd, *args, data=None, environment=None):
     """Run git with no terminal prompt. Return its exit code, its stdout, and its stderr as one line.
 
     Git gets the bytes of data as its input, or no input. A command that talks to the remote gets REMOTE_SECONDS. After that time, git stops, and the exit code is 124.
     Git also stops an http transfer that gets no data for that time. The output of git is in English.
     """
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", LC_ALL="C", LANGUAGE="C")
+    if args[0] == "status":
+        env["GIT_OPTIONAL_LOCKS"] = "0"
+    if environment:
+        env.update(environment)
     seconds = REMOTE_SECONDS if args[0] in REMOTE_COMMANDS else None
     if seconds is not None:
         # On Windows, the http helper of git holds the pipes, so the timeout alone does not end the wait.
@@ -582,7 +595,8 @@ def create(repo, args):
 
 def changes(path, *extra):
     """The status entries of a worktree, as git status --porcelain prints them, without the NUL ends."""
-    out = git(path, "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=normal", *extra)
+    out = git(path, "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=normal",
+              "--ignore-submodules=none", *extra)
     return [entry for entry in out.split("\0") if entry]
 
 
@@ -632,6 +646,107 @@ def inner_git_entries(path):
     return found, unread
 
 
+def prove_merge(repo, ref, method, head, merged, target):
+    """Compare the supplied merge record with the fetched history and the current remote refs."""
+    check_branch(repo, ref, "the source")
+    check_branch(repo, target, "the target")
+    if method not in ("merge", "squash") or ref == target:
+        raise Refused("give a merge or squash and two different branches")
+    if not all(re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", oid) for oid in (head, merged)):
+        raise Refused("give both full commit IDs from the merge record")
+    source = f"refs/heads/{ref}"
+    base = f"refs/heads/{target}"
+    tip = git(repo.root, "show-ref", "--hash", "--verify", f"refs/remotes/{REMOTE}/{target}").strip()
+    remote = git(repo.root, "ls-remote", "--symref", REMOTE, "HEAD", source, base).splitlines()
+    defaults = [line.partition("\t")[0] for line in remote if line.startswith("ref: ") and line.endswith("\tHEAD")]
+    if len(defaults) != 1 or not defaults[0].startswith("ref: refs/heads/") or defaults[0] == f"ref: {source}":
+        raise Refused("the default branch is unknown or matches the source")
+    if [line for line in remote if line.endswith("\t" + base)] != [f"{tip}\t{base}"]:
+        raise Refused("the remote target differs from the fetched target")
+    if [line for line in remote if line.endswith("\t" + source)] not in ([], [f"{head}\t{source}"]):
+        raise Refused("the remote branch differs from the merged head")
+    if git_result(repo.root, "--no-replace-objects", "merge-base", "--is-ancestor", merged, tip)[0]:
+        raise Refused("cannot prove that the target contains the merge commit")
+    record = git(repo.root, "--no-replace-objects", "log", "--no-show-signature", "-1",
+                 "--format=%H %T %P", merged).split()
+    if len(record) < 3 or record[0] != merged or record[3:] != ([head] if method == "merge" else []):
+        raise Refused("the parents differ from the merge record")
+    _, expected, first_parent, *_ = record
+    with tempfile.TemporaryDirectory() as objects:
+        store = {"GIT_OBJECT_DIRECTORY": objects, "GIT_ALTERNATE_OBJECT_DIRECTORIES": str(repo.common / "objects")}
+        code, tree, err = git_result(repo.root, "--no-replace-objects", "merge-tree", "--write-tree",
+                                     first_parent, head, environment=store)
+    if code or tree.splitlines() != [expected]:
+        raise Refused(f"cannot reproduce the merge tree from the first parent and head. {err}")
+    if git(repo.root, "show-ref", "--hash", "--verify", source).strip() != head:
+        raise Refused("the local branch differs from the merged head")
+
+
+def refuse_pending_branch(repo, ref):
+    """A detached worktree can still use a branch during a bisect or a rebase."""
+    linked = repo.common / "worktrees"
+    branch = f"refs/heads/{ref}"
+    try:
+        folders = [repo.common]
+        if "worktrees" in os.listdir(repo.common):
+            folders.extend(linked.iterdir())
+        for folder in folders:
+            entries = set(os.listdir(folder))
+            if entries.intersection({"BISECT_LOG", "BISECT_START"}):
+                start = (folder / "BISECT_START").read_text(encoding="utf-8").rstrip("\n")
+                if not start or start in (ref, branch):
+                    raise Refused("a bisect may still use this branch")
+            for backend in {"rebase-apply", "rebase-merge"}.intersection(entries):
+                state = folder / backend
+                files = set(os.listdir(state))
+                if backend == "rebase-apply" and "applying" in files and "head-name" not in files:
+                    continue
+                name = (state / "head-name").read_text(encoding="utf-8").rstrip("\n")
+                if name.startswith("refs/heads/"):
+                    check_branch(repo, name[len("refs/heads/"):], "the branch of a rebase")
+                elif name != "detached HEAD":
+                    raise Refused("cannot identify the branch of a rebase in progress")
+                if name == branch:
+                    raise Refused("a rebase still uses this branch")
+                if "update-refs" in files:
+                    # Each update holds the ref and two object IDs on separate lines.
+                    lines = (state / "update-refs").read_text(encoding="utf-8").splitlines()
+                    if len(lines) % 3 or not all(line.startswith("refs/") for line in lines[::3]):
+                        raise Refused("incomplete rebase updates")
+                    if branch in lines[::3]:
+                        raise Refused("a rebase plans to update this branch")
+    except (OSError, UnicodeError) as error:
+        raise Refused(f"cannot read the bisect or rebase state. {error}") from error
+
+
+def prove(repo, args):
+    prove_merge(repo, args.ref, args.method, args.head, args.merge, args.target)
+    path = repo.path_of(args.ref)
+    if os.path.lexists(path) or any(entry.branch == f"refs/heads/{args.ref}" or norm(entry.path) == norm(path)
+                                    for entry in repo.entries()):
+        raise Refused("a worktree still uses the branch or its path remains")
+    refuse_pending_branch(repo, args.ref)
+    emit(f"RESULT: PROVED. {args.head} matches {args.merge}. The branch stays.")
+    return 0
+
+
+def merged_worktree(repo, path, ref, head):
+    branch = f"refs/heads/{ref}"
+    matches = [item for item in repo.entries() if item.branch == branch or norm(item.path) == norm(path)]
+    if (len(matches) != 1 or matches[0].branch != branch or matches[0].head != head
+            or matches[0].path != path or not path.is_dir() or path.resolve() != path
+            or matches[0].locked is not None or matches[0].prunable is not None):
+        raise Refused("expected one unlocked worktree at the original path with the merged branch and head")
+    metadata = Path(git(path, "rev-parse", "--absolute-git-dir").rstrip("\n"))
+    if (not inside(metadata, repo.common / "worktrees") or git(path, "symbolic-ref", "HEAD").strip() != branch
+            or git(path, "rev-parse", "--verify", "HEAD").strip() != head):
+        raise Refused("the worktree no longer belongs to this branch")
+    pending = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_START", "sequencer",
+               "rebase-merge", "rebase-apply", "index.lock")
+    if any(os.path.lexists(metadata / name) for name in pending):
+        raise Refused("a git operation is in progress")
+
+
 def remove(repo, args):
     emit("MODE REMOVE APPLY" if args.apply else "MODE REMOVE PLAN: nothing changes")
     emit(f"REPO {show(str(repo.root))}")
@@ -648,6 +763,9 @@ def remove(repo, args):
     branch = entry.branch[len("refs/heads/"):] if entry.branch and entry.branch.startswith("refs/heads/") else None
     emit(f"BRANCH {show(branch) if branch else 'none (detached HEAD)'}")
     emit(f"HEAD {short(entry.head)}")
+    if args.merged:
+        prove_merge(repo, ref, *args.merged)
+        merged_worktree(repo, path, ref, args.merged[1])
     refusals = []
     if entry.locked is not None:
         refusals.append(f"the worktree is locked ({show(entry.locked) or 'no reason'}). Run git worktree unlock first")
@@ -678,6 +796,8 @@ def remove(repo, args):
                             "git update-index --no-skip-worktree --no-assume-unchanged <file>")
         ignored = [entry[3:] for entry in changes(path, "--ignored=matching") if entry.startswith("!! ")]
         emit_all("IGNORED", ignored)
+        if args.merged and ignored:
+            refusals.append("move the ignored files out before cleanup after a merge")
         found, unread = inner_git_entries(path)
         for folder in [folder for folder in found if norm(path / folder) not in listed_inside][:MAX_PATHS]:
             refusals.append(f"the folder {show(folder)} is a git repository or a worktree inside this worktree. "
@@ -694,6 +814,10 @@ def remove(repo, args):
     if not args.apply:
         emit("RESULT: READY. Nothing changed. Run again with the same arguments and --apply.")
         return 0
+    if args.merged:
+        if changes(path, "--ignored=matching") or hidden_files(path) or any(inner_git_entries(path)):
+            raise Refused("the worktree changed during inspection. Read the removal plan again")
+        merged_worktree(repo, path, ref, args.merged[1])
     code, _, err = git_result(repo.root, "worktree", "remove", str(path))
     if code != 0:
         emit(f"FAILED git worktree remove: {err}")
@@ -770,7 +894,7 @@ def parse_args(argv):
                         help="a folder of the repository (default: the current folder)")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                      allow_abbrev=False)
-    commands = parser.add_subparsers(dest="command", metavar="{create,remove,prune}")
+    commands = parser.add_subparsers(dest="command")
     commands.required = True
     make = commands.add_parser("create", parents=[common], allow_abbrev=False,
                                help="make the worktree of a branch and bootstrap it")
@@ -780,9 +904,18 @@ def parse_args(argv):
     make.add_argument("--add-exclude", action="store_true",
                       help="if no git rule ignores .claude/worktrees/, add it to the local exclude file of git")
     make.add_argument("--plan", action="store_true", help="print the plan only, and change nothing")
+    proof = commands.add_parser("prove", parents=[common], allow_abbrev=False,
+                                help="prove a merge for a branch outside all worktrees. Delete nothing")
+    proof.add_argument("ref", metavar="BRANCH")
+    proof.add_argument("method", choices=("squash", "merge"))
+    proof.add_argument("head", metavar="HEAD")
+    proof.add_argument("merge", metavar="MERGE")
+    proof.add_argument("target", metavar="TARGET")
     drop = commands.add_parser("remove", parents=[common], allow_abbrev=False,
                                help="remove the worktree of a branch. Without --apply, print the plan only")
     drop.add_argument("ref", metavar="BRANCH", help="the full branch name of the worktree")
+    drop.add_argument("--merged", nargs=4, metavar=("METHOD", "HEAD", "MERGE", "TARGET"),
+                      help="require the merge proof and an exact match of the worktree")
     drop.add_argument("--apply", action="store_true", help="remove. Without it, the script prints the plan only.")
     clean = commands.add_parser("prune", parents=[common], allow_abbrev=False,
                                 help="prune the git data of worktrees whose folder is gone. "
@@ -796,7 +929,7 @@ def execute(args):
     try:
         check_git()
         repo = Repo(Path(args.repo))
-        return {"create": create, "remove": remove, "prune": prune}[args.command](repo, args)
+        return {"create": create, "remove": remove, "prove": prove, "prune": prune}[args.command](repo, args)
     except Stop as error:
         print(f"error: {error}"[:LINE_CHARS], file=sys.stderr)
         return 2
