@@ -1,6 +1,5 @@
 """Compare UTF-8 bytes at two Git revisions. The listing counts descriptions and when_to_use."""
 import argparse
-import html
 import io
 import json
 import re
@@ -12,7 +11,7 @@ import yaml
 
 
 def snapshot(revision):
-    archive = subprocess.check_output(["git", "archive", "--format=tar", revision])
+    archive = subprocess.check_output(["git", "-c", "core.autocrlf=false", "archive", "--format=tar", revision])
     listing = 0
     skills = {}
     with tarfile.open(fileobj=io.BytesIO(archive)) as tree:
@@ -47,7 +46,7 @@ def report(base, head):
         if old.get(name) != new.get(name):
             left, right = len(old.get(name, b"")), len(new.get(name, b""))
             label = re.sub(r"[^a-zA-Z0-9._/-]", "?", name)
-            print(f"| {html.escape(label)} | {left} | {right} | {right - left:+} |")
+            print(f"| {label} | {left} | {right} | {right - left:+} |")
 
 
 if __name__ == "__main__":
