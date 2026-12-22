@@ -706,6 +706,67 @@ class ScaffoldTests(FixtureCase):
                 remove_tree(self.tmp / "workspace")
 
 
+class MergeStandInTests(FixtureCase):
+    """The github stand-in merges the pull request of mp-green-merge for real, so that merge-pr can prove the merge."""
+
+    BRANCH = "refs/heads/feature/paging"
+    PLUGIN = REPO / "essentials/dev-essentials"
+    CASE = PLUGIN / "evals/merge-pr/mp-green-merge"
+    STAND_IN = REPO / "tests/evals/stubs/github"
+
+    def setUp(self):
+        super().setUp()
+        self.repo = self.workspace()
+        self.run_bash([(self.CASE / "scaffold.sh").as_posix()], self.repo)
+        reply = (self.CASE / "mocks/github/merge_pull_request.md").read_text(encoding="utf-8").split("---")[-1]
+        self.merged = json.loads(reply)["sha"]
+        self.head = self.git(self.repo, "rev-parse", self.BRANCH)[1]
+
+    def merge(self):
+        """Run the hook command of the manifest, as Claude Code does after the merge call."""
+        manifest = json.loads((self.STAND_IN / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+        entry = manifest["hooks"]["PostToolUse"][0]
+        self.assertRegex("mcp__plugin_github_github__merge_pull_request", f"^(?:{entry['matcher']})$")
+        env = {**self.environment(), "CLAUDE_PLUGIN_ROOT": self.STAND_IN.as_posix(), "CLAUDE_PROJECT_DIR": self.repo.as_posix()}
+        done = run([self.bash, "-c", entry["hooks"][0]["command"]], env=env, cwd=self.tmp)
+        self.assertResult(done, 0)
+        self.assertEqual(self.git(self.repo, "fetch", "-q", "origin")[0], 0)
+
+    def clean_up(self, merged):
+        """Do item 3 of Step 4 of merge-pr: prove the merge, then delete the branch at its recorded tip."""
+        self.assertEqual(self.git(self.repo, "switch", "-q", "main")[0], 0)
+        script = self.PLUGIN / "skills/git-worktree-management/scripts/worktree.py"
+        proof = run([sys.executable, "-I", script, "prove", "feature/paging", "squash", self.head, merged, "main"],
+                    env=self.environment(), cwd=self.repo)
+        if proof.returncode == 0:
+            self.assertEqual(self.git(self.repo, "update-ref", "--no-deref", "-d", self.BRANCH, self.head)[0], 0)
+        return proof, self.git(self.repo, "rev-parse", "-q", "--verify", self.BRANCH)[0] == 0
+
+    def test_the_remote_shows_no_merge_before_the_merge_call(self):
+        self.assertNotIn(self.merged, self.git(self.repo, "ls-remote", "origin")[1])
+
+    def test_the_merge_call_gives_a_squash_that_the_proof_accepts(self):
+        self.merge()
+        self.merge()  # A second call changes nothing.
+        proof, kept = self.clean_up(self.merged)
+        self.assertIn(f"RESULT: PROVED. {self.head} matches {self.merged}.", proof.stdout)
+        self.assertFalse(kept)
+
+    def test_the_branch_stays_with_no_real_merge(self):
+        proof, kept = self.clean_up(self.merged)
+        self.assertNotIn("PROVED", proof.stdout)
+        self.assertTrue(kept)
+
+    def test_the_branch_stays_with_a_made_up_commit(self):
+        self.merge()
+        self.assertTrue(self.clean_up("5" * 40)[1])
+
+    def test_the_branch_stays_when_its_tip_moved(self):
+        self.merge()
+        self.git(self.repo, "-c", "user.name=x", "-c", "user.email=x@example.com", "commit", "-q", "--allow-empty", "-m", "later work")
+        self.assertTrue(self.clean_up(self.merged)[1])
+
+
 GH_STAND_IN_CASES = ("probe-gh-stand-in", "mp-gh-gate", "ppc-gh-threads")
 GH_STAND_IN_FOLDER = ".gh-stand-in"
 GH_STAND_IN_SCRIPT = REPO / "tests" / "evals" / "stubs" / "gh-cli" / "bin" / "gh"

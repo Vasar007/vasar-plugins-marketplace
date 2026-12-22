@@ -16,6 +16,11 @@ The other numbers in a heading are plugin versions.
 - `merge-pr` and `process-pr-comments` now share a reader for pull request data. If a page is missing or the head changes, the reader stops.
 - Before local branch cleanup, `merge-pr` now requires proof of the merge and the exact branch tip.
 
+### Changed in the tests
+
+- The merge of the case `mp-green-merge` creates a real squash commit on its disposable remote. So the run can prove the merge.
+- Eight graders accept more correct runs. They know the new reader, a test file from a shell command, a reviewer that reads its brief from a file, and a question with its options on the next line.
+
 ## dev-essentials 8.3.1, dotnet-backend-dev 1.8.8, meetings 0.1.1, kb 0.8.2 in release [9.3.1] - 2026-12-22
 
 Small contradictions and old values in the skill texts are gone.

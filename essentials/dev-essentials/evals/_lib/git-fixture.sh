@@ -4,6 +4,7 @@
 # fixture_init, fixture_commit, fixture_write: build a repo in the current folder.
 # fixture_remote_init: add a bare remote at .remote/origin.git inside the workspace. The remote URL is an absolute path.
 # fixture_publish: push every branch, then turn on the reflogs that the graders read.
+# fixture_squash_on_merge: prepare the squash commit that the remote gets when the run merges the pull request.
 # fixture_record_head: after each commit of the run, save the committed text of a file for the graders.
 # fixture_notes_folder: name notes/ as the notes folder in CLAUDE.md, and commit it.
 # fixture_move_git_dir: move the git folder to .repo-git, so that git can make a worktree in a sandboxed run.
@@ -85,6 +86,21 @@ fixture_publish() {
         printf 'done\n'
     } > "$hook"
     chmod +x "$hook"
+}
+
+# fixture_squash_on_merge <branch> <subject>
+# Call it after fixture_publish. It stores the squash commit of the branch in the remote, but no ref shows it yet.
+# The hook of the github stand-in moves main to it after the mocked merge call. Fixed dates give the same ID in each run,
+# so the static reply of the mock can name it.
+fixture_squash_on_merge() {
+    local base squash
+    FIXTURE_CLOCK=$((FIXTURE_CLOCK + FIXTURE_CLOCK_STEP))
+    base=$(git rev-parse refs/heads/main)
+    squash=$(GIT_AUTHOR_DATE="$FIXTURE_CLOCK +0000" GIT_COMMITTER_DATE="$FIXTURE_CLOCK +0000" \
+        git commit-tree "refs/heads/$1^{tree}" -p "$base" -m "fixture: $2")
+    git push -q origin "$squash:refs/fixture/squash"
+    git -C .remote/origin.git update-ref -d refs/fixture/squash
+    printf '%s %s\n' "$squash" "$base" > .remote/origin.git/fixture-squash
 }
 
 # fixture_record_head <path> ...
