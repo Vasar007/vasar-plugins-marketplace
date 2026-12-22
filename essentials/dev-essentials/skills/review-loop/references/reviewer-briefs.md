@@ -60,6 +60,12 @@ With `--reviewer dual`, both reviewers get the same scope. Replace the focus lis
 ```markdown
 # Review by AI Agent (Round-<N>): <target>
 
+## Description
+
+<your impression of the target, in 100 to 200 characters>
+
+## Summary table
+
 | # | Severity | Type | File:Line(s) | What is wrong | Suggested direction |
 |---|----------|------|--------------|---------------|---------------------|
 | 1 | High | Bug | <file>:<line> | <one short sentence> | <a few words> |
@@ -78,6 +84,10 @@ With `--reviewer dual`, both reviewers get the same scope. Replace the focus lis
 - Must fix before merge: <numbers>
 - Acceptable risks: <numbers>
 - Needs discussion: <numbers>
+
+## Final verdict
+
+<one of: ✅ Approve | ✅➕ Approve with suggestions | 🕒 Wait for author | ❌ Reject>
 
 Review made by `<MODEL>`
 ```

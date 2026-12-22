@@ -17,6 +17,8 @@ Choose what goes to a subagent, its model, and its brief. Then check the result.
 | **Haiku** | Mechanical work with no judgment: a lookup, an extraction, a post of finished text. |
 | **Fable** | Only the top of the ladder below. |
 
+**Plan on Opus, execute on Sonnet.** For each task, the plan names the paths, the anchors (`path:line`), and the key signatures, so that the executor does not search again.
+
 **The choice of the user wins** over this table, over the ladder, and over the defaults of each skill. Never correct a model that the user set for the session.
 
 **The ladder: effort, then model.** A model and an effort that a skill names are the start for that step. A step falls short in two cases. First, its self-test (the check that the brief names) fails, and it fails again after one resume with the error lines. Second, its reviewer reports a finding that blocks the merge. Then run the step again one effort level higher, up to `high`. If it falls short there too, move it one model up at `medium`: Haiku, Sonnet, Opus, Fable. Each new level gets one resume again. After three moves, or at Fable at `high`, stop, and report the step. A move from `low` to `medium` does not count. Say each move in one line.
