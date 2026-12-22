@@ -158,7 +158,7 @@ If Task Comment #1 is not posted yet, post it first. If `taskComments.preFinaliz
 - The added or updated tests, and the latest test status
 - The documentation updates
 - The results of the code review and the security review, or a note that the run skipped one
-- That the commit, the push, and the pull request come next
+- The steps that are left, such as the push and the pull request
 
 ### Step 9: Finalization + PR
 

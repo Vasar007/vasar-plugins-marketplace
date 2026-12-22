@@ -152,11 +152,11 @@ If two files disagree, or the repository has more than one manifest, take the co
 
 For a spec or a documentation file, run the validator that the instructions files name. With no validator, skip this phase, and say so.
 
-A green run has exit code 0 for each command, at least one passed test, and no failed test. An output filter must not hide the exit code. For .NET, use the filters of `dev-essentials:dotnet-build-test`. For a run of more than 10 minutes, dispatch the agent type `dev-essentials:test-runner`. Give it the absolute path of the work tree, the commands, the expected time, and the test filter or the words "run the whole suite".
+A green run has exit code 0 for each command and no failed test. If it has a test command, it also has at least one passed test. An output filter must not hide the exit code. For .NET, use the filters of `dev-essentials:dotnet-build-test`. For a run of more than 10 minutes, dispatch the agent type `dev-essentials:test-runner`. Give it the absolute path of the work tree, the commands, the expected time, and the test filter or the words "run the whole suite".
 
 If a run is not green:
 
-- If this cycle has fixes to commit, do Phase 7 first. Then read `references/failure-check.md`, and do the check. It decides with a run, not with a guess, whether the fixes caused the failure.
+- If this cycle has fixes to commit, do Phase 7 first. If a test command passed no test but no command failed, end with `stop-blocked`. Else read `references/failure-check.md`, and do the check. It decides with a run, not with a guess, whether the fixes caused the failure.
 - With no fix commit in this cycle, do no check and no fix. Report the failure, and end with `stop-blocked`.
 
 ## Phase 7: commit
