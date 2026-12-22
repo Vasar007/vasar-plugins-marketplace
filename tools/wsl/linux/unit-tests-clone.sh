@@ -36,9 +36,9 @@ if [ "$private" = yes ]; then
     nuget=$tools/nuget-private
     mkdir -p "$nuget"
     unshare -r -m bash -c 'mkdir -p /tmp/plugin-evals && mount --bind "$1" /tmp/plugin-evals && cd "$2" &&
-        python3 -m unittest discover -s tests -v' sh "$nuget" "$clone" < /dev/null > "$log" 2>&1 || status=$?
+        python3 tools/run_tests.py' sh "$nuget" "$clone" < /dev/null > "$log" 2>&1 || status=$?
 else
-    (cd "$clone" && python3 -m unittest discover -s tests -v) < /dev/null > "$log" 2>&1 || status=$?
+    (cd "$clone" && python3 tools/run_tests.py) < /dev/null > "$log" 2>&1 || status=$?
 fi
 echo "FULL LOG: $log"
 grep -E '^(FAIL|ERROR):|\.\.\. skipped |Retry of [^:]*: dotnet crashed' "$log" || true
