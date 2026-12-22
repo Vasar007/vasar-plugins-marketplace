@@ -24,7 +24,7 @@ Step 3 pushes to `origin`, so only the repository of `origin` holds the branch o
 
 If the request names no repository, and no remote of the clone is on `github.com`, ask no question, and do no step. The finish report says which steps did not run, and why. This holds in every mode.
 
-These cases are hard stop 6 of `dev-essentials:work-modes`. Ask the user, and do no step before the answer:
+These cases are hard stop 6 of `dev-essentials:work-modes`. A repository name in the request does not end the stop. Look at each remote with `git remote -v`. Ask the user, and do no step before the answer:
 
 - Another remote of the clone names a repository on `github.com`, for example the `upstream` remote of a fork.
 - The request names a repository, and `origin` names another repository on `github.com`.
@@ -76,7 +76,7 @@ A failed step is hard stop 5 of `dev-essentials:work-modes`. Ask no question. Re
 
 ## Resume
 
-The user can ask a workflow to finish an earlier run. The request names the report of that run, or its branch. Then skip the other steps of the workflow. Check out that branch, or work in the worktree that holds it (`git worktree list`). Do the steps of this file from step 1. Take the report of the earlier run from a file or from this conversation. It must give the verdict of each review loop and the head commit at the end of that run. The head of the branch must be that commit. If a fact is missing, or no report exists, or the head differs, do no step. Outside the full mode, ask the user (hard stop 6). In the full mode, report the state, and end the run (hard stop 5).
+The user can ask a workflow to finish an earlier run. The request names the report of that run, or its branch. Then skip the other steps of the workflow. Check out that branch, or work in the worktree that holds it (`git worktree list`). Do the section "The repository" first, and then the steps of this file from step 1. Take the report of the earlier run from a file or from this conversation. It must give the verdict of each review loop and the head commit at the end of that run. The head of the branch must be that commit. If a fact is missing, or no report exists, or the head differs, do no step. Outside the full mode, ask the user (hard stop 6). In the full mode, report the state, and end the run (hard stop 5).
 
 ## The finish report
 
