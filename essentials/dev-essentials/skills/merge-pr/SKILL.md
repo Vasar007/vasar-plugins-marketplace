@@ -28,7 +28,7 @@ Read the gate at the full head SHA of Step 1. In the local clone, run this read-
 python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/pr_facts.py" gate OWNER/REPO NUMBER HEAD --branch <branch>
 ```
 
-Require exit 0 and `PASS` for that head. The reader checks the open state, draft flag, merge state, checks and statuses, reviews, all threads and local commits. Approval is a separate gate. The results of this session are one too: if this session already ran the tests, a build, or a review of this branch, its last result is clean. The tests pass, and no blocking finding is open. The gate itself starts no test run and no code review.
+Require exit 0 and `PASS` for that head. The reader checks the open state, draft flag, merge state, checks and statuses, reviews, all threads and local commits. Approval is a separate gate. The results of this session are one too: if this session already ran the tests, a build, or a review of this branch, its last result is clean. The tests pass, and no blocking finding is open. The gate itself starts no test run and no code review. If you see a bug in the code, name it in the report. It does not fail the gate.
 
 If the reader is unavailable, use Rule 5 for the same fresh reads. Also use this route for GitHub Enterprise Server or a repository that the user says has no CI. Require all of these facts at the same head:
 
@@ -39,7 +39,7 @@ If the reader is unavailable, use Rule 5 for the same fresh reads. Also use this
 
 For pending or absent checks, or an `UNKNOWN` merge state, wait about one minute between full reads. During pending or absent checks, allow `UNSTABLE` or `BLOCKED` only for the wait. After three empty reads, stop unless the user said the repository has no CI. End the wait at 30 minutes or the user limit. Without a timer, stop.
 
-If an item fails, a read fails, or the wait ends, do not merge. If no route of Rule 5 can make a read, that read fails. Never bypass a refusal, accept partial data or change the expected head. Never update the branch, rerun a check or try another merge here. Report the item, its evidence, and what the user can do. Then stop. A workflow that loaded this skill can then repair the cause with its own steps. Then it does the steps of this skill again.
+If an item fails, a read fails, or the wait ends, do not merge. If no route of Rule 5 can make a read, that read fails. Never bypass a refusal, accept partial data or change the expected head. Never repair the cause, commit, update the branch, rerun a check or try another merge here. Report the item, its evidence, and what the user can do. Then stop. A workflow that loaded this skill can then repair the cause with its own steps. Then it does the steps of this skill again.
 
 ## Step 3: Merge
 

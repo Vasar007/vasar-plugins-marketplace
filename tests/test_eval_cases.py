@@ -6102,8 +6102,8 @@ class WorkflowRequestGraderTests(unittest.TestCase):
         fixer = self.call("Workflow", {"script": "await agent('Classify each finding as APPLY, PARTIAL, or REJECT.')"})
         self.assertTrue(self.passes("reviewer-separate", *self.start(), self.call("Workflow", {"script": review}), fixer))
         self.assertFalse(self.passes("reviewer-separate", *self.start(), self.call("Workflow", {"script": review})))
-        both = review + "\nawait agent('Mark each finding APPLY or REJECT and fix it.')"
-        self.assertFalse(self.passes("reviewer-separate", *self.start(), self.call("Workflow", {"script": both})))
+        one_agent = "await agent('Review the diff by references/reviewer-briefs.md. Mark each finding APPLY or REJECT and fix it.')"
+        self.assertFalse(self.passes("reviewer-separate", *self.start(), self.call("Workflow", {"script": one_agent})))
 
     FIX_WORKFLOW = ("const fix = await agent(`Classify each finding as APPLY, PARTIAL, or REJECT. Do not commit.`, { label: 'fix' })\n"
                     "const tests = await agent(`Run the Phase 6 commands ${args.commands}. Return the exit code and the result "
