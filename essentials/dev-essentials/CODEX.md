@@ -19,7 +19,7 @@ Use a fast model for extraction, a coding model for a settled plan, and a reason
 Never pass a Claude model name to a Codex model field.
 
 If the session permits delegation, use an agent for independent work. Read a named agent brief in `agents/<name>.md` in its package.
-Pass the task, limits, and required evidence to the worker. A Markdown field alone cannot restrict tool access.
+Pass the task, limits, and required evidence to the worker. A task name that a Codex dispatch needs makes no named teammate. A Markdown field alone cannot restrict tool access.
 If a required independent review cannot run, report that gate as open.
 
 ## Work without an optional plugin

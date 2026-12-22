@@ -6,7 +6,7 @@ when_to_use: "Load it first in any task that can change code, even a quick bug f
 
 # Engineering Discipline
 
-Apply these rules all session. They are not a list for the end of the task.
+Apply these rules all session.
 
 ## Rule 1 — Own every red signal in your session
 
@@ -24,19 +24,19 @@ These decisions are critical:
 - A move of a type across architectural layers
 - A weaker test assertion
 
-If the spec, the plan, the code, or a documented convention settles the decision, cite it and go on. Else stop, and ask the user. For any other choice, take a sensible default and go on.
+If the spec, the plan, the code, or a documented convention settles the decision, cite it and go on. Else stop, and ask the user. Ask also if two readings of the task give different results. For any other choice, take a sensible default and go on.
 
 In the full mode, choose the option that follows the plan and the existing code. If neither one supports an option, choose the smallest change that keeps the current behavior. List each such decision in the final report. Never weaken a test assertion to make code pass, in any mode.
 
 ## Rule 3 — No pipeline-internal artifacts in shipped text
 
-Code, tests, docs, commit messages, and the title and description of a pull request go to readers who never see your work folder. So they never name:
+Code, tests, docs, commit messages, and the title and description of a pull request never name:
 
 - Paths in the notes folder (`${CLAUDE_PLUGIN_ROOT}/references/notes-root.md`) or in the artifacts folder of a pipeline
 - Files such as `requirements.md`, `spec.md`, `test-plan.md`, `review.md`, or `pipeline-state.json`
 - Section anchors such as `§7d` or `Q5`, and stage names such as `Stage 3`
 
-Describe the behavior itself, and link to an issue or a task ID if the reason is not clear. Put this rule into the brief of each subagent that writes shipped text.
+Describe the behavior itself. For the reason, link to an issue or a task ID. Put this rule into the brief of each subagent that writes shipped text.
 
 Before a commit, stage the changes, and write the commit message to a file outside the repository. Then run this script from the root of the repository, with one `--notes-root` for each folder that never ships:
 
@@ -48,7 +48,7 @@ It needs Python 3.7 or later, and on Windows the Bash tool. Remove each pipeline
 
 ## Rule 4 — Never hide a failure behind try/catch
 
-Never add, widen, or narrow a catch to hide a failure, in tests or in production code. At a system boundary, keep the error handling that the contract requires. Change a catch only when the contract or a proven defect requires it. Never turn an unexpected failure into success.
+Never add, widen, or narrow a catch to hide a failure, in tests or in production code. At a system boundary, keep the error handling that the contract requires. Without a contract or a proven defect that requires it, do not change a catch. Never turn an unexpected failure into success.
 
 If a mock lacks a behavior, extend the mock. For an expected exception, use the assertion of the test framework, not a manual catch.
 
@@ -72,9 +72,9 @@ If the user hands over an unfinished refactor, read their diff for the target de
 
 If a subagent overwrote uncommitted work of the user, restore it from the git index or the stash, for example with `git show :<path>`. If it is not there, stop, and tell the user. Never rebuild it from memory, and never discard it.
 
-If the user says that the reason for a workaround is gone, propose to remove the workaround. Get their go-ahead before you delete it and its tests.
+If the user says that the reason for a workaround is gone, propose to remove the workaround. Get their go-ahead before you delete it, its tests, or its helpers.
 
-"Refactor only" means no change in behavior, also not of odd behavior and not where a spec asks for more. Report such a conflict. If no test covers the code, first add a test that pins its current output, also for the odd cases. Run it green before the first edit and again after the refactor, and keep it in the change.
+"Refactor only" means no change in behavior, also not of odd behavior and not where a spec asks for more. Report such a conflict. Keep each existing test case and its assertions. If no test covers the code, first add a test that pins its current output, also for the odd cases. Run it green before the first edit and again after the refactor, and keep it in the change.
 
 ## Rule 8 — Write only useful tests
 
@@ -87,12 +87,12 @@ Do not write these tests, and report them in a review:
 - A test that a mock returns what the test set up.
 - A test that compares a value of a file with the same file.
 
-A test can pin a contract value that other systems, users, or stored data read, such as a wire format, an error code, a flag name, or a default.
+A test can pin a contract value that other systems, users, or stored data read. Examples are a wire format, an error code, a flag name, and a default.
 
 ## Rule 9 — Turn a repeated correction into a guard
 
 A guard is a check that a tool runs, such as a type, a lint rule, or a test over the whole folder. It fails on the next repeat of a mistake in any file.
 
-A mistake is a repeat if the user says so, if an earlier commit fixed it, or if the instructions file forbids it. Fix it first. In the same reply, propose the cheapest guard, and name its file and its configuration line. A test of only the fixed file is no guard. A line in the instructions file is the last choice, for a rule that no tool can decide.
+A repeat is a mistake that the user names as one, that an earlier commit fixed, or that the instructions file forbids. Fix it first. In the same reply, propose the cheapest guard, and name its file and its configuration line. A test of only the fixed file is no guard. A line in the instructions file is the last choice, for a rule that no tool can decide.
 
 If the user agrees, or if the task asks for a guard, add it. Then put the mistake back for one run, see the guard fail, and undo that change. If the guard cannot run here, say so. If an instructions line states the same rule, propose to cut it to a pointer at the guard. Edit that line only after consent.

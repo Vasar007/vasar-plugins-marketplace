@@ -64,7 +64,7 @@ Read `dev-essentials:subagent-orchestration` before the first dispatch. Its rule
 - **One task per commit** in the final stack. Do not merge two tasks into one commit or split one task across two, unless the user asks.
 - **Plan files stay out of commits**. Never stage a plan file of this run, and name the plan paths in the final report. A later reader of the history does not have the plans (`dev-essentials:engineering-discipline` Rule 3). Also, a repo can ignore the plan folder, and then `git add` of a plan file fails.
 - **Own every red signal** from each build or test run in this session (`dev-essentials:engineering-discipline` Rule 1). Never call one "pre-existing", and do not search the history to find out whether it predates the batch.
-- **Decisions**. Ask the user about a critical decision that the plan does not settle, or if two readings give different results. Else take the default that follows the plan and the code, and list it in the report. In the full mode, decide as `dev-essentials:work-modes` says.
+- **Decisions**. Ask the user about a critical decision that the plan does not settle, and about two readings with different results. Else take the default that follows the plan and the code, and list it in the report. In the full mode, decide as `dev-essentials:work-modes` says.
 - The plan files are the source of truth. Keep them up to date as tasks complete.
 
 ## Progress tracking for the user
@@ -101,7 +101,7 @@ Dispatch planners in parallel, one for each task. Each one writes `<--plan-dir>/
 
 Then, for each plan, run `dev-essentials:review-loop` with `target=spec <plan path>`, and fix the plan as the loop decides, with the options of "Review-loop configuration".
 
-Collect the open decisions of all N plans, and each finding that a plan-review fixer did not resolve with confidence. If the list is empty, start Step 3 without a stop. Else, outside the full mode, ask the user all of them in one batch before Step 3. In the full mode, decide each one as "Autonomy" says, write the decision into its plan, and start Step 3. Do not carry ambiguity into the implementation. The plan-review loops run without the routine triage stop. "Review-loop configuration" says which findings still reach the user.
+Collect the open decisions of all N plans, and each finding that a plan-review fixer did not resolve with confidence. If the list is empty, start Step 3 without a stop. Else, outside the full mode, ask the user all of them in one batch before Step 3. In the full mode, decide each one as "Autonomy" says, write the decision into its plan, and start Step 3. The plan-review loops run without the routine triage stop. "Review-loop configuration" says which findings still reach the user.
 
 **Step 2 makes no commit.** The planners and the plan-review loops change only the plan files. The plan files stay out of commits (see "Guardrails"). So each plan-review loop runs `dev-essentials:review-loop` with `--no-commit`, which turns off its Phase 7. The next cycle of that loop reviews the plan file again, as the fix pass changed it.
 

@@ -98,7 +98,7 @@ Before the first step, load `dev-essentials:work-modes` with the `Skill` tool. I
 
 ## Guardrails
 
-- **Decisions**. Ask the user about a critical decision that the plan does not settle, or if two readings give different results. Else take the default that follows the plan and the code, and list it in the report. In the full mode, decide as `dev-essentials:work-modes` says.
+- **Decisions**. Ask the user about a critical decision that the plan does not settle, and about two readings with different results. Else take the default that follows the plan and the code, and list it in the report. In the full mode, decide as `dev-essentials:work-modes` says.
 - Stop after the specified sections. Do not continue into sections that the user did not select.
 - Always save research findings before stopping
 - If implementation reveals plan issues: outside the interactive mode, update the plan for a clear fix, and list the change in the output. If the fix needs a critical decision, follow "Autonomy". In the interactive mode, pause and suggest updates.
