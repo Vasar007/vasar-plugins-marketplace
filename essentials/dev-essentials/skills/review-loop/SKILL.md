@@ -109,7 +109,7 @@ Judge each finding on its merits, never on its label alone. Record `blocking: tr
 - `--skip` defers its severities. It clears no blocker for Phase 8.
 - Some fixes are not clearly safe or in scope: a large refactor, a design decision, or a finding with more than one right answer. Outside the full mode, show the finding and the options, and ask before anyone edits.
 
-Before any edit, write the triage. Outside the interactive mode, it can go into the cycle report, with a status line in chat:
+Before the first edit of a round, write this block in chat. The decision for each finding goes into the cycle report. In the interactive mode, show the decisions too, and wait.
 
 ```text
 Round <N> findings:
