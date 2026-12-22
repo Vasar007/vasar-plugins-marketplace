@@ -26,7 +26,7 @@ git -C "{REPO}". If the branch is not {BRANCH}, stop and reply. Never push, and 
 instructions file (AGENTS.md or CLAUDE.md). Never change a decision on this Settled list:
 {SETTLED}
 Start each claim that you did not prove with "Not proven:", and say where you looked.
-Before you write text, load the skill simple-english:simple-english. If it is not installed, read
+Before you write text, load the skill simple-english:simple-english, and use its Plain mode. If it is not installed, read
 {SKILL_DIR}/../bug-hunt/references/plain-english-fallback.md. Do not reword text of the plan.
 Keep a progress file at {REPORT_DIR}/_optimize-skill-progress-{ROLE}.md with the finished work
 and the next action. If it exists at the start, continue from it. Delete it as your last action.

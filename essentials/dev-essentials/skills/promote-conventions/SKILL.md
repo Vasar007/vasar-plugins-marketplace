@@ -132,8 +132,6 @@ After Phase 7 settles the changes, bump only the `plugin.json` of each affected 
 
 Do not add a second bump in the middle of the run. An earlier ad-hoc promotion in the history of this marketplace did that and had to revert it.
 
-**Restart notice for new entities**. A C-universal or D-scoped promotion authors a new skill, command, or agent. If this run did that, the Phase 10 report must tell the user to restart Claude Code fully. An E-fix-shipped edit does not need the notice. The Phase 10 template in `references/report-templates.md` has the text of the notice.
-
 After the version bump, record the new HEAD SHA of the target marketplace repo, as in Phase 6: `git -C <marketplace-root> rev-parse HEAD`. Call it `<this-run-marketplace-head-sha>`. It is the tip after the bump, so the ancestor check of Precondition A (9c.2) covers every commit of this run: the "Add X" commits, the review-round commits, and the version-bump commit.
 
 ### Phase 9 — Source-side cleanup
@@ -209,7 +207,7 @@ If step 1 fails, or the step 2 answer is not `yes`, all personal entity files of
 
 ### Phase 10 — Report
 
-By default, the report goes to chat. Do not assume that the calling repo has a convention for report files. Write a file only in these cases: `--report=<path>` names one, or the calling repo clearly has its own convention for report files. In that case, propose the path, and ask before you write it. Copy the Phase 10 run report template from `references/report-templates.md`. If a row of "Shipped this run" is a new entity, add the restart notice of Phase 8.
+By default, the report goes to chat. Do not assume that the calling repo has a convention for report files. Write a file only in these cases: `--report=<path>` names one, or the calling repo clearly has its own convention for report files. In that case, propose the path, and ask before you write it. Copy the Phase 10 run report template from `references/report-templates.md`.
 
 ## Cross-references
 

@@ -77,7 +77,7 @@ complete.
 
 ```text
 Before you write any report text, load the skill simple-english:simple-english with the
-Skill tool and follow its document rules. Mark each claim that you did not confirm with
+Skill tool and follow the document rules of its Plain mode. Mark each claim that you did not confirm with
 "Not confirmed:" and say where you looked.
 ```
 

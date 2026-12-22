@@ -154,7 +154,7 @@ Wrap every controller method in `try-catch`. Catch `Exception ex` and return `Se
   - `NotFoundException` → 404 with error body
   - All other exceptions → 503 Service Unavailable with error body
 - **User-Facing Messages**: Use a centralized string resources file for user-facing messages
-- **No Stack Trace Leakage**: The structured error holds the exception message, not the stack trace
+- **No Leak of Internal Details**: The structured error holds a general message from the string resources. It never holds `exception.Message` or the stack trace. If nothing else in the service logs the exception, log it before the return
 
 ### {ServiceName}ControllerBase.ServerException
 
@@ -162,15 +162,16 @@ Wrap every controller method in `try-catch`. Catch `Exception ex` and return `Se
 [NonAction]
 public virtual ServerUnavailableObjectResult ServerException(Exception exception)
 {
+    // Log the exception here if nothing else in the service logs it.
     if (exception is NotFoundException)
     {
         return new ServerUnavailableObjectResult(
-            value: _errorFactory.GetNotFound(exception.Message),
+            value: _errorFactory.GetNotFound(StringResources.NotFoundMessage),
             statusCode: StatusCodes.Status404NotFound
         );
     }
 
-    var error = _errorFactory.GetServiceUnavailable(exception.Message);
+    var error = _errorFactory.GetServiceUnavailable(StringResources.ServiceUnavailableMessage);
     return new ServerUnavailableObjectResult(error);
 }
 ```

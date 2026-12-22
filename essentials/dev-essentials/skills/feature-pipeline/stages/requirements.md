@@ -13,7 +13,7 @@ Look also for what the task does not state, for example broken public contracts,
 
 ## Questions
 
-Rate your confidence, from 0.0 to 1.0, that you can write a complete and correct document. If it is below 0.9, write no file, and return 2 to 6 questions. Never ask what the code or the docs can answer. You cannot ask the user yourself. A demand of the task can break the code, its security, or a rule of the repository. If no clarification settles such a demand, return questions for it too. End with this reply:
+Ask if an answer changes the scope or an acceptance criterion, and neither the code nor the docs settle it. If you have no such question, write the document. If you have one, write no file, because you cannot ask the user yourself. Return at most 6 questions. A demand of the task can break the code, its security, or a rule of the repository. If no clarification settles such a demand, return questions for it too. A reply with questions has this form:
 
 ```text
 QUESTIONS:

@@ -17,8 +17,6 @@ A pause point names a step boundary:
 
 Example: `--stop-after=3.3,3.4,3.5,4`. The user can also ask for a stop during the run. Then stop at the next boundary.
 
-Earlier runs, for planning only: one hunter took about 25 to 60 minutes and 300k to 600k tokens. One verifier part took about 15 to 35 minutes. The auditor took about 10 to 15 minutes.
-
 ## At a pause point
 
 1. Run the structure check of the step, as at any step boundary.

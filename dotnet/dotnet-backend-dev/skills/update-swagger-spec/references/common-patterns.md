@@ -136,7 +136,7 @@ Always include standard error responses. Every operation must document the `500`
 
 ## External Service Clients (OpenAPI YAML)
 
-For external services (for example, a customer-portal API), use YAML format:
+For external services (for example, a customer-portal API), use YAML format. The spec of an external service keeps its own text, with no `[TBD]`:
 
 **File**: for example, `src/Clients/{ProjectName}.{ExternalService}.Client/Spec/ApiDefinition/swagger.yml`
 

@@ -197,10 +197,9 @@ These habits keep the next pass small:
 
 ## Roles and models
 
-- The planner and the reviewer use the strongest reasoning level available.
-- The fixer uses a cheaper level.
 - The user's explicit model choice always wins.
 - If the agent platform has an orchestration skill, follow it for dispatch and model choice.
+- Without an orchestration skill, the planner and the reviewer use a higher reasoning level than the fixer.
 - The planner and the reviewer run in separate contexts, so that nobody grades their own work. The script, not an agent, applies the plan.
 - If rate limits matter, run the agents one at a time.
 
