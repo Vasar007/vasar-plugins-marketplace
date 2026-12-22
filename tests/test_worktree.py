@@ -564,6 +564,25 @@ class MergeProofTests(WorktreeCase):
         self.removal_with_late_change(lambda: self.write("Notes/late.log", "keep", cwd=self.path()))
         self.assertEqual((self.path() / "Notes/late.log").read_bytes(), b"keep")
 
+    def test_nested_repository_after_first_walk_prevents_removal(self):
+        source = self.path() / "src"
+        self.write("src/base", "tracked\n", cwd=self.path())
+        self.head = self.commit_all("track src", cwd=self.path())
+        record = self.merge()
+        walk = os.walk
+
+        def add_repo_after_walk(top, **options):
+            yield from walk(top, **options)
+            if Path(top) == self.path() and not (source / ".git").exists():
+                git_init(source)
+
+        with mock.patch.object(os, "walk", add_repo_after_walk):
+            code, out = self.in_process("remove", REF, "--merged", *record, "--apply", "--repo", self.repo)
+        self.assertEqual(code, 3, out)
+        self.assertIn("worktree changed during inspection", out)
+        self.assertTrue((source / ".git" / "HEAD").is_file())
+        self.assertTrue(self.is_listed(self.path()))
+
     def test_hidden_edit_after_inspection_prevents_removal(self):
         def hide_edit():
             self.git("update-index", "--assume-unchanged", "README.md", cwd=self.path())
