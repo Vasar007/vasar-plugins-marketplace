@@ -598,6 +598,9 @@ class RemoveTests(WorktreeCase):
                 self.assertIn("REFUSED: the folder Notes/mirror.git is a git repository or a worktree inside this "
                               "worktree. Move it out first", out)
         self.assertTrue((mirror / "HEAD").is_file())
+        (mirror / "HEAD").unlink()
+        self.assertIn("REFUSED: the folder Notes/mirror.git", self.script("remove", REF, "--apply", code=3))
+        self.assertTrue((mirror / "objects").is_dir())
 
     @unittest.skipUnless(os.name == "nt", "a junction exists only on Windows")
     def test_junction_in_an_ignored_folder_is_not_walked(self):
