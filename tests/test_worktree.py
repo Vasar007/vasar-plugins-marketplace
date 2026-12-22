@@ -591,6 +591,29 @@ class MergeProofTests(WorktreeCase):
         self.removal_with_late_change(hide_edit)
         self.assertEqual((self.path() / "README.md").read_bytes(), b"local edit")
 
+    def test_bisect_still_uses_the_start_branch(self):
+        record = self.merge()
+        other = self.tmp / "other"
+        self.git("worktree", "move", self.path(), other)
+        self.git("bisect", "start", cwd=other)
+        self.git("switch", "--detach", cwd=other)
+        self.assertIn("bisect", self.script("prove", REF, *record, code=3))
+        self.assertEqual(self.git("rev-parse", REF), self.head)
+
+    def test_stacked_rebase_holds_a_second_branch(self):
+        record = self.merge()
+        other = self.tmp / "other"
+        self.git("worktree", "move", self.path(), other)
+        self.git("switch", "--detach", cwd=other)
+        folder = Path(self.git("rev-parse", "--absolute-git-dir", cwd=other)) / "rebase-merge"
+        folder.mkdir()
+        (folder / "head-name").write_text("refs/heads/above\n", encoding="utf-8")
+        updates = folder / "update-refs"
+        updates.write_text(f"refs/heads/{REF}\n{self.head}\n{'0' * len(self.head)}\n", encoding="utf-8")
+        self.assertIn("rebase", self.script("prove", REF, *record, code=3))
+        updates.write_text("refs/heads/above\n", encoding="utf-8")
+        self.assertIn("incomplete", self.script("prove", REF, *record, code=3))
+
     def test_detached_rebase_can_still_use_the_branch(self):
         record = self.merge()
         other = self.tmp / "other"
@@ -603,6 +626,13 @@ class MergeProofTests(WorktreeCase):
                 folder.mkdir()
                 self.assertIn("rebase", self.script("prove", REF, *record, code=3))
                 name = folder / "head-name"
+                if backend == "rebase-apply":
+                    applying = folder / "applying"
+                    applying.touch()
+                    self.assertIn("PROVED", self.script("prove", REF, *record))
+                    applying.unlink()
+                name.write_text("detached HEAD\n", encoding="utf-8")
+                self.assertIn("PROVED", self.script("prove", REF, *record))
                 name.write_text(f"refs/heads/{REF}\n", encoding="utf-8")
                 self.assertIn("rebase", self.script("prove", REF, *record, code=3))
                 name.write_text("refs/heads/another\n", encoding="utf-8")

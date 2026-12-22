@@ -681,23 +681,41 @@ def prove_merge(repo, ref, method, head, merged, target):
         raise Refused("the local branch differs from the merged head")
 
 
-def refuse_rebase(repo, ref):
-    """Git lists a worktree with a rebase in progress as detached."""
+def refuse_pending_branch(repo, ref):
+    """A detached worktree can still use a branch during a bisect or a rebase."""
     linked = repo.common / "worktrees"
+    branch = f"refs/heads/{ref}"
     try:
         folders = [repo.common]
         if "worktrees" in os.listdir(repo.common):
             folders.extend(linked.iterdir())
         for folder in folders:
-            for backend in {"rebase-apply", "rebase-merge"}.intersection(os.listdir(folder)):
-                name = (folder / backend / "head-name").read_text(encoding="utf-8").rstrip("\n")
-                if not name.startswith("refs/heads/"):
+            entries = set(os.listdir(folder))
+            if entries.intersection({"BISECT_LOG", "BISECT_START"}):
+                start = (folder / "BISECT_START").read_text(encoding="utf-8").rstrip("\n")
+                if not start or start in (ref, branch):
+                    raise Refused("a bisect may still use this branch")
+            for backend in {"rebase-apply", "rebase-merge"}.intersection(entries):
+                state = folder / backend
+                files = set(os.listdir(state))
+                if backend == "rebase-apply" and "applying" in files and "head-name" not in files:
+                    continue
+                name = (state / "head-name").read_text(encoding="utf-8").rstrip("\n")
+                if name.startswith("refs/heads/"):
+                    check_branch(repo, name[len("refs/heads/"):], "the branch of a rebase")
+                elif name != "detached HEAD":
                     raise Refused("cannot identify the branch of a rebase in progress")
-                check_branch(repo, name[len("refs/heads/"):], "the branch of a rebase")
-                if name == f"refs/heads/{ref}":
+                if name == branch:
                     raise Refused("a rebase still uses this branch")
+                if "update-refs" in files:
+                    # Each update holds the ref and two object IDs on separate lines.
+                    lines = (state / "update-refs").read_text(encoding="utf-8").splitlines()
+                    if len(lines) % 3 or not all(line.startswith("refs/") for line in lines[::3]):
+                        raise Refused("incomplete rebase updates")
+                    if branch in lines[::3]:
+                        raise Refused("a rebase plans to update this branch")
     except (OSError, UnicodeError) as error:
-        raise Refused(f"cannot read the rebase state. {error}") from error
+        raise Refused(f"cannot read the bisect or rebase state. {error}") from error
 
 
 def prove(repo, args):
@@ -706,7 +724,7 @@ def prove(repo, args):
     if os.path.lexists(path) or any(entry.branch == f"refs/heads/{args.ref}" or norm(entry.path) == norm(path)
                                     for entry in repo.entries()):
         raise Refused("a worktree still uses the branch or its path remains")
-    refuse_rebase(repo, args.ref)
+    refuse_pending_branch(repo, args.ref)
     emit(f"RESULT: PROVED. {args.head} matches {args.merge}. The branch stays.")
     return 0
 
