@@ -173,13 +173,18 @@ Use these texts for the body.
 ```text
 Fixed: <summary>. Committed as <short-sha>; will be included in the next push.
 Fixed: <summary>. Diff staged locally, awaiting your commit.
+Applied suggestion: <summary>. Committed as <short-sha>; will be included in the next push.
+Applied optional suggestion: <summary>. Committed as <short-sha>; will be included in the next push.
+Fixed pattern across <N> occurrences: <summary>. Committed as <short-sha>; will be included in the next push.
+Fixed this instance. Waiting on your call for the remaining <N-1>.
 Tracked as issue #<id>: <title>.
+Noted — will not track separately yet.
 Optional — keeping current shape; happy to change if preferred. Reason: <one line>.
 Per your "just fix it" direction: <body>
 Draft per your request: <body>
 ```
 
-The second text is for `no-commit`. The fourth declines an optional comment, as a draft. The last two name an override.
+The text with `Diff staged locally` is for `no-commit`. The text `Optional` declines an optional comment, as a draft. The last two name an override.
 
 - Use the latest local SHA. Never claim a push or resolution.
 - Write "we" for a proposal and "I" for finished work, never "you". State facts or requests, not commands. No blame and no apology.

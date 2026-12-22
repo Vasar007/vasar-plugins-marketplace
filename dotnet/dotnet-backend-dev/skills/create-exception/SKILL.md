@@ -125,15 +125,10 @@ Add static factory methods when:
 /// <param name="entityId">The identifier of the entity.</param>
 /// <param name="innerException">The exception that is the cause of the current exception, or <see langword="null"/> if not specified.</param>
 /// <returns>A new exception instance with formatted message.</returns>
-/// <exception cref="ArgumentNullException">
-/// <paramref name="entityId" /> is <see langword="null" />.
-/// </exception>
 public static {ExceptionName}Exception Create(
     EntityId entityId,
     Exception? innerException = null)
 {
-    entityId.ThrowIfNullValue();
-    
     var message = StringResources.SomeErrorMessage.SafeFormat(entityId);
     return new {ExceptionName}Exception(message, innerException);
 }

@@ -25,7 +25,7 @@ STAGING_UNITS = (
 HISTORY_BAN = re.compile(
     r"(?i)\b(?:never|do not|no)\b[^.]*?(?:force[- ]push|force the push|`--no-verify`|skip a hook)"
 )
-# A direct removal skips the checks of worktree.py for changes and nested repositories.
+# A direct removal skips the search of the worktree skill for changes and nested repositories.
 DIRECT_REMOVAL = re.compile(r"(?i)\bworktree\s+(?:remove|prune)\b")
 WORKTREE_SKILL = "skills/git-worktree-management/"
 AGENTS = ("bug-hunter", "bug-report-auditor", "bug-verifier")

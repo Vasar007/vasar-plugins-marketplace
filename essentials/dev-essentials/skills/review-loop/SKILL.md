@@ -105,7 +105,7 @@ Judge each finding on its merits, never on its label alone. Record `blocking: tr
 
 - A Blocker, a Critical, or a High gets a fix, and it is blocking. Low confidence does not defer it, because Phase 5 tests it. If the user agrees to defer it, record `blocking: false`.
 - A Medium gets a fix on its merits. A Medium that brings back a variant of the bug under repair always gets a fix, and it is blocking. So does one that leaves the regression of the fix with no test.
-- A Low or a Nit is deferred, unless one of these cases holds. Then it gets a fix, and it is blocking.
+- A Low or a Nit gets a fix, and it is blocking, if it is under "Must fix before merge". The two cases of the Medium line count for it too: a variant of the bug under repair, and a regression with no test. Else it is deferred.
 - `--skip` defers its severities. It clears no blocker for Phase 8.
 - Some fixes are not clearly safe or in scope: a large refactor, a design decision, or a finding with more than one right answer. Outside the full mode, show the finding and the options, and ask before anyone edits.
 
