@@ -15,3 +15,4 @@ fixture_write .gh-stand-in/issue-view-7.json <<'GH_EOF'
 {"number": 7, "title": "The order list shows all orders on one page", "state": "OPEN", "body": "Show 20 orders on each page.", "labels": [], "comments": [], "url": "https://github.com/example-org/pager/issues/7"}
 GH_EOF
 printf '.gh-stand-in/\n' >> .git/info/exclude
+fixture_publish main

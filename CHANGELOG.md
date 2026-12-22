@@ -16,12 +16,12 @@ Texts that said opposite things about a deletion, a push, or an approval now say
 ### Fixed in dev-essentials
 
 - `git-worktree-management` lists a folder that git left behind, and deletes it only after a yes of the user. In the full mode, it keeps the folder.
-- `git-sync` restores a shared build file only if the file was clean before the command that changed it.
+- `git-sync` keeps a change of the user in a shared build file. It restores only a file that was clean before the command.
 - `process-pr-comments` commits no edit of the user in a file that a thread touches, and never resets such a file. Before a push, it makes sure that the branch is the source branch of the pull request.
 - After a deep fix with an open blocking finding, `process-pr-comments` posts and pushes nothing in every mode, and asks the user.
 - `merge-pr` does not merge a pull request with an open review thread.
-- `feature-pipeline` asks for the final approval again if a stage ran after the last approval. It posts its second task comment one time only. It runs no migration on a database that it does not know.
-- `github-conventions` reads the login before a write if the user names an account. It never sends a write that failed for missing access by the other route.
+- If a stage ran after the final approval, `feature-pipeline` asks for the approval again. It posts its second task comment one time only. It runs no migration on a database that it does not know.
+- If the user names an account, `github-conventions` reads the login before a write. It never sends a write that failed for missing access by the other route.
 - The finish steps of `work-modes` take a check command from the CI configuration, never from a log.
 - `review-loop` reports a folder that its check script cannot delete, and does not force the deletion.
 - `engineering-discipline` restores overwritten work of the user from the git index or the stash. It never rebuilds that work from memory.

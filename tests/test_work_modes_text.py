@@ -381,7 +381,7 @@ class FinishStepTests(unittest.TestCase):
         section = self.text[self.text.index("## A failed merge gate"):self.text.index("## A failed step in the full mode")]
         sentences = (
             "- A red check that fails in a local run of its command too. Take the command from the CI configuration of the repository. "
-            "The log of the failed job only shows which of its commands failed. The output of the local run names at least one file or test, and each of them is one that the branch changed "
+            "The log of the failed job only shows which of its commands failed. The local run names at least one file or test, and the branch changed each of them "
             "(`git diff --name-only origin/<base branch>...HEAD`).",
             "- The merge state `BEHIND` or `DIRTY`.",
             # merge-pr item 2 passes only for clean, and a red check gives unstable or blocked in the same read.

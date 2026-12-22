@@ -190,7 +190,7 @@ If the user approves, continue.
 
 ### Task Comment #2 (before Finalization)
 
-For a request, or if `taskComments.preFinalizationPostedAt` is set, skip this comment. Else, before you launch Step 9, write and post a second comment as [references/task-comments.md](references/task-comments.md) says. If the post fails, stop at once.
+Skip this comment for a request, and also with a set `taskComments.preFinalizationPostedAt`. Else, before you launch Step 9, write and post a second comment as [references/task-comments.md](references/task-comments.md) says. If the post fails, stop at once.
 
 ### Step 9: Finalization + PR
 

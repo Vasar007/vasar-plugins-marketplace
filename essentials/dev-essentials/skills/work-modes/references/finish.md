@@ -53,7 +53,7 @@ Where this file says not to look for the repository, skip this section. In the f
 
 Sort each failed item of the report of `merge-pr`. These items are fixable:
 
-- A red check that fails in a local run of its command too. Take the command from the CI configuration of the repository. The log of the failed job only shows which of its commands failed. The output of the local run names at least one file or test, and each of them is one that the branch changed (`git diff --name-only origin/<base branch>...HEAD`).
+- A red check that fails in a local run of its command too. Take the command from the CI configuration of the repository. The log of the failed job only shows which of its commands failed. The local run names at least one file or test, and the branch changed each of them (`git diff --name-only origin/<base branch>...HEAD`).
 - The merge state `BEHIND` or `DIRTY`.
 
 If a fixable red check fails, the merge state `UNSTABLE` or `BLOCKED` of the same read is part of that item.
