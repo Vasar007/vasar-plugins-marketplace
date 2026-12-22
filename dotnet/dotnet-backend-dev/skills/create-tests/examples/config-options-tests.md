@@ -160,7 +160,7 @@ public sealed class ShopOptionsTests : BaseValidatableObjectTests
             {
                 PrimaryCarrier = validOptions.Shipping.PrimaryCarrier with
                 {
-                    CarrierCode = invalidValue,
+                    CarrierCode = invalidValue!,
                 },
             },
         };

@@ -92,7 +92,7 @@ Write, refactor, or extend tests for one or more targets. If the run has one tar
    If two or more agents ran, do these checks:
 
    - If two reports name the same new builder or generator file, dispatch one more `dotnet-backend-dev:test-engineer` agent. Its brief names the file and the test classes of both reports. The agent makes sure that the file has one consistent version and that the tests of both reports pass.
-   - Run `dotnet test --filter "FullyQualifiedName~<TestClass1>|FullyQualifiedName~<TestClass2>"` once, with each test class from the reports. If the repo requires it, add the path of the solution. Show only the summary lines. If a test fails, dispatch the agent of that target again with the failure in the brief.
+   - Run `dotnet test --filter "FullyQualifiedName~.<TestClass1>.|FullyQualifiedName~.<TestClass2>."` once, with each test class from the reports. For a generic test class, end the name with `<` and not with a dot. If the repo requires it, add the path of the solution. Show only the summary lines. If a test fails, dispatch the agent of that target again with the failure in the brief.
 
 7. **Report results**
 
@@ -113,7 +113,7 @@ The main session does the work of a `test-engineer` agent for the one target. Fo
 4. Before you write code, read each example file that the table names for the test type. The files are in the `examples/` folder of the skill. First, read each file from `${CLAUDE_PLUGIN_ROOT}/skills/create-tests/examples/`. Claude Code puts the absolute folder of this plugin at the start of that path. If that path starts with `$`, or the folder does not exist, read each file from `<folder>/examples/`. The Skill tool output names this base folder (`Base directory for this skill: <folder>`). If it names no folder, find the files with Glob and the pattern `plugins/cache/*/dotnet-backend-dev/*/skills/create-tests/examples/*.md`. Search below the Claude home folder. If the variable `CLAUDE_CONFIG_DIR` is set, that folder is its value. Else it is `<home>/.claude`. If the pattern finds more than one version folder, use the highest version.
 5. Search the `*.Tests.Common/Helpers/Mocks/` folder for test builders and the `*.Tests.Common/Helpers/Generators/` folder for generators, and reuse them. If a builder or a generator is missing, create it first with the patterns of the examples.
 6. Write the tests with all conventions of the skill. For a refactor, fix each violation of the conventions and keep the test logic.
-7. Run `dotnet test --filter "FullyQualifiedName~<TestClassName>"`. If the repo uses a filter for each test project, add the path of the test project. Fix each compile error and each failed test, and run the tests again until all tests pass. Show only the summary lines.
+7. Run `dotnet test --filter "FullyQualifiedName~.<TestClassName>."`. For a generic test class, end the name with `<` and not with a dot. If the repo uses a filter for each test project, add the path of the test project. Fix each compile error and each failed test, and run the tests again until all tests pass. Show only the summary lines.
 8. If you need an answer of the user, for example for the escape hatch of the skill, ask with the **AskUserQuestion tool**.
 
 ## Guardrails

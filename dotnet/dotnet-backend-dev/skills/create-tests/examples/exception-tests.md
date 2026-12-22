@@ -36,7 +36,6 @@ protected abstract TException Create(String? message, Exception? inner);
 
 The base class automatically tests:
 
-- Exception inherits from `Exception`
 - Default constructor creates valid exception
 - Message constructor sets message correctly
 - Message + inner exception constructor sets both properties
@@ -63,17 +62,7 @@ public abstract class BaseExceptionTests<TException> : BaseTest
     }
 
     [Test]
-    public void CustomException_ShouldInheritFrom_Exception()
-    {
-        // Arrange & Act.
-        var ex = Create();
-
-        // Assert.
-        ex.Should().BeAssignableTo<Exception>();
-    }
-
-    [Test]
-    public void DefaultConstructor_CreatesException()
+    public void Constructor_WithNoArguments_SetsDefaultMessage()
     {
         // Arrange & Act.
         var ex = Create();
@@ -114,7 +103,7 @@ public abstract class BaseExceptionTests<TException> : BaseTest
     }
 
     [Test]
-    public void Constructor_WithNullMessage_SetsNullMessage()
+    public void Constructor_WithNullMessage_SetsDefaultMessage()
     {
         // Arrange.
         String? expectedMessage = null;
@@ -203,9 +192,9 @@ public sealed class MissingOutputExceptionTests : BaseExceptionTests<MissingOutp
         // Arrange.
         var expectedEntityId = "entity-456";
         var expectedMessage = SharedStringResources.MissingOutputMessage.SafeFormat(expectedEntityId);
+        var inner = new Exception("inner");
 
         // Act.
-        var inner = new Exception("inner");
         var ex = MissingOutputException.Create(expectedEntityId, inner);
 
         // Assert.
@@ -237,38 +226,7 @@ Beyond the base class tests, add tests for:
 
 ### Static Factory Methods
 
-If your exception has static `Create()` factory methods:
-
-```csharp
-[Test]
-public void Create_WithEntityId_ReturnsExceptionWithFormattedMessage()
-{
-    // Arrange.
-    var entityId = "entity-123";
-    var expectedMessage = StringResources.MyExceptionMessage.SafeFormat(entityId);
-
-    // Act.
-    var ex = MyException.Create(entityId);
-
-    // Assert.
-    ex.Should().NotBeNull();
-    ex.Message.Should().Be(expectedMessage);
-}
-
-[Test]
-public void Create_WithEntityIdAndInnerException_SetsInnerException()
-{
-    // Arrange.
-    var entityId = "entity-456";
-    var inner = new Exception("inner");
-
-    // Act.
-    var ex = MyException.Create(entityId, inner);
-
-    // Assert.
-    ex.InnerException.Should().BeSameAs(inner);
-}
-```
+If your exception has static `Create()` factory methods, test the message and the inner exception. The two tests of `MissingOutputExceptionTests` above show how.
 
 ### Custom Properties
 
@@ -276,7 +234,7 @@ If your exception has additional properties:
 
 ```csharp
 [Test]
-public void Constructor_SetsEntityId()
+public void Constructor_WithEntityId_SetsEntityId()
 {
     // Arrange.
     var expectedEntityId = "entity-123";

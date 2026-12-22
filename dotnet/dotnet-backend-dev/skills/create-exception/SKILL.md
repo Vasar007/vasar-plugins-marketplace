@@ -132,7 +132,7 @@ public static {ExceptionName}Exception Create(
     EntityId entityId,
     Exception? innerException = null)
 {
-    entityId.ThrowIfNull();
+    entityId.ThrowIfNullValue();
     
     var message = StringResources.SomeErrorMessage.SafeFormat(entityId);
     return new {ExceptionName}Exception(message, innerException);
@@ -181,7 +181,7 @@ Create exception tests extending `BaseExceptionTests<T>`.
 4. **XML documentation required** on all public members
 5. **Use StringResources** for user-facing messages with `[TBD]` prefix
 6. **Static factory methods** for complex construction or formatting
-7. **Validate parameters** in factory methods (for example, with `ThrowIfNull()`)
+7. **Validate parameters** in factory methods (for example, with `ThrowIfNull()`). An ID wrapper is a struct and needs no null guard
 8. **File location**: `Domain/Exceptions/` or `Domain/{Feature}/Exceptions/`
 
 ## Common Exception Patterns
@@ -212,8 +212,6 @@ public class OrderNotFoundException : Exception
     
     public static OrderNotFoundException Create(OrderId orderId)
     {
-        orderId.ThrowIfNull();
-        
         var message = StringResources.OrderNotFoundMessage.SafeFormat(orderId);
         return new OrderNotFoundException(message);
     }

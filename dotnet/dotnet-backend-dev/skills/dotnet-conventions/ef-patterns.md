@@ -84,6 +84,6 @@ EF Core runs against the production database provider and one or more test datab
 
 `.OrderBy(x).ThenBy(y)` translates to a multi-column `ORDER BY c["x"], c["y"]`. If the indexing policy of the container has no matching composite index, this query fails or behaves incorrectly against the real Cosmos DB provider. A single-column `OrderBy` works, because the default range index covers it.
 
-Tests against the InMemory or SQLite providers **do not show this failure**. These providers sort on the client and never use the indexing policy of Cosmos. The failure shows only against the real Cosmos emulator or a live account.
+Tests against the InMemory or SQLite providers **do not show this failure**. These providers sort without a composite index and never use the indexing policy of Cosmos. The failure shows only against the real Cosmos emulator or a live account.
 
 So, for each repository that supports multi-column ordering, document its composite-index requirements and test them against the Cosmos emulator. A green run on the in-memory or SQLite test double does not prove that the query works.

@@ -28,7 +28,7 @@ The project provides runtime wrapper interfaces in `MyApp.Framework.Basic.Wrappe
 - `IInt32Wrapper<T>`: use `BaseInt32WrapperTests<T>` for testing integer-based wrappers
 - `IInt64Wrapper<T>`, `IDecimalWrapper<T>`, `IDateTimeWrapper<T>`: use the corresponding base test classes where available
 
-If no matching interface exists for your domain wrapper (for example, a bespoke value object without `IStringWrapper<T>`), implement the same test pattern manually: exercise Empty/IsEmpty, `FromValue` factory, equality/ordering, `ToString`, and validation checks rather than inheriting from a base test class.
+If no matching interface exists for your domain wrapper (for example, a bespoke value object without `IStringWrapper<T>`), implement the same test pattern manually: exercise Empty/IsEmpty, `FromValue` factory, equality/ordering, and validation checks rather than inheriting from a base test class. If the string form of the wrapper is a behavior, also test `ToString`.
 
 ## GUID Wrapper Pattern
 
@@ -39,7 +39,7 @@ If no matching interface exists for your domain wrapper (for example, a bespoke 
 
 using MyApp.Testing.Basic.Wrappers;
 using MyApp.Domain.Sessions;
-using MyApp.Tests.Common.Helpers.Generators.Domain.Sessions;
+using MyApp.Tests.Common.Helpers.Generators.Sessions;
 
 namespace MyApp.Domain.Tests.Sessions;
 
@@ -82,7 +82,7 @@ Inherited from `BaseEqualityMemberTests`: Equals (same, identical, different, de
 
 using MyApp.Testing.Basic.Wrappers;
 using MyApp.Domain.Sales.Customers;
-using MyApp.Tests.Common.Helpers.Generators.Domain.Sales.Customers;
+using MyApp.Tests.Common.Helpers.Generators.Sales.Customers;
 
 namespace MyApp.Domain.Tests.Sales.Customers;
 
@@ -153,7 +153,7 @@ using MyApp.Framework.Basic.Strings;
 using MyApp.Testing.Basic.Wrappers;
 using MyApp.Domain.Migrations;
 using MyApp.Resources.Properties;
-using MyApp.Tests.Common.Helpers.Generators.Domain.Migrations;
+using MyApp.Tests.Common.Helpers.Generators.Migrations;
 
 namespace MyApp.Domain.Tests.Migrations;
 
@@ -169,19 +169,14 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
         _generator = new MigrationGenerator();
     }
 
-    protected override MigrationId CreateNewWrapperValue()
-    {
-        return _generator.GenerateMigrationId();
-    }
-
     // Additional tests for IComparable implementation
 
     [Test]
-    public void CompareTo_Returns_Zero_For_Equal_MigrationIds()
+    public void CompareTo_WithEqualId_ReturnsZero()
     {
         // Arrange.
         var id1 = CreateMigrationId("20250101_AddCustomerFields");
-        var id2 = MigrationId.FromValue(id1.Value);
+        var id2 = CreateMigrationId(id1.Value);
 
         // Act.
         var result = id1.CompareTo(id2);
@@ -191,7 +186,7 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
     }
 
     [Test]
-    public void CompareTo_Returns_Negative_When_First_Is_Less()
+    public void CompareTo_WithGreaterId_ReturnsNegative()
     {
         // Arrange.
         var earlierId = CreateMigrationId("20250101_AddCustomerFields");
@@ -205,7 +200,7 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
     }
 
     [Test]
-    public void CompareTo_Returns_Positive_When_First_Is_Greater()
+    public void CompareTo_WithLesserId_ReturnsPositive()
     {
         // Arrange.
         var earlierId = CreateMigrationId("20250101_AddCustomerFields");
@@ -219,7 +214,7 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
     }
 
     [Test]
-    public void CompareTo_Object_Returns_Positive_When_Object_Is_Null()
+    public void CompareTo_WithNullObject_ReturnsPositive()
     {
         // Arrange.
         var id = CreateMigrationId("20250101_AddCustomerFields");
@@ -232,7 +227,7 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
     }
 
     [Test]
-    public void CompareTo_Object_Returns_Correct_Value_When_Object_Is_MigrationId()
+    public void CompareTo_WithGreaterIdAsObject_ReturnsNegative()
     {
         // Arrange.
         var id1 = CreateMigrationId("20250101_AddCustomerFields");
@@ -246,7 +241,7 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
     }
 
     [Test]
-    public void CompareTo_Object_Throws_When_Object_Is_Not_MigrationId()
+    public void CompareTo_WithObjectOfOtherType_ThrowsArgumentException()
     {
         // Arrange.
         var id = CreateMigrationId("20250101_AddCustomerFields");
@@ -262,7 +257,7 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
     }
 
     [Test]
-    public void LessThan_Operator_Returns_True_When_Left_Is_Less()
+    public void LessThanOperator_WithLesserLeft_ReturnsTrue()
     {
         // Arrange.
         var earlierId = CreateMigrationId("20250101_AddCustomerFields");
@@ -276,7 +271,7 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
     }
 
     [Test]
-    public void LessThan_Operator_Returns_False_When_Left_Is_Greater()
+    public void LessThanOperator_WithGreaterLeft_ReturnsFalse()
     {
         // Arrange.
         var earlierId = CreateMigrationId("20250101_AddCustomerFields");
@@ -290,11 +285,11 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
     }
 
     [Test]
-    public void LessThan_Operator_Returns_False_When_Equal()
+    public void LessThanOperator_WithEqualIds_ReturnsFalse()
     {
         // Arrange.
         var id1 = CreateMigrationId("20250101_AddCustomerFields");
-        var id2 = MigrationId.FromValue(id1.Value);
+        var id2 = CreateMigrationId(id1.Value);
 
         // Act.
         var result = id1 < id2;
@@ -303,106 +298,10 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
         result.Should().BeFalse();
     }
 
-    [Test]
-    public void LessThanOrEqual_Operator_Returns_True_When_Left_Is_Less()
-    {
-        // Arrange.
-        var earlierId = CreateMigrationId("20250101_AddCustomerFields");
-        var laterId = CreateMigrationId("20250102_AddUserFields");
-
-        // Act.
-        var result = earlierId <= laterId;
-
-        // Assert.
-        result.Should().BeTrue();
-    }
+    // The operators <=, > and >= get the same kind of tests.
 
     [Test]
-    public void LessThanOrEqual_Operator_Returns_True_When_Equal()
-    {
-        // Arrange.
-        var id1 = CreateMigrationId("20250101_AddCustomerFields");
-        var id2 = MigrationId.FromValue(id1.Value);
-
-        // Act.
-        var result = id1 <= id2;
-
-        // Assert.
-        result.Should().BeTrue();
-    }
-
-    [Test]
-    public void GreaterThan_Operator_Returns_True_When_Left_Is_Greater()
-    {
-        // Arrange.
-        var earlierId = CreateMigrationId("20250101_AddCustomerFields");
-        var laterId = CreateMigrationId("20250102_AddUserFields");
-
-        // Act.
-        var result = laterId > earlierId;
-
-        // Assert.
-        result.Should().BeTrue();
-    }
-
-    [Test]
-    public void GreaterThan_Operator_Returns_False_When_Left_Is_Less()
-    {
-        // Arrange.
-        var earlierId = CreateMigrationId("20250101_AddCustomerFields");
-        var laterId = CreateMigrationId("20250102_AddUserFields");
-
-        // Act.
-        var result = earlierId > laterId;
-
-        // Assert.
-        result.Should().BeFalse();
-    }
-
-    [Test]
-    public void GreaterThan_Operator_Returns_False_When_Equal()
-    {
-        // Arrange.
-        var id1 = CreateMigrationId("20250101_AddCustomerFields");
-        var id2 = MigrationId.FromValue(id1.Value);
-
-        // Act.
-        var result = id1 > id2;
-
-        // Assert.
-        result.Should().BeFalse();
-    }
-
-    [Test]
-    public void GreaterThanOrEqual_Operator_Returns_True_When_Left_Is_Greater()
-    {
-        // Arrange.
-        var earlierId = CreateMigrationId("20250101_AddCustomerFields");
-        var laterId = CreateMigrationId("20250102_AddUserFields");
-
-        // Act.
-        var result = laterId >= earlierId;
-
-        // Assert.
-        result.Should().BeTrue();
-    }
-
-    [Test]
-    public void GreaterThanOrEqual_Operator_Returns_True_When_Equal()
-    {
-        // Arrange.
-        var id1 = CreateMigrationId("20250101_AddCustomerFields");
-        var id2 = MigrationId.FromValue(id1.Value);
-
-        // Act.
-        var result = id1 >= id2;
-
-        // Assert.
-        result.Should().BeTrue();
-    }
-
-    [Test]
-    public void MigrationIds_Can_Be_Sorted_Chronologically()
+    public void OrderBy_WithDifferentDates_SortsChronologically()
     {
         // Arrange.
         var ids = new List<MigrationId>
@@ -431,7 +330,7 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
     }
 
     [Test]
-    public void MigrationIds_With_Same_Date_Are_Sorted_By_Description()
+    public void OrderBy_WithSameDate_SortsByDescription()
     {
         // Arrange.
         var ids = new List<MigrationId>
@@ -456,7 +355,7 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
     }
 
     [Test]
-    public void CompareTo_Handles_Empty_MigrationId()
+    public void CompareTo_WithEmptyId_SortsEmptyFirst()
     {
         // Arrange.
         var emptyId = MigrationId.Empty;
@@ -472,7 +371,7 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
     }
 
     [Test]
-    public void Comparison_Is_Case_Sensitive()
+    public void CompareTo_WithDifferentCase_ReturnsNonZero()
     {
         // Arrange.
         var id1 = CreateMigrationId("20250101_addcustomerfields");
@@ -483,6 +382,11 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
 
         // Assert.
         result.Should().NotBe(0);
+    }
+
+    protected override MigrationId CreateNewWrapperValue()
+    {
+        return _generator.GenerateMigrationId();
     }
 
     // CreateMigrationId(String) is a Create method of MigrationGenerator.

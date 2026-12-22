@@ -105,8 +105,7 @@ public sealed record UserCredentials : IStaticEquatable<UserCredentials>
         var sb = new StringBuilder(capacity: 256)
             .Append(nameof(UserCredentials))
             .Append(" {")
-            .Append(" HashCode = ").Append(GetHashCode())
-            .Append(", UserName = ").Append(UserName)
+            .Append(" UserName = ").Append(UserName)
             .Append(", Password = ").Append(DefaultErasedPlaceholder)  // Erased!
             .Append(" }");
 
@@ -119,7 +118,7 @@ public sealed record UserCredentials : IStaticEquatable<UserCredentials>
 
 - `Password` is **ERASED** in `ToString()` with placeholder
 - `Password` is **USED** in `Equals()` and `GetHashCode()` (safe, internal)
-- Including `HashCode` in `ToString()` helps debugging without exposing sensitive data
+- The hash code covers the password, so `ToString()` does not print it
 
 ### Example: Primitive Wrapper with Secret
 
@@ -277,8 +276,7 @@ public override String ToString()
     var sb = new StringBuilder(capacity: 256)
         .Append(nameof(UserCredentials))
         .Append(" {")
-        .Append(" HashCode = ").Append(GetHashCode())
-        .Append(", UserName = ").Append(DefaultErasedPlaceholder)  // Also erased!
+        .Append(" UserName = ").Append(DefaultErasedPlaceholder)  // Also erased!
         .Append(", Password = ").Append(DefaultErasedPlaceholder)
         .Append(" }");
 

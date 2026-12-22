@@ -7,7 +7,6 @@ Use `BaseDependencyInjectionTests` for verifying that services are correctly reg
 - Base Class
 - Available Helper Methods
 - Complete Example
-- Test Patterns
 - Key Points
 
 The code examples in this file use NUnit and FluentAssertions. With another test framework or assertion library, use its equivalent attributes and calls.
@@ -89,7 +88,7 @@ public sealed class WebApiDependencyInjectionTests : BaseDependencyInjectionTest
     }
 
     [Test]
-    public void AddSharedWebApiServices_RegistersHttpContextAccessor_AsSingleton()
+    public void AddSharedWebApiServices_ForHttpContextAccessor_RegistersSingleton()
     {
         // Arrange.
         var serviceCollection = CreateServiceCollection();
@@ -103,7 +102,7 @@ public sealed class WebApiDependencyInjectionTests : BaseDependencyInjectionTest
     }
 
     [Test]
-    public void AddSharedWebApiServices_RegistersProblemUriProvider_AsTransient()
+    public void AddSharedWebApiServices_ForProblemUriProvider_RegistersTransient()
     {
         // Arrange.
         var serviceCollection = CreateServiceCollection();
@@ -117,7 +116,7 @@ public sealed class WebApiDependencyInjectionTests : BaseDependencyInjectionTest
     }
 
     [Test]
-    public void AddSharedWebApiServices_RegistersErrorFactory_AsTransient()
+    public void AddSharedWebApiServices_ForErrorFactory_RegistersTransient()
     {
         // Arrange.
         var serviceCollection = CreateServiceCollection();
@@ -168,7 +167,7 @@ public sealed class WebApiDependencyInjectionTests : BaseDependencyInjectionTest
     }
 
     [Test]
-    public void ConfigureHttpLogging_WithEnabledLogging_ButNoAction_ThrowsException()
+    public void ConfigureHttpLogging_WithEnabledLoggingButNoAction_ThrowsArgumentException()
     {
         // Arrange.
         var hostAppBuilder = CreateHostAppBuilder();
@@ -220,7 +219,7 @@ public sealed class WebApiDependencyInjectionTests : BaseDependencyInjectionTest
     }
 
     [Test]
-    public void AddAppApiVersioning_RegistersVersioningServices()
+    public void AddAppApiVersioning_WithConfigureAction_InvokesConfigureAction()
     {
         // Arrange.
         var hostAppBuilder = CreateHostAppBuilder();
@@ -256,7 +255,7 @@ public sealed class WebApiDependencyInjectionTests : BaseDependencyInjectionTest
     }
 
     [Test]
-    public void AddAppDiagnosticServices_RegistersVersioningServices()
+    public void AddAppDiagnosticServices_WithConfigureAction_RegistersConfigureOptions()
     {
         // Arrange.
         var serviceCollection = CreateServiceCollection();
@@ -280,13 +279,13 @@ public sealed class WebApiDependencyInjectionTests : BaseDependencyInjectionTest
     }
 
     [Test]
-    public void AddAppAppSwaggerGen_OnNullServiceCollection_ThrowsArgumentNullException()
+    public void AddAppSwaggerGen_OnNullServiceCollection_ThrowsArgumentNullException()
     {
         // Arrange.
         ServiceCollection? serviceCollection = null;
 
         // Act.
-        var act = () => serviceCollection!.AddAppAppSwaggerGen();
+        var act = () => serviceCollection!.AddAppSwaggerGen();
 
         // Assert.
         act.Should().Throw<ArgumentNullException>();
@@ -296,134 +295,6 @@ public sealed class WebApiDependencyInjectionTests : BaseDependencyInjectionTest
     {
         serviceCollection.AddLogging();
         serviceCollection.AddSharedWebApiServices();
-    }
-}
-```
-
-## Test Patterns
-
-### 1. Null ServiceCollection Validation
-
-```csharp
-[Test]
-public void AddMyServices_OnNullServiceCollection_ThrowsArgumentNullException()
-{
-    // Arrange.
-    ServiceCollection? serviceCollection = null;
-
-    // Act.
-    var act = () => serviceCollection!.AddMyServices();
-
-    // Assert.
-    act.Should().Throw<ArgumentNullException>();
-}
-```
-
-### 2. Service Lifetime Verification
-
-```csharp
-[Test]
-public void AddMyServices_RegistersMyService_AsSingleton()
-{
-    // Arrange.
-    var serviceCollection = CreateServiceCollection();
-
-    // Act.
-    RegisterServices(serviceCollection);
-    using var provider = serviceCollection.BuildServiceProvider();
-
-    // Assert.
-    AssertOn_SingletonService<IMyService>(provider);
-}
-
-[Test]
-public void AddMyServices_RegistersMyService_AsTransient()
-{
-    // Arrange.
-    var serviceCollection = CreateServiceCollection();
-
-    // Act.
-    RegisterServices(serviceCollection);
-    using var provider = serviceCollection.BuildServiceProvider();
-
-    // Assert.
-    AssertOn_TransientService<IMyService>(provider);
-}
-```
-
-### 3. Configuration-Dependent Registration
-
-```csharp
-[Test]
-public void ConfigureFeature_WithEnabledOption_InvokesConfigureAction()
-{
-    // Arrange.
-    var hostAppBuilder = CreateHostAppBuilder();
-    hostAppBuilder.ConfigureOptionsAndEnableValidation<FeatureOptions>(
-        configureOptions: options => options.IsEnabled = true);
-
-    var wasCalled = false;
-
-    // Act.
-    hostAppBuilder.Services.ConfigureFeature(ConfigureAction);
-
-    // Assert.
-    wasCalled.Should().BeTrue();
-
-    return;
-
-    void ConfigureAction(IServiceCollection sc, FeatureOptions options)
-    {
-        wasCalled = true;
-    }
-}
-
-[Test]
-public void ConfigureFeature_WithDisabledOption_DoesNotInvokeConfigureAction()
-{
-    // Arrange.
-    var hostAppBuilder = CreateHostAppBuilder();
-    hostAppBuilder.ConfigureOptionsAndEnableValidation<FeatureOptions>(
-        configureOptions: options => options.IsEnabled = false);
-
-    var wasCalled = false;
-
-    // Act.
-    hostAppBuilder.Services.ConfigureFeature(ConfigureAction);
-
-    // Assert.
-    wasCalled.Should().BeFalse();
-
-    return;
-
-    void ConfigureAction(IServiceCollection sc, FeatureOptions options)
-    {
-        wasCalled = true;
-    }
-}
-```
-
-### 4. Delayed Registration (Configure Pattern)
-
-```csharp
-[Test]
-public void AddDiagnosticServices_RegistersConfigureOptions()
-{
-    // Arrange.
-    var serviceCollection = CreateServiceCollection();
-
-    // Act.
-    serviceCollection.AddDiagnosticServices(ConfigureAction);
-    using var provider = serviceCollection.BuildServiceProvider();
-
-    // Assert.
-    // The delegate is not called immediately - it's registered via Configure<T>
-    AssertOn_RegisteredService<IConfigureOptions<DiagnosticOptions>>(provider);
-
-    return;
-
-    static void ConfigureAction(DiagnosticOptions options)
-    {
     }
 }
 ```

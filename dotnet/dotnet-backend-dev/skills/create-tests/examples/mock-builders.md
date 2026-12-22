@@ -129,11 +129,10 @@ public sealed class TestCustomerAccountRepositoryBuilder
         return _items.Find(x => x.AccountId == alternateKey);
     }
 
-    private Task<ICustomerAccount> AddInternalAsync(CallInfo ci)
+    private Task AddInternalAsync(CallInfo ci)
     {
-        var item = ci.ArgAt<ICustomerAccount>(0);
-        _items.Add(item);
-        return Task.FromResult(item);
+        _items.Add(ci.ArgAt<ICustomerAccount>(0));
+        return Task.CompletedTask;
     }
 
     private Task<ICustomerAccount> UpdateInternalAsync(CallInfo ci)
@@ -144,11 +143,11 @@ public sealed class TestCustomerAccountRepositoryBuilder
         return Task.FromResult(item);
     }
 
-    private Task<Boolean> DeleteByPrimaryKeyInternalAsync(CallInfo ci)
+    private Task DeleteByPrimaryKeyInternalAsync(CallInfo ci)
     {
         var primaryKey = ci.ArgAt<AccountNumber>(0);
-        var removed = _items.RemoveAll(x => x.AccountNumber == primaryKey) > 0;
-        return Task.FromResult(removed);
+        _items.RemoveAll(x => x.AccountNumber == primaryKey);
+        return Task.CompletedTask;
     }
 }
 ```

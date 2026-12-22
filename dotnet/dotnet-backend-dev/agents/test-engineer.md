@@ -79,15 +79,15 @@ Follow all conventions of the `create-tests` skill:
 - Private helper methods for all builder/generator calls.
 - No direct mock creation with the mocking library (for example, NSubstitute `Substitute.For<T>()`) or the test data library (for example, AutoFixture `Fixture.Freeze<IInterface>()` or `Fixture.Create<IInterface>()`).
 - Test Mock Builders for every interface dependency.
-- Generators for all test data.
+- Generators for all test data. The one exception is an options record in a configuration test.
 - Constructor null-check tests.
-- `ToString` tests for domain models.
+- `ToString` tests only for a string form that is a behavior, for example a hidden secret or a format that another system reads.
 
 ### 5. Run the Tests
 
 After you write the tests of a class:
 
-- Run the tests: `dotnet test --filter "FullyQualifiedName~{TestClassName}"`. If the repo uses a filter for each test project, add the path of the test project.
+- Run the tests: `dotnet test --filter "FullyQualifiedName~.{TestClassName}."`. For a generic test class, end the name with `<` and not with a dot. If the repo uses a filter for each test project, add the path of the test project.
 - Fix all compilation and test failures.
 - Make sure that all tests pass.
 - If the build fails because another process uses a file, another agent builds the same project at the same time. Run the same command again, up to three times.
@@ -128,7 +128,7 @@ Do not put the test code or the full test output in the report.
 - Do not call builders/generators directly in test methods.
 - Do not add a setup of the mocking library (for example, `.Returns()` in NSubstitute) on mocks after a builder returns them.
 - Do not skip constructor null-check tests.
-- Do not create inline test data. Use generators.
+- Do not create inline test data, except the options record. Use generators.
 - Do not guess base class APIs. Read the skill examples or search the existing tests.
 - Do not change a file in the scope of another agent of the same run.
 - Do not wait for an answer from the user. You have no tool to ask the user. If you need an answer, put the question in the report and stop.

@@ -9,14 +9,14 @@ This file holds more conventions that this skill enforces. Gates 2, 3, 4, 6, and
 - Gate 3: SUT naming from the class's role suffix
 - Gate 4: Helper-file ordering and the inheritance rule
 - Gate 5: NSubstitute `Arg.Any<T>()` vs `default`
-- Gate 6: Prefer this repo's own null-guard extension over the raw BCL form
+- Gate 6: Prefer the `ThrowIfNull()` extension over the raw BCL form
 - Gate 7: No expression-bodied methods
 
 The code examples in this file use NUnit, FluentAssertions, NSubstitute, and AutoFixture. With another test framework, assertion library, mocking library, or test data library, use its equivalent attributes and calls.
 
 ## Gate 1 — Method-level null-arg coverage (not just constructors)
 
-**Why:** The constructor null-argument pattern (see [constructor-null-arg-tests.md](constructor-null-arg-tests.md)) also applies to every **public method** of the SUT, not only to constructors. Separate tests for each parameter (`MethodAsync_ShouldThrow_WhenOrderIdIsNull`, `MethodAsync_ShouldThrow_WhenCustomerDetailsIsNull`, and so on) make the fixture large. They spread the null-argument tests of one method over several test names. Then it is hard to see at a glance that each required parameter has a null test. The merged `foreach` form keeps all of them in one place. A new required parameter adds ONE line to the list, not a new test.
+**Why:** The constructor null-argument pattern (see [constructor-null-arg-tests.md](constructor-null-arg-tests.md)) also applies to every **public method** of the SUT, not only to constructors. Separate tests for each parameter (`MethodAsync_ShouldThrow_WhenOrderIsNull`, `MethodAsync_ShouldThrow_WhenCustomerDetailsIsNull`, and so on) make the fixture large. They spread the null-argument tests of one method over several test names. Then it is hard to see at a glance that each required parameter has a null test. The merged `foreach` form keeps all of them in one place. A new required parameter adds ONE line to the list, not a new test.
 
 **Scope:** Gate 1 applies only to a test class that calls the methods of the SUT directly. Examples are the tests of a service, a repository, or a domain model. Gate 1 never applies to controller tests that send requests through the HTTP client (`WebApiBaseTest`, see [controller-tests.md](controller-tests.md)). These tests call no method of the SUT directly. Gate 1 also never applies to scenario tests (see [scenario-tests.md](scenario-tests.md)). This is true also for a scenario test that starts at an application service. A scenario test checks an end-to-end flow, not the guard clauses of one method.
 
@@ -30,12 +30,12 @@ public async Task ProcessAsync_ShouldThrowArgumentNullException_ForEachRequiredA
 {
     // Arrange.
     var processor = CreateProcessor(); // role-noun, NOT `sut` — see Gate 3
-    var orderId = GenerateOrderId();
+    var order = GenerateOrder();
     var customerDetails = GenerateCustomerDetails();
     var nullArgActions = new List<Func<Task>>
     {
         () => processor.ProcessAsync(null!, customerDetails),
-        () => processor.ProcessAsync(orderId, null!),
+        () => processor.ProcessAsync(order, null!),
     };
 
     // Act & Assert.
@@ -48,7 +48,7 @@ Rules:
 
 - ONE merged `foreach` test for each public method in each fixture. Never separate `WhenXIsNull` tests for each parameter.
 - **General principle: group the null-argument tests of required parameters by the expected exception type, not by an ad hoc list of parameter types**. Different guard clauses throw different exceptions. `ThrowIfNull()` throws `ArgumentNullException`. `ThrowIfNullOrWhiteSpace()` (for `String`) throws `ArgumentException` (the assertion split of Gate 6). One `foreach` test can assert only one exception type in its assertion (for example, `Should().ThrowAsync<T>()`). So each exception-type group gets its own merged `foreach` test. The exclusions below follow from this rule. They are not a separate ad hoc list:
-  - `CancellationToken`, value types, and reference types that are nullable by design: fully excluded. `null` is a legal value for them, not a guard violation, so no exception exists to group by.
+  - `CancellationToken`, value types (also an ID wrapper struct), and reference types that are nullable by design: fully excluded. A value type cannot be `null`, and for the others `null` is a legal value. So no exception exists to group by.
   - Required `String` parameters: `ThrowIfNullOrWhiteSpace()` guards them and throws `ArgumentException`, not `ArgumentNullException`. So they belong to a different group than the merged `ArgumentNullException` `foreach` test. Give each one its own test with the `StringNullOrWhiteSpace_TestCases` test-case source (for example, `[TestCaseSource(typeof(StringNullOrWhiteSpace_TestCases))]` in NUnit) instead of the `foreach`.
   - A method with both `String` and other required reference parameters: write the `foreach` `ArgumentNullException` test for the parameters that are not `String` (one group). Write a separate `StringNullOrWhiteSpace_TestCases` test for each `String` parameter (the `ArgumentException` group).
 - If a method has no required reference parameters, write no `foreach` test for it. Do not create an empty list.
@@ -60,10 +60,10 @@ Rules:
 
 ```csharp
 // ❌ WRONG — needless async/await wrapping of a single expression
-var act = async () => await processor.ProcessAsync(orderId, customerDetails);
+var act = async () => await processor.ProcessAsync(order, customerDetails);
 
 // ✅ CORRECT — the lambda body is already a Task-returning expression
-var act = () => processor.ProcessAsync(orderId, customerDetails);
+var act = () => processor.ProcessAsync(order, customerDetails);
 ```
 
 If the method signature already has a default for the token (`CancellationToken cancellationToken = default`), also drop a trailing `CancellationToken.None` argument. Pass nothing.
@@ -145,7 +145,9 @@ public sealed class OrderRequestTests : OrderRequestBaseTests
 
 This gate is for NSubstitute as the mocking library. Another mocking library has its own argument matchers. Then use them by the rules of that library.
 
-**Why:** The C# compiler generates value equality for record structs. NSubstitute resolves `Arg.Any<TRecordStruct>()` at call time. Then the matcher can collide with an ordinary argument value that equals the `default` of the type, and NSubstitute throws `NSubstitute.Exceptions.AmbiguousArgumentsException`. If you pass `default` directly (no matcher), the collision does not happen. But that is a narrow workaround. It does not allow `default` for every argument.
+**Why:** `Arg.Any<T>()` registers a matcher and returns `default(T)`. NSubstitute then compares each argument with the empty value of its type. Some record structs have a public parameterless constructor that sets a value, for example `Value = String.Empty` in a string wrapper. For such a type, `default(T)` differs from `new T()`. So NSubstitute takes the argument for an ordinary value and throws `NSubstitute.Exceptions.AmbiguousArgumentsException`. If you pass `default` directly, no matcher is left over and the exception does not occur. But that is a narrow workaround. It does not allow `default` for every argument.
+
+A direct `default` is not a matcher. `Received(N)` and `.Returns(...)` then match only a call with exactly that value. So use `default` only with the forms that ignore argument values: `ReceivedWithAnyArgs(N)`, `.ReturnsForAnyArgs(...)`, and `.ThrowsForAnyArgs(...)`.
 
 Use `Arg.Any<T>()` for:
 
@@ -175,7 +177,7 @@ This applies everywhere NSubstitute takes an argument matcher: `Received(N)` /
 `ReceivedWithAnyArgs(N)` assertions and `.Returns(...)` / `.Throws(...)` setups inside Test Mock
 Builders.
 
-## Gate 6 — Prefer this repo's own null-guard extension over the raw BCL form
+## Gate 6 — Prefer the `ThrowIfNull()` extension over the raw BCL form
 
 **Why:** The `dotnet-conventions` skill guards constructor and method parameters with the fluent `obj.ThrowIfNull()` extension. See [dotnet-conventions/application-services.md](../../dotnet-conventions/application-services.md) and [dotnet-conventions/domain-models.md](../../dotnet-conventions/domain-models.md). It does not use the static BCL form `ArgumentNullException.ThrowIfNull(obj)`. A mix of both forms makes the code inconsistent, also in test helper code that copies the guard-clause style of production code.
 
@@ -184,7 +186,7 @@ Builders.
 ArgumentNullException.ThrowIfNull(repository);
 _repository = repository;
 
-// ✅ CORRECT — this repo's fluent extension
+// ✅ CORRECT — the fluent extension
 _repository = repository.ThrowIfNull();
 ```
 
@@ -194,7 +196,7 @@ This applies to each constructor guard, each parameter guard of a public method,
 
 ## Gate 7 — No expression-bodied methods
 
-**Why:** The review convention of this repository puts a method body inside braces, also for one statement. Methods and properties then look different. A later change (logging, tracing, or a condition) then gives a small diff and does not change the body shape.
+**Why:** A method body goes inside braces, also for one statement. Methods and properties then look different. A later change (logging, tracing, or a condition) then gives a small diff and does not change the body shape.
 
 Methods use block `{ ... }` bodies, also one-line delegate forwarders and test helper methods. The expression-bodied `=>` syntax is forbidden for methods.
 

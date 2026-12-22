@@ -37,25 +37,7 @@ These are **strictly forbidden** in `WebApi.Tests/Scenarios/` and in any similar
 
 Naming convention: `Stub{DependencyName}`, for example `StubExternalPaymentGateway`.
 
-A stub is a concrete class that implements the interface with in-memory state that the test seeds. It contains no code of the mocking library (for example, NSubstitute).
-
-```csharp
-// ✅ CORRECT — leaf stub, no mocks inside
-public sealed class StubExternalPaymentGateway : IExternalPaymentGateway
-{
-    private readonly Dictionary<PaymentId, Payment> _payments = new();
-
-    public void AddPayment(PaymentId id, Payment payment)
-    {
-        _payments[id] = payment;
-    }
-
-    public Task<Payment?> GetPaymentAsync(PaymentId id, CancellationToken ct)
-    {
-        return Task.FromResult(_payments.GetValueOrDefault(id));
-    }
-}
-```
+A stub is a concrete class that implements the interface with in-memory state that the test seeds. It contains no code of the mocking library (for example, NSubstitute). For the code, see [Stub class](#stub-class).
 
 Raw data (domain objects, configuration records, primitive values) comes directly from constructors or generator classes, not from the test data library (for example, `IFixture`).
 

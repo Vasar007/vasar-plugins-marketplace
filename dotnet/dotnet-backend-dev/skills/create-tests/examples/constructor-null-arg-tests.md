@@ -14,7 +14,7 @@ The code examples in this file use NUnit, FluentAssertions, and AutoFixture. Wit
 
 ## Pattern overview
 
-- **Test 1 (positive):** `Constructor_OnAllArgumentsProvided_CreatesInstance` calls the SUT factory helper with a valid `Create{Mock}()` positional argument for each dependency. It asserts `act.Should().NotThrow()`.
+- **Test 1 (positive):** `Constructor_OnAllArgumentsProvided_CreatesInstance` calls the SUT factory helper with a valid `Create{Mock}()` positional argument for each dependency. It asserts `act.Should().NotThrow()`. So the exception in test 2 comes from `null!`, not from another argument.
 - **Test 2 (negative):** `Constructor_ThrowsArgumentNullException_WhenNullValueProvided` builds a `List<Action>`. Each lambda calls the SUT factory helper with valid positional `Create{Mock}()` arguments, EXCEPT exactly one dependency that gets `null!`. The test iterates with `foreach` and asserts `act.Should().Throw<ArgumentNullException>()` for each entry.
 - A private helper `CreateServiceWithAllArguments` (or `Create{Sut}WithAllArguments`) goes at the end of the file, inside `#region Helper Methods`. If all nested `Create*` helpers are static, make it `private static`. If any nested helper needs `Fixture` from `BaseMockTest`, make it an instance method. `CreateServiceWithAllArguments` must match the `static` choice of its callees. Each constructor parameter is **required and positional: no `= null` default and no `??` fallback of any kind**. This is the ONE helper in the test class that stays required and positional. Every other `Create{Mock}` helper takes optional parameters and applies them with `.ApplyIf(...)` (see [SKILL.md](../SKILL.md) rule 4).
 - The **boolean-stripes pattern is banned**: parameterized test cases with one boolean for each dependency (for example, `[TestCase(true,false,...)]` in NUnit). See the anti-pattern section below.
@@ -136,9 +136,7 @@ public sealed class OrderProcessingServiceTests : BaseMockTest
 
     private IOptionsMonitor<OrderProcessingOptions> CreateOptionsMonitor()
     {
-        return new TestOptionsMonitorBuilder<OrderProcessingOptions>(Fixture)
-            .WithValue(new OrderProcessingOptions())
-            .Build();
+        return new TestOptionsMonitorBuilder<OrderProcessingOptions>(Fixture).Build();
     }
 
     #endregion

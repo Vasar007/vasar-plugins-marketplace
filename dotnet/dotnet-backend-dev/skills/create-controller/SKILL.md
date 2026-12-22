@@ -154,7 +154,7 @@ Wrap every controller method in `try-catch`. Catch `Exception ex` and return `Se
   - `NotFoundException` → 404 with error body
   - All other exceptions → 503 Service Unavailable with error body
 - **User-Facing Messages**: Use a centralized string resources file for user-facing messages
-- **No Stack Trace Leakage**: Structured errors prevent exposing internal implementation details
+- **No Stack Trace Leakage**: The structured error holds the exception message, not the stack trace
 
 ### {ServiceName}ControllerBase.ServerException
 

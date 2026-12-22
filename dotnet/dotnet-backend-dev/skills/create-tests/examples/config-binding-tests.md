@@ -9,7 +9,6 @@ Use `BaseConfigurationBindingTests<T>` for testing that configuration options cl
 - Available Helper Methods
 - Base Class Definition
 - Complete Example
-- Test Patterns
 - Key Points
 
 The code examples in this file use NUnit and FluentAssertions. With another test framework or assertion library, use its equivalent attributes and calls.
@@ -61,8 +60,8 @@ protected static void VerifyMissingConfigParameterException(Action act, String p
 ```csharp
 // Copyright (c) Vasily Vasilyev
 
+using System.Text;
 using Microsoft.Extensions.Configuration;
-using MyApp.Framework.Constants;
 
 namespace MyApp.Framework.Tests.ForTests;
 
@@ -89,7 +88,7 @@ public abstract class BaseConfigurationBindingTests<TOptions> : BaseTest
 
     protected static IConfigurationRoot BuildConfigurationFromJson(String json)
     {
-        using var stream = new MemoryStream(Constants.DefaultEncoding.GetBytes(json));
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
 
         return new ConfigurationBuilder()
             .AddJsonStream(stream)
@@ -215,7 +214,7 @@ public sealed class MigrationOptionsConfigurationBindingTests : BaseConfiguratio
     }
 
     [Test]
-    public void Bind_MinimalConfiguration_WithEnableOnly()
+    public void Bind_WithEnableMigrationEngineOnly_KeepsOtherDefaults()
     {
         // Arrange.
         var json = """
@@ -439,127 +438,6 @@ public sealed class MigrationOptionsConfigurationBindingTests : BaseConfiguratio
     }
 
     #endregion
-}
-```
-
-## Test Patterns
-
-### 1. Minimal Configuration (Defaults)
-
-```csharp
-[Test]
-public void Bind_MinimalConfiguration_UsesDefaults()
-{
-    // Arrange.
-    var json = """
-        {
-            "MyOptions": {
-            }
-        }
-        """;
-
-    // Act.
-    var options = BindOptionsFromJson(json);
-
-    // Assert.
-    options.PropertyWithDefault.Should().Be(expectedDefault, "default is X");
-    options.NullableProperty.Should().BeNull("default is null");
-}
-```
-
-### 2. Boolean Properties
-
-```csharp
-[Test]
-public void Bind_PartialConfiguration_BindsBooleanProperties()
-{
-    // Arrange.
-    var json = """
-        {
-            "MyOptions": {
-                "IsEnabled": true,
-                "UseFeature": false
-            }
-        }
-        """;
-
-    // Act.
-    var options = BindOptionsFromJson(json);
-
-    // Assert.
-    options.IsEnabled.Should().BeTrue();
-    options.UseFeature.Should().BeFalse();
-}
-```
-
-### 3. TimeSpan Binding
-
-```csharp
-[Test]
-public void Bind_PartialConfiguration_BindsTimeSpanFromString()
-{
-    // Arrange.
-    var json = """
-        {
-            "MyOptions": {
-                "Timeout": "00:10:00"
-            }
-        }
-        """;
-
-    // Act.
-    var options = BindOptionsFromJson(json);
-
-    // Assert.
-    options.Timeout.Should().Be(TimeSpan.FromMinutes(10));
-}
-```
-
-### 4. Nested Objects with Required Parameters
-
-```csharp
-[Test]
-public void Bind_NestedObject_WithMissingRequiredParameter_Throws()
-{
-    // Arrange.
-    var json = """
-        {
-            "MyOptions": {
-                "NestedObject": {
-                    "OptionalParam": "value"
-                }
-            }
-        }
-        """;
-
-    // Act.
-    var act = BindOptionsFromJsonAction(json);
-
-    // Assert.
-    VerifyMissingConfigParameterException(act, "requiredParam");
-}
-```
-
-### 5. Environment Variable Binding
-
-```csharp
-[Test]
-public void Bind_EnvironmentVariables_BindsProperties()
-{
-    // Arrange.
-    // Uses colon notation for nested properties.
-    var keyValuePairs = new[]
-    {
-        new KeyValuePair<String, String?>("MyOptions:IsEnabled", "true"),
-        new KeyValuePair<String, String?>("MyOptions:Nested:Value", "test"),
-    };
-
-    // Act.
-    var options = BindOptionsFromKeyValuePairs(keyValuePairs);
-
-    // Assert.
-    options.IsEnabled.Should().BeTrue();
-    options.Nested.Value.Should().Be("test");
 }
 ```
 
