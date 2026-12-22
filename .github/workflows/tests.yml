@@ -51,6 +51,16 @@ jobs:
       - name: Install PyYAML
         run: python3 -m pip install PyYAML==6.0.3
 
+      - name: Compare agent text with the base
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          base=$(git merge-base "$BASE" "$HEAD")
+          python3 tools/agent_size.py "$base" "$HEAD" >> "$GITHUB_STEP_SUMMARY"
+
       # The tests of the eval fixtures build and test a .NET solution.
       - uses: actions/setup-dotnet@v6
         with:
