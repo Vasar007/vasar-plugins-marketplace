@@ -36,7 +36,7 @@ If the request names a source, skip this step.
 
 1. Search the official places of the subject first, then each catalog that the project names, then the web.
 2. Pick by real use: an official place, a known author, or many users. Prefer a source with a method, such as steps, a stop rule, or a record format, over a short prompt. Skip a copy or a fork of a source that you picked.
-3. Stop at the cap, or after a search that finds no new source.
+3. Select from catalog descriptions first. Every source whose contents you open counts toward the cap, even during selection. Stop at the cap or after a search that finds no new source.
 4. List each found source that you do not read, with the reason. The report of the run holds the list.
 
 ## 3. Get the material
