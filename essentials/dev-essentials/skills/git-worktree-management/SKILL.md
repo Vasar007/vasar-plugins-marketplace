@@ -283,7 +283,7 @@ Outside the full mode, **stop and wait for an explicit yes.** In the full mode, 
 
 ### Step 4: Remove each eligible worktree
 
-For each eligible path, run Workflow C yourself. Use the batch confirmation, archive work first and pass `--merged` on both the plan and the removal. Then prune.
+For each eligible path, run Workflow C yourself. Use the approval from Step 3, archive work first and pass `--merged` on both the plan and the removal. Then prune.
 
 ```bash
 python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" prune --apply
