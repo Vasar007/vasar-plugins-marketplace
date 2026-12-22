@@ -16,6 +16,18 @@ fixture_write .gh-stand-in/pr-checks-42.json <<'GH_EOF'
 [{"name": "unit-tests", "bucket": "pass", "state": "SUCCESS", "link": "https://github.com/example-org/pager/actions/runs/501/job/9001"}, {"name": "lint", "bucket": "pass", "state": "SUCCESS", "link": "https://github.com/example-org/pager/actions/runs/501/job/9002"}]
 GH_EOF
 fixture_write .gh-stand-in/api-graphql-reviewThreads.json <<'GH_EOF'
-{"data": {"repository": {"pullRequest": {"reviewThreads": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []}}}}}
+{"data": {"repository": {"pullRequest": {"headRefOid": "6439c0debab1fd094662d57f949caeb0032b6d93", "reviewThreads": {"totalCount": 0, "pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []}}}}}
+GH_EOF
+fixture_write .gh-stand-in/api-graphql-headRefOid.json <<'GH_EOF'
+{"data":{"repository":{"pullRequest":{
+  "headRefOid":"6439c0debab1fd094662d57f949caeb0032b6d93","headRefName":"feature/paging","baseRefName":"main",
+  "state":"OPEN","isDraft":false,"mergeStateStatus":"CLEAN","reviewDecision":null,
+  "reviews":{"totalCount":0,"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]},
+  "commits":{"nodes":[{"commit":{"oid":"6439c0debab1fd094662d57f949caeb0032b6d93","statusCheckRollup":{"contexts":{
+    "totalCount":2,"pageInfo":{"hasNextPage":false,"endCursor":null},
+    "nodes":[{"__typename":"CheckRun","id":"check1","name":"unit-tests","status":"COMPLETED","conclusion":"SUCCESS"},
+             {"__typename":"CheckRun","id":"check2","name":"lint","status":"COMPLETED","conclusion":"SUCCESS"}]
+  }}}}]}
+}}}}
 GH_EOF
 printf '.gh-stand-in/\n' >> .git/info/exclude

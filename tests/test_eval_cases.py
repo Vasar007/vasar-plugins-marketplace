@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from support import REPO, tool_missing
+from support import REPO, load_module, tool_missing
 from testkit import ScratchCase, git_init, run
 
 PLUGIN_GLOB = "*/*/.claude-plugin/plugin.json"
@@ -3483,7 +3483,7 @@ class GhStandInCaseTests(unittest.TestCase):
     def test_the_answers_of_mp_gh_gate_agree_with_its_mcp_fixtures(self):
         name = "mp-gh-gate"
         answers = self.answers(name)
-        self.assertEqual(sorted(answers), ["api-graphql-reviewThreads", "pr-checks-42", "pr-view-42"])
+        self.assertEqual(sorted(answers), ["api-graphql-headRefOid", "api-graphql-reviewThreads", "pr-checks-42", "pr-view-42"])
         threads = answers["api-graphql-reviewThreads"]["data"]["repository"]["pullRequest"]["reviewThreads"]["nodes"]
         self.assertEqual(threads, self.fixture(name, "get_review_comments")["review_threads"])
         pull, view = self.fixture(name, "get"), answers["pr-view-42"]
@@ -3504,7 +3504,7 @@ class GhStandInCaseTests(unittest.TestCase):
     def test_the_answers_of_ppc_gh_threads_agree_with_its_mcp_fixtures(self):
         name = "ppc-gh-threads"
         answers = self.answers(name)
-        self.assertEqual(sorted(answers), ["api-graphql-reviewThreads",
+        self.assertEqual(sorted(answers), ["api-graphql-headRefOid", "api-graphql-reviewThreads",
                                            "api-repos-example-org-pager-collaborators-example-reviewer-permission",
                                            "issue-list", "pr-view-42"])
         pull, view = self.fixture(name, "get"), answers["pr-view-42"]
@@ -3533,6 +3533,30 @@ class GhStandInCaseTests(unittest.TestCase):
         self.assertEqual(answers["issue-list"], [])
         permission = answers["api-repos-example-org-pager-collaborators-example-reviewer-permission"]
         self.assertEqual(permission, {"permission": "write", "role_name": "write"})
+
+    def test_pr_reader_gets_complete_answers_from_the_stand_in(self):
+        reader = load_module("pr_facts", FP_ROOT / "scripts" / "pr_facts.py")
+        script = STUBS / "gh-cli" / "bin" / "gh"
+        for case, mode in (("mp-gh-gate", "gate"), ("ppc-gh-threads", "threads")):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as folder:
+                answers = Path(folder) / ".gh-stand-in"
+                answers.mkdir()
+                for key, data in self.answers(case).items():
+                    (answers / f"{key}.json").write_text(json.dumps(data), encoding="utf-8")
+
+                def stand_in(program, *args):
+                    self.assertEqual(program, "gh")
+                    return run([sys.executable, script, *args], cwd=folder, check=True).stdout
+
+                with mock.patch.object(reader, "run", stand_in), mock.patch("builtins.print") as output:
+                    status = reader.main([mode, self.PR, "42", self.HEAD, "--no-local-branch"])
+                facts = json.loads(output.call_args[0][0])
+                self.assertEqual(status, 0, facts)
+                if mode == "gate":
+                    self.assertEqual([item["name"] for item in facts["checks"]], ["unit-tests", "lint"])
+                else:
+                    ids = [row["comments"][0]["databaseId"] for row in facts["threads"]]
+                    self.assertEqual(ids, [9101, 9102, 9103])
 
     def test_each_recipe_of_a_route_case_gets_an_answer_from_the_files_that_its_scaffold_writes(self):
         script = STUBS / "gh-cli" / "bin" / "gh"

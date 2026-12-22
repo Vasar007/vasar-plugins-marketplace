@@ -104,7 +104,8 @@ def checks(args):
         } } } }""" % (PAGE, CHECK)
         commit = read_pr(args, query, cursor)["commits"]["nodes"][0]["commit"]
         require(commit["oid"] == args.head, "Checks belong to another commit")
-        require(commit["statusCheckRollup"], "No check or status")
+        if commit["statusCheckRollup"] is None and not cursor:
+            return dict(totalCount=0, nodes=[], pageInfo=dict(hasNextPage=False))
         return commit["statusCheckRollup"]["contexts"]
 
     return connection(read, "checks")
@@ -140,8 +141,17 @@ def gate(args):
         reasons.append("Review blocks the merge")
     if any(row["isResolved"] is not True for row in threads):
         reasons.append("Open review thread")
-    if not runs or not all(map(passed, runs)):
-        reasons.append("Missing, pending or failed checks")
+    if not runs:
+        reasons.append("No checks or statuses yet")
+    for item in runs:
+        if passed(item):
+            continue
+        pending = ((item["__typename"] == "CheckRun" and item["status"] in
+                    ("EXPECTED", "QUEUED", "IN_PROGRESS", "PENDING", "REQUESTED", "WAITING"))
+                   or (item["__typename"] == "StatusContext" and item["state"] in ("PENDING", "EXPECTED")))
+        reason = "Pending checks" if pending else "Failed or unknown checks"
+        if reason not in reasons:
+            reasons.append(reason)
     if args.branch:
         require(args.branch == pr["headRefName"], "Wrong local branch")
         ref = "refs/heads/" + args.branch

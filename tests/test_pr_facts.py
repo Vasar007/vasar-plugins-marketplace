@@ -54,7 +54,7 @@ class PrFactsTests(unittest.TestCase):
                 self.assertIn("cursor=next", args)
             if "node" not in data:
                 data = dict(repository=dict(pullRequest=dict({"headRefOid": HEAD}, **data)))
-            return result(json.dumps(dict(data=data)))
+            return result(json.dumps(dict(data=data, errors=getattr(self, "errors", []))))
 
         def result(output):
             return facts.subprocess.CompletedProcess([], 0, stdout=output)
@@ -97,6 +97,35 @@ class PrFactsTests(unittest.TestCase):
     def test_new_head_at_final_read(self):
         self.pr["headRefOid"] = "b" * 40
         self.assertIn("head changed", self.call()["reasons"][0])
+
+    def test_push_during_comment_read(self):
+        self.thread.update(comments=page(dict(id="one")))
+        self.pages[1:] = [dict(headRefOid="b" * 40)]
+        self.assertIn("head changed", self.call("threads")["reasons"][0])
+
+    def test_explicit_local_branch_choice(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+            facts.main(["gate", "team/project", "12", HEAD])
+        self.assertEqual(error.exception.code, 2)
+
+    def test_errors_with_partial_data(self):
+        self.errors = [dict(message="incomplete")]
+        self.assertIn("GitHub returned errors", self.call()["reasons"][0])
+
+    def test_repeated_cursor(self):
+        self.pages[:2] = [dict(reviewThreads=page(dict(id=name), more=True, total=3))
+                          for name in ("thread", "other")]
+        self.assertIn("Bad reviewThreads cursor", self.call()["reasons"][0])
+
+    def test_absence_and_pending_are_distinct_from_failed_checks(self):
+        self.commit["statusCheckRollup"] = None
+        self.assertEqual(self.call()["reasons"], ["No checks or statuses yet"])
+        self.setUp()
+        self.run["status"] = "QUEUED"
+        self.assertEqual(self.call()["reasons"], ["Pending checks"])
+        self.setUp()
+        self.run["conclusion"] = "FAILURE"
+        self.assertEqual(self.call()["reasons"], ["Failed or unknown checks"])
 
     def test_checks_on_another_commit(self):
         self.commit["oid"] = "b" * 40
