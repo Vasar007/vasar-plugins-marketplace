@@ -26,6 +26,11 @@ clone=$tools/test-clones/$(printf '%s' "$branch" | tr -c 'A-Za-z0-9._-' '_').$$
 mkdir -p "$tools/test-clones"
 git -c init.defaultBranch=main -c advice.detachedHead=false clone -q --no-checkout "$bundle" "$clone"
 git -C "$clone" checkout -q "$branch"
+if [ ! -f "$clone/tools/run_tests.py" ]; then
+    echo "STOP: the branch lacks tools/run_tests.py. Use the unit test script from that revision." >&2
+    rm -rf -- "$clone"
+    exit 3
+fi
 echo "HEAD: $(git -C "$clone" log --oneline -1)"
 echo "LINTER: $tag $(git -C "$linter" log --oneline -1)"
 export TMPDIR=$HOME/.cache/plugin-evals/tmp SIMPLE_ENGLISH_DIR=$linter PATH=$HOME/.local/bin:$PATH
