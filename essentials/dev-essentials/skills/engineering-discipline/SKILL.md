@@ -56,7 +56,7 @@ If a mock lacks a behavior, extend the mock. For an expected exception, use the 
 
 Say `verified`, `confirmed`, or `broken` only with proof: the verbatim result line of a test run, or a run of the real system. An old binary can give a false green. Call a conclusion from reasoning or from an isolated repro a THEORY. What the user saw on the live system is a fact.
 
-Before you state how a mechanism works, and a fix or a decision depends on it, read the key code yourself. The summary of a subagent is not enough.
+Before you state how a mechanism works, and a fix or a decision depends on it, read the key code yourself. The summary of a subagent is not enough. The verdict of a verifier or a reviewer that cites the lines is enough.
 
 Do not list a question that the design document answers or that a sensible default settles. If nothing blocks, say so in one line. Answer the question that the user asked, and not a wider one.
 
