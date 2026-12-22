@@ -65,7 +65,7 @@ Before the first step, load `dev-essentials:work-modes` with the `Skill` tool. I
 - The target files are `SKILL.md`, its supporting files, and the file of each agent that the skill dispatches. An agent file is in `agents/` of its plugin, or in `.claude/agents/` of the project.
 - If the target is not in a git repository, or is in a plugin cache, stop and ask for the source folder.
 - Never guess the report folder. If it is inside the repository and `git -C "<repo>" check-ignore -q "<report-dir>/"` fails, stop and ask.
-- If a target file has uncommitted changes, stop and ask.
+- If `git status --short` lists a target file, stop and ask.
 - Record the branch and the base commit. Build the Settled list, and find the earlier audits of the target.
 
 Show the scope in chat: the target files with their sizes, the report folder, the branch, the base commit, the Settled list, the earlier audits, and the models.
@@ -84,7 +84,7 @@ If no item is left to apply, go to step 7.
 
 ### Step 3. Apply
 
-If a target file or another file that the executor section names has uncommitted changes, stop and ask. Else dispatch the applier.
+If `git status --short` lists a target file, or another file that the executor section names, stop and ask. Else dispatch the applier.
 
 ### Step 4. Test the commit
 

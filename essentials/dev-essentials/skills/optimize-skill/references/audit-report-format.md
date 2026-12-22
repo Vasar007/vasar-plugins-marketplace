@@ -6,9 +6,10 @@ The auditor and the orchestrator use this file. It holds the criteria and the fo
 
 A line that restricts, repeats, or scripts the work stays only for one of these reasons:
 
-1. It is a gate, a hard stop, a rule on security, identity, or privacy, a ban on a destructive or outward action, or quoted words of the user.
-2. It holds a fact that the model cannot know: a path, a flag, an output format that another unit or a test reads, a command of a shipped script, an API behavior, or a decision of the user.
-3. It names a trap that a real run hits, and that a capable engineer hits too.
+1. It is a gate, a hard stop, or quoted words of the user. A rule on security, identity, or privacy counts too, and so does a ban on a destructive or outward action.
+2. It holds a fact that the model cannot know. Examples are a path, a flag, a command of a shipped script, and an output format that another unit reads.
+3. It holds a choice of the user: the stages and their order, who decides what, an output format, a test standard, or a practice.
+4. It names a trap that a real run hits, and that a capable engineer hits too.
 
 Cut everything else: steps that the model can plan, reasons and history, repeated rules, tables of obvious cases, advice on how to think, and notes that go stale. If rules exist only to repair another rule, replace the group with one simple rule.
 
@@ -24,11 +25,11 @@ An optimizer never removes or weakens these:
 
 An agent sees only its brief, its agent file, and the instructions files of the project. So a safety rule that the skill and an agent both need stays in both.
 
-Look also for text that two readers follow in two ways, for a path or a command that does not exist, and for a `description` that the body does not support.
+Look also for text that two readers follow in two ways, and for a path or a command that does not exist. Make sure that the body supports the `description`.
 
 ## Facts from the skill docs
 
-The docs can change. Read the page before an item depends on a fact. If you cannot read it, say so under Sources.
+The docs can change. If an item depends on a fact, read the page first. If you cannot read it, say so under Sources.
 
 From [the skill docs of Claude Code](https://code.claude.com/docs/en/skills):
 
@@ -36,7 +37,7 @@ From [the skill docs of Claude Code](https://code.claude.com/docs/en/skills):
 - With `disable-model-invocation: true`, the description is not in the context. With `user-invocable: false`, it is, and only the `/` menu hides the skill.
 - The body loads at the invocation and stays in the context. Claude Code does not read it again. So write standing instructions.
 - After a compaction, only the first 5,000 tokens of each invoked skill return, and all skills share 25,000 tokens.
-- A supporting file costs nothing until a run reads it. Name in `SKILL.md` when to read it.
+- A supporting file costs nothing until a run reads it. For each such file, `SKILL.md` names the moment to read it.
 
 From [the best practices for skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices):
 
