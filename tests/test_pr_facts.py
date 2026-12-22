@@ -24,6 +24,7 @@ def review(key, state):
 
 class PrFactsTests(unittest.TestCase):
     def setUp(self):
+        self.comment_errors = []
         self.pr = dict(headRefOid=HEAD, headRefName="feature", state="OPEN", isDraft=False,
                        mergeStateStatus="CLEAN", reviewDecision=None)
         self.thread = dict(id="thread", isResolved=True)
@@ -54,7 +55,8 @@ class PrFactsTests(unittest.TestCase):
                 self.assertIn("cursor=next", args)
             if "node" not in data:
                 data = dict(repository=dict(pullRequest=dict({"headRefOid": HEAD}, **data)))
-            return result(json.dumps(dict(data=data, errors=getattr(self, "errors", []))))
+            errors = self.comment_errors if "node" in data else getattr(self, "errors", [])
+            return result(json.dumps(dict(data=data, errors=errors)))
 
         def result(output):
             return facts.subprocess.CompletedProcess([], 0, stdout=output)
@@ -103,14 +105,31 @@ class PrFactsTests(unittest.TestCase):
         self.pages[1:] = [dict(headRefOid="b" * 40)]
         self.assertIn("head changed", self.call("threads")["reasons"][0])
 
-    def test_explicit_local_branch_choice(self):
+    @patch.object(facts.subprocess, "run", side_effect=AssertionError("Unexpected external command"))
+    def test_explicit_local_branch_choice(self, command):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
             facts.main(["gate", "team/project", "12", HEAD])
         self.assertEqual(error.exception.code, 2)
+        command.assert_not_called()
 
     def test_errors_with_partial_data(self):
         self.errors = [dict(message="incomplete")]
         self.assertIn("GitHub returned errors", self.call()["reasons"][0])
+
+    def test_partial_comment_page_stops_the_read(self):
+        self.thread.update(comments=page(dict(id="one"), more=True, total=2))
+        self.pages[1:] = [dict(node=dict(comments=page(dict(id="two"), total=2))), self.pr]
+        self.comment_errors = [dict(message="incomplete")]
+        self.assertIn("GitHub returned comment errors", " ".join(self.call("threads")["reasons"]))
+
+    def test_pending_commit_status(self):
+        self.commit["statusCheckRollup"]["contexts"] = page(dict(id="commit", __typename="StatusContext", state="PENDING"))
+        self.assertEqual(self.call()["reasons"], ["Pending checks"])
+
+    def test_skipped_and_neutral_checks_alongside_success(self):
+        self.commit["statusCheckRollup"]["contexts"] = page(
+            self.run, dict(self.run, id="skip", conclusion="SKIPPED"), dict(self.run, id="neutral", conclusion="NEUTRAL"))
+        self.assertEqual(self.call()["verdict"], "PASS")
 
     def test_repeated_cursor(self):
         self.pages[:2] = [dict(reviewThreads=page(dict(id=name), more=True, total=3))

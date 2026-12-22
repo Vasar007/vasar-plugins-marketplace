@@ -27,7 +27,7 @@ The name of an answer file follows these rules:
 - The name is the positional words of the call joined with `-`. An option and its value are not part of the name. For example, `gh pr view 42 --repo example-org/pager` reads `pr-view-42.json`.
 - A `/` in a word becomes `-`, and a query string is dropped. For example, `gh api repos/example-org/pager/collaborators/bob/permission` reads `api-repos-example-org-pager-collaborators-bob-permission.json`.
 - The URL of a pull request or an issue stands for its number. For example, `gh pr view https://github.com/example-org/pager/pull/42` reads `pr-view-42.json`.
-- A `gh api graphql` call reads `api-graphql-<name>.json`. The name is the first of `reviewThreads` and `issueTypes` that the query holds. For example, a query for `reviewThreads` reads `api-graphql-reviewThreads.json`.
+- A `gh api graphql` call reads `api-graphql-<name>.json`. The stand-in looks for `reviewThreads`, `issueTypes` and `headRefOid` in that order. The first match gives the name. A query with both `reviewThreads` and `headRefOid` reads `api-graphql-reviewThreads.json`.
 - A name with a backslash or a colon has no answer. A `gh api graphql` call with a query from a file (`-F query=@name`) has no answer either.
 - The script knows the options that take a value in the commands of the recipes. A value of an unknown option becomes a part of the name. If a call has no answer, the message names the file that the script looked for.
 
