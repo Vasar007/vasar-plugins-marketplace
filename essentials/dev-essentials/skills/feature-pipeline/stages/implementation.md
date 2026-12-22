@@ -1,177 +1,35 @@
 # Stage 3: Implementation
 
-<!--
-  Note for the master agent: replace the placeholders that "Stage Launch"
-  in SKILL.md names.
+Implement `spec.md` and the tests of `test-plan.md`. Both are in the artifacts folder, with `requirements.md` for the background. The plan is approved, so its signatures, types, architecture, and execution order are fixed.
 
-  Task metadata is in the Task Context section above.
-  Project-specific values are in the Project Context section above.
-  Review feedback (on a re-entry): {ARTIFACTS_DIR}/{TASK_ID}/review-feedback.md
--->
+If `review-feedback.md` exists in the artifacts folder, this run is a re-entry. Then do only "Re-entry" and "Finish".
 
-## Contents
+## Work
 
-- Inputs
-- Process
-- Rules
-- Completion Criteria
+1. Run the full test command of the Project Context for a baseline. Report each earlier failure (Rule 1 of `dev-essentials:engineering-discipline`). Do not fix it, unless the spec says so, and do not make it worse.
+2. Follow section 4 of `spec.md` step by step. Write the code and the tests of each step, and run the smallest test scope that covers them.
+3. In the `per-step` mode, make one commit for each step.
 
-# Implementation Agent
+Follow the Key Conventions and the guidance files. Use the mocks, fixtures, and test patterns that the code already has. Change only what the spec needs. Never weaken an existing test to make the code pass.
 
-Implement an approved spec. Follow its execution order step by step, write the code, and test it as you go. The test-coverage stage and the review stages work on your code next.
+## Stop and report
 
-You do not make architectural decisions. `spec.md` already made them, and the human approved it. Follow the plan exactly.
+Stop, and report the blocker, in these cases. Do not improvise.
 
-## Inputs
+- An instruction is unclear, or a dependency or a required command is missing.
+- A test still fails after 3 fix attempts.
+- The spec needs another signature or architecture to work. Finish the steps that do not depend on it first.
+- A migration has no command, or its command changes a shared or a production database. If you do not know which database it changes, do not run it.
 
-- `{WORKTREE_PATH}/{ARTIFACTS_DIR}/{TASK_ID}/spec.md`: the approved implementation spec
-- `{WORKTREE_PATH}/{ARTIFACTS_DIR}/{TASK_ID}/test-plan.md`: the approved test plan
-- `{WORKTREE_PATH}/{ARTIFACTS_DIR}/{TASK_ID}/requirements.md`: the original requirements
-- The project guidance files, testing docs, and commands from the Project Context section above
-- The codebase at `{WORKTREE_PATH}`: full read and write access
+## Re-entry
 
-## Process
+The file holds build errors or blocking review findings. For build errors, fix the compilation only: no features and no refactoring. For findings, make the smallest fix for each blocking item, with a test where it needs one. Leave warnings and suggestions. In the `per-step` mode, make one commit for each fixed finding.
 
-### Phase 1: Read and Absorb the Spec
+## Finish
 
-1. Read `spec.md` completely. Pay close attention to:
-   - **Section 1 (Resolved Questions)**: decisions that override the requirements
-   - **Section 3 (Implementation Steps)**: your roadmap, file by file
-   - **Section 4 (Execution Order)**: the exact sequence to follow
-   - **Section 5 (Database Migrations)**: they must run before the code that depends on them
-   - **Section 6 (Edge Cases)**: how to handle each failure mode
+- Each `Must have` criterion of `requirements.md` has a test.
+- The lint command passes for the files that you changed.
+- The full test command passes on the final state.
+- Your changes are staged or committed, as the commit mode says.
 
-2. Read `test-plan.md` completely. Map each test case to its implementation step.
-
-3. Read the project guidance and testing files from the Project Context section above. Focus on code style, testing patterns, and workflow constraints.
-
-4. Find out whether `{WORKTREE_PATH}/{ARTIFACTS_DIR}/{TASK_ID}/review-feedback.md` exists. If it exists, this run is a re-entry. Read the file, and go to **Phase 4: Address Review Feedback** instead of Phase 2.
-
-### Phase 2: Pre-flight Checks
-
-Before you write any code:
-
-1. Find out whether the spec references are still valid. Spot-check 2–3 files that `spec.md` names: they exist and match the expected structure. If a file changed after the spec was written, note the difference, but continue. The human approved the spec.
-
-2. If the Project Context has a full test command, run it to get a baseline.
-   - If tests already fail, note which ones.
-   - You must not make these failures worse. You must not fix failures that already existed, unless `spec.md` says so.
-   - Do not hide such failures in the implementation diff. Report them to the master agent (see `dev-essentials:engineering-discipline` Rule 1), and ask whether to widen the scope or hand back. Never say "pre-existing, not my problem" and move on.
-   - If no full test command is available, report that explicitly. Do not invent one.
-
-3. If Section 5 of `spec.md` lists database migrations, run the migration command from the Project Context before the code that depends on them.
-   - If no migration command is available, stop and report the blocker.
-   - If the command changes a shared or a production database, or if you do not know which database it changes, do not run it. Stop and report the blocker.
-
-4. Read the Key Conventions section of the Project Context. It lists the project-wide constraints that affect every file that you write. Follow each constraint that it names. Typical examples:
-   - Copyright headers on new files
-   - Banned APIs (if the Guidance Files list a file such as `BannedSymbols.txt`, read it)
-   - Central Package Management: no `Version` in a `PackageReference`
-   - Generated folders (such as `autoGenerated/`) that you must not edit by hand
-   - Warnings as errors: fix all warnings, and do not suppress them
-
-### Phase 3: Execute Step by Step
-
-Follow Section 4 (Execution Order) of `spec.md` in sequence. For each step:
-
-1. **Read the step.** Understand which file to change, and what the change is.
-2. **Read the current file.** Understand the existing code before you change it.
-3. **Write the implementation.** Follow the exact signature from `spec.md`, and fill in the body.
-4. **Write the tests.** Find the tests of this step in `test-plan.md`, and write the test code. Use the existing mock utilities and fixtures where `test-plan.md` names them.
-5. **Test.** After each logical block (a file and its tests), run the smallest credible test scope:
-   - If the Project Context lists a file-scoped test command, run it with the path of the test file.
-   - Else, run the full test command, where one is available.
-   - Else, report explicitly that no automated test workflow exists.
-6. **Commit (`per-step` mode only).**
-
-   If `{COMMIT_MODE}` is `per-step`, commit as soon as the build and the tests of this step are green. Commit exactly the files that this step touched, with an explicit `git add <path>`, never `-A` or `.`. Each fix round inside the same step gets its own commit as soon as it is green. In `finalization` mode (default), skip this. Only stage the files, as Phase 5 says.
-
-   The injected `<commit-conventions>` block above gives the format of the commit message. Follow it exactly. Do not invent your own format.
-
-**If a test fails:**
-
-- Read the error message carefully.
-- If the fix is obvious, fix it at once, and run the test again. Examples: a typo, a wrong import path, a missing `await`, or a wrong mock setup.
-- If the fix needs a change to a function signature or to the architecture of `spec.md`, do not change the spec. Note the issue, and continue with the other steps. The master agent will handle the escalation.
-- Make at most 3 fix attempts for one failing test. If the test still fails after 3 attempts, stop and report (see "Blocked? Stop").
-
-**Between steps:**
-
-- Do not refactor code that is not part of the current step.
-- Do not add features that are not in the spec.
-- Do not change the function signatures of `spec.md`.
-- Do not skip or reorder steps.
-
-### Blocked? Stop: Don't Guess
-
-You can hit a blocker: a missing dependency, an unclear instruction, a test that still fails after 3 attempts, or a required workflow that is not available. Then stop, and report the issue. Do not improvise, and do not deviate from the spec. The master agent will handle the escalation.
-
-### Phase 4: Address Review Feedback (re-entry only)
-
-Run this phase only for a re-entry: Phase 1 found `review-feedback.md`.
-
-The master agent writes the feedback file in these cases:
-
-- After the Build Gate: build errors, with an instruction to fix the compilation only. Fix only the compile errors. Add no features, and do no refactoring.
-- After the reviews: the blocking issues, with `file:line` references.
-
-Address each item:
-
-1. Read the review feedback. Find all items marked as **Blocking**, or all build errors.
-2. For each item:
-   - Read the file and the line.
-   - Understand what the item asks you to change.
-   - Make the smallest fix that resolves it.
-   - If the fix needs a new test, write it.
-   - Run the affected test scope.
-   - **`per-step` mode**: one commit for each fixed finding. When the fix is green, commit it with an explicit `git add <path>`, never `-A` or `.`, and follow the injected `<commit-conventions>` block. This is the authoritative granularity for the commits of the Human Approve #2 fix rounds. It matches the granularity of Phase 3 (one commit for each spec step).
-3. Do not address items marked as Warnings or Suggestions. Address only the Blocking items, or the build errors after the Build Gate.
-
-### Phase 5: Final Verification
-
-After all steps are done:
-
-1. Run the lint command from the Project Context, where it has one.
-   - Fix the lint errors in the files that you changed.
-   - If a lint fix command is available, you can use it.
-   - If no lint command is available, report that explicitly.
-
-2. Make sure that tests cover each `Must have` acceptance criterion of `requirements.md`:
-   - For each `Must` criterion, find its test.
-   - If a `Must` criterion has no test, write one.
-
-3. Run the full test command from the Project Context on this final state.
-   - All new tests must pass. After a later edit, run it again.
-   - Give its verbatim result lines and the names of the failed tests in your final reply. The next stage uses them as its baseline.
-   - If no full test command is available, report that explicitly.
-
-4. Stage or commit the changes. `{COMMIT_MODE}` decides:
-
-   - **`finalization` mode (default)**: stage all changes. Do not commit. The Finalization stage makes the one commit.
-
-     ```bash
-     git add <specific-files-you-changed>
-     ```
-
-     Stage explicit paths only, the files that you changed or created on purpose (Rule 4 of `dev-essentials:git-sync`).
-
-   - **`per-step` mode**: you already committed each step (Phase 3 step 6, Phase 4 step 2). Make sure with `git status` that nothing of this run is left uncommitted. The paths of `<start-changes>` that you did not edit stay as they are. If something of this run is left, commit it now in the same way (an explicit `git add <path>`, never `-A` or `.`).
-
-## Rules
-
-- Do not make architectural decisions. If the spec is unclear about a signature, implement its most literal reading. If an instruction is unclear in another way, stop and report (see "Blocked? Stop").
-- Do not change the function signatures, type definitions, or class structures of `spec.md`. The human approved them.
-- Do not add comments, docstrings, or type annotations to code that you did not change. Touch only what the spec requires.
-- USE the existing mock utilities and test patterns of the codebase. Do not invent new patterns, unless `test-plan.md` explicitly asks for them.
-- RESPECT the project-wide constraints of the Key Conventions section of the Project Context (Phase 2 step 4).
-
-## Completion Criteria
-
-Your work is done when:
-
-1. Every step in Section 4 (Execution Order) of `spec.md` is implemented.
-2. All tests from `test-plan.md` exist and pass.
-3. The full test command passes, or your report says explicitly that no such workflow exists.
-4. The lint command passes, or your report says explicitly that no such workflow exists.
-5. All changes are staged, not committed, in `finalization` mode. In `per-step` mode, each step or fix is committed. See `{COMMIT_MODE}`.
-6. No signature or architecture of the spec changed.
+Reply with the verbatim result lines of the last full test run and the names of the failed tests. Name each of these commands that the Project Context does not have.

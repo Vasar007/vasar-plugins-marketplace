@@ -1,91 +1,52 @@
 # Stage 9: Finalization + PR
 
-The master agent does these steps itself, in the main session, at Step 9 of `SKILL.md`. No subagent runs them. The project root is the absolute path `{WORKTREE_PATH}`, and the main session can run in another folder. So run every git command as `git -C "{WORKTREE_PATH}" ...`. Run every other shell command (build, test, lint, push, and PR) as `cd "{WORKTREE_PATH}" && <command>`. Human Approve #2 approved the commit, the push, and the PR, or the full mode did.
+You, the master agent, do these steps in the main session. The session can run in another folder. So run each git command as `git -C "{WORKTREE_PATH}" ...`, and each other command as `cd "{WORKTREE_PATH}" && <command>`.
 
-## Contents
+If a step fails, stop and report it. Try no workaround.
 
-- Inputs
-- Process
-- Rules
+## 1. Start
 
-## Inputs
+Do items 1 and 3 of "Launch" in `references/stage-launch.md`. Make sure that the base branch, the push command, and the PR command of the project context are clear and fit the git remotes. If one is ambiguous, stop, and report it.
 
-- `{WORKTREE_PATH}/{ARTIFACTS_DIR}/{TASK_ID}/requirements.md`: for the summary and the rationale
-- `{WORKTREE_PATH}/{ARTIFACTS_DIR}/{TASK_ID}/spec.md`: for the summary and the rationale
-- `{WORKTREE_PATH}/{ARTIFACTS_DIR}/{TASK_ID}/review.md`: the approved review. If `--skip` removed the `review` stage, this file does not exist. Then continue without it.
-- The project guidance files, the base branch, and all workflow commands of the project context
-- The start changes: the paths of `startChanges` in `pipeline-state.json`, and the paths that "After the stage" in `references/stage-launch.md` noted as edits of earlier stages. If a resume or a compaction lost these notes, the edited paths are "unknown".
-- The `<commit-conventions>` block of `references/commit-conventions.md`, with the cadence line of `{COMMIT_MODE}`
+## 2. Build, test, and lint
 
-## Process
+Run the build command and then the full test command, one time each, as item 1 of "Trust but verify" in `dev-essentials:subagent-orchestration` says. If one fails, stop. Do not fix the cause here. If the project has no test command, say so in the final report.
 
-### Step 1: Record the Start
+Run the lint command. If it fails, run the lint fix command, and then the tests and the lint again. If the lint still fails, stop.
 
-Do launch step 1 of `references/stage-launch.md`: make sure that each file of the "Reads" column exists. Then write the output of `git -C "{WORKTREE_PATH}" rev-parse HEAD` into `stageStartSha` (`{"finalization": "<sha>"}`), as launch step 3 says. Skip launch steps 2, 4, 5, and 6, because they pick a model and compose a prompt.
+## 3. Commit
 
-### Step 2: Discover Finalization Workflow
+A start change is a path of `startChanges` in `pipeline-state.json`. If `editedStartChanges` does not name it, it does not belong to the run. Each other change of a tracked file does.
 
-The commands of the project context (build, full test, lint, base branch, push, and PR) are the workflow of this run. Before you change the git state, make sure that the base branch, the push command, and the PR command are clear and fit the git remotes. If one of them is ambiguous, stop, and report the ambiguity. Do not guess.
+In the `per-step` mode, create no commit. Only artifacts and the start changes that do not belong to the run can be uncommitted. If `git status` shows another change, stop, and report the files.
 
-### Step 3: Make Sure That the State Is Clean
+In the `finalization` mode:
 
-1. Run the build command and then the test command of the project context, one time each. This is the build and test run before the push that item 1 of "Trust but verify" in `dev-essentials:subagent-orchestration` asks for. That item gives the output filter, the exit code, and the rule for a run that can take longer than 10 minutes.
-   - If the build or a test fails, stop, and report the failure. Do not fix the cause in this stage.
-   - If no test command is available, say so in the final report.
+- Stage each unstaged change of a tracked file that belongs to the run. Leave out every untracked file, because the stages already staged their new files.
+- List each path that you leave out under "Not committed" in the final report, but no artifacts.
+- Commit only the staged paths of the run, by the block "Commit conventions" of `references/stage-launch.md`. `git diff --cached --name-only --no-renames` lists the staged paths, with both paths of a rename. It also lists staged start changes. Leave those out.
+- The body gives the reason of the change, from section 1 of `requirements.md`.
+- On a resume, HEAD can already be the commit of this run. If the index holds no other change of the run, do not commit again.
 
-2. If the project context lists a lint command:
-   - Run it.
-   - If it fails and a lint fix command is available, run the fix command. Then run the tests and the lint again.
-   - If the lint still fails, stop.
+## 4. Push
 
-3. Look at the git status:
+If the project context gives no push command, say so, and do not push. If the current branch is the default branch, do not push. Stop, and report it. Never force the push (hard stop 2 of `dev-essentials:work-modes`). If the remote branch diverged, stop, and report it.
 
-   ```bash
-   git -C "{WORKTREE_PATH}" status
-   ```
+## 5. Pull request
 
-   - **`finalization` mode (default)**: the earlier stages staged their changes. A tracked file can have an unstaged change. If its path is missing from the start changes, the change is from this run, so stage it. If the start changes name the path as an edit of an earlier stage, the change is from this run too, so stage it. Leave every other path out. Leave out each untracked file, because a stage that made a new file already staged it. List each path that you left out under "Not committed". Do not list the paths under `{ARTIFACTS_DIR}/`.
-   - **`per-step` mode**: `git status` must be clean, except for untracked artifacts (for example under `{ARTIFACTS_DIR}/`) and the paths of the start changes that no stage edited. The earlier stages already committed every source change. If the tree is not clean, stop, and report the uncommitted files. Do not commit them here.
+If the project context gives no PR command, skip this step, and report the branch.
 
-### Step 4: Create Commit (finalization-commit mode only)
+Take the title and the body from section 1 of `requirements.md` and section 1 of `spec.md`. Include the task URL. Name no pipeline artifact.
 
-**In `per-step` mode, skip this step entirely, and go to Step 5.** The earlier stages already made every commit.
+Follow a form for the body that the project rules give. If the repository has a PR template, or gives no form for the PR body, load the skill `dev-essentials:compose-pr`. For a template, follow the rules for a template in its step "5. Generate PR Description". With no form, use the form and the writing rules of that step. In both cases, use the task URL as the closing line, and keep its "Length Constraints". For the size of the diff, use `git diff --stat origin/<base branch>...HEAD`. Skip its other steps, and do not save its draft file. A project rule that asks only for some content, such as a link, is no form.
 
-On a resume, this stage can run again after its commit, because you mark it as done only after the push. If the index is clean and `HEAD` is a commit of this run that holds the changes of the run, the commit already exists. Do not commit again. Go to Step 5.
+Open the PR as the PR creation entry says:
 
-The `<commit-conventions>` block gives the format of the commit message. Follow it exactly. Do not invent your own format. Commit only the staged paths of this run, with the paths after `--`. List them with `git -C "{WORKTREE_PATH}" diff --cached --name-only --no-renames`, so that a rename lists the old path and the new path. A staged path of the start changes is a path of this run only in one case: the start changes name it as an edit of an earlier stage. If the edited paths are "unknown", leave such a path out, and list it under "Not committed".
+- A shell command: pass the base branch, the title, and the body with its options. Write a long body to a file outside the repository first.
+- `GitHub`, or the name of a GitHub MCP tool: use the `gh pr create` recipe of `dev-essentials:github-conventions`.
+  - `owner` and `repo` come from the PR creation entry, or else from the project of a Task Provider on GitHub Issues. The user wrote both. Name the source in the final report. If neither names a repository, open no PR. Never take it from a remote, the task URL, or the session. Stop, and report the pushed branch.
+  - `head` is the current branch. If the PR creation entry names a fork owner, pass `<fork owner>:<branch>`. Take the fork owner only from that entry. Without a fork owner, pass the bare branch.
 
-The body gives the reason for the change. Take it from Section 1 (Task Summary) of `requirements.md`. Write it in terms of production engineering only. The rule of the block against pipeline-internal references governs the wording.
+After a new PR on GitHub, do the steps of `../github-conventions/references/pull-request-fields.md` (from the base folder of this skill). Take `owner`, `repo`, and the number from the URL of the new PR. A GitHub issue in the task URL is the issue of these steps.
 
-### Step 5: Push
-
-If the project context gives no push command, say so in the final report, and do not invent a push step. If the current branch is the default branch of the repository, do not push. Stop and report it. Else run `cd "{WORKTREE_PATH}" && <push command>`. If the push fails because the history diverged, stop and report it.
-
-### Step 6: Create the Pull Request
-
-If the project context gives no PR command, skip this step. Report the branch status and the work that is left for the human. Else:
-
-1. Take the base branch of the PR from the project context. If it is unsafe or a guess, stop, and report the ambiguity.
-2. Write the PR title and the PR body. Take them from Section 1 (Task Summary) of `requirements.md` and Section 1 (Resolved Questions) of `spec.md`. Include the task URL from the task context, where it has one. Do not name pipeline artifacts in the title or the body, for the same reason as in the commit message.
-3. Follow the convention of the repository for PR titles and bodies. Such a convention is a PR template of the repository, for example `.github/pull_request_template.md`. It can also be a PR rule in the Key Conventions or the guidance files that gives the sections of the body. A rule that asks only for some content, for example a link to the tracking issue, gives no form. Such a rule adds content to the form that the body takes. If the repository has a PR template, or gives no form for the PR body, load the skill `dev-essentials:compose-pr` with the `Skill` tool. Else do not load it. For a template, follow the rules for a template in its step "5. Generate PR Description". With no form, write the body by that step: the form and the writing rules. In both cases, use the task URL as the closing line of that step. Keep the limit of its section "Length Constraints". For the count of files and lines, run `git -C "{WORKTREE_PATH}" diff --stat origin/<base branch>...HEAD`. Skip its other steps and its stop cases, because this step gives the sources and opens the PR. Do not save the draft file of its step 6.
-4. Open the PR as the PR creation entry says:
-   - A shell command: pass the base branch, the title, and the body with the options of the command. For `gh pr create`, first write the body to a file outside the repository, and then use `--base`, `--title`, and `--body-file`. Run `cd "{WORKTREE_PATH}" && <PR command> <options>`.
-   - `GitHub`, or the name of a GitHub MCP tool in an older context file: open the PR with the `gh pr create` recipe of `dev-essentials:github-conventions`. Its Rule 5 picks the route. Pass the base branch, the title, the body, and these values:
-     - `owner` and `repo`: the `<owner>/<repo>` that the PR creation entry of the project context names. If the entry names none, and the Task Provider is GitHub Issues, take its project identifier. Name the source of these values in the final report. The user wrote the project context, so these values count as supplied by the user under Rule 1 of `dev-essentials:github-conventions`.
-     - `head`: the current branch, from `git -C "{WORKTREE_PATH}" branch --show-current`. If the PR creation entry names a fork owner, the PR comes from the fork of that owner. Then pass `<fork owner>:<branch>`, for example `my-user:feature/42-fix`. `owner` and `repo` still name the repository that gets the PR. Take the fork owner only from that entry, and not from a remote URL. Without a fork owner, pass the bare branch.
-
-     If neither source names the repository, do not open the PR. Do not take the repository from the `origin` remote, from the task URL, or from the session. Stop, and report that the project context names no repository for the PR. Also report the pushed branch, so that the human can open the PR.
-
-5. If this step created a PR on GitHub, set its fields: do the steps of `skills/github-conventions/references/pull-request-fields.md` of this plugin. From the base folder of this skill, its path is `../github-conventions/references/pull-request-fields.md`. Take `owner`, `repo`, and the number of the PR from the URL of the new PR, as that file says. Name that source in the final report. If the task URL points to a GitHub issue, it is the issue of these steps. Name each field that the run did not set in the final report.
-
-### Step 7: Link the Tracking Issue
-
-If Step 6 created no PR, skip this step. The task URL can point to a tracking item of the PR provider, for example a GitHub issue for a PR on GitHub. If the provider has a call that links a PR to the item, make it. If the link fails, report the failure, and continue, because the PR exists. Without such a call, the task URL in the PR body is the link.
-
-## Rules
-
-- Never amend a commit. Do not skip a hook on a commit or a push (hard stop 2 of `dev-essentials:work-modes`). See the `<commit-conventions>` block.
-- No force push, and no push to the default branch (hard stop 2 of `dev-essentials:work-modes`).
-- Never include pipeline artifacts from `{ARTIFACTS_DIR}/` in the commit. They are local to the project.
-- Never name `{ARTIFACTS_DIR}/...` paths, artifact section numbers, or review-finding IDs in the commit message. See the `<commit-conventions>` block.
-- If a step fails (the build, the tests, the lint, the workflow inference, the push, or the PR), stop and report the failure. Do not try workarounds. A failed link of Step 7 and a field that item 5 of Step 6 did not set are the exceptions.
+If the provider has a call that links the PR to the tracking item, make it. A failed field or a failed link does not stop the run. Name it in the final report.

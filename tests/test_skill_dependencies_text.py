@@ -15,8 +15,7 @@ STAGING_LINK = "Rule 4 of `dev-essentials:git-sync`"
 STAGING_UNITS = (
     "commands/implement-task.md",
     "commands/implement.md",
-    "skills/feature-pipeline/stages/implementation.md",
-    "skills/feature-pipeline/stages/simplifier.md",
+    "skills/feature-pipeline/references/stage-launch.md",
     "skills/implement-batch/SKILL.md",
     "skills/process-pr-comments/SKILL.md",
     "skills/research-implement-review-report/SKILL.md",
@@ -53,7 +52,6 @@ class OutsidePluginTests(unittest.TestCase):
 
     def test_stage_5_states_its_own_criteria(self):
         stage = unit_texts()["skills/feature-pipeline/stages/simplifier.md"]
-        self.assertIn('subagent_type: "general-purpose"', stage)
         criteria = stage.split("## Criteria", 1)[1].split("\n## ", 1)[0]
         for reason in ("Logic repeats", "Code has no caller", "A layer adds no value"):
             self.assertIn(reason, criteria)

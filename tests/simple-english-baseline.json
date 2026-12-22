@@ -44,18 +44,6 @@
       "reason": "Two settled names of the bug-hunt skill: the marker \"Not confirmed:\" and the step \"structure check\", which `references/structure-checks.md` and `scripts/check_report.py` carry. A rename of either one changes the whole skill."
     },
     {
-      "file": "essentials/dev-essentials/skills/feature-pipeline/stages/requirements.md",
-      "rule": "banned_modal",
-      "text": "Should",
-      "reason": "MoSCoW priority label (Must, Should, Could, Won't). The MoSCoW method defines these names, so no other word can replace the label."
-    },
-    {
-      "file": "essentials/dev-essentials/skills/feature-pipeline/stages/requirements.md",
-      "rule": "banned_modal",
-      "text": "Could",
-      "reason": "MoSCoW priority label (Must, Should, Could, Won't). The MoSCoW method defines these names, so no other word can replace the label."
-    },
-    {
       "file": "essentials/dev-essentials/evals/subagent-orchestration/so-two-fixes/graders/billing-fixed.md",
       "rule": "sentence_over_limit",
       "text": "?\\* ?total|1 ?- ?percent ?/ ?100|\\(100 ?- ?percent\\) ?/{1,2} ?100|\\(1 ?- ?percen…",
