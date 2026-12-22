@@ -13,7 +13,7 @@ The other numbers in a heading are plugin versions.
 
 ### Fixed in dev-essentials
 
-- `git-worktree-management` now stops before it removes a worktree if a tracked folder holds another Git repository. It names the folder and keeps the local commits.
+- If a tracked folder holds another Git repository, `git-worktree-management` now stops before it removes the worktree. It names the folder and keeps the local commits.
 
 ## dev-essentials 8.1.1, dotnet-backend-dev 1.8.6 in release [9.1.1] - 2026-12-22
 
