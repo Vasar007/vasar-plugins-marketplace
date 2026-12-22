@@ -25,6 +25,9 @@ STAGING_UNITS = (
 HISTORY_BAN = re.compile(
     r"(?i)\b(?:never|do not|no)\b[^.]*?(?:force[- ]push|force the push|`--no-verify`|skip a hook)"
 )
+# A direct removal skips the checks of worktree.py for changes and nested repositories.
+DIRECT_REMOVAL = re.compile(r"(?i)\bworktree\s+(?:remove|prune)\b")
+WORKTREE_SKILL = "skills/git-worktree-management/"
 AGENTS = ("bug-hunter", "bug-report-auditor", "bug-verifier")
 
 
@@ -34,6 +37,20 @@ def unit_texts():
     for folder in ("agents", "commands", "references", "skills"):
         paths += sorted((PLUGIN / folder).rglob("*.md"))
     return {path.relative_to(PLUGIN).as_posix(): path.read_text(encoding="utf-8") for path in paths}
+
+
+class WorktreeRemovalTests(unittest.TestCase):
+    def test_only_the_worktree_skill_names_the_git_removal(self):
+        for name, text in unit_texts().items():
+            if not name.startswith(WORKTREE_SKILL):
+                with self.subTest(file=name):
+                    self.assertNotRegex(text, DIRECT_REMOVAL)
+
+    def test_the_workflows_that_remove_a_worktree_name_its_skill(self):
+        texts = unit_texts()
+        for name in ("skills/merge-pr/SKILL.md", "skills/feature-pipeline/references/cleanup.md"):
+            with self.subTest(file=name):
+                self.assertRegex(texts[name], r"(?i)remove (?:that|the) worktree with Workflow C of `dev-essentials:git-worktree-management`")
 
 
 class OutsidePluginTests(unittest.TestCase):

@@ -28,7 +28,7 @@ If the PR does not pass the rule of step 1, keep the worktree. Without a PR, rem
 
 The removal deletes the artifacts, so do step 2 before it, for each trigger. Before each worktree removal, make sure that each file of `{WORKTREE_PATH}/{ARTIFACTS_DIR}/{TASK_ID}/` is in the archive folder of step 2. If one is not, do not remove the worktree, and report it.
 
-Remove the worktree with the script of Step 3 in Workflow C. It finds changes and nested repositories that plain git deletes. **A refusal of the script is final.** Keep the worktree, and report the reason. Never run `git worktree remove` yourself, also not with `--force`. Delete a leftover folder only as Workflow C allows.
+Remove the worktree with Workflow C of `dev-essentials:git-worktree-management`. Its script finds changes and nested repositories that plain git deletes. The merged PR or the request of the user covers its questions. **A refusal of the script is final.** Keep the worktree, and report the reason. Delete a leftover folder only as Workflow C allows.
 
 This skill removes only the worktree of its own task. If the user asks for a cleanup of all worktrees, stop the pipeline, and hand the request to Workflow D of that skill. Touch no other worktree.
 
