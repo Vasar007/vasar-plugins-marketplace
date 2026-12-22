@@ -26,7 +26,7 @@ A `<clarifications>` block in this prompt holds the answers to earlier questions
 
 ## Output
 
-Write `requirements.md` in the artifacts folder, with exactly these headings. Name only files that you read.
+Write `requirements.md` in the artifacts folder, with exactly these headings. Read each existing file that you name. Mark each new file as new.
 
 ```markdown
 ## 1. Task Summary

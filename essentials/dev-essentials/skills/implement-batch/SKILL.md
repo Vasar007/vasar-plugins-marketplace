@@ -42,7 +42,7 @@ Before the first step, load `dev-essentials:work-modes` with the `Skill` tool. I
 | Steps 2 to 4: review loops | See "Review-loop configuration" | Same | Same |
 | Steps 3.6 and 4.4: the squash script refuses (exit code 3) or cannot run (exit code 2, or no `RESULT` and no `OLD HEAD` line) | Stop and ask | Same | Skip the squash, and report it |
 | Steps 3.6 and 4.4: the squash script fails (`RESULT: FAILED`, or an `OLD HEAD` line and no `RESULT` line) | Stop and ask | Same | Stop and ask |
-| Step 3.6: the review loop of a task ends with `stop-blocked` | Stop the batch, squash nothing, and report | Same | Same |
+| Steps 2 and 3.6: the review loop of a plan or of a task ends with `stop-blocked`, or a finding of a task stays open and blocking | Stop the batch, squash nothing, and report | Same | Same |
 | Step 6: push, pull request, and merge | Ask one question after the report | Same | No stop. A failed step ends the run with a report |
 | Fable on the own initiative of the agent | Move up by the model ladder, and name the step in the final report | Ask before each Fable dispatch | Same as partial |
 
@@ -100,7 +100,7 @@ Then record `BATCH_BASE_SHA = git -C "<worktree>" rev-parse HEAD`.
 
 Dispatch planners in parallel, one for each task. Each one writes `<--plan-dir>/<task-slug>-plan.md`. A plan holds the scope of the task, the files that it touches, and the patterns that it must follow (with `file:line` anchors). It also holds its verification commands and each open decision. An open decision is a critical decision that the task, the code, and the documentation do not settle (`dev-essentials:engineering-discipline` Rule 2).
 
-Then, for each plan, run `dev-essentials:review-loop` with `target=spec <plan path>`, and fix the plan as the loop decides, with the options of "Review-loop configuration".
+Then, for each plan, run `dev-essentials:review-loop` with `target=spec <plan path>`, and fix the plan as the loop decides, with the options of "Review-loop configuration". If a loop ends with `stop-blocked`, implement no task, and go to Step 5.
 
 Collect the open decisions of all N plans, and each finding that a plan-review fixer did not resolve with confidence. If the list is empty, start Step 3 without a stop. Else, outside the full mode, ask the user all of them in one batch before Step 3. In the full mode, decide each one as "Autonomy" says, write the decision into its plan, and start Step 3. The plan-review loops run without the routine triage stop. "Review-loop configuration" says which findings still reach the user.
 
@@ -115,7 +115,7 @@ For task `i`:
 3. **Build and test** before the commit. The implementer runs the build and the tests that cover its files, and reports the verbatim result lines. Then run the build and all tests one time in the worktree, as item 1 of the section `Trust but verify` in `dev-essentials:subagent-orchestration` says. If the run is red, resume the implementer with the error lines, and run again. Never give a red signal to the review loop. Own every failure of this session (`dev-essentials:engineering-discipline` Rule 1). For .NET, follow `dev-essentials:dotnet-build-test`.
 4. **Commit** the implementation of the task. Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`): only the source and test changes of this task. Never stage a plan file (see "Guardrails"). Record the SHA of the commit in `TASK_COMMITS[i]`.
 5. **Review-loop the implementation** with `dev-essentials:review-loop` and `target=diff <TASK_BASE_SHA[i]>..HEAD`. Keep its commit for each review cycle. Add the SHA of each commit that the loop makes to `TASK_COMMITS[i]`.
-6. If the loop of item 5 ends with `stop-blocked`, squash nothing and start no other task. Keep the commits, and go to Step 5 with that verdict. Else **squash the commits of this task into one**, from `TASK_BASE_SHA[i]` to `HEAD`, with the script `squash_task.py` of this plugin. It needs Python 3 and git. On Windows, run it in the Bash tool (Git Bash). Give one `--commit` for each SHA of `TASK_COMMITS[i]`, and the plan folder as `--plan-dir`:
+6. If the loop of item 5 ends with `stop-blocked`, or leaves a blocking finding open, squash nothing and start no other task. Keep the commits, and go to Step 5 with that verdict. Else **squash the commits of this task into one**, from `TASK_BASE_SHA[i]` to `HEAD`, with the script `squash_task.py` of this plugin. It needs Python 3 and git. On Windows, run it in the Bash tool (Git Bash). Give one `--commit` for each SHA of `TASK_COMMITS[i]`, and the plan folder as `--plan-dir`:
 
    ```bash
    python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/squash_task.py" --repo "<worktree>" --plan-dir "<plan folder>" --base <TASK_BASE_SHA[i]> --commit <sha> --commit <sha> --message "<Issue ref> — <summary> (implement + <rounds> review rounds)" --apply

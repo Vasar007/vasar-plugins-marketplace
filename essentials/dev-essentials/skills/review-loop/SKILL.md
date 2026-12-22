@@ -76,7 +76,7 @@ Resolve both ends of a diff to SHAs one time. Use these SHAs in each later comma
 | `target=` | Resolution |
 |---|---|
 | `branch` | The base is `--base`, else the branch of `git symbolic-ref refs/remotes/origin/HEAD`, else `main` or `master` on `origin`. If none exists, stop and ask. Run `git fetch origin <base>`, and diff `origin/<base>...HEAD`. The base SHA is the merge base. |
-| `pr <id>` | Read the pull request and every page of its threads as `dev-essentials:github-conventions` says. Run `git fetch origin <baseRefName> "+refs/pull/<id>/head:refs/remotes/origin/pull/<id>/head"`, and diff `origin/<baseRefName>...origin/pull/<id>/head`. The base SHA is the merge base. Keep the open threads, and with `--include-resolved` also the resolved ones. |
+| `pr <id>` | If `--base` names another branch than the base of the pull request, stop and ask. Read the pull request and every page of its threads as `dev-essentials:github-conventions` says. Run `git fetch origin <baseRefName> "+refs/pull/<id>/head:refs/remotes/origin/pull/<id>/head"`, and diff `origin/<baseRefName>...origin/pull/<id>/head`. The base SHA is the merge base. Keep the open threads, and with `--include-resolved` also the resolved ones. |
 | `commits <N>` | `HEAD~N..HEAD`. |
 | `diff <range>` | The range as given. The base SHA is the merge base of `A...B`, else the left side. For uncommitted changes, write the diff one time to a patch file outside the repository. |
 | `file`, `spec` | The full file. |
@@ -93,7 +93,7 @@ If a fetch or the read of the pull request fails, stop and ask. Never fall back 
 
 For a diff of more than about 2,000 lines or 30 files, you can use the large-target orchestrated mode. It keeps the diff out of the main context. Read `references/orchestrated-review.md`.
 
-Then state the run format in a few lines, as "Run format agreement" of `dev-essentials:subagent-orchestration` says, and continue. The orchestrator tests the structure of each subagent report, not its content. The re-review tests the fixes. Each cycle gives one status line in chat.
+Then state the run format in a few lines, as "Run format agreement" of `dev-essentials:subagent-orchestration` says, and continue. The orchestrator tests the structure of each subagent report, not its content. The re-review tests the fixes. Each cycle prints the triage block of Phase 4 and one status line in chat, and no more.
 
 ## Phase 3: review
 
@@ -152,7 +152,7 @@ If two files disagree, or the repository has more than one manifest, take the co
 
 For a spec or a documentation file, run the validator that the instructions files name. With no validator, skip this phase, and say so.
 
-A green run has exit code 0 for each command and no failed test. An output filter must not hide the exit code. For .NET, use the filters of `dev-essentials:dotnet-build-test`. For a run of more than 10 minutes, dispatch the agent type `dev-essentials:test-runner`. Give it the absolute path of the work tree, the commands, the expected time, and the test filter or the words "run the whole suite".
+A green run has exit code 0 for each command, at least one passed test, and no failed test. An output filter must not hide the exit code. For .NET, use the filters of `dev-essentials:dotnet-build-test`. For a run of more than 10 minutes, dispatch the agent type `dev-essentials:test-runner`. Give it the absolute path of the work tree, the commands, the expected time, and the test filter or the words "run the whole suite".
 
 If a command fails:
 
@@ -199,6 +199,7 @@ Not covered: <each reviewer, audit-team role, or area with no report, and each p
 ### Round <N>
   Found: <count for each severity>
   Fixed: APPLY=<A>, PARTIAL=<P>, REJECT=<R>. Deferred: <count>
+  Fixed by: <the orchestrator | the fixer subagent and its model | none>, <reason>
 
 ### Deferred items
   [<severity>] <#>: <short description> <(blocking)>

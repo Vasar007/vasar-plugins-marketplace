@@ -86,7 +86,7 @@ item is not applied as planned, change the commit message and the CHANGELOG line
 <edit rules>
 <common rules>
 
-Reply also with the class of each item, and the reason for each PARTIAL and REJECT.
+Reply also with the class of each item, and its reason or source.
 ```
 
 ## Behavior reviewer brief

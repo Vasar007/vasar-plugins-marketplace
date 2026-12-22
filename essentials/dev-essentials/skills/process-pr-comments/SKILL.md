@@ -187,6 +187,7 @@ Draft per your request: <body>
 The text with `Diff staged locally` is for `no-commit`. The text `Optional` declines an optional comment, as a draft. The last two name an override.
 
 - Use the latest local SHA. Never claim a push or resolution.
+- Name no private note, handoff file or stage (Rule 3 of `dev-essentials:engineering-discipline`). Cite only what the reviewer can open.
 - Write "we" for a proposal and "I" for finished work, never "you". State facts or requests, not commands. No blame and no apology.
 - Tie each judgment to a principle, a project convention, an invariant or a number, not to taste.
 - Link to code instead of pasting it. Aim for one line per fix and three per draft. Explain a pattern once. Give the full rationale for automated findings.
@@ -203,8 +204,9 @@ Other local commits alone never start one. Neither `dry-run` nor `no-commit` all
    Outside full mode, the message also has the push question, the whole list and the pending batch.
 2. Outside full mode, require the explicit go-ahead of the user for this push in the current turn.
    "Push", "you can push", "push and reply" or an equally explicit instruction that names the push counts. Unrelated "ok", "continue", earlier approval and inferred consent never count. If unsure, ask.
-   An answer that the user gave in advance in this request counts once, for the first such question. It never covers a later push or polling cycle.
-   In full mode, the only push question is about extra commits. The open questions of step 1 still stop. A commit is extra unless its subject names a thread of this push.
+   A commit is extra unless its subject names a thread of this push.
+   An answer that the user gave in advance in this request counts once, for the first such question. It never covers an extra commit, a later push or a polling cycle.
+   In full mode, the only push question is about extra commits. The open questions of step 1 still stop.
    Count only current fixes, pending fixes in this batch and explicitly accepted recoveries.
    List every extra commit and ask before posting, even in full mode. This includes work left to the human.
    On later full-mode ticks with the same list and no approval, show it. Hold the batch and push without repeating that question. Ask again for a changed list.
@@ -218,7 +220,7 @@ Other local commits alone never start one. Neither `dry-run` nor `no-commit` all
 5. Create approved issues immediately before posting. Post all pending replies together right before the push.
    With no push to make, post at cycle end after the answers. Drafts join as written while their edits wait. Question and discussion approvals still apply.
    On a failed or uncertain write, read back before retrying under Rule 4 of `dev-essentials:github-conventions`.
-   Match replies by top comment and first line. Count a landed post once. Retry only after proof of absence.
+   Match a reply by its top comment and its whole body, for a fix with the current SHA. An older reply is no proof. Count a landed post once. Retry only after proof of absence.
 6. If a push is due, run `git push` once immediately after the batch, or after the gate with `no-reply`.
    On push failure, post nothing further and resolve nothing. Report the replies that already landed.
 

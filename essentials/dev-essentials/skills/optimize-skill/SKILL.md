@@ -92,7 +92,7 @@ Do these fact tests yourself, and leave the content to step 5:
 
 - The commit is HEAD, and its parent is the base commit.
 - The commit holds only the files that the plan names, and no target file has other changes.
-- The reply gives a class for each item, and a reason for each PARTIAL and REJECT.
+- The reply gives a class for each item, with its reason or source.
 - The reply shows that the link tests, the validators, and the test command of the executor section passed.
 
 ### Step 5. Behavior review
@@ -103,7 +103,7 @@ Dispatch the behavior reviewer one time, with the base commit and the commit of 
 
 Accept a finding that shows a lost or changed result, gate, contract, or fact. Reject a preference. The loss of a step that the model can plan is no finding.
 
-If a finding is accepted, dispatch the review fixer. For a deletion that a finding proposes, the deletion gate of step 2 holds again. Then do the fact tests of step 4 again. Here the parent is the commit of step 3, and the reply gives a fix for each accepted finding.
+If a finding is accepted, dispatch the review fixer. For a deletion that a finding proposes, the deletion gate of step 2 holds again. Then do the fact tests of step 4 again, with two changes. The parent is the commit of step 3. In place of a class for each item, the reply gives a fix for each accepted finding.
 
 ### Step 7. Report
 

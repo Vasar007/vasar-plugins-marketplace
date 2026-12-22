@@ -18,7 +18,7 @@ Always include the performance evidence for a performance tag.
 `[ToFix]` requires a fix, because it blocks the approval. `[Performance]` requires the same work plus an account of observable effects and what you did not measure.
 Run nearby tests and benchmarks and report the results or the lack of coverage.
 `[Suggestion]` and `[Optional]` never block approval. Say which kind you accepted or declined.
-`[Optional]` is weaker than `[Suggestion]`. If it is easy, do it, else skip it.
+`[Optional]` is weaker than `[Suggestion]`. If nothing settles a larger change, decline it.
 
 - Implement small fixes and trivial small suggestions directly, including optional ones. Small usually means one file and about 20 lines or fewer.
   Exclude public API changes, dependencies, test refactors, dependency wiring, migrations, string resources and API specs.
@@ -45,7 +45,7 @@ Run nearby tests and benchmarks and report the results or the lack of coverage.
 ## Issue flow
 
 Require `dev-essentials:compose-task` (Task Composer). Load it and draft in `mode: response` without writing a file or calling GitHub.
-Use the comment, location, scope reason and priority. End the body with `Source: <htmlUrl>` from the top comment.
+Use the comment, location, scope reason and priority. End the body with `Source: <htmlUrl>` from the top comment. Take the key of another tracker, such as `ABC-42`, out of the title.
 
 Search both open and closed issues. For this search alone, read only the first ten hits.
 On MCP search by the draft title words. With `gh` use this command.

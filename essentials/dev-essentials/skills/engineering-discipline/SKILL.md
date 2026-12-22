@@ -30,7 +30,7 @@ In the full mode, choose the option that follows the plan and the existing code.
 
 ## Rule 3 — No pipeline-internal artifacts in shipped text
 
-Code, tests, docs, commit messages, and the title and description of a pull request never name:
+These rules hold for code, tests, docs, and commit messages. They also hold for the text of a pull request, and for each comment or reply on GitHub or in a tracker. Such a text never names:
 
 - Paths in the notes folder (`${CLAUDE_PLUGIN_ROOT}/references/notes-root.md`) or in the artifacts folder of a pipeline
 - Files such as `requirements.md`, `spec.md`, `test-plan.md`, `review.md`, or `pipeline-state.json`

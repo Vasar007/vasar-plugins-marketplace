@@ -21,6 +21,7 @@ The skills now say what a workflow does, and leave the way to the model. The sta
 - A workflow runs the full tests one time before a commit. A subagent runs only the tests that cover its files.
 - `research-implement-review-report` plans in the main session and not in a subagent.
 - `process-pr-comments` asks all open questions of a cycle in one message, before it posts or pushes anything.
+- The request can answer the first push question of `process-pr-comments` in advance. Such an answer never covers a commit that names no thread of that push.
 - `feature-pipeline` has a new state key, `editedStartChanges`. It lists the files of the user that a stage edited. A state file without this key still works.
 - If a resume of `feature-pipeline` starts at the implementation, it asks for the first approval again.
 - If the review of a task ends with an open blocking finding, `implement-batch` stops the batch.

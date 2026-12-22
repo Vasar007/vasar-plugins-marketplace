@@ -76,8 +76,10 @@ With `--reviewer dual`, both reviewers get the same scope. Replace the focus lis
 
 ### <#> <title>
 
-- **Failure:** the input or the state, and the wrong result.
+- **Problem:** what is wrong, with the input or the state and the wrong result.
+- **Impact:** what the user or the system loses.
 - **Confidence:** high, medium, or low, and what can change it.
+- **Recommendation:** the direction of the fix.
 - **Verification source:** the primary source, or "theory".
 - **Fix plan:** 1 to 3 sentences, no code. Name the files to change, the existing code to follow (`path:line`), and the test or the command that shows that the fix works. If no change is needed, write `none`.
 
@@ -91,5 +93,7 @@ With `--reviewer dual`, both reviewers get the same scope. Replace the focus lis
 
 <one of: ✅ Approve | ✅➕ Approve with suggestions | 🕒 Wait for author | ❌ Reject>
 
-Review made by `<MODEL>`
+## Reviewer model
+
+Review made by `<MODEL>` (one line for each reviewer)
 ```
