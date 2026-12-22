@@ -93,7 +93,7 @@ If a fetch or the read of the pull request fails, stop and ask. Never fall back 
 
 For a diff of more than about 2,000 lines or 30 files, you can use the large-target orchestrated mode. It keeps the diff out of the main context. Read `references/orchestrated-review.md`.
 
-Then state the run format in a few lines, as "Run format agreement" of `dev-essentials:subagent-orchestration` says, and continue. The orchestrator tests the structure of each subagent report, not its content. The re-review tests the fixes. The routine status of a cycle in chat is the triage block of Phase 4 and one status line.
+Then state the run format in a few lines, as "Run format agreement" of `dev-essentials:subagent-orchestration` says, and continue. The orchestrator tests the structure of each subagent report, not its content. The re-review tests the fixes. The routine status of a cycle in chat is the triage line of Phase 4 and one status line at its end.
 
 ## Phase 3: review
 
@@ -109,12 +109,10 @@ Judge each finding on its merits, never on its label alone. Record `blocking: tr
 - `--skip` defers its severities. It clears no blocker for Phase 8.
 - Some fixes are not clearly safe or in scope: a large refactor, a design decision, or a finding with more than one right answer. Outside the full mode, show the finding and the options, and ask before anyone edits.
 
-Before the first edit of a round, write this block in chat. The decision for each finding goes into the cycle report. In the interactive mode, show the decisions too, and wait.
+Before the first edit of a round, write this one line in chat, with no other text. A longer text between tool calls can reach the user only as a summary. The decision for each finding goes into the cycle report. In the interactive mode, show the decisions too, and wait.
 
 ```text
-Round <N> findings:
-  <severity>: <count>  (fix <F>; deferred <D> on merit or by --skip; <Y> blocking)
-Proceeding to verify+fix <F> issues. Deferring <D>.
+Round <N> findings: <count> <severity>, <count> <severity>. Fix <F>, defer <D> on merit or by --skip, <Y> blocking.
 ```
 
 ## Phase 5: fix
