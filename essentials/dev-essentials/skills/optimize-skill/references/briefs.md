@@ -38,7 +38,8 @@ Defects of an earlier try, to repair now: {DEFECTS}
 ```text
 - Keep the line ends of each file. After git add, git ls-files --eol shows no w/mixed.
 - Change the help text of a script, never its code.
-- Delete only the files that the plan, a Decision line, or an accepted finding names for deletion.
+- Before the first edit, HEAD is {PARENT_SHA}, and each path that you will change is clean. In a repair,
+  the commit and the open edits of your own first try are allowed. For any other change, stop and reply.
 - Run the link tests, the validators, and the test command of the executor section in
   {AUDIT_REPORT}. Commit only after they pass.
 - Make one local commit on top of {PARENT_SHA}, with an explicit pathspec and by the commit
@@ -77,7 +78,9 @@ Apply the audit report {AUDIT_REPORT} to the skill {TARGET}. The report is the p
 line under an item wins over the text of the item.
 
 Before the first edit, classify each item: APPLY, PARTIAL, or REJECT. Reject an item that breaks
-the Settled list, that loses a gate or a contract, or whose old text does not match the file. If an
+the Settled list, that loses a gate, a contract, or a practice that the user chose, or whose old text
+does not match the file. A Decision line can approve the loss of a practice, never of a gate or a ban.
+Delete only a file that an item names for deletion and that its Decision line does not keep. If an
 item is not applied as planned, change the commit message and the CHANGELOG line to match.
 
 <edit rules>
@@ -100,9 +103,10 @@ Report each of these as a finding, unless a Decision line approves it:
 
 - A gate, hard stop, ban, or safety rule that is lost or weaker, or that no longer reaches the
   agent or the step that needs it.
-- A lost or changed parameter, output, contract, or fact that the model cannot know.
+- A lost or changed parameter, output, contract, practice that the user chose, or fact that the model
+  cannot know.
 - A broken link, or a reference file that no step names before the run needs it.
-- A change against the Settled list. No Decision line can approve it.
+- A change against the Settled list. No Decision line can approve it, or the loss of a gate or a ban.
 
 The loss of a step that the model can plan is no finding, and a preference is no finding.
 
@@ -121,6 +125,9 @@ Reply with the report path and one line for each finding.
 Fix the accepted findings of the behavior review of the skill {TARGET}. The review report is
 {REVIEW_REPORT}. Fix only these findings, and name their IDs in the commit message:
 {FINDINGS}
+
+Delete only a file that one of these findings names for deletion. The audit report gives no
+permission for a deletion.
 
 <edit rules>
 <common rules>

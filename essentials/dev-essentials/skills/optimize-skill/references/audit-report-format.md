@@ -29,7 +29,7 @@ Look also for text that two readers follow in two ways, and for a path or a comm
 
 ## Facts from the skill docs
 
-The docs can change. If an item depends on a fact, read the page first. If you cannot read it, say so under Sources.
+The docs can change. If an item depends on a fact, read the page first. If you cannot read it, say so under Sources, and start the claim with "Not proven:".
 
 From [the skill docs of Claude Code](https://code.claude.com/docs/en/skills):
 
@@ -61,7 +61,7 @@ Write these sections in this order:
 
 - Category: Tokens, Needless, Unclear, or Frontmatter
 - File:Line(s): `<path>:<line>-<line>`
-- Problem: what is wrong. Quote each rule that the item removes.
+- Problem: what is wrong. Quote each rule that the item removes, and the guideline that it breaks with its source.
 - Estimated saving: characters, or "None"
 - Fix plan: the edits with text that the applier can paste. A rewrite gives the full new file.
 - Risk: what can go wrong, and each alternative that the user can pick
@@ -71,6 +71,6 @@ The executor section has these parts. Write "none" for a part that does not appl
 
 - Files: each file to create, edit, or delete.
 - Link tests: commands which show that each link resolves and that nothing names a removed section or file.
-- Validators and tests: `claude plugin validate` for a target in a plugin, and the test command that the repository documents.
+- Validators and tests: `claude plugin validate` for the plugin and for its marketplace, and the test command that the repository documents. If the `claude` command is missing, report the check as open.
 - CHANGELOG and version: what the rules of the repository ask for, and each test-data line that a change needs.
 - Commit: the pathspec and the full message, by the rules of the repository.

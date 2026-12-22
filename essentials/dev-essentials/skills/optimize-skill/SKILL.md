@@ -55,7 +55,7 @@ Before the first step, load `dev-essentials:work-modes` with the `Skill` tool. I
 - Start each claim that is not proven with "Not proven:", and say where you looked.
 - Write all text by the skill `simple-english:simple-english`. If it is not installed, use `${CLAUDE_SKILL_DIR}/../bug-hunt/references/plain-english-fallback.md`, and say so in the final report. If neither exists, stop and ask.
 - Dispatch each role by `dev-essentials:subagent-orchestration`, with `subagent_type: "general-purpose"`, the `model` of its parameter, and its brief from [references/briefs.md](references/briefs.md). An explicit model choice of the user wins.
-- If an agent stops or a fact test fails, send the agent the defects with `SendMessage`. If that fails, dispatch the role again with the defects in its brief. If the repair fails too, stop the run, keep all files, and report the failure under "Blocked on me".
+- If an agent stops or a fact test fails, send the agent the defects with `SendMessage`. If that fails, dispatch the role again with the defects in its brief. After each repair, repeat the fact tests of that step. If the repair fails too, stop the run, keep all files, and report the failure under "Blocked on me".
 - The commands need a POSIX shell. On Windows, use the Bash tool.
 
 ## Steps
@@ -103,7 +103,7 @@ Dispatch the behavior reviewer one time, with the base commit and the commit of 
 
 Accept a finding that shows a lost or changed result, gate, contract, or fact. Reject a preference. The loss of a step that the model can plan is no finding.
 
-If a finding is accepted, dispatch the review fixer. Then do the fact tests of step 4 again. Here the parent is the commit of step 3, and the reply gives a fix for each accepted finding.
+If a finding is accepted, dispatch the review fixer. For a deletion that a finding proposes, the deletion gate of step 2 holds again. Then do the fact tests of step 4 again. Here the parent is the commit of step 3, and the reply gives a fix for each accepted finding.
 
 ### Step 7. Report
 
