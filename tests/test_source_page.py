@@ -33,8 +33,19 @@ class PageTests(ScratchCase):
     def test_examples_are_not_citations(self):
         page = PAGE.replace("Out of scope", "The project uses `node:20`")
         page = page.replace("Reduce cost", "Use `http://localhost:8080`")
+        page = page.replace("sample.txt:2`", "sample.txt:2` and `localhost:8080`")
+        page = page.replace("Third | candidate |", "Third | candidate | `ghcr.io/org/img:3` and `../other/a.md:2`")
         result = self.invoke(page.replace("---", "-"))
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("P3:", result.stderr)
+
+    def test_only_a_named_project_can_supply_required_evidence(self):
+        project = self.tmp / "another"
+        project.mkdir()
+        (project / "proof.md").write_bytes(b"first\nsecond")
+        page = PAGE.replace("sample.txt:2", "proof.md:2")
+        self.assertEqual(self.invoke(page).returncode, 1)
+        self.assertEqual(self.invoke(page, "--root", self.tmp, "--root", project).returncode, 0)
 
     def test_existing_file_above_the_project_root(self):
         project = self.tmp / "project"

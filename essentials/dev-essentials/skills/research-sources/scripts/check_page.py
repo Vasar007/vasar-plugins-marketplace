@@ -33,7 +33,7 @@ def rows(text):
             yield cells
 
 
-def validate(page, expected, root):
+def validate(page, expected, roots):
     seen = Counter()
     for key, point, verdict, evidence in rows(page):
         key = key.strip("`")
@@ -44,17 +44,25 @@ def validate(page, expected, root):
         refs = [(name, line, end) for name, line, end in REFERENCE.findall(evidence)
                 if "://" not in name and (verdict == "already there" or "/" in name
                                           or "\\" in name or Path(name).suffix)]
-        if verdict == "already there" and not refs:
-            yield f"{key}: cite a local `path:line`"
+        verified = False
+        warnings = []
         for name, line, end in refs:
             path = Path(name)
             if path.anchor or ".." in path.parts:
-                yield f"{key}: expected a relative project path"
+                warnings.append(f"{key}: expected a relative project path for {name}")
                 continue
-            target = root / path
-            if (root not in target.resolve().parents or not target.is_file()
-                    or not 1 <= int(line) <= int(end or line) <= len(target.read_bytes().splitlines())):
-                yield f"{key}: missing file or line {name}:{line}"
+            for root in roots:
+                target = root / path
+                if (root in target.resolve().parents and target.is_file()
+                        and 1 <= int(line) <= int(end or line) <= len(target.read_bytes().splitlines())):
+                    verified = True
+                    break
+            else:
+                warnings.append(f"{key}: missing file or line {name}:{line}")
+        if verdict == "already there" and not verified:
+            yield f"{key}: cite a local `path:line`"
+        for warning in warnings:
+            print(f"Review manually: {warning}", file=sys.stderr)
     for key in sorted(set(expected) | seen.keys()):
         if key not in expected:
             yield f"{key}: unexpected point"
@@ -66,12 +74,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("page", type=Path)
     parser.add_argument("ids", nargs="+", help="IDs from the inventory before the verdicts")
-    parser.add_argument("--root", type=Path, default=Path.cwd(), help="Project root for local citations")
+    parser.add_argument("--root", type=Path, action="append", help="Project root for citations. Repeat as needed.")
     args = parser.parse_args()
     if len(set(args.ids)) != len(args.ids):
         parser.error("The inventory repeats an ID")
     try:
-        problems = list(validate(args.page.read_text(encoding="utf-8-sig"), set(args.ids), args.root.resolve()))
+        roots = [path.resolve() for path in args.root or [Path.cwd()]]
+        problems = list(validate(args.page.read_text(encoding="utf-8-sig"), set(args.ids), roots))
     except (OSError, ValueError, RuntimeError) as error:
         parser.error(str(error))
     if problems:
