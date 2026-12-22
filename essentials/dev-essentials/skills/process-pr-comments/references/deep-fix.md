@@ -55,6 +55,8 @@ An eligible `deep-fix` thread does not run Phase 4 steps 1 to 4. Stage 3 handles
 | `stop-max-rounds` | Yes | Green | The "Implemented fix" template, plus an explicit line on the open work | No. It stays open with `openFindingsMarker: true`. |
 | `stop-blocked` | Yes, red (the commits of the arc stay on the unpushed tip) | Red | Nothing by default. Stop and ask the user. | No |
 
+In every mode, a `stop-max-rounds` run with an open blocking finding is hard stop 5 of `dev-essentials:work-modes`. A blocking finding has `blocking: true`, or the severity Blocker, Critical, or High. Post and push nothing, and ask the user.
+
 After the push of the cycle lands, the orchestrating session itself runs the resolve step of `commit-push-resolve.md` § "Resolve threads and report". It does this for every fixed thread of the cycle, the `deep-fix` thread included.
 
 `stop-clean` reply:

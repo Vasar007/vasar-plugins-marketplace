@@ -72,7 +72,7 @@ public sealed class StoreOnboardingOrchestrator
 Use `SafeFormat` extension method for string formatting:
 
 ```csharp
-using {ProjectNamespace}.Common.Strings;
+using MyApp.Framework.Basic.Strings;
 
 public async Task OnboardStoreAsync(
     SessionId sessionId,

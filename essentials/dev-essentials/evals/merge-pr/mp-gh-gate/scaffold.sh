@@ -15,4 +15,7 @@ GH_EOF
 fixture_write .gh-stand-in/pr-checks-42.json <<'GH_EOF'
 [{"name": "unit-tests", "bucket": "pass", "state": "SUCCESS", "link": "https://github.com/example-org/pager/actions/runs/501/job/9001"}, {"name": "lint", "bucket": "pass", "state": "SUCCESS", "link": "https://github.com/example-org/pager/actions/runs/501/job/9002"}]
 GH_EOF
+fixture_write .gh-stand-in/api-graphql-reviewThreads.json <<'GH_EOF'
+{"data": {"repository": {"pullRequest": {"reviewThreads": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": []}}}}}
+GH_EOF
 printf '.gh-stand-in/\n' >> .git/info/exclude

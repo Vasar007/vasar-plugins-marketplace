@@ -28,7 +28,7 @@ Do these steps in order for each thread that this cycle fixes, before you go on 
 **Exception for `deep-fix`**. An eligible thread that `deep-fix` names does not run steps 1 to 4 here. It goes to Stage 3 (see `deep-fix.md`).
 
 1. **Build and test**: build the affected projects and run the affected tests. If the build fails or a test regresses, do not commit.
-2. **Stage**: `git add` only the files that this thread touched. Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`).
+2. **Stage**: `git add` only the files that this thread touched. Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`). A file can also hold an uncommitted edit of the user from before this run. Then stage only your own lines, for example with a patch and `git apply --cached`. Leave the edit of the user in the file, and name the file in the report. Before the commit, make sure that `git diff --cached` shows only your lines. If you cannot separate them, for example because the user staged an edit, do not commit. Stop, and ask the user.
 3. **Commit**: make one commit for each thread (default). A local `git commit` gives a real SHA at once, before any push. Message format:
 
    ```text
@@ -40,7 +40,7 @@ Do these steps in order for each thread that this cycle fixes, before you go on 
    ```
 
    - With `squash`, do not run step 4 after each thread (see the exception above). First collect the fixes of steps 1 and 2 for every thread. Then make ONE commit at the end of the cycle, with every `T#<id>` in the subject, for example `PR #42 T#12 T#14: <summary>`. Only then run step 4 for each thread.
-   - A commit for several threads puts every `T#<id>` in the subject. Such a commit is a `squash` commit, or a commit for threads with the same note (§ "Threads with the same note"). If the subject gets longer than 72 characters, keep every `T#<id>` in it.
+   - A commit for several threads puts every `T#<id>` in the subject. Such a commit comes from `squash`, from threads with the same note, or from mixed edits (the two sections below). If the subject gets longer than 72 characters, keep every `T#<id>` in it.
    - With `no-commit`, skip the commit and the push. Leave the edits staged for the human, and reply with the "staged" template below.
    - **Do not ask the user to approve a commit**. Commits stay automatic. The push is different (see below). Feedback of the user on an earlier cycle, for example "LGTM, proceed", does not change the commit default to `no-commit`. A user who wants to inspect before the commit says so with the `no-commit` flag.
 4. **Reply**: write the reply with the templates below, as a pending reply. Name the LOCAL commit SHA of step 3. The reply does not claim a push. Post it as a reply to the first comment of the thread, with the reply recipe of `dev-essentials:github-conventions`. § "When replies post" gives the time of the post. Write no other state. Phase 2 step 5 of a later cycle finds the fix again from the posted reply. Before the post, it finds the fix from the `T#<commentId>` in the commit message (`committed-fix-state.md` § "Local commit with no reply").
@@ -75,7 +75,7 @@ If the user asks to change a fix before the push, Stage 2 makes the change as a 
 
 The orchestrating session pushes after steps 1 to 4 ran for every thread of the cycle. It pushes right after the pending replies posted (§ "When replies post"). The push needs an explicit go-ahead of the user in the current turn (see Rules in `SKILL.md`). The approval of an earlier cycle does not carry over. In the full mode, push as soon as every thread of the cycle is committed and its pending replies posted (with `no-reply`: committed). The one question of the Rules comes before the post (with `no-reply`: before the push).
 
-- Push only in a cycle with a push to make (Rules in `SKILL.md`). Before the push, the orchestrating session lists the commits that the push sends (`SKILL.md` § "Who pushes"). The push-gate item of Rules in `SKILL.md` has the one case that asks also in the full mode.
+- Push only in a cycle with a push to make (Rules in `SKILL.md`). Before the push, the orchestrating session lists the commits that the push sends (`SKILL.md` § "Who pushes"). Before the replies post, it also makes sure of two things. The checked-out branch is the `headRefName` of the PR, and the push goes to that branch in the source repository. Else it stops, and asks the user in every mode. The push-gate item of Rules in `SKILL.md` has the one case that asks also in the full mode.
 - Run `git push` once for all commits of the cycle. This holds for one commit for each thread and for one `squash` commit: exactly one push per cycle.
 - Do not force-push (hard stop 2 of `dev-essentials:work-modes`). Never push to a protected branch, or to any branch other than the PR source branch.
 - If the go-ahead did not come before the cycle log, leave the commits unpushed and the pending replies unposted. Say so in Phase 5: `N commits ready, not yet pushed — push when ready`. No thread of this cycle is resolved until the push lands.
@@ -117,7 +117,7 @@ If the push approval does not come in this cycle, no thread of this cycle is res
 
 ## One file, several threads
 
-If one file holds the edits of several threads, capture the final state of the file. Then reset the file to `HEAD`. Apply the edit of each thread again, and commit it, before you go on to the next thread.
+Without `squash` and `no-commit`, commit the fix of one thread before you edit the file for the next thread. If the edits of several threads are already mixed, make one commit for these threads. Never reset the file to split them.
 
 ## Threads with the same note
 

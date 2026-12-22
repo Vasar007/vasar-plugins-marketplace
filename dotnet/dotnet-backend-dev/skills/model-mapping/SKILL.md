@@ -190,7 +190,7 @@ private static {Type} TransformProperty2({Source} source)
 - Manual mapping is **acceptable and preferred** over complex attribute gymnastics
 - A developer can revisit the mapping later, after the requirements become simpler or as time allows.
 - Keep manual mapping methods clean and well-structured
-- For a full example inside a mapper class, see `ToDomainCustomer` in the section "Non-Static Converter with [UseMapper]".
+- For a full example inside a mapper class, see `ToDomainCustomer` in [examples/full-examples.md](examples/full-examples.md).
 
 ## Converter Naming Conventions
 

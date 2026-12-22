@@ -24,7 +24,7 @@ The assignee is the user that opened the pull request. For `gh`, that user is `@
 
 1. With `gh`, run `gh pr edit <number> --repo <owner>/<repo> --add-assignee '@me' --add-label '<label>'`. Repeat `--add-label` for each kept label. If no label is kept, leave it out.
 2. With MCP, read the pull request, and take its `labels`, its `assignees`, and the login of its author. Then update the pull request with the MCP tool that updates an issue, with the number of the pull request. For the issues API, a pull request is an issue. The update replaces the old lists. So pass the old assignees and the author, and the old labels and the kept labels, with no repeated name. Leave out a list with no name. Do not skip this call. A read that already shows each name is no reason to skip it.
-3. If the call of step 1 or step 2 fails, fix the call, and make it one more time. If it fails again, use the other route one time if it works, as Rule 5 says. Else name the assignee and the labels as not set, with the error, and skip step 4.
+3. If the call of step 1 or step 2 fails, fix the call, and make it one more time. If it fails again, use the other route one time if Rule 5 allows it. Else name the assignee and the labels as not set, with the error, and skip step 4.
 4. Read the pull request one more time: `gh pr view <number> --repo <owner>/<repo> --json assignees,labels --jq '{assignees: [.assignees[].login], labels: [.labels[].name]}'`, or the MCP read of step 2. If the read fails, name the assignee and the labels as unknown, with the error. Else name each assignee and each label that the read does not show as not set. Without push access to the repository, GitHub drops these changes and gives no error.
 
 ## The Project

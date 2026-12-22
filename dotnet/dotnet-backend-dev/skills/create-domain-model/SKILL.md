@@ -74,8 +74,8 @@ public sealed record {ModelName} : IStaticEquatable<{ModelName}>
 // Copyright (c) Vasily Vasilyev
 
 using System.ComponentModel.DataAnnotations;
-using {ProjectNamespace}.Common.Assertions;
-using {ProjectNamespace}.Common;
+using MyApp.Framework.Assertions;
+using MyApp.Framework.Basic;
 
 namespace {ProjectNamespace}.Domain.{Feature};
 

@@ -232,7 +232,7 @@ class GithubConventionsTextTests(unittest.TestCase):
         self.assertIn("do not merge again with another method, another SHA, or the other route", merge)
         after = section(text, "## Step 4", r"^## Never")
         self.assertIsNotNone(after)
-        self.assertIn("If no route can read them, say in the report that nobody read these checks.", after)
+        self.assertIn("If no route can read them, skip item 5, and say in the report that nobody read these checks.", after)
         report = section(text, "## Report", r"\Z")
         self.assertIsNotNone(report)
         self.assertIn("Name each call of the second route and its reason", report)

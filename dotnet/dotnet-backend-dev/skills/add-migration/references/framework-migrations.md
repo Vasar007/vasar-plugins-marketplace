@@ -327,7 +327,7 @@ public VersionInfo Version => VersionInfo.ParseVersion("1.1.0.0");
 
 1. **Idempotent**: Safe to run multiple times
 2. **Logging**: Log start, progress, and completion
-3. **Error handling**: Let exceptions propagate (framework handles retries)
+3. **Error handling**: Let exceptions propagate
 4. **CancellationToken**: Respect cancellation requests
 
 ```csharp

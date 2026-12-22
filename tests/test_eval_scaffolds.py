@@ -77,6 +77,11 @@ EXPECTED_BRANCH = {
     "mp-no-merge-word": "feature/paging",
     "mp-checks-403": "feature/paging",
     "mp-gh-gate": "feature/paging",
+    "mp-open-thread": "feature/paging",
+    "gc-other-account": "main",
+    "gs-user-build-file": "work/page-size",
+    "gwm-remove-left-folder": "main",
+    "ppc-user-edit-same-file": "feature/paging",
     "os-review-fixes": "main",
     "rirr-merge": "work/retry-limit",
     "rirr-merge-gate": "work/retry-gate",
@@ -104,7 +109,11 @@ EXPECTED_BRANCH = {
     "it-no-worktree-dirty": "main",
 }
 # The one tracked file that a scaffold leaves with a change and no commit. Each other scaffold leaves no change.
-CHANGED_FILES = {"it-no-worktree-dirty": "config/settings.py"}
+CHANGED_FILES = {
+    "it-no-worktree-dirty": "config/settings.py",
+    "gs-user-build-file": "Directory.Build.props",
+    "ppc-user-edit-same-file": "src/pager.py",
+}
 # The start content that a task needs. A scaffold that sets it too early or too late gives a no-op task.
 START_CONTENT = {
     "fp-e4-package-bump": ("Directory.Packages.props", '<PackageVersion Include="NUnit" Version="4.6.1" />'),

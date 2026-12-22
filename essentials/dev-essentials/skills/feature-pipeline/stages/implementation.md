@@ -61,6 +61,7 @@ Before you write any code:
 
 3. If Section 5 of `spec.md` lists database migrations, run the migration command from the Project Context before the code that depends on them.
    - If no migration command is available, stop and report the blocker.
+   - If the command changes a shared or a production database, or if you do not know which database it changes, do not run it. Stop and report the blocker.
 
 4. Read the Key Conventions section of the Project Context. It lists the project-wide constraints that affect every file that you write. Follow each constraint that it names. Typical examples:
    - Copyright headers on new files

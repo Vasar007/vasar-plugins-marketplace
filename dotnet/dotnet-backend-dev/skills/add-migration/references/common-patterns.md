@@ -1,6 +1,6 @@
 # Common Migration Patterns
 
-Code patterns for the `ExecuteAsync` method of a migration. Step 5 of `SKILL.md` points here.
+Code patterns for the `ExecuteAsync` method of a migration. The section "Framework Migration System" of `SKILL.md` and step 5 of `framework-migrations.md` point here.
 
 ## Contents
 

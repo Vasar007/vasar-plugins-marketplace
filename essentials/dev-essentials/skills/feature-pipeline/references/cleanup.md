@@ -46,7 +46,7 @@ Before each worktree removal, make sure that each file of `{WORKTREE_PATH}/{ARTI
 
 If the eligibility test fails, leave the worktree on disk, and skip the removal.
 
-If the removal can run, remove the worktree by `{WORKTREE_PATH}` (the absolute path from Step 0, sub-step 6), not by a hardcoded relative path. Run `git worktree remove {WORKTREE_PATH}`, then make sure with `git worktree list` that it is gone. If the removal fails with "Permission denied", do not assume an IDE file lock. Go through the ordered diagnosis of Workflow C of `dev-essentials:git-worktree-management` before you report to the user: a shell CWD parked in the worktree, then Windows long paths, then the leaf-first walkup. **Never run `git worktree remove --force`, and never force past a refusal for uncommitted changes.** The folder deletions of the diagnosis are allowed. Never use them to get past a refusal for uncommitted changes.
+If the removal can run, remove the worktree by `{WORKTREE_PATH}` (the absolute path from Step 0, sub-step 6), not by a hardcoded relative path. Run `git worktree remove {WORKTREE_PATH}`, then make sure with `git worktree list` that it is gone. If the removal fails with "Permission denied", do not assume an IDE file lock. Go through the ordered diagnosis of Workflow C of `dev-essentials:git-worktree-management` before you report to the user: a shell CWD parked in the worktree, then Windows long paths, then the leaf-first walkup. **Never run `git worktree remove --force`, and never force past a refusal for uncommitted changes.** Delete a leftover folder only as Workflow C allows.
 
 The keep-until-merged rule has its main text in the "Lifecycle Rule" section of `dev-essentials:git-worktree-management`.
 

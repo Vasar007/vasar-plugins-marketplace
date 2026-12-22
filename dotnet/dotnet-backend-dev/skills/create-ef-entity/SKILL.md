@@ -145,7 +145,7 @@ public interface IShipmentItemRepository : IRepository<ShipmentItem, ShipmentId,
 // Copyright (c) Vasily Vasilyev
 
 using {ProjectNamespace}.Domain.{Feature};
-using {ProjectNamespace}.Framework.Application.Abstractions.Repositories;
+using MyApp.Framework.Application.Abstractions.Repositories;
 
 namespace {ProjectNamespace}.Application.{Feature}.Repositories;
 

@@ -177,7 +177,7 @@ Builders.
 
 ## Gate 6 — Prefer this repo's own null-guard extension over the raw BCL form
 
-**Why:** The conventions of this repository guard constructor and method parameters with the fluent `obj.ThrowIfNull()` extension. See [dotnet-conventions/application-services.md](../../dotnet-conventions/application-services.md) and [dotnet-conventions/domain-models.md](../../dotnet-conventions/domain-models.md). They do not use the static BCL form `ArgumentNullException.ThrowIfNull(obj)`. A mix of both forms makes the code inconsistent, also in test helper code that copies the guard-clause style of production code.
+**Why:** The `dotnet-conventions` skill guards constructor and method parameters with the fluent `obj.ThrowIfNull()` extension. See [dotnet-conventions/application-services.md](../../dotnet-conventions/application-services.md) and [dotnet-conventions/domain-models.md](../../dotnet-conventions/domain-models.md). It does not use the static BCL form `ArgumentNullException.ThrowIfNull(obj)`. A mix of both forms makes the code inconsistent, also in test helper code that copies the guard-clause style of production code.
 
 ```csharp
 // ❌ WRONG — BCL static form

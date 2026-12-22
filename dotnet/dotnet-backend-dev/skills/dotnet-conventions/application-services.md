@@ -77,8 +77,8 @@ public MyService(ISessionRepository sessionRepository)
 
 var entity = await _sessionRepository.FindByPrimaryKeyAsync(id, ct);
 
-// WRONG — IUnitOfWork no longer exists
-public MyService(IUnitOfWork unitOfWork) // ❌ REMOVED
+// WRONG — do not access repositories through IUnitOfWork
+public MyService(IUnitOfWork unitOfWork)
 ```
 
 ## Input Validation

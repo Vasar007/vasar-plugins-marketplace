@@ -79,13 +79,13 @@ public sealed record {Feature}Options : IValidatableObject
     public Boolean IsEnabled { get; set; } = true;
 
     /// <summary>
-    /// Gets the computed maximum items per order.
+    /// Gets the sum of the retry timeouts, in seconds.
     /// </summary>
     /// <remarks>
     /// Computed properties derive values from other options. Use expression-bodied members
     /// with no setter — they are NOT bound from configuration.
     /// </remarks>
-    public Int32 MaxItemsPerOrder => MaxRetries * TimeoutSeconds;
+    public Int32 TotalRetryTimeoutSeconds => MaxRetries * TimeoutSeconds;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="{Feature}Options"/> class.
@@ -278,7 +278,7 @@ else
 fi
 ```
 
-**NOTE**: The Platform team will add actual values to the CI/CD pipeline variables.
+**NOTE**: Tell the user which CI/CD pipeline variables need real values.
 
 ### Configuration Priority
 

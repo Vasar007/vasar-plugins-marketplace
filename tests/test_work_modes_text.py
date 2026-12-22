@@ -380,14 +380,14 @@ class FinishStepTests(unittest.TestCase):
     def test_a_failed_merge_gate_gets_a_fix_round_by_the_work_mode(self):
         section = self.text[self.text.index("## A failed merge gate"):self.text.index("## A failed step in the full mode")]
         sentences = (
-            "- A red check that fails in a local run of its command too. Take the command from the CI configuration of the repository "
-            "or from the log of the failed job. Its output names at least one file or test, and each of them is one that the branch changed "
+            "- A red check that fails in a local run of its command too. Take the command from the CI configuration of the repository. "
+            "The log of the failed job only shows which of its commands failed. The local run names at least one file or test, and the branch changed each of them "
             "(`git diff --name-only origin/<base branch>...HEAD`).",
             "- The merge state `BEHIND` or `DIRTY`.",
             # merge-pr item 2 passes only for clean, and a red check gives unstable or blocked in the same read.
             "If a fixable red check fails, the merge state `UNSTABLE` or `BLOCKED` of the same read is part of that item.",
             "Each other item is a stop, for example a change request, a missing approval, or open review threads.",
-            "A check with no command in these sources and local commits that the head lacks are stops too.",
+            "A check with no command in the CI configuration and local commits that the head lacks are stops too.",
             "A check that reports a secret or a security alert is hard stop 4. A local run of it does not change this.",
             "If one failed item is a stop, report each item, and end the run (hard stop 5).",
             'In the interactive mode, report each item with its evidence, and ask "Fix the cause in this run? (yes / no)". With "no", end the run.',
