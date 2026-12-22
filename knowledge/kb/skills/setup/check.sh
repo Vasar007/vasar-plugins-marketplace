@@ -78,7 +78,15 @@ if [ -n "$kb_named" ]; then
       missing "allow rules: the clone path $kb_fwd has a character that is not an ASCII letter (A to Z, a to z), a digit, or one of . _ / : ~ -. No script rule is printed for it. Move the clone to a path with only these characters."
       ;;
     *)
-      for rule in "Bash(bash $kb_fwd/_claude/tools/kb-search.sh *)" "Bash(python3 -B $kb_fwd/_claude/tools/ste-check.py *)" "Bash(python3 -B $kb_fwd/_claude/tools/md-check.py *)"; do
+      script_rules=(
+        "Bash(bash $kb_fwd/_claude/tools/kb-search.sh *)"
+        "Bash(python3 -B $kb_fwd/_claude/tools/ste-check.py *)"
+        "Bash(python3 -B $kb_fwd/_claude/tools/md-check.py *)"
+      )
+      if [ -n "$kb_fwd" ] && [ -f "$kb_named/_claude/tools/text-check.py" ]; then
+        script_rules+=("Bash(python3 -B $kb_fwd/_claude/tools/text-check.py *)")
+      fi
+      for rule in "${script_rules[@]}"; do
         if ! has_path_rule "$allow" "$rule"; then
           missing "allow rule: $rule is not in permissions.allow in $settings."
         fi
