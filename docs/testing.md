@@ -11,14 +11,13 @@ The [Codex runner](codex-eval.md) supports a subset of the cases. Its unit tests
 Run all tests from the repository root:
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 tools/run_tests.py
 ```
 
-To run one test module, run it from the folder `tests`:
+The runner prints the revision and the test counts. It fails if no test passes. To run one module, give its name.
 
 ```bash
-cd tests
-python3 -m unittest -v test_worktree
+python3 tools/run_tests.py test_worktree
 ```
 
 The whole suite passes only on Linux. On Windows, run it in WSL2 with `tools/wsl/unit-tests.sh`. See [Maintainer tools](tools.md#run-the-unit-suite-and-eval-runs-in-wsl2).
