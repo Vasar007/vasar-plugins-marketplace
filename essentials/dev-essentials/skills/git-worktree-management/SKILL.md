@@ -177,7 +177,7 @@ Keep the worktree until its PR merges. Read the PR with the `gh pr view` recipe 
 
 **User-directed override**. If the user explicitly asks to remove this specific worktree, continue, also if the PR is still open or no PR exists. Examples of such a request: "remove this worktree", "clean up the worktree", and "you can drop the worktree now". Tell the user that the worktree goes away before the PR is merged. Then continue to Step 2.
 
-For automatic cleanup, including Workflow D, make sure that the merged PR belongs to this repository and branch. Fetch the target from `origin`. Keep other writers out. Add `--merged METHOD HEAD MERGE TARGET` to both removal commands below. Use the recorded method (`squash` or `merge`), full head and merge commit IDs at the merge, and target branch name. Never infer them from current tips. The script needs `git merge-tree --write-tree`. On missing proof or a refusal, keep the worktree and branch, report the reason and never retry without proof.
+For automatic cleanup, including Workflow D, make sure that the merged PR belongs to this repository and branch. Fetch the target from `origin`. Keep other writers out. Add `--merged METHOD HEAD MERGE TARGET` to both removal commands below. Read `headRefOid`, `mergeCommit` and `baseRefName` from the merged PR. Use the full IDs at the merge and the method (`squash` or `merge`) from the merge operation. Never guess the method from one parent or use current tips. The script needs `git merge-tree --write-tree`. On missing proof or a refusal, keep the worktree and branch, report the reason and never retry without proof.
 
 For a branch alone, `python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" prove BRANCH METHOD HEAD MERGE TARGET` runs the proof without deleting anything. It requires a free branch. Proof gives no approval to delete it.
 
@@ -189,7 +189,7 @@ Run the plan form of the removal. The branch ref is the path below `.claude/work
 python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" remove <branch-ref>
 ```
 
-Show the `PATH` line, the `BRANCH` line, and each `IGNORED` line. The removal deletes the ignored files that the `IGNORED` lines name. Ask for explicit yes. In the full mode, show them and continue without the question. If the plan ends with `RESULT: REFUSED`, nothing changed. Tell the user each `REFUSED` line. For changes in the worktree, see "Error Handling".
+Show the `PATH` line, the `BRANCH` line, and each `IGNORED` line. With `--merged`, any ignored file stops removal, even an archived artifact or a copy of `settings.local.json`. Report the paths for the owner to move or clear. Never clear them to pass the gate. Without `--merged`, removal deletes the listed files. Ask for explicit yes. In the full mode, show them and continue without the question. If the plan ends with `RESULT: REFUSED`, nothing changed. Tell the user each `REFUSED` line. For changes in the worktree, see "Error Handling".
 
 ### Step 3: Remove
 

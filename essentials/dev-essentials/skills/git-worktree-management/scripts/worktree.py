@@ -667,7 +667,8 @@ def prove_merge(repo, ref, method, head, merged, target):
         raise Refused("the remote branch differs from the merged head")
     if git_result(repo.root, "--no-replace-objects", "merge-base", "--is-ancestor", merged, tip)[0]:
         raise Refused("cannot prove that the target contains the merge commit")
-    record = git(repo.root, "--no-replace-objects", "log", "-1", "--format=%H %T %P", merged).split()
+    record = git(repo.root, "--no-replace-objects", "log", "--no-show-signature", "-1",
+                 "--format=%H %T %P", merged).split()
     if len(record) < 3 or record[0] != merged or record[3:] != ([head] if method == "merge" else []):
         raise Refused("the parents differ from the merge record")
     _, expected, first_parent, *_ = record
