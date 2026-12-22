@@ -115,7 +115,7 @@ The file `review-feedback.md` tells `implementation` that the run is a re-entry.
 
 ## Fix round
 
-1. Remove `implementation` and each later stage from `completed`. Set `"autoFixRound": true` in the same write.
+1. Remove `implementation`, `review`, and `security-review` from `completed`. Remove also each other stage whose area the fix must touch: `test-coverage` for a new or changed behavior, `docs` for a documented one, and `simplifier` for more than a local edit. Set `"autoFixRound": true` in the same write.
 2. Write the blocking issues of both reviews to `review-feedback.md`, and run `implementation` again. If that run fails, run it at most one more time.
-3. Run the Build Gate, and then Stages 4 to 8 in the normal order.
+3. Run the Build Gate. Then run the stages that are not in `completed`, in the normal order. Both reviews always run again on a new review patch.
 4. Go back to Human Approve #2 with the new review files, also with open blocking issues.

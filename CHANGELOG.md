@@ -9,6 +9,19 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.5.0 in release [9.5.0] - 2026-12-22
+
+### Changed in dev-essentials
+
+- `feature-pipeline` skips a gate only for words that name the gate, or in the full mode. "I trust you, run end-to-end" no longer counts.
+- After a fix, `feature-pipeline` runs the implementation, the Build Gate and both reviews again. It runs the tests, the simplifier or the docs stage only if the fix touches that area.
+- If the tasks of a batch are small, the session of `implement-batch` plans and implements them itself. Each review loop stays.
+- `subagent-orchestration` uses the default model of the project instructions or of the harness, if one is set. An explicit choice of the user still wins.
+
+### Added in dev-essentials
+
+- `github-conventions` protects a pending review that the run did not create.
+
 ## dev-essentials 8.4.0 in release [9.4.0] - 2026-12-22
 
 ### Added in dev-essentials
@@ -3883,7 +3896,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.4.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.0...HEAD
+[9.5.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.4.0...v9.5.0
 [9.4.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.1...v9.4.0
 [9.3.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.0...v9.3.1
 [9.3.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.2.1...v9.3.0

@@ -91,9 +91,9 @@ In the interactive mode, show a summary of `spec.md` and of `test-plan.md`, and 
 
 > **Anti-bypass clause.** Human Approve #1 in the interactive mode and Human Approve #2 outside the full mode are consent points. A general instruction to work without questions does **not** skip them.
 >
-> **Counts as explicit approval to skip the gate.** The user must type one of these in this session: "approve all gates", "auto-approve the pipeline", "skip Human Approve #1/#2", "I trust you, run end-to-end", or a clear equivalent.
+> **Counts as explicit approval to skip the gate.** The user names the gate in this session, for example "skip Human Approve #2", or picks the full mode.
 >
-> **Does not count**: "no clarifying questions", "make the reasonable call and continue", a bare "continue" or "ok" from an unrelated context, or an approval that you infer.
+> **Does not count**: "I trust you, run end-to-end", "no clarifying questions", "make the reasonable call and continue", a bare "continue" or "ok" from an unrelated context, or an approval that you infer.
 >
 > At each gate, use `AskUserQuestion`, or stop and wait. Never act on a paraphrase of "the user said to continue".
 
