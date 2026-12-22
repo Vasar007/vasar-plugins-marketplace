@@ -13,10 +13,10 @@ The other numbers in a heading are plugin versions.
 
 ### Changed in dev-essentials
 
-- `feature-pipeline` skips a gate only for words that name the gate, or in the full mode. "I trust you, run end-to-end" no longer counts.
-- After a fix, `feature-pipeline` runs the implementation, the Build Gate and both reviews again. It runs the tests, the simplifier or the docs stage only if the fix touches that area.
-- If the tasks of a batch are small, the session of `implement-batch` plans and implements them itself. Each review loop stays.
-- `subagent-orchestration` uses the default model of the project instructions or of the harness, if one is set. An explicit choice of the user still wins.
+- `feature-pipeline` skips a gate only for a request that names the gate, or in the full mode. "I trust you, run end-to-end" no longer counts.
+- After a fix, `feature-pipeline` runs the implementation, the Build Gate and both reviews again. If the fix changes the area of the tests, the simplifier or the docs, that stage runs again too.
+- If all tasks of a batch are small, the session of `implement-batch` implements them itself. On Opus or a stronger model, it also plans them. Each review loop stays.
+- If the project instructions or the configuration of the client set a default model for dispatches, `subagent-orchestration` uses it. An explicit choice of the user still wins.
 
 ### Added in dev-essentials
 

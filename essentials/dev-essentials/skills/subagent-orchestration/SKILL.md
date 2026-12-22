@@ -19,7 +19,7 @@ Choose what goes to a subagent, its model, and its brief. Then check the result.
 
 **Plan on Opus, execute on Sonnet.** For each task, the plan names the paths, the anchors (`path:line`), and the key signatures. Then the executor does not search again.
 
-**The choice of the user wins** over this table, over the ladder, and over the defaults of each skill. If the project instructions or the harness (the program that runs the session) set a default model for dispatches, that default wins over this table too. An example is a harness that dispatches to several providers. Never correct a model that the user set for the session.
+**The choice of the user wins** over this table, over the ladder, and over the defaults of each skill. If the project instructions or the configuration of the client set a default model for dispatches, that default replaces this table. A model that a subagent only inherits from the session is no such default. A model that a skill names for a step stays. Never correct a model that the user set for the session.
 
 **The ladder: effort, then model.** A model and an effort that a skill names are the start for that step. A step falls short in these cases. First, its self-test (the check that the brief names) fails, and it fails again after one resume with the error lines. Second, its reviewer reports a finding that blocks the merge. Then run the step again one effort level higher, up to `high`. If it falls short there too, move it one model up at `medium`: Haiku, Sonnet, Opus, Fable. Each new level gets one resume again. After three moves, or at Fable at `high`, stop, and report the step. A move from `low` to `medium` does not count. Say each move in one line.
 
