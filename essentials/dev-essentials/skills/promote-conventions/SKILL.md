@@ -132,8 +132,6 @@ After Phase 7 settles the changes, bump only the `plugin.json` of each affected 
 
 Do not add a second bump in the middle of the run. An earlier ad-hoc promotion in the history of this marketplace did that and had to revert it.
 
-**Restart notice for new entities**. A C-universal or D-scoped promotion authors a new skill, command, or agent. If this run did that, the Phase 10 report must tell the user to restart Claude Code fully. An E-fix-shipped edit does not need the notice. The Phase 10 template in `references/report-templates.md` has the text of the notice.
-
 After the version bump, record the new HEAD SHA of the target marketplace repo, as in Phase 6: `git -C <marketplace-root> rev-parse HEAD`. Call it `<this-run-marketplace-head-sha>`. It is the tip after the bump, so the ancestor check of Precondition A (9c.2) covers every commit of this run: the "Add X" commits, the review-round commits, and the version-bump commit.
 
 ### Phase 9 — Source-side cleanup

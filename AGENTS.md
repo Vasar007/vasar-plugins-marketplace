@@ -4,11 +4,7 @@ This file holds the rules for each agent and each contributor that works in this
 
 ## Documentation First
 
-When working with the Claude Code plugin system (skills, agents, hooks, frontmatter, slash commands, MCP, settings), **always verify against official documentation before making any claims**. Do not reason from first principles or guess. Look it up.
-
-If you are unsure about a plugin system feature, use WebSearch / WebFetch to read the docs before you answer.
-
-Do not say something is "not possible" or "not supported" without having verified it in the documentation.
+The plugin system of Claude Code changes often. It covers skills, agents, hooks, frontmatter, slash commands, MCP, and settings. Before you state how a feature of it works, or that it is not supported, read the official documentation for it. One read in a session is enough for the same fact.
 
 ## Versioning Policy
 

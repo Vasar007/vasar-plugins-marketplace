@@ -35,7 +35,7 @@ Take each input from the request or from the rules files of the project: each of
 
 ## 1. Pick the format
 
-Name the type of the meeting from the table, and read its reference file. If the request names no format, show the formats of the type. Give one line for each format on what it needs before the meeting. Recommend no format, unless the user asks for a recommendation. Then stop, and write no prep file before the user picks. If the request names no format and the type has one format, show it the same way, and wait until the user confirms it.
+Name the type of the meeting from the table, and read its reference file. If the request names no format, show the formats of the type. Give one line for each format on what it needs before the meeting. Recommend no format, unless the user asks for a recommendation. Then stop, and write no prep file before the user picks. If the type has one format, name it in one line and use it.
 
 | Type | Formats | Reference |
 | --- | --- | --- |

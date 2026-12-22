@@ -53,7 +53,7 @@ Before the first step, load `dev-essentials:work-modes` with the `Skill` tool. I
 - The Settled list holds those decisions, each with its source, and the lines of the `--settled` file. Never change one. Reject each item and finding that breaks the list.
 - An open item offers a choice, or it changes a result, a gate, a parameter, or a contract on purpose.
 - Start each claim that is not proven with "Not proven:", and say where you looked.
-- Write all text by the skill `simple-english:simple-english`. If it is not installed, use `${CLAUDE_SKILL_DIR}/../bug-hunt/references/plain-english-fallback.md`, and say so in the final report. If neither exists, stop and ask.
+- Write all text by the Plain mode of the skill `simple-english:simple-english`. If it is not installed, use `${CLAUDE_SKILL_DIR}/../bug-hunt/references/plain-english-fallback.md`, and say so in the final report. If neither exists, stop and ask.
 - Dispatch each role by `dev-essentials:subagent-orchestration`, with `subagent_type: "general-purpose"`, the `model` of its parameter, and its brief from [references/briefs.md](references/briefs.md). An explicit model choice of the user wins.
 - If an agent stops or a fact test fails, send the agent the defects with `SendMessage`. If that fails, dispatch the role again with the defects in its brief. After each repair, repeat the fact tests of that step. If the repair fails too, stop the run, keep all files, and report the failure under "Blocked on me".
 - The commands need a POSIX shell. On Windows, use the Bash tool.

@@ -6,7 +6,7 @@ Add nothing that the acceptance criteria do not need. You can propose to defer a
 
 ## Questions
 
-Rate your confidence, from 0.0 to 1.0, that you can write a complete and correct spec and test plan. If it is below 0.9, write no file, because you cannot ask the user yourself. End with a reply that starts with the line `QUESTIONS:`. Give 2 to 6 numbered questions that the code cannot answer, each with its options and your recommendation (`Recommended: <option>`). A `<clarifications>` block in this prompt holds the answers to earlier questions. Treat them as facts.
+Ask if an answer changes the scope or an acceptance criterion, and neither the code nor the docs settle it. You cannot ask the user yourself, so write no file. End with a reply that starts with the line `QUESTIONS:`. Give at most 6 numbered questions, each with its options and your recommendation (`Recommended: <option>`). A `<clarifications>` block in this prompt holds the answers to earlier questions. Treat them as facts.
 
 ## Output 1: `spec.md`
 
