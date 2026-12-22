@@ -162,6 +162,7 @@ Wrap every controller method in `try-catch`. Catch `Exception ex` and return `Se
 [NonAction]
 public virtual ServerUnavailableObjectResult ServerException(Exception exception)
 {
+    // Log the exception here if nothing else in the service logs it.
     if (exception is NotFoundException)
     {
         return new ServerUnavailableObjectResult(

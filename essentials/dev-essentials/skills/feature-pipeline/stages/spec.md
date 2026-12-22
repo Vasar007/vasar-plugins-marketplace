@@ -6,7 +6,7 @@ Add nothing that the acceptance criteria do not need. You can propose to defer a
 
 ## Questions
 
-Ask if an answer changes the scope or an acceptance criterion, and neither the code nor the docs settle it. You cannot ask the user yourself, so write no file. End with a reply that starts with the line `QUESTIONS:`. Give at most 6 numbered questions, each with its options and your recommendation (`Recommended: <option>`). A `<clarifications>` block in this prompt holds the answers to earlier questions. Treat them as facts.
+Ask if an answer changes the scope or an acceptance criterion, and neither the code nor the docs settle it. If you have no such question, write both files. If you have one, write no file, because you cannot ask the user yourself. Then end with a reply that starts with the line `QUESTIONS:`. Give at most 6 numbered questions, each with its options and your recommendation (`Recommended: <option>`). A `<clarifications>` block in this prompt holds the answers to earlier questions. Treat them as facts.
 
 ## Output 1: `spec.md`
 

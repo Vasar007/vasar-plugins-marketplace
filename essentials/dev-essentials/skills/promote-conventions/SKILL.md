@@ -207,7 +207,7 @@ If step 1 fails, or the step 2 answer is not `yes`, all personal entity files of
 
 ### Phase 10 — Report
 
-By default, the report goes to chat. Do not assume that the calling repo has a convention for report files. Write a file only in these cases: `--report=<path>` names one, or the calling repo clearly has its own convention for report files. In that case, propose the path, and ask before you write it. Copy the Phase 10 run report template from `references/report-templates.md`. If a row of "Shipped this run" is a new entity, add the restart notice of Phase 8.
+By default, the report goes to chat. Do not assume that the calling repo has a convention for report files. Write a file only in these cases: `--report=<path>` names one, or the calling repo clearly has its own convention for report files. In that case, propose the path, and ask before you write it. Copy the Phase 10 run report template from `references/report-templates.md`.
 
 ## Cross-references
 
