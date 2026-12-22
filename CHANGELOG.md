@@ -13,7 +13,7 @@ The other numbers in a heading are plugin versions.
 
 ### Added in dev-essentials
 
-- Before automatic cleanup, `git-worktree-management` now tests the branch and worktree against the merged head. It replays the merge against its first parent. If proof fails, it keeps the local work.
+- Before automatic cleanup, `git-worktree-management` now tests the branch and worktree against the merged head. It replays the merge against its first parent. If the merge method is unknown, proof fails or Git lists ignored files or folders, the worktree stays. This includes ignored copies of archived logs and `settings.local.json`.
 - `research-sources` now compares each page with the original list of points. It reports missing or repeated verdicts and local citations that name no file or line.
 
 ### Fixed in dev-essentials
