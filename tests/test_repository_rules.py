@@ -187,7 +187,7 @@ LINUX_ONLY_MODULES = {
 def windows_modules(workflow):
     """The module names that the job test-windows runs, or None if the job has no unittest step."""
     job = re.search(r"^  test-windows:\n(.*?)(?=^  \S|\Z)", workflow, re.MULTILINE | re.DOTALL)
-    run = job and re.search(r"^\s*run: python -m unittest -v (.+)$", job.group(1), re.MULTILINE)
+    run = job and re.search(r"^\s*run: python \.\./tools/run_tests\.py (.+)$", job.group(1), re.MULTILINE)
     return set(run.group(1).split()) if run else None
 
 
@@ -231,7 +231,7 @@ class RepositoryRulesTest(unittest.TestCase):
 
     def test_each_script_test_runs_on_windows(self):
         modules = windows_modules(WORKFLOW.read_text(encoding="utf-8"))
-        self.assertIsNotNone(modules, "The job test-windows has no step that runs python -m unittest -v.")
+        self.assertIsNotNone(modules, "The job test-windows has no step that runs the test runner.")
         scripts = [PurePosixPath(p).name for p in tracked_paths()
                    if SCRIPT_FOLDER.match(p) and p.endswith(SCRIPT_SUFFIXES)]
         self.assertTrue(scripts)

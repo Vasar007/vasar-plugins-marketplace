@@ -5,6 +5,7 @@ This page is for a maintainer of this repository. The folder `tools/` holds scri
 | Script | Job |
 | --- | --- |
 | `tools/agent_size.py` | Compare the listing and skill sizes at two commits |
+| `tools/run_tests.py` | Run the selected tests and require at least one pass |
 | `tools/changelog_merge.py` | Merge `main` into an open branch with no conflict in `CHANGELOG.md` and `plugin.json` |
 | `tools/release.py` | Write the release section of a version bump, and the notes of the GitHub release |
 | `tools/eval_results.py` | Read the result files and the traces of eval runs |
@@ -96,7 +97,7 @@ To run the whole unit suite of a committed branch, run this in Git Bash:
 bash tools/wsl/unit-tests.sh /c/path/to/clone my-branch
 ```
 
-The script clones the branch into a new folder and runs `python3 -m unittest discover -s tests -v` there. It uses the newest release of the simple-english linter, or the release of `--linter-tag`. Put each option before the two arguments. The run gets its own `/tmp/plugin-evals` through a private mount, so it does not touch the NuGet folder of an active eval run. If Linux refuses the mount, pass `--no-private-mount`, but only while no eval run is active. The exit code is the exit code of the suite. The script also prints each retry of a .NET scaffold after the CLR crash of issue 261.
+The script clones the branch into a new folder and runs `python3 tools/run_tests.py` there. It uses the newest release of the simple-english linter, or the release of `--linter-tag`. Put each option before the two arguments. The run gets its own `/tmp/plugin-evals` through a private mount, so it does not touch the NuGet folder of an active eval run. If Linux refuses the mount, pass `--no-private-mount`, but only while no eval run is active. The exit code is the exit code of the suite. The script also prints each retry of a .NET scaffold after the CLR crash of issue 261.
 
 To run one command of `tests/evals/compare_versions.py`, run this in Git Bash:
 
