@@ -21,16 +21,6 @@ Phase 10 of `SKILL.md` reads this file. Copy the template, replace the bracketed
 | Entity | Kind | Plugin | Rules folded in (#) | Files |
 |---|---|---|---|---|
 
-If any row above is a brand-new entity (C/D disposition, not an E-fix edit to something already
-shipped), append this line — per Phase 8's restart notice:
-
-> **Restart required for new entities.** `<entity>` is brand-new this run. After the promotion PR
-> merges, `/plugin marketplace update` + `/reload-plugins` will not make it invocable — those
-> refresh hooks/MCP/LSP live but do not rebuild the slash-command index for entities that did not
-> exist before. A full Claude Code restart is required. (Entities that were only edited/fixed in
-> place don't need this — `/reload-plugins` alone picks those up — though restarting is always
-> safe.)
-
 ## Review loop
 
 <rounds> · findings by severity · APPLY/PARTIAL/REJECT counts · final verdict

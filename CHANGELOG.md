@@ -16,6 +16,40 @@ The other numbers in a heading are plugin versions.
 - `merge-pr` and `process-pr-comments` now share a reader for pull request data. If a page is missing or the head changes, the reader stops.
 - Before local branch cleanup, `merge-pr` now requires proof of the merge and the exact branch tip.
 
+## dev-essentials 8.3.1, dotnet-backend-dev 1.8.8, meetings 0.1.1, kb 0.8.2 in release [9.3.1] - 2026-12-22
+
+Small contradictions and old values in the skill texts are gone.
+
+### Changed in dev-essentials
+
+- The requirements stage and the spec stage of `feature-pipeline` ask a question by a clear trigger, not by a confidence value. The answer changes the scope or an acceptance criterion, and neither the code nor the docs settle it.
+- `bug-hunt` and `optimize-skill` name the Plain mode of `simple-english`. The run times of older models are gone from `bug-hunt`.
+- `trim-artifacts` gives reasoning levels only for a setup with no orchestration skill.
+- A trigger example of `engineering-discipline` no longer names the job of `process-pr-comments`.
+
+### Removed from dev-essentials
+
+- The restart notice of `promote-conventions`. By the official documentation, `/reload-plugins` loads new skills into the open session.
+
+### Changed in dotnet-backend-dev
+
+- By `create-controller`, the client gets a general message from the string resources, and never the text of an exception.
+- By `create-tests`, the agent asks the user for a file with production data, and never exports it.
+- `update-swagger-spec` says that the spec of an external service has no `[TBD]` prefix.
+
+### Changed in meetings
+
+- `prepare-meeting` uses the only format of a meeting type with no question.
+- The line that a file about a person is private comes before the title.
+
+### Changed in kb
+
+- `kb:setup` shows each change and its question in the last message of the turn.
+
+### Changed in the repository
+
+- `AGENTS.md` says the rule on the official documentation once.
+
 ## dev-essentials 8.3.0 in release [9.3.0] - 2026-12-22
 
 ### Added in dev-essentials
@@ -3845,7 +3879,8 @@ This release ported and generalized several skills, commands, and rule additions
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
 [Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.4.0...HEAD
-[9.4.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.0...v9.4.0
+[9.4.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.1...v9.4.0
+[9.3.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.0...v9.3.1
 [9.3.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.2.1...v9.3.0
 [9.2.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.2.0...v9.2.1
 [9.2.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.3...v9.2.0

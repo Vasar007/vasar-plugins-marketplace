@@ -6,7 +6,7 @@ when_to_use: Use it for "update swagger", "modify OpenAPI spec", or a new or cha
 
 # Update the OpenAPI Spec
 
-Add or modify OpenAPI specification files with required [TBD] prefix for all user-facing content, following API-first development approach.
+Add or modify OpenAPI specification files with required [TBD] prefix for all user-facing content of the own API, following API-first development approach.
 
 ## File Locations
 
@@ -24,7 +24,7 @@ Used to generate client code for calling external service endpoints.
 
 ## Required [TBD] Prefix
 
-All new or modified user-facing content must start with `[TBD]` prefix.
+All new or modified user-facing content of the primary spec must start with `[TBD]` prefix. The spec of an external service keeps its own text, with no `[TBD]`.
 
 This applies to:
 
@@ -374,7 +374,7 @@ If the controller implementation does not match the generated interface:
 
 ## Checklist
 
-- [ ] Modified the OpenAPI spec with [TBD] prefix on all new/changed descriptions
+- [ ] Modified the OpenAPI spec. In the primary spec, all new/changed descriptions have the [TBD] prefix
 - [ ] Added/updated operation summaries and descriptions
 - [ ] Defined schema models in `components/schemas`
 - [ ] Added standard error responses (400, 404, 500, 503). Every operation must have `500`, because otherwise an unhandled server exception can look like a client failure in some generated client code

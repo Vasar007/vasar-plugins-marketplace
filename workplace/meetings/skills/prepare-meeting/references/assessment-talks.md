@@ -29,7 +29,7 @@ Rules for the text: the outcome and its evidence come before the judgment. Keep 
 
 ## The prep file of an assessment talk
 
-1. Title: the name, the kind of talk, and the year.
+1. The line that the file is private and must not be committed or published. Then the title: the name, the kind of talk, and the year.
 2. One line: the period, the date of the talk, and whether the rating is final.
 3. The goals of the period, each with its status and the links to the evidence.
 4. The evidence, one line for each fact with its date and its link.

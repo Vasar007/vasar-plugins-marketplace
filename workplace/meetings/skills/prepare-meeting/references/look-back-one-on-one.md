@@ -18,7 +18,7 @@ This 1:1 looks back on a period, for example a quarter. It is not the weekly syn
 
 Use this order. The meeting part comes first and stays short, because it is the plan of the user for the meeting. After item 10, add a line that says that the rest of the file is reference material.
 
-1. Title, and the line that the file is private and must not be committed or published.
+1. The line that the file is private and must not be committed or published. Then the title.
 2. The link to the shared page, the goal line, and the date of the meeting. Then the period and how you found it, and the earlier prep files.
 3. The agenda, with a time for each slot.
 4. Tips for the meeting, tied to the evidence of the person. Examples: say "fixed" for the items that the person fixed and another person found. Ask about the start for a person who is new in an area. If reviews wait for the user, start the process topic with that part. Add the general tips:

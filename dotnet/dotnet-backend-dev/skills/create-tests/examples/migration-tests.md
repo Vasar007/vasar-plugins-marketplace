@@ -428,7 +428,7 @@ public async Task ExecuteAsync_WithMultipleSessions_MigratesEachSession()
 
 ### Loading Production Data from JSON
 
-Test migration against real production data exported from database. The file goes into the repository, so it must hold no secrets and no personal data (see [handle-sensitive-data](../../handle-sensitive-data/SKILL.md)).
+Test migration against real production data exported from database. The file goes into the repository, so it must hold no secrets and no personal data (see [handle-sensitive-data](../../handle-sensitive-data/SKILL.md)). Ask the user for the file. Never export it yourself.
 
 ```csharp
 [Test]

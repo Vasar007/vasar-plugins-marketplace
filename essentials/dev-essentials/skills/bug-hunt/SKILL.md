@@ -86,7 +86,7 @@ agent looked. A guess must never read as a fact.
 
 ### 5. Plain English
 
-All report text follows the skill `simple-english:simple-english`.
+All report text follows the Plain mode of the skill `simple-english:simple-english`.
 
 - If it is installed, every brief tells the agent to load it with the Skill tool.
 - If it is not installed, every brief points to the fallback rules in [references/plain-english-fallback.md](references/plain-english-fallback.md). The final report says that the fallback was used.
