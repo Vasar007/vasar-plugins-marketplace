@@ -20,7 +20,9 @@ class PageTests(ScratchCase):
         return run([sys.executable, "-I", SCRIPT, "page.md", "P1", "P2", "P3"], cwd=self.tmp)
 
     def test_complete_table(self):
-        self.assertIn("3 points", self.invoke(PAGE).stdout)
+        result = self.invoke(PAGE.replace("sample.txt:2", "sample.txt:1-2"))
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("3 points", result.stdout)
 
     def test_same_count_with_a_duplicate(self):
         result = self.invoke(PAGE.replace("P2", "P3"))
@@ -29,10 +31,14 @@ class PageTests(ScratchCase):
         self.assertIn("P3: expected one row, found 2", result.stderr)
 
     def test_bad_evidence(self):
-        for evidence in ("sample.txt:3", "sample.txt:0", "../other:1", "missing:1", "none"):
+        for evidence in ("sample.txt:3", "sample.txt:0", "../other:1", "missing:1", "none", "sample.txt:2-1"):
             with self.subTest(evidence=evidence):
-                self.assertEqual(self.invoke(PAGE.replace("sample.txt:2", evidence)).returncode, 1)
+                result = self.invoke(PAGE.replace("sample.txt:2", evidence))
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("P1:", result.stderr)
+        result = self.invoke(PAGE.replace("sample.txt:1", "sample.txt:1-3"))
+        self.assertIn("P3: missing file or line", result.stderr)
 
     def test_bad_verdict_and_example_only(self):
-        self.assertEqual(self.invoke(PAGE.replace("candidate", "unknown")).returncode, 1)
-        self.assertEqual(self.invoke("```\n" + PAGE + "```").returncode, 1)
+        self.assertIn("P3: unknown verdict", self.invoke(PAGE.replace("candidate", "unknown")).stderr)
+        self.assertIn("P1: expected one row", self.invoke("```\n" + PAGE + "```").stderr)

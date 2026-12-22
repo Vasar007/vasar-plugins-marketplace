@@ -7,7 +7,7 @@ import sys
 
 HEADER = ["ID", "Point", "Verdict", "Place or reason"]
 VERDICTS = {"already there", "no change", "candidate"}
-REFERENCE = re.compile(r"`([^`\n]+):([0-9]+)`")
+REFERENCE = re.compile(r"`([^`\n]+):([0-9]+)(?:-([0-9]+))?`")
 
 
 def rows(text):
@@ -44,14 +44,14 @@ def validate(page, expected, root):
         refs = REFERENCE.findall(evidence)
         if verdict == "already there" and not refs:
             yield f"{key}: cite a local `path:line`"
-        for name, line in refs:
+        for name, line, end in refs:
             path = Path(name)
             if path.anchor or ".." in path.parts:
                 yield f"{key}: expected a relative project path"
                 continue
             target = root / path
             if (root not in target.resolve().parents or not target.is_file()
-                    or not 1 <= int(line) <= len(target.read_bytes().splitlines())):
+                    or not 1 <= int(line) <= int(end or line) <= len(target.read_bytes().splitlines())):
                 yield f"{key}: missing file or line {name}:{line}"
     for key in sorted(set(expected) | seen.keys()):
         if key not in expected:
