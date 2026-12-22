@@ -28,7 +28,7 @@ Read the gate at the full head SHA of Step 1. In the local clone, run this read-
 python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/pr_facts.py" gate OWNER/REPO NUMBER HEAD --branch <branch>
 ```
 
-Require exit 0 and `PASS` for that head. The reader checks the open state, draft flag, merge state, checks and statuses, reviews, all threads and local commits. Approval and the latest session results are separate gates. Require passing tests and builds that the session ran and no open blocking finding.
+Require exit 0 and `PASS` for that head. The reader checks the open state, draft flag, merge state, checks and statuses, reviews, all threads and local commits. Approval is a separate gate. The results of this session are one too: if this session already ran the tests, a build, or a review of this branch, its last result is clean. The tests pass, and no blocking finding is open. The gate itself starts no test run and no code review.
 
 If the reader is unavailable, use Rule 5 for the same fresh reads. Also use this route for GitHub Enterprise Server or a repository that the user says has no CI. Require all of these facts at the same head:
 
