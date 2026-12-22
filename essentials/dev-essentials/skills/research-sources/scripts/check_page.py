@@ -13,7 +13,7 @@ REFERENCE = re.compile(r"`([^`\n]+):([0-9]+)(?:-([0-9]+))?`")
 def rows(text):
     table = False
     fence = None
-    for line in text.splitlines():
+    for number, line in enumerate(text.splitlines(), 1):
         line = line.strip()
         if fence:
             if line.startswith(fence):
@@ -27,9 +27,9 @@ def rows(text):
         cells = [cell.strip() for cell in re.split(r"(?<!\\)\|", line[1:-1] if line.endswith("|") else line[1:])]
         if cells == HEADER:
             table = True
-        elif table and not all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
+        elif table and not all(re.fullmatch(r":?-+:?", cell) for cell in cells):
             if len(cells) != 4 or not all(cells):
-                raise ValueError("Expected four nonempty cells per point")
+                raise ValueError(f"Expected four nonempty cells on line {number}")
             yield cells
 
 
@@ -41,7 +41,9 @@ def validate(page, expected, root):
         verdict = verdict.strip("`")
         if verdict not in VERDICTS:
             yield f"{key}: unknown verdict"
-        refs = REFERENCE.findall(evidence)
+        refs = [(name, line, end) for name, line, end in REFERENCE.findall(evidence)
+                if "://" not in name and (verdict == "already there" or "/" in name
+                                          or "\\" in name or Path(name).suffix)]
         if verdict == "already there" and not refs:
             yield f"{key}: cite a local `path:line`"
         for name, line, end in refs:

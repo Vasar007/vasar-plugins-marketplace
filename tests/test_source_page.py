@@ -14,10 +14,10 @@ PAGE = """| ID | Point | Verdict | Place or reason |
 
 
 class PageTests(ScratchCase):
-    def invoke(self, page):
+    def invoke(self, page, *args):
         (self.tmp / "sample.txt").write_bytes(b"one\ntwo")
         (self.tmp / "page.md").write_text(page, encoding="utf-8")
-        return run([sys.executable, "-I", SCRIPT, "page.md", "P1", "P2", "P3"], cwd=self.tmp)
+        return run([sys.executable, "-I", SCRIPT, "page.md", "P1", "P2", "P3", *args], cwd=self.tmp)
 
     def test_complete_table(self):
         result = self.invoke(PAGE.replace("sample.txt:2", "sample.txt:1-2"))
@@ -29,6 +29,29 @@ class PageTests(ScratchCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("P2: expected one row, found 0", result.stderr)
         self.assertIn("P3: expected one row, found 2", result.stderr)
+
+    def test_examples_are_not_citations(self):
+        page = PAGE.replace("Out of scope", "The project uses `node:20`")
+        page = page.replace("Reduce cost", "Use `http://localhost:8080`")
+        result = self.invoke(page.replace("---", "-"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_existing_file_above_the_project_root(self):
+        project = self.tmp / "project"
+        project.mkdir()
+        (project / "sample.txt").write_bytes(b"one\ntwo")
+        result = self.invoke(PAGE.replace("sample.txt:2", "../sample.txt:2"), "--root", project)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("P1: expected a relative project path", result.stderr)
+
+    def test_unknown_id_empty_cell_and_duplicate_inventory(self):
+        self.assertIn("P4: unexpected point", self.invoke(PAGE.replace("P2", "P4")).stderr)
+        missing = self.invoke(PAGE.replace("Second", ""))
+        self.assertEqual(missing.returncode, 2)
+        self.assertIn("line 4", missing.stderr)
+        duplicate = self.invoke(PAGE, "P1")
+        self.assertEqual(duplicate.returncode, 2)
+        self.assertIn("inventory repeats an ID", duplicate.stderr)
 
     def test_bad_evidence(self):
         for evidence in ("sample.txt:3", "sample.txt:0", "../other:1", "missing:1", "none", "sample.txt:2-1"):
