@@ -50,7 +50,7 @@ It needs Python 3.7 or later, and on Windows the Bash tool. Remove each pipeline
 
 Never add, widen, or narrow a catch to hide a failure, in tests or in production code. At a system boundary, keep the error handling that the contract requires. Without a contract or a proven defect that requires it, do not change a catch. Never turn an unexpected failure into success.
 
-If a mock lacks a behavior, extend the mock. For an expected exception, use the assertion of the test framework, not a manual catch.
+If a mock lacks a behavior, extend the mock. For an expected exception, use the assertion of the test framework, not a manual catch. The body of a test method holds no `try`/`catch`.
 
 ## Rule 5 — No "verified" without proof, and no fake blockers
 

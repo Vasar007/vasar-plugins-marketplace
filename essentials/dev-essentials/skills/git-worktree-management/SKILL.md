@@ -34,14 +34,14 @@ Pipeline mode skips the Workflow A Step 3 prompt in every mode.
 
 ### Pre-check: Gather required information
 
-**Never invent or guess branch names, task numbers, or descriptions.**
+**Never invent a task number or a task.**
 
 You need:
 
 - The full branch ref (for example `feature/tasks/1370383-foo`). It can include any prefix segment. Do not flatten it, and do not drop a segment.
 - A short description. You need it only in the interactive mode, for your approval prompt. The path comes only from the branch ref.
 
-If the user did not give the branch ref, build it from the task and the branch naming of the repository, and say it. If the request names no task, ask.
+If the user did not give the branch ref, build it from the task and the branch naming of the repository, and say it. Ask for the ref in these cases: the request names no task, the repository shows no clear naming, or the built name already exists as a local or remote branch.
 
 ### Step 1: Get repository root
 

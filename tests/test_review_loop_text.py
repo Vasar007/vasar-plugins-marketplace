@@ -61,6 +61,14 @@ class FixerChoiceTextTests(unittest.TestCase):
         self.assertNotRegex(step, SESSION_SIZE)
         self.assertNotRegex(step, FIX_SET_SIZE)
 
+    def test_no_text_before_the_phases_names_a_size_for_the_fixer(self):
+        text = read("SKILL.md")
+        for name, part in (("intro", section(text, "# Review Loop", "## Default configuration")),
+                           ("defaults", section(text, "## Default configuration", "## Autonomy"))):
+            for pattern in (COUNT, SESSION_SIZE, FIX_SET_SIZE):
+                with self.subTest(text=name, pattern=pattern):
+                    self.assertNotRegex(part, pattern)
+
     def test_the_defaults_of_the_owner_stay(self):
         table = section(read("SKILL.md"), "## Default configuration", "## Autonomy")
         for name, default in (("--rounds <N>", "2"), ("--skip <severities>", "none"), ("--reviewer <value>", "general-purpose"),

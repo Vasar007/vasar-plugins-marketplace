@@ -91,7 +91,7 @@ Read the final reply first.
 
 Save the reply of `review` as `review.md` without a change.
 
-If the stage made `requirements.md`, `spec.md`, `test-plan.md`, `review.md`, or `security-review.md`, look at that file. It must have each `##` heading of the output format in the stage file. Only `## 5. Database Migrations` can be absent. If a heading is missing, run the stage one more time, and name the missing headings. If one is still missing, stop, and report the output to the user.
+For a stage whose output is `requirements.md`, `spec.md`, `test-plan.md`, `review.md`, or `security-review.md`, look at that file. It must exist, and it must have each `##` heading of the output format in the stage file. Only `## 5. Database Migrations` can be absent. If the file or a heading is missing, run the stage one more time, and name what is missing. If it is still missing, stop, and report the output to the user.
 
 Then update the checkpoint.
 

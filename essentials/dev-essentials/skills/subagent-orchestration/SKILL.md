@@ -37,7 +37,7 @@ Facts about the `Agent` tool:
 - For a code search, a fact question, or a long test run, use `dev-essentials:code-locator`, `dev-essentials:fact-gatherer`, or `dev-essentials:test-runner`. Their files set the model, so leave out `model`. These agents do not load `AGENTS.md` or `CLAUDE.md`, so the brief gives the project rules that they need.
 - Do not set `CLAUDE_CODE_EFFORT_LEVEL`. It overrides the effort of every subagent.
 
-If the session runs on Sonnet, an Opus subagent makes the plan, the review, and each critical decision without the user. If the session runs on Haiku, tell the user before the first dispatch that the orchestration needs Opus or Sonnet.
+If the session runs on Sonnet, an Opus subagent makes the plan, the review, and each critical decision that the workflow makes without the user. If the session runs on Haiku, tell the user before the first dispatch that the orchestration needs Opus or Sonnet.
 
 ## Rule 1 — Use a subagent only when a delegation test holds
 

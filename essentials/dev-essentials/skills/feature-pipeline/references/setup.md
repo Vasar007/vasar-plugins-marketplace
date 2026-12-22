@@ -23,10 +23,10 @@ If the context file exists, offer at the end of the run to add the answers of th
 
 ## Task
 
-Take only the flags of this skill, and only from the end of `$ARGUMENTS`. Text before them that looks like a flag belongs to the request.
+Take only the flags of this skill, and only from the end of `$ARGUMENTS`. Text before them that looks like a flag belongs to the request. Use the first of these cases that fits:
 
-- Request: the task has a space, or the project context has no Task Provider. Set `taskSource` to `request`. The task ID is `req-<slug>`, with a slug of 2 to 5 kebab-case words and at most 40 characters. If the artifact folder or a local or remote branch of the slug exists, add `-2`, `-3`, and so on. Report the task ID.
 - Resume of a request: the task starts with `req-` and has no space. Set `taskSource` to `request`, and read the `task-context.md` of that run. If the file does not exist, stop, and report it.
+- New request: every other task with a space, and every other task without a Task Provider in the project context. Set `taskSource` to `request`. The task ID is `req-<slug>`, with a slug of 2 to 5 kebab-case words and at most 40 characters. If the artifact folder or a local or remote branch of the slug exists, add `-2`, `-3`, and so on. Report the task ID.
 - Task ID: every other task. Set `taskSource` to `provider`. Fetch the title, the description, the labels, the priority, the branch metadata, and the comments. For GitHub Issues, use `dev-essentials:github-conventions`. For another provider, use the tools of its MCP server. If you cannot read the task or post a comment to it, stop at once. For a failed MCP server, see the block `<safeguards>` in `stage-launch.md` first.
 
 ## Branch and worktree

@@ -4,6 +4,7 @@ Test every finding against the current code. Read the enclosing logic, callers, 
 A quoted snippet can hide a guard or show an earlier revision. Check reachability and existing guarantees.
 
 Report one verdict, confidence, the full rationale and the pending action in chat. Give the reviewer the reasoning too.
+A draft reply gives `Verdict: <verdict>`, the rationale, the proposed fix, question or reference, and `Confidence: <level>`.
 For a separate defect, ask the user before mentioning it. Never silently broaden the fix or reply.
 
 | Verdict | Action |

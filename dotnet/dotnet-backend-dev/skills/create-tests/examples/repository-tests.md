@@ -165,8 +165,10 @@ public sealed class CustomerRepositoryTests<TTestDbContextFactory>
         // - InvalidOperationException: the DbContext still tracks the first entity.
         // - DbUpdateException: a relational provider finds the duplicate.
         // - ArgumentException: the InMemory provider finds the duplicate.
-        // If the repository throws one type for all providers, assert that type.
-        await act.Should().ThrowAsync<Exception>();
+        // If the repository throws one type for all providers, assert only that type.
+        await act.Should()
+            .ThrowAsync<Exception>()
+            .Where(e => e is InvalidOperationException || e is DbUpdateException || e is ArgumentException);
     }
 
     [Test]

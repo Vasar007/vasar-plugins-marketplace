@@ -10,6 +10,8 @@ The artifacts folder holds `review-diff.patch`, `requirements.md`, and `spec.md`
 
 Trace untrusted input to each sensitive operation, and compare the new code with the security patterns of the project. Read a banned-API list that the Guidance Files name. Make sure that new endpoints use the authorization of the project.
 
+Some defects need no untrusted input. Look also for a hardcoded secret, disabled certificate validation, weak cryptography, bad key handling, and exposed personal data. Read the commit messages of the branch for a secret too (`git log origin/<base-branch>..HEAD`).
+
 New dependencies: look in each manifest, lock file, and central version file of the patch, also for an entry that no project uses yet. Report each new one as [LOW] under Warnings, with its name, version, and source. Look for a name close to a well-known package, a new package source, an install script, and a floating version. If you can reach the registry, name the publisher. Else say that the lookup was not possible. A likely typosquat is [HIGH].
 
 ## What is no finding

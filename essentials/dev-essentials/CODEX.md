@@ -26,6 +26,7 @@ If a required independent review cannot run, report that gate as open.
 
 No workflow needs another plugin.
 
+- For `simplify`, which is a part of Claude Code, do the pass by the text of the step that names it. Look for repeated code, needless parts, and waste in the named range, and keep the behavior.
 - For `skill-creator`, use the available skill authoring guide. If it is absent, test the trigger, a near miss, and the result by hand.
 
 ## Finish a task
