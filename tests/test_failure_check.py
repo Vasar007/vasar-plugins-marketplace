@@ -24,7 +24,7 @@ from support import REPO, load_module, run_with_open_stdin, tool_missing
 from testkit import ScratchCase, clean_env, git_init, remove_tree, run
 
 SCRIPT = REPO / "essentials/dev-essentials/skills/review-loop/scripts/failure_check.py"
-SKILL = SCRIPT.parent.parent / "SKILL.md"
+CHECK_TEXT = SCRIPT.parent.parent / "references" / "failure-check.md"
 fc = load_module("failure_check", SCRIPT)
 FAIL_WITH = "cat msg.txt; exit $(cat code.txt)"
 CHECK = 'grep -q good value.txt || { echo "error: value.txt is $(cat value.txt)"; exit 1; }'
@@ -1352,7 +1352,7 @@ class UnitTests(unittest.TestCase):
         self.assertEqual((out.getvalue(), trees.exported), ("", []))
 
     def test_default_time_limit_is_the_one_in_the_skill_text(self):
-        self.assertIn(f"after {fc.DEFAULT_TIMEOUT} seconds", SKILL.read_bytes().decode("utf-8"))
+        self.assertIn(f"after {fc.DEFAULT_TIMEOUT} seconds", CHECK_TEXT.read_bytes().decode("utf-8"))
 
     def test_forms_of_a_windows_folder(self):
         self.assertEqual(fc.path_forms(PureWindowsPath("C:\\work\\my repo")),

@@ -33,100 +33,59 @@ def section(text, start, end):
 
 
 class FixPlanTextTests(unittest.TestCase):
-    def test_the_full_format_asks_for_a_fix_plan_in_each_finding(self):
-        full = section(read("references/reviewer-briefs.md"), "## Full format", "## Conclusion")
-        self.assertIn("- **Fix plan:**", full)
-
-    def test_the_common_rules_ask_for_a_fix_plan(self):
-        rules = section(read("references/reviewer-briefs.md"), "## Common Rules", "## Full format")
-        self.assertIn("**Fix plan for each finding**", rules)
+    def test_the_reviewer_gets_the_order_and_the_line_for_a_fix_plan(self):
+        briefs = read("references/reviewer-briefs.md")
+        self.assertIn("**Fix plan for each finding**", section(briefs, "## Common Rules", "## Full format"))
+        self.assertIn("- **Fix plan:**", section(briefs, "## Full format", "## Conclusion"))
 
     def test_step_5a_dispatches_a_plan_only_for_a_finding_with_no_usable_plan(self):
         step = section(read("SKILL.md"), "**Step 5a:", "**Step 5b:")
         self.assertIn("no separate dispatch plans the fixes", step)
         self.assertIn("runs only for the findings that have no usable plan", step)
         self.assertIn("`--reviewer-model`", step)
-
-    def test_step_5a_names_the_regression_fix_as_a_case_with_no_plan(self):
-        step = section(read("SKILL.md"), "**Step 5a:", "**Step 5b:")
-        self.assertIn("The fix is the regression fix after the failure check of Phase 6.", step)
+        self.assertIn("a regression fix after the failure check", step)
 
     def test_audit_team_and_orchestrated_mode_keep_the_plan_dispatch(self):
         self.assertIn("plan dispatch on `--reviewer-model`", read("references/audit-team-adapter.md"))
         self.assertIn("step 5a plans the fixes with one plan dispatch", read("references/orchestrated-review.md"))
-        self.assertIn("from the collated and checked findings, with no Fix plan line.", read("references/orchestrated-review.md"))
 
 
 class FixerChoiceTextTests(unittest.TestCase):
-    def test_step_5b_names_the_tests_of_rule_1_and_keeps_the_subagent(self):
+    def test_step_5b_keeps_the_fixer_choice_and_the_flag_rule(self):
         step = section(read("SKILL.md"), "**Step 5b:", "The rules that the fixer must follow:")
-        self.assertIn("Rule 1 of `dev-essentials:subagent-orchestration`", step)
-        self.assertIn("dispatch a fixer subagent", step)
-        for flag in ("`--fixer-model`", "`--fixer-effort`"):
-            with self.subTest(flag=flag):
-                self.assertIn(flag, step)
-        self.assertIn("references/verify-fix-discipline.md", step)
+        self.assertIn("The orchestrator applies the fixes itself.", step)
+        self.assertIn("put many files into the main context, dispatch a fixer subagent (Rule 1 of "
+                      "`dev-essentials:subagent-orchestration`)", step)
+        self.assertIn("names `--fixer-model` or `--fixer-effort`, dispatch it for every fix set.", step)
+        self.assertNotRegex(step, COUNT)
+        self.assertNotRegex(step, SESSION_SIZE)
+        self.assertNotRegex(step, FIX_SET_SIZE)
 
-    def test_step_5b_keeps_the_orchestrator_path_and_the_flag_rule(self):
-        step = section(read("SKILL.md"), "**Step 5b:", "The rules that the fixer must follow:")
-        self.assertIn("Else the orchestrator applies the fixes itself.", step)
-        self.assertIn(
-            "If the reads and the edits of the fix set put many files into the main context, dispatch a fixer subagent.",
-            step,
-        )
-        self.assertIn("dispatch the fixer subagent for every fix set", step)
-        self.assertIn("In the orchestrator, read", step)
+    def test_the_defaults_of_the_owner_stay(self):
+        table = section(read("SKILL.md"), "## Default configuration", "## Autonomy")
+        for name, default in (("--rounds <N>", "2"), ("--skip <severities>", "none"), ("--reviewer <value>", "general-purpose"),
+                              ("--reviewer-model <model>", "opus"), ("--reviewer-effort <level>", "high"),
+                              ("--fixer-model <model>", "sonnet"), ("--fixer-effort <level>", "medium")):
+            with self.subTest(parameter=name):
+                self.assertIn(f"| `{name}` | `{default}` |", table)
 
-    def test_step_5b_decides_from_the_fix_plans_and_not_from_the_session(self):
-        step = section(read("SKILL.md"), "**Step 5b:", "The rules that the fixer must follow:")
-        self.assertNotIn("the session already read", step)
-        self.assertIn("Decide from the fix plans, not from the files that this session already holds.", step)
-        self.assertEqual(step.count("this session"), 1)
-
-    def test_the_check_scope_lets_the_orchestrator_test_findings_when_it_is_the_fixer(self):
-        scope = section(read("SKILL.md"), "- Check scope:", "- Reporting:")
-        self.assertIn("If the orchestrator is the fixer (Phase 5, step 5b), it reads the cited code and tests each finding itself.", scope)
-        self.assertIn("to test the verdict of a fixer subagent again.", scope)
-
-    def test_the_choice_of_the_fixer_names_no_count_and_no_session_size(self):
-        default = section(read("SKILL.md"), "## Default configuration", "## Autonomy")
-        fixer_row = section(read("references/parameters.md"), "| `--fixer-model <model>`", "\n")
-        step = section(read("SKILL.md"), "**Step 5b:", "The rules that the fixer must follow:")
-        intro = section(read("SKILL.md"), "# Review Loop", "## Done test")
-        playbook = section(read("references/verify-fix-discipline.md"), "**Read this file", "## Contents")
-        texts = (
-            ("intro", intro),
-            ("step 5b", step),
-            ("default configuration", default),
-            ("--fixer-model row", fixer_row),
-            ("playbook", playbook),
-        )
-        for name, text in texts:
-            with self.subTest(text=name):
-                self.assertNotRegex(text, COUNT)
-                self.assertNotRegex(text, SESSION_SIZE)
-                self.assertNotRegex(text, FIX_SET_SIZE)
-
-    def test_the_intro_and_the_default_configuration_point_at_step_5b(self):
-        intro = section(read("SKILL.md"), "# Review Loop", "## Done test")
-        default = section(read("SKILL.md"), "## Default configuration", "## Autonomy")
-        self.assertIn("If step 5b chooses a fixer subagent, it also dispatches that subagent.", intro)
-        self.assertIn("The orchestrator applies the fixes, unless Phase 5, step 5b sends the fix set", default)
-        for name, text in (("intro", intro), ("default configuration", default)):
-            with self.subTest(text=name):
-                self.assertNotIn("context test", text)
+    def test_the_fixer_brief_can_stand_alone(self):
+        """A fixer subagent sees only this block, so it holds the verdicts and the bans."""
+        rules = section(read("SKILL.md"), "The rules that the fixer must follow:", "Follow `dev-essentials:engineering-discipline` Rule 2")
+        for words in ("- APPLY:", "- PARTIAL:", "- REJECT:", "Never edit a file with uncommitted changes of the user",
+                      "Stage nothing, and make no commit."):
+            with self.subTest(words=words):
+                self.assertIn(words, rules)
 
     def test_rule_1_of_subagent_orchestration_names_no_fix_set_size(self):
         rule = section(ORCHESTRATION.read_text(encoding="utf-8"), "## Rule 1 ", "## Rule 2 ")
         self.assertNotRegex(rule, FIX_SET_SIZE)
 
-    def test_the_fixer_rows_keep_the_backticks_of_the_fields(self):
-        params = read("references/parameters.md")
-        self.assertIn("passed in the `model` field of its `Agent` call.", params)
-        self.assertIn("passed in the `effort` field of its `Agent` call.", params)
 
-    def test_the_brief_format_names_the_fixer(self):
-        self.assertIn("Fixer: <orchestrator | subagent | none>", read("references/output-formats.md"))
+class LinkedFileTests(unittest.TestCase):
+    def test_the_entry_file_names_each_reference_file_and_no_other(self):
+        named = set(re.findall(r"`references/([\w-]+\.md)`", read("SKILL.md")))
+        self.assertEqual(named, {path.name for path in (SKILL_DIR / "references").glob("*.md")})
 
 
 AUDIT_TEAM = REPO / "essentials/dev-essentials/commands/audit-team.md"
@@ -138,8 +97,7 @@ class AuditTeamCountTextTests(unittest.TestCase):
     def test_the_adapter_always_passes_a_count_of_5(self):
         line = section(read("references/audit-team-adapter.md"), "- `[agent-count]`", "\n")
         self.assertIn("the value from `--audit-team-args`, or else `5`.", line)
-        self.assertIn("This skill keeps the five-role team.", line)
-        self.assertIn("must produce `/audit-team <path> 5 opus`", line)
+        self.assertIn("gives `/audit-team <path> 5 opus`", line)
         self.assertNotIn("the default of `/audit-team`", line)
 
     def test_the_command_keeps_the_team_route_for_an_explicit_count(self):
@@ -162,22 +120,21 @@ class AuditTeamCountTextTests(unittest.TestCase):
 
 
 class NotCoveredTextTests(unittest.TestCase):
-    """Phase 8 reads the Not covered line of the Phase 9 template, so both files name the same line."""
+    """Phase 8 reads the Not covered line of the Phase 9 template, so both name the same line."""
 
     def template(self):
-        return section(read("references/output-formats.md"), "## Phase 9 summary template", "## Output formats")
+        return section(read("SKILL.md"), "## Phase 9", "## Run as a workflow")
 
     def test_the_phase_9_template_has_one_not_covered_line(self):
         self.assertEqual(len(re.findall(r"(?m)^Not covered: <[^>\n]+\| none>$", self.template())), 1)
 
     def test_phase_8_reads_the_line_of_the_template_and_stops_blocked(self):
         label = re.search(r"(?m)^(Not covered:) <", self.template()).group(1)
-        phase_8 = section(read("SKILL.md"), "### Phase 8", "### Phase 9")
-        stop_clean = section(phase_8, "**stop-clean**", "**stop-max-rounds**")
-        stop_blocked = section(phase_8, "**stop-blocked**", "\n")
-        self.assertIn(f"The `{label}` line of the Phase 9 summary is `none`.", stop_clean)
-        self.assertIn("If condition 3 fails, use `stop-blocked`.", stop_clean)
-        self.assertIn("condition 3 of `stop-clean`", stop_blocked)
+        phase_8 = section(read("SKILL.md"), "## Phase 8", "## Phase 9")
+        verdicts = re.findall(r"(?m)^\d\. \*\*(stop-[\w-]+)\*\*", phase_8)
+        # The first verdict that fits wins, so stop-blocked comes before stop-clean.
+        self.assertEqual(verdicts, ["stop-blocked", "stop-clean", "stop-max-rounds"])
+        self.assertIn(f"Or the `{label}` line of the summary is not `none`", section(phase_8, "**stop-blocked**", "\n"))
 
 
 if __name__ == "__main__":

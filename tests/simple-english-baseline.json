@@ -194,18 +194,6 @@
       "reason": "Heading text: the contents list repeats the words of the heading. The heading keeps its name, because other files and anchors use it."
     },
     {
-      "file": "essentials/dev-essentials/skills/review-loop/references/verify-fix-discipline.md",
-      "rule": "contraction",
-      "text": "Don't",
-      "reason": "Heading text: the contents list repeats the words of the heading. The heading keeps its name, because other files and anchors use it."
-    },
-    {
-      "file": "essentials/dev-essentials/skills/review-loop/references/verify-fix-discipline.md",
-      "rule": "synonym_rotation",
-      "text": "check (check-verify)",
-      "reason": "Heading text: the contents list repeats the words of the heading. The heading keeps its name, because other files and anchors use it."
-    },
-    {
       "file": "essentials/doc-styles/evals/style-compare/coexist/d3-config-reference/prompt.md",
       "rule": "synonym_rotation",
       "text": "config (config-settings)",

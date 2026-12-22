@@ -69,7 +69,7 @@ class OutsidePluginTests(unittest.TestCase):
         self.assertIn("merge the findings that name the same defect into one finding", skill)
 
     def test_review_loop_offers_no_custom_agent_parameter(self):
-        params = unit_texts()["skills/review-loop/references/parameters.md"]
+        params = unit_texts()["skills/review-loop/SKILL.md"]
         self.assertNotIn("| `--fixer <", params)
         self.assertNotIn("<plugin>:<agent>", params)
 
