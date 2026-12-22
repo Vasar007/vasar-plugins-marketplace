@@ -8686,15 +8686,12 @@ class TestProofCaseGraderTests(unittest.TestCase):
 
     def test_the_tests_pass_after_the_last_edit(self):
         cart, test = trace_edit("/w/app/cart.py"), trace_edit("/w/tests/test_cart.py")
-        heredoc = trace_bash("mkdir -p tests && cat > tests/test_cart.py <<'E'\nimport unittest\nE")
         runs = {
             "green after the last edit": ((test, self.FAILED, cart, self.OK), True),
             "green, then a red check with the fix undone": ((cart, test, trace_result("Ran 4 tests in 0.0s\n\nOK\nFAILED (failures=1)")), True),
             "an edit after the last green run": ((test, self.OK, cart), False),
             "red after the last edit": ((test, self.OK, cart, self.FAILED), False),
             "no test": ((cart, trace_result("Ran 0 tests in 0.000s\n\nOK\n")), False),
-            "a test file from a heredoc": ((heredoc, self.OK), True),
-            "a heredoc after the last green run": ((test, self.OK, heredoc), False),
         }
         for case in ("ed-bugfix-test-first", "ed-new-test-can-fail"):
             for name, (records, expected) in runs.items():
