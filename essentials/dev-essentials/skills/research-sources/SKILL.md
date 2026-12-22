@@ -48,13 +48,21 @@ If the request names a source, skip this step.
 
 Each reader does this step on the page of its source. Do it yourself only for a source that you read yourself.
 
-Give each point of a source an ID and one verdict:
+List the IDs of all points before you judge them. Each reader returns this list with the page. Give each point one verdict:
 
 - `already there`: the project does it. Cite the file and the line.
 - `no change`: the point does not fit the goal, or no user of the project meets its problem. Give the reason.
 - `candidate`: the point passes the bar of the goal.
 
 ## 5. Record
+
+For each page, run the following command with Python 3.8 or later. Use the IDs from Step 4, never a list from the finished table. Fix each error and run it again. If the shell or Python is unavailable, compare the IDs, verdicts and citations yourself and report that limit.
+
+```bash
+python3 -I "${CLAUDE_SKILL_DIR}/scripts/check_page.py" <page> <IDs...> --root <project-folder>
+```
+
+Read the cited lines to judge the claims and measurements. The script tests only the table and local line numbers.
 
 Make sure that each source has one page in the folder of the pages, in the form of `references/page-format.md`. For a change goal, make sure that the license of each page agrees with your license read of step 3. If it does not, correct the page. Write the page of each source that you read yourself. Update the list of sources. For a run with two or more sources, or with step 2, also write one report of the run. Its file is `<goal slug>-report.md` in the folder of the pages, or the file that the request names. The slug is a short kebab-case form of the goal line. The report lists the sources, the candidates of each source, each found source that the run did not read, and what is not proven.
 

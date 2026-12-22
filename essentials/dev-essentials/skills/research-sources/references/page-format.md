@@ -20,7 +20,7 @@ If a source has no candidate, write its page too.
 | `AB2` | ... | `no change` | The reason |
 | `AB3` | ... | `candidate` | The bar that it passes, and the place that it changes |
 
-Use only the three verdicts. Give each point its own row.
+Keep the four column names. Give each point one row. For local evidence, use a project path and line in backticks, such as `src/file.py:7-9`.
 
 ## A candidate
 
