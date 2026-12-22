@@ -17,7 +17,7 @@ Choose what goes to a subagent, its model, and its brief. Then check the result.
 | **Haiku** | Mechanical work with no judgment: a lookup, an extraction, a post of finished text. |
 | **Fable** | Only the top of the ladder below. |
 
-**Plan on Opus, execute on Sonnet.** For each task, the plan names the paths, the anchors (`path:line`), and the key signatures, so that the executor does not search again.
+**Plan on Opus, execute on Sonnet.** For each task, the plan names the paths, the anchors (`path:line`), and the key signatures. Then the executor does not search again.
 
 **The choice of the user wins** over this table, over the ladder, and over the defaults of each skill. Never correct a model that the user set for the session.
 
