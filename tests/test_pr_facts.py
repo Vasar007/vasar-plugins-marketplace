@@ -1,0 +1,96 @@
+"""Exercise the command with recorded shapes of GitHub replies."""
+import contextlib
+import io
+import json
+import unittest
+from unittest.mock import patch
+
+from support import REPO, load_module
+
+facts = load_module("pr_facts", REPO / "essentials/dev-essentials/scripts/pr_facts.py")
+HEAD = "a" * 40
+
+
+def page(*rows, more=False, total=None):
+    return dict(totalCount=len(rows) if total is None else total, nodes=rows,
+                pageInfo=dict(hasNextPage=more, endCursor="next"))
+
+
+def review(key, state):
+    return dict(id=str(key), author=dict(login="reader"), submittedAt=f"2026-01-0{key}", state=state)
+
+
+class PrFactsTests(unittest.TestCase):
+    def setUp(self):
+        self.pr = dict(headRefOid=HEAD, headRefName="feature", state="OPEN", isDraft=False,
+                       mergeStateStatus="CLEAN", reviewDecision=None)
+        self.thread = dict(id="thread", isResolved=True)
+        self.run = dict(id="run", __typename="CheckRun", status="COMPLETED", conclusion="SUCCESS")
+        self.commit = dict(oid=HEAD, statusCheckRollup=dict(contexts=page(self.run)))
+        self.pages = [dict(reviewThreads=page(self.thread)), dict(reviews=page()),
+                      dict(commits=dict(nodes=[dict(commit=self.commit)])), self.pr]
+
+    def call(self, mode="gate", ahead=""):
+        def reply(args, **kwargs):
+            if args[0] == "git":
+                self.assertIn(args[1], ("check-ref-format", "rev-list"))
+                if args[1] == "rev-list":
+                    self.assertIn(HEAD + "..refs/heads/feature", args)
+                    return result(ahead)
+                return result("")
+            self.assertEqual(args[:3], ("gh", "api", "graphql"))
+            self.assertNotIn("mutation", args[4])
+            data = self.pages.pop(0)
+            if "node" not in data:
+                data = dict(repository=dict(pullRequest=dict({"headRefOid": HEAD}, **data)))
+            return result(json.dumps(dict(data=data)))
+
+        def result(output):
+            return facts.subprocess.CompletedProcess([], 0, stdout=output)
+
+        out = io.StringIO()
+        with patch.object(facts.subprocess, "run", reply), contextlib.redirect_stdout(out):
+            status = facts.main([mode, "team/project", "12", HEAD, "--branch", "feature"])
+        data = json.loads(out.getvalue())
+        self.assertEqual(data["head"], HEAD)
+        self.assertEqual(status, int(data["verdict"] == "STOP"))
+        return data
+
+    def test_latest_decisive_review(self):
+        self.pages[1] = dict(reviews=page(review(2, "APPROVED"), review(1, "CHANGES_REQUESTED")))
+        self.assertEqual(self.call()["verdict"], "PASS")
+
+    def test_comment_does_not_clear_a_request(self):
+        self.pages[1] = dict(reviews=page(review(1, "CHANGES_REQUESTED"), review(2, "COMMENTED")))
+        self.assertIn("Review blocks the merge", self.call()["reasons"])
+
+    def test_all_blocks_including_a_later_page_and_unpushed_work(self):
+        self.pages[:1] = [dict(reviewThreads=page(self.thread, more=True, total=2)),
+                          dict(reviewThreads=page(dict(id="other", isResolved=False, isOutdated=True), total=2))]
+        self.run.update(status="IN_PROGRESS")
+        self.pr.update(isDraft=True, mergeStateStatus="UNKNOWN")
+        self.assertEqual(len(self.call(ahead="b" * 40)["reasons"]), 5)
+
+    def test_truncated_result(self):
+        self.pages[0]["reviewThreads"]["totalCount"] = 2
+        self.assertIn("Incomplete", self.call()["reasons"][0])
+
+    def test_new_head_at_final_read(self):
+        self.pr["headRefOid"] = "b" * 40
+        self.assertIn("head changed", self.call()["reasons"][0])
+
+    def test_checks_on_another_commit(self):
+        self.commit["oid"] = "b" * 40
+        self.assertIn("another commit", self.call()["reasons"][0])
+
+    def test_missing_and_failed_checks(self):
+        for checks in (page(), page(dict(id="a", __typename="StatusContext", state="ERROR")), None):
+            with self.subTest(checks=checks):
+                self.setUp()
+                self.commit["statusCheckRollup"]["contexts"] = checks
+                self.assertEqual(self.call()["verdict"], "STOP")
+
+    def test_nested_comments(self):
+        self.thread.update(comments=page(dict(id="one"), more=True, total=2))
+        self.pages[1:] = [dict(node=dict(comments=page(dict(id="two"), total=2))), self.pr]
+        self.assertEqual(self.call("threads")["threads"][0]["comments"], [dict(id="one"), dict(id="two")])
