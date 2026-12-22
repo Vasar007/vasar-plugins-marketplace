@@ -457,6 +457,165 @@ class CreateTests(WorktreeCase):
         self.assertEqual(fake.call_args.kwargs["stdin"], subprocess.DEVNULL)
 
 
+class MergeProofTests(WorktreeCase):
+    def setUp(self):
+        super().setUp()
+        self.origin = self.repo.parent / "repo-origin.git"
+        self.git("symbolic-ref", "HEAD", "refs/heads/main", cwd=self.origin)
+        self.git("worktree", "add", "-q", "-b", REF, self.path())
+        self.write("feature", "change\n", cwd=self.path())
+        self.head = self.commit_all("feature", cwd=self.path())
+        self.write("before", "other change\n")
+        self.before = self.commit_all("before the merge")
+
+    def merge(self, method="squash"):
+        if method == "merge":
+            self.git("merge", "--no-ff", "-m", "merge", REF)
+        else:
+            self.git("merge", "--squash", REF)
+            self.commit_all("squash")
+        merged = self.git("rev-parse", "HEAD")
+        self.write("after", "later change\n")
+        self.commit_all("after the merge")
+        self.git("push", "origin", "main")
+        return method, self.head, merged, "main"
+
+    def refused(self, record, reason):
+        out = self.script("remove", REF, "--merged", *record, "--apply", code=3)
+        self.assertIn(reason, out)
+        self.assertTrue(self.is_listed(self.path()))
+        self.assertTrue(self.path().is_dir())
+
+    def test_squash_uses_its_own_parent_and_neither_command_deletes_the_branch(self):
+        record = self.merge()
+        refs = self.git("show-ref")
+        self.assertIn("RESULT: READY", self.script("remove", REF, "--merged", *record))
+        self.assertIn("still uses", self.script("prove", REF, *record, code=3))
+        self.assertIn("RESULT: REMOVED", self.script("remove", REF, "--merged", *record, "--apply"))
+        self.assertFalse(self.path().exists())
+        self.assertIn("RESULT: PROVED", self.script("prove", REF, *record))
+        self.assertEqual(self.git("show-ref"), refs)
+        self.git("branch", "-f", REF, "main")
+        self.assertIn("local branch", self.script("prove", REF, *record, code=3))
+
+    def test_regular_merge_requires_the_exact_second_parent(self):
+        record = self.merge("merge")
+        self.git("push", "origin", REF)
+        self.assertIn("RESULT: READY", self.script("remove", REF, "--merged", *record))
+        self.refused(("squash", *record[1:]), "parents")
+        self.git("commit", "--allow-empty", "-m", "new", cwd=self.path())
+        head = self.git("rev-parse", REF)
+        self.git("push", "origin", REF)
+        self.refused(("merge", head, *record[2:]), "parents")
+
+    def test_squash_refuses_a_later_commit_and_incomplete_evidence(self):
+        record = self.merge()
+        self.refused(("merge", *record[1:]), "parents")
+        self.refused(("rebase", *record[1:]), "squash")
+        self.refused(("squash", self.head[:12], *record[2:]), "full commit IDs")
+        self.refused(("squash", self.head, self.git("rev-parse", "main"), "main"), "merge tree")
+        self.refused(("squash", self.head, self.head, "main"), "contains the merge")
+        self.git("commit", "--allow-empty", "-m", "later", cwd=self.path())
+        self.refused(record, "local branch")
+
+    def test_conflict_keeps_the_worktree_and_writes_no_merge_objects_here(self):
+        self.write("feature", "different\n")
+        self.commit_all("conflicting change")
+        self.write("feature", "change\n")
+        merged = self.commit_all("manual resolution")
+        self.git("push", "origin", "main")
+        objects = self.repo / ".git" / "objects"
+        files = set(objects.rglob("*"))
+        self.refused(("squash", self.head, merged, "main"), "merge tree")
+        self.assertEqual(set(objects.rglob("*")), files)
+
+    def test_same_commit_on_another_branch_or_detached_is_not_the_worktree(self):
+        record = self.merge()
+        self.git("switch", "-c", "other", cwd=self.path())
+        self.refused(record, "original path")
+        self.assertIn("path remains", self.script("prove", REF, *record, code=3))
+        self.git("switch", "--detach", cwd=self.path())
+        self.refused(record, "original path")
+
+    def removal_with_late_change(self, change):
+        record = self.merge()
+        original = subprocess.run
+        applied = False
+
+        def change_after_status(command, **kwargs):
+            nonlocal applied
+            result = original(command, **kwargs)
+            if not applied and "--ignored=matching" in command:
+                applied = True
+                change()
+            return result
+
+        with mock.patch.object(subprocess, "run", change_after_status):
+            code, out = self.in_process("remove", REF, "--merged", *record, "--apply", "--repo", self.repo)
+        self.assertTrue(applied, out)
+        self.assertEqual(code, 3, out)
+        self.assertTrue(self.is_listed(self.path()))
+
+    def test_branch_switch_after_inspection_prevents_removal(self):
+        self.removal_with_late_change(lambda: self.git("switch", "-c", "other", cwd=self.path()))
+        self.assertEqual(self.git("branch", "--show-current", cwd=self.path()), "other")
+
+    def test_ignored_file_after_inspection_prevents_removal(self):
+        self.removal_with_late_change(lambda: self.write("Notes/late.log", "keep", cwd=self.path()))
+        self.assertEqual((self.path() / "Notes/late.log").read_bytes(), b"keep")
+
+    def test_hidden_edit_after_inspection_prevents_removal(self):
+        def hide_edit():
+            self.git("update-index", "--assume-unchanged", "README.md", cwd=self.path())
+            self.write("README.md", "local edit", cwd=self.path())
+
+        self.removal_with_late_change(hide_edit)
+        self.assertEqual((self.path() / "README.md").read_bytes(), b"local edit")
+
+    def test_detached_rebase_can_still_use_the_branch(self):
+        record = self.merge()
+        other = self.tmp / "other"
+        self.git("worktree", "move", self.path(), other)
+        self.git("switch", "--detach", cwd=other)
+        metadata = Path(self.git("rev-parse", "--absolute-git-dir", cwd=other))
+        for backend in ("rebase-apply", "rebase-merge"):
+            with self.subTest(backend=backend):
+                folder = metadata / backend
+                folder.mkdir()
+                self.assertIn("rebase", self.script("prove", REF, *record, code=3))
+                name = folder / "head-name"
+                name.write_text(f"refs/heads/{REF}\n", encoding="utf-8")
+                self.assertIn("rebase", self.script("prove", REF, *record, code=3))
+                name.write_text("refs/heads/another\n", encoding="utf-8")
+                self.assertIn("PROVED", self.script("prove", REF, *record))
+                name.unlink()
+                folder.rmdir()
+
+    def test_remote_branch_default_and_target_must_match(self):
+        record = self.merge()
+        self.git("push", "origin", f"main:refs/heads/{REF}")
+        self.refused(record, "remote branch")
+        self.git("symbolic-ref", "HEAD", f"refs/heads/{REF}", cwd=self.origin)
+        self.refused(record, "default branch")
+        self.git("symbolic-ref", "HEAD", "refs/heads/main", cwd=self.origin)
+        self.git("update-ref", "refs/remotes/origin/main", self.before)
+        self.refused(record, "remote target")
+        self.git("remote", "set-url", "origin", self.tmp / "missing")
+        self.script("remove", REF, "--merged", *record, "--apply", code=2)
+        self.assertTrue(self.path().exists())
+
+    def test_in_progress_or_ignored_files_block_cleanup(self):
+        record = self.merge()
+        metadata = Path(self.git("rev-parse", "--absolute-git-dir", cwd=self.path()))
+        marker = metadata / "MERGE_HEAD"
+        marker.write_bytes(self.before.encode() + b"\n")
+        self.refused(record, "operation is in progress")
+        marker.unlink()
+        self.write("Notes/draft", "keep this", cwd=self.path())
+        self.refused(record, "ignored files")
+        self.assertEqual((self.path() / "Notes/draft").read_bytes(), b"keep this")
+
+
 class RemoveTests(WorktreeCase):
     def setUp(self):
         super().setUp()
