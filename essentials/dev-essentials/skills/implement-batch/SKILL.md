@@ -22,8 +22,8 @@ The configured branch prefix is `${user_config.branch_prefix}`. Set it with `/pl
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `--base=<branch>` | from context, else ask | Use the base from the flag or the prose of $ARGUMENTS (for example, "from release/2.0"). Otherwise run `git ls-remote --heads origin`. If it lists exactly one branch, use it and say so. Otherwise ask with `AskUserQuestion`. Never guess a default. |
-| `--worktree=<branch-ref>` | ask or derive | Use one ref for all tasks. Use the ref from the flag or the prose of $ARGUMENTS verbatim. Otherwise build `<prefix>/<parent-type>s/<parent-ID>-<slug>`. Use the first prefix available. Try branch rules in the repo `AGENTS.md` or `CLAUDE.md`, then the configured prefix. Try the branch rules in the user `CLAUDE.md` last. If none applies, ask once. With `--no-worktree`, defer resolution until Step 1 needs a new branch. |
+| `--base=<branch>` | from context | Use the base from the flag or the prose of $ARGUMENTS (for example, "from release/2.0"). Else use the base branch that the instructions files of the repo name. If they name none, use the default branch of `origin` (`git ls-remote --symref origin HEAD`). Say which one you use. If neither exists, ask. |
+| `--worktree=<branch-ref>` | derive | Use one ref for all tasks. Use the ref from the flag or the prose of $ARGUMENTS verbatim. Otherwise build `<prefix>/<parent-type>s/<parent-ID>-<slug>`. Use the first prefix available. Try branch rules in the repo `AGENTS.md` or `CLAUDE.md`, then the configured prefix. Try the branch rules in the user `CLAUDE.md` last. If none gives a prefix, use the form of the recent branches on `origin`, else no prefix, and say so. With `--no-worktree`, defer resolution until Step 1 needs a new branch. |
 | `--no-worktree` | off | Work in the current folder and branch. Follow Step 1 for the default branch, the base branch or a detached HEAD. |
 | `--plan-dir=<path>` | `Plans/` in the notes folder | The plan location that the repo documents wins. Never commit plans. |
 | `--rounds=<N>` | `2` | Pass `--rounds` to every plan, code and final review loop. |
@@ -82,7 +82,7 @@ A request to finish an earlier run of this skill goes straight to Step 6, as "Re
    - A plan file path: use the task or phase list of the plan.
    - For a parent issue, dispatch a subagent to list sub-issues from the tracker. Follow Rule 4 and, for GitHub, `dev-essentials:github-conventions`. Give the list and count in one status line and again in the final report. In interactive mode, wait for approval of that list. Otherwise start without approval. Explicit lists need no approval.
 2. Resolve `--base` and `--worktree` per Options.
-3. Before any work, use `AskUserQuestion` for missing or unclear facts that affect the run. These can include tasks, branches, the worktree name, order and dependencies.
+3. If the tasks, their order, or their dependencies are unclear and two readings give different results, ask before any work.
 4. State the order in one line. Use the order of the user, else the dependency order of the plan.
 
 ### Step 1 — Worktree setup

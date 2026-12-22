@@ -22,8 +22,8 @@ The configured branch prefix is `${user_config.branch_prefix}`. If the value sti
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `--base=<branch>` | from context, else ask | Use the base that this flag or the prose of $ARGUMENTS names (for example "... from release/2.0"). If neither names a base and `git ls-remote --heads origin` lists exactly one branch, use that branch, and say so. Else use the **AskUserQuestion** tool to ask. If the remote has more than one branch, never assume `main`, `master`, or `develop`. |
-| `--worktree=<branch-ref>` | ask or derive | Use the ref that this flag or the prose of $ARGUMENTS names, verbatim. Else build it with the branch-name table in Phase 0 of RIRR. Take `<prefix>` from the first of these that gives one: a branch-naming rule in `AGENTS.md` or `CLAUDE.md` of the repo, the configured branch prefix, a branch-naming rule in the `CLAUDE.md` of the user. If none gives a prefix, **ask once**. With `--no-worktree`, the ref names only the branch that Phase 1 creates, so resolve it only then. |
+| `--base=<branch>` | from context | Use the base that this flag or the prose of $ARGUMENTS names (for example "... from release/2.0"). Else use the base branch that the instructions files of the repo name. If they name none, use the default branch of `origin` (`git ls-remote --symref origin HEAD`). Say which one you use. If neither exists, ask. |
+| `--worktree=<branch-ref>` | derive | Use the ref that this flag or the prose of $ARGUMENTS names, verbatim. Else build it with the branch-name table in Phase 0 of RIRR. Take `<prefix>` from the first of these that gives one: a branch-naming rule in `AGENTS.md` or `CLAUDE.md` of the repo, the configured branch prefix, a branch-naming rule in the `CLAUDE.md` of the user. If none gives a prefix, use the form of the recent branches on `origin`, else no prefix, and say so. With `--no-worktree`, the ref names only the branch that Phase 1 creates, so resolve it only then. |
 | `--no-worktree` | off | Make no worktree, and work on the current branch in the current folder. Phase 1 says what the run does on the default branch, the base branch, or a detached HEAD. |
 | `--refs=<url\|id\|text>` | none | Extra context, repeatable, added to the references in the prose. A value is **a URL or an ID** (a PR, an issue, a document, or a wiki page). Or it is **plain free text** with nothing to fetch. The way that a value reads decides its kind, not a tag. Read-only (see Phase 2). |
 | `--commit-mode=<per-phase\|single>` | `single` | Passed verbatim to the `--commit-mode` of RIRR. RIRR defaults to `per-phase`. This command defaults to `single`, because the goal is one task commit plus one simplify commit. Both modes work (see Phase 4). |
@@ -78,7 +78,7 @@ A request to finish an earlier run of this command goes straight to Phase 6, as 
 1. Take these items from $ARGUMENTS verbatim: the task, the base branch, the worktree branch ref, every context item (from `--refs` and from the prose), and each scope guard of the user. Sort the context items as the `--refs` row says. Pass all of it verbatim into every brief.
 2. Resolve `--base` and `--worktree` as the Options table says.
 3. Before any work, echo one short block: the task, the base branch, the worktree branch ref or `--no-worktree`, the context list, the commit mode, and whether the simplify pass runs.
-4. If a material fact is missing or unclear, ask with the **AskUserQuestion** tool before any work. Examples: the task, the branch, the worktree name, which of two readings applies, or whether a link is context or the thing to change. If nothing is unclear, start without a round of approval.
+4. If the task is unclear, ask before any work. Examples are two readings with different results, or a link that can be context or the thing to change. Else start without a round of approval.
 
 ### Phase 1 — Worktree setup
 

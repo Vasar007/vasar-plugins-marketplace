@@ -41,12 +41,7 @@ You need:
 - The full branch ref (for example `feature/tasks/1370383-foo`). It can include any prefix segment. Do not flatten it, and do not drop a segment.
 - A short description. You need it only in the interactive mode, for your approval prompt. The path comes only from the branch ref.
 
-If the user did not give the branch ref, stop and ask. In the interactive mode, also ask for the description:
-
-> To create a worktree I need:
->
-> 1. The full branch ref (for example `feature/tasks/1370383-add-feature`)
-> 2. A short description of the task (only for the approval prompt)
+If the user did not give the branch ref, build it from the task and the branch naming of the repository, and say it. If the request names no task, ask.
 
 ### Step 1: Get repository root
 
