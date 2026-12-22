@@ -129,11 +129,11 @@ For an automated review heading or title such as `AI Code Review` or `copilot:re
 If unsure, use that review path. Never act on a summary banner.
 
 - An outdated thread can have null lines and only `originalLine`. If a location looks stale or contradictory, read that thread again. If the file is unreadable, show the problem and leave the comment unprocessed.
-- Address only what the comment covers within the PR diff. For work beyond it, draft in chat and ask, even in full mode. Never expand the edit yourself.
+- Change only what the comment covers, inside the files and areas that the PR diff touches. An unchanged line of such a file counts. For work beyond that, draft in chat and ask, even in full mode. Never expand the edit yourself.
 - Follow a trusted reviewer or author clarification in this PR. Only an explicit reviewer `[OutOfScope]` tag or prior user direction permits deferral.
   For any other deferral, stop and ask before any commit or reply. Never promise a follow-up on your own.
 - A clear "just fix it" or "no draft, apply directly" in chat or the thread approves the direct fix of a tagged comment.
-  It does so also where A1 or A2 waits. It never covers work outside the PR diff or an automated finding.
+  It does so also where A1 or A2 waits. It never covers work outside the files and areas of the PR diff or an automated finding.
   "Show me a draft first", `don't commit yet` or "let me see the diff" requires a draft and a wait in every mode.
   Queue a draft for a draft-first request. Name the override in the reply. Never treat it as permission under `strict` or `no-edit`.
 - For stalemate detection, count AI replies followed by reviewer responses across the whole history. Exclude ordinary author replies.
