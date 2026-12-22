@@ -112,7 +112,7 @@ Judge each finding on its merits, never on its label alone. Record `blocking: tr
 Before the first edit of a round, write this one line in chat, with no other text. A longer text between tool calls can reach the user only as a summary. The decision for each finding goes into the cycle report. In the interactive mode, show the decisions too, and wait.
 
 ```text
-Round <N> findings: <count> <severity>, <count> <severity>. Fix <F>, defer <D> on merit or by --skip, <Y> blocking.
+Round <N> findings: <count> <severity>, <count> <severity>. Fix <F>, defer <D>, <Y> blocking.
 ```
 
 ## Phase 5: fix

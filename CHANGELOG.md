@@ -20,6 +20,7 @@ The skills now say what a workflow does, and leave the way to the model. The sta
 - The workflows ask less about small values. Examples are the base branch, the branch prefix, and the test command. If nothing gives such a value, the run derives it from the repository. The report names it.
 - A workflow runs the full tests one time before a commit. A subagent runs only the tests that cover its files.
 - `research-implement-review-report` plans in the main session and not in a subagent.
+- `review-loop` shows the triage of each round as one line before the first fix. A longer text between tool calls can reach the user only as a summary.
 - `process-pr-comments` asks all open questions of a cycle in one message, before it posts or pushes anything.
 - The request can answer the first push question of `process-pr-comments` in advance. Such an answer never covers a commit that names no thread of that push.
 - `feature-pipeline` has a new state key, `editedStartChanges`. It lists the files of the user that a stage edited. A state file without this key still works.
@@ -54,6 +55,7 @@ The skills now say what a workflow does, and leave the way to the model. The sta
 ### Changed in the repository
 
 - A new eval case for `process-pr-comments`: in the full mode, a thread with an open question gets no reply and no push.
+- In the eval case `ppc-rule-candidates`, each posted reply gets its own ID, as on GitHub.
 - The eval cases cover a request for an endpoint that the OpenAPI spec does not have yet.
 - A test makes sure that only `git-worktree-management` names the git command that removes a worktree.
 
