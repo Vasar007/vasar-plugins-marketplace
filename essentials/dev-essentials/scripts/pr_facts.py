@@ -1,7 +1,10 @@
 """Read the facts for a merge or collect review threads. Never merge or post."""
 import argparse
 import json
+import os
+from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 
@@ -15,7 +18,19 @@ PAGE = "totalCount pageInfo { hasNextPage endCursor }"
 
 
 def run(*args):
-    result = subprocess.run(args, capture_output=True, encoding="utf-8")
+    executable = args[0]
+    if os.name == "nt":
+        for directory in os.get_exec_path():
+            if not os.path.isabs(directory):
+                continue
+            candidate = shutil.which(os.path.join(directory, executable + ".exe"))
+            if candidate and Path.cwd() not in Path(candidate).resolve().parents:
+                executable = candidate
+                break
+        else:
+            raise ValueError(f"No {executable} outside the current folder on PATH")
+    result = subprocess.run((executable, *args[1:]), capture_output=True, encoding="utf-8",
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if result.returncode:
         raise ValueError(f"{args[0]} {args[1]} failed ({result.returncode}): {result.stderr.strip()}")
     return result.stdout.strip()
@@ -110,6 +125,7 @@ def gate(args):
         state = review["state"]
         require(state in ("APPROVED", "CHANGES_REQUESTED", "COMMENTED", "DISMISSED", "PENDING"), "Unknown review")
         if state in ("APPROVED", "CHANGES_REQUESTED"):
+            require(review["author"], f"Missing author of review {review['id']}")
             author = review["author"]["login"]
             require(author and review["submittedAt"], "Incomplete review")
             latest[author] = state

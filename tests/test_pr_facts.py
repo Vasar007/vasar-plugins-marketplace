@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -32,6 +33,7 @@ class PrFactsTests(unittest.TestCase):
 
     def call(self, mode="gate", ahead=""):
         def reply(args, **kwargs):
+            args = (Path(args[0]).stem, *args[1:])
             if args[0] == "git":
                 self.assertIn(args[1], ("check-ref-format", "rev-list"))
                 if args[1] == "rev-list":
@@ -41,6 +43,11 @@ class PrFactsTests(unittest.TestCase):
             self.assertEqual(args[:3], ("gh", "api", "graphql"))
             self.assertNotIn("mutation", args[4])
             data = self.pages.pop(0)
+            for name in ("reviewThreads", "reviews", "commits"):
+                if name in data:
+                    self.assertIn(name + "(", args[4])
+            if "node" in data or (data.get("reviewThreads") and data["reviewThreads"]["nodes"][0]["id"] == "other"):
+                self.assertIn("cursor=next", args)
             if "node" not in data:
                 data = dict(repository=dict(pullRequest=dict({"headRefOid": HEAD}, **data)))
             return result(json.dumps(dict(data=data)))
@@ -84,10 +91,18 @@ class PrFactsTests(unittest.TestCase):
         self.assertIn("another commit", self.call()["reasons"][0])
 
     def test_missing_and_failed_checks(self):
-        for checks in (page(), page(dict(id="a", __typename="StatusContext", state="ERROR")), None):
+        for checks in (page(), page(dict(self.run, conclusion="FAILURE")),
+                       page(dict(id="a", __typename="StatusContext", state="ERROR")), None):
             with self.subTest(checks=checks):
                 self.setUp()
                 self.commit["statusCheckRollup"]["contexts"] = checks
+                self.assertEqual(self.call()["verdict"], "STOP")
+
+    def test_closed_blocked_and_wrong_branch(self):
+        for change in (dict(state="CLOSED"), dict(reviewDecision="REVIEW_REQUIRED"), dict(headRefName="other")):
+            with self.subTest(change=change):
+                self.setUp()
+                self.pr.update(change)
                 self.assertEqual(self.call()["verdict"], "STOP")
 
     def test_nested_comments(self):
