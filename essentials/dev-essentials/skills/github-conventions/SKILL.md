@@ -33,6 +33,7 @@ One exception: outside the interactive mode, a workflow that documents it can ta
 - Send no test write to a real issue or PR.
 - If a write fails, or its result is not clear, read whether it landed before you retry. A failed call can still post, and a blind retry posts a second copy.
 - Edit or delete a posted comment only on request of the user. Do not post a second comment to correct the first. Give the user the link of the wrong comment.
+- A pending review is a draft that its author has not sent. Never submit, change, or delete one that this run did not create. If it blocks a reply or a new review, show the blocked text to the user, and say which review blocks it.
 
 ## Rule 5 — The route: `gh` first, then MCP, then a report
 

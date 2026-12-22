@@ -51,7 +51,7 @@ After each write, and on a resume, parse the file. If it is not valid JSON, stop
 
 - Update the file after each stage, each gate result, and each posted comment.
 - A resume starts at the first stage that is not in `completed`. `--start-from=<stage>` overrides this point. `--skip=<stage>` removes a stage from the plan.
-- When a stage runs again, first remove it and the later stages that depend on its result from `completed`. After `spec`, that includes `plan-artifact`. Remove the `stageStartSha` entry of each removed stage in the same write. For `implementation`, also set `buildGate.result` to `null`.
+- When a stage runs again, first remove it and the later stages that depend on its result from `completed`. After `spec`, that includes `plan-artifact`. A fix round removes only the stages that its steps in `stage-launch.md` name. Remove the `stageStartSha` entry of each removed stage in the same write. For `implementation`, also set `buildGate.result` to `null`.
 - When `requirements` or `spec` runs again, clear the checkpoints of both task comments. When a stage from `implementation` to `security-review` runs again, clear only the checkpoint of Task Comment #2. A new try of `finalization` clears none, because the comment is already posted.
 - If a resume starts at `implementation` and no fix round ran, do Human Approve #1 first, unless the user approved it in this session.
 - If `analysisPostedAt` is missing before Step 3 or a later stage, Task Comment #1 is due. The gate table gives its time for each mode.
