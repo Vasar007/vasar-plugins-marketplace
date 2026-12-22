@@ -15,7 +15,7 @@ Always include the performance evidence for a performance tag.
 
 ## Code changes
 
-`[ToFix]` requires a fix. `[Performance]` requires the same work plus an account of observable effects and what you did not measure.
+`[ToFix]` requires a fix, because it blocks the approval. `[Performance]` requires the same work plus an account of observable effects and what you did not measure.
 Run nearby tests and benchmarks and report the results or the lack of coverage.
 `[Suggestion]` and `[Optional]` never block approval. Say which kind you accepted or declined.
 
@@ -66,5 +66,5 @@ For an approved new issue, run Task Composer in `mode: create` only immediately 
 Never invent fields. Use only its create, requested parent link and read-back steps. On failure suppress this reply and continue with the rest.
 Under `no-reply`, report `issue pending`, the title and `held by no-reply`. Never create without a batch.
 
-Save the confirmed `issueNumber` immediately. Use the existing or read-back number and title in `Tracked as issue #<id>: <title>`.
+Save the confirmed `issueNumber` immediately. Use the existing or read-back number and title in the reply.
 If posting fails, reuse that issue for the next attempt.

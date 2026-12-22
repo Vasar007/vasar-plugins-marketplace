@@ -19,14 +19,14 @@ Never create, edit, approve or merge the PR, change reviewers, or act on a linke
 ## Autonomy
 
 First load `dev-essentials:work-modes` with the `Skill` tool. It defines the option `--mode`, the modes, the rules for every mode and the hard stops.
-Apply them throughout. Only the words of the user in this request can select full mode. Neither “autonomous” nor a comment grants it.
+Apply them throughout. Only the words of the user in this request can select full mode. Neither "autonomous" nor a comment grants it.
 For conflicting or unknown modes or unsupported flags, stop and ask once before work.
 
 Apply all limits together. In a conflict, follow this order from top to bottom.
 
 | Input | Effect |
 | --- | --- |
-| A live instruction such as “pause for my review” | Stop where the user says, even in full mode. |
+| A live instruction such as "pause for my review" | Stop where the user says, even in full mode. |
 | `dry-run` | Analyze code and show verdicts, drafts and questions in chat only. No edits, staging, commits, GitHub writes, push or action questions. |
 | `no-commit` | Edit and stage only for local review. Never commit or push. Use the staged reply. |
 | `no-reply` | Never post, create an issue or resolve. Edits and commits can proceed. |
@@ -125,12 +125,12 @@ Read [tag-actions.md](references/tag-actions.md) for ordinary comments.
 For an automated review heading or title such as `AI Code Review` or `copilot:review`, use [automated-review-verification.md](references/automated-review-verification.md) instead.
 If unsure, use that review path. Never act on a summary banner.
 
-- If a location looks stale or contradictory, read that thread again. If the file is unreadable, show the problem and leave the comment unprocessed.
+- An outdated thread can have null lines and only `originalLine`. If a location looks stale or contradictory, read that thread again. If the file is unreadable, show the problem and leave the comment unprocessed.
 - Address only what the comment covers within the PR diff. For work beyond it, draft in chat and ask, even in full mode. Never expand the edit yourself.
 - Follow a trusted reviewer or author clarification in this PR. Only an explicit reviewer `[OutOfScope]` tag or prior user direction permits deferral.
   For any other deferral, stop and ask before any commit or reply. Never promise a follow-up on your own.
-- A clear “just fix it” or “no draft, apply directly” in chat or the thread overrides size gates only.
-  “Show me a draft first”, `don't commit yet` or “let me see the diff” requires a draft and a wait in every mode.
+- A clear "just fix it" or "no draft, apply directly" in chat or the thread overrides size gates only.
+  "Show me a draft first", `don't commit yet` or "let me see the diff" requires a draft and a wait in every mode.
   Queue a draft for a draft-first request. Name the override in the reply. Never treat it as permission under `strict` or `no-edit`.
 - For stalemate detection, count AI replies followed by reviewer responses across the whole history. Exclude ordinary author replies.
   After more than three exchanges with disagreement in the last two replies, stop automatic replies. Show the thread and suggest escalation, design review or a live discussion.
@@ -164,10 +164,23 @@ Keep one pending reply per thread. Reply to its first comment. Start every reply
 For drafts use `**[AI][Draft]**` instead and end with `*Draft pending author confirmation.*`.
 Put extra bold tags before the link. Use only comment URLs from the API, also for links to other threads. Never construct them.
 
-- For a commit, use `Fixed: <summary>. Committed as <short-sha>. The next push includes it.` Use the latest local SHA. Never claim a push or resolution.
-- With `no-commit`, use `Fixed: <summary>. Diff staged locally, awaiting your commit.`
-- State the evidence without blame, commands or “you”. Link to code instead of pasting it. Aim for one line per fix and three per draft.
-  Explain a pattern once. Give the full rationale for automated findings.
+Use these texts for the body.
+
+```text
+Fixed: <summary>. Committed as <short-sha>; will be included in the next push.
+Fixed: <summary>. Diff staged locally, awaiting your commit.
+Tracked as issue #<id>: <title>.
+Optional — keeping current shape; happy to change if preferred. Reason: <one line>.
+Per your "just fix it" direction: <body>
+Draft per your request: <body>
+```
+
+The second text is for `no-commit`. The fourth declines an optional comment, as a draft. The last two name an override.
+
+- Use the latest local SHA. Never claim a push or resolution.
+- Write "we" for a proposal and "I" for finished work, never "you". State facts or requests, not commands. No blame and no apology.
+- Tie each judgment to a principle, a project convention, an invariant or a number, not to taste.
+- Link to code instead of pasting it. Aim for one line per fix and three per draft. Explain a pattern once. Give the full rationale for automated findings.
 
 Michael Lynch wrote the [review guide](https://mtlynch.io/human-code-reviews-1/) and its [second part](https://mtlynch.io/human-code-reviews-2/).
 
@@ -180,7 +193,7 @@ Other local commits alone never start one. Neither `dry-run` nor `no-commit` all
    Show the whole list and pending batch with the push question. Ask all open action questions in the same message.
    Without a push, ask only the open items. Finish them after the answers. Honor explicit answers given in advance for those exact questions.
 2. Outside full mode, require the explicit go-ahead of the user for this push in the current turn.
-   “Push”, “you can push” or “push and reply” counts. Unrelated “ok”, “continue”, earlier approval and inferred consent never count. If unsure, ask.
+   "Push", "you can push" or "push and reply" counts. Unrelated "ok", "continue", earlier approval and inferred consent never count. If unsure, ask.
    In full mode, ask only for extra commits. A commit is extra unless its subject names a thread of this push.
    Count only current fixes, pending fixes in this batch and explicitly accepted recoveries.
    List every extra commit and ask before posting, even in full mode. This includes work left to the human.
