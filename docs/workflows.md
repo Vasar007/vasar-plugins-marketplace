@@ -55,7 +55,7 @@ After a pause longer than the cache lifetime, the cache is cold. The first call 
 2. If the review comes after the cache lifetime, start a new session in the same folder, on the branch of the pull request.
 3. Run `/dev-essentials:process-pr-comments` in the new session.
 
-The skill reads the hand-off file in Phase 1, so the decisions of the build session stay known. It reads each file in `Results/` of the [notes folder](#where-the-notes-go) whose `Branch:` line names the branch of the pull request. If you want another file, name it when you start the skill.
+The skill reads the hand-off file before it judges a comment, so the decisions of the build session stay known. It reads each file in `Results/` of the [notes folder](#where-the-notes-go) whose `Branch:` line names the branch of the pull request. If you want another file, name it when you start the skill.
 
 Claude Code can also compact a long session that stays idle on the one-hour cache. The hand-off file keeps the decisions in that case too.
 

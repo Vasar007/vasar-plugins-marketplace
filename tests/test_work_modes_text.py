@@ -255,7 +255,7 @@ class FullModeEndTests(unittest.TestCase):
         skill = read(PLUGIN / PPC)
         self.assertIn("Even in full mode, ask about eligible unpushed claims", skill)
         self.assertIn("List every extra commit and ask before posting, even in full mode", skill)
-        self.assertIn("Ask all open action questions in the same message", skill)
+        self.assertIn("ask all open questions of the cycle in one message. Wait for the answers before any post", skill)
         self.assertIn("A recovery answer never approves the push", skill)
         self.assertIn("for this push in the current turn", skill)
 

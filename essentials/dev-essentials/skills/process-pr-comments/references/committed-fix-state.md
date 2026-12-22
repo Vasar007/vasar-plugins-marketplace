@@ -21,5 +21,4 @@ Only a known commit absent from the PR head with `git merge-base --is-ancestor <
   Only explicit push-and-resolve for that thread in this session includes it. This answer never approves the batch push.
   Only after that answer, reuse a pending local fix reply or write one from the commit with its SHA. Never repeat a posted reply.
 
-Before other actions, repeat the PR head ancestry test for each `cured` claim. On disagreement, report unconfirmed and skip that thread this cycle.
-Otherwise apply [Resolve](../SKILL.md#resolve) now for that earlier push, even under `no-commit`. Report open findings as `cured (open findings)` and leave them open.
+For a `cured` claim, apply [Resolve](../SKILL.md#resolve) now for that earlier push, even under `no-commit`. Report open findings as `cured (open findings)` and leave them open.

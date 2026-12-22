@@ -18,6 +18,7 @@ Always include the performance evidence for a performance tag.
 `[ToFix]` requires a fix, because it blocks the approval. `[Performance]` requires the same work plus an account of observable effects and what you did not measure.
 Run nearby tests and benchmarks and report the results or the lack of coverage.
 `[Suggestion]` and `[Optional]` never block approval. Say which kind you accepted or declined.
+`[Optional]` is weaker than `[Suggestion]`. If it is easy, do it, else skip it.
 
 - Implement small fixes and trivial small suggestions directly, including optional ones. Small usually means one file and about 20 lines or fewer.
   Exclude public API changes, dependencies, test refactors, dependency wiring, migrations, string resources and API specs.
