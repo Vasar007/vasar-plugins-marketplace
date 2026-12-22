@@ -9,6 +9,12 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.1.2 in release [9.1.2] - 2026-12-22
+
+### Fixed in dev-essentials
+
+- If a tracked folder holds another Git repository, `git-worktree-management` now stops before it removes the worktree. It names the folder and keeps the local commits.
+
 ## dev-essentials 8.1.1, dotnet-backend-dev 1.8.6 in release [9.1.1] - 2026-12-22
 
 Texts that said opposite things about a deletion, a push, or an approval now say one thing: the stricter one.
@@ -3746,7 +3752,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.1...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.2...HEAD
+[9.1.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.1...v9.1.2
 [9.1.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.0...v9.1.1
 [9.1.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.0.0...v9.1.0
 [9.0.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v8.4.0...v9.0.0

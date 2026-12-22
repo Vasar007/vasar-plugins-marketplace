@@ -34,7 +34,7 @@ Subcommands:
       It refuses a folder that git does not list, a locked worktree, a worktree with a change or an
       untracked file, a tracked file with the flag skip-worktree or assume-unchanged, another worktree
       inside this one, a git repository inside it (the script looks for a .git entry, a bare
-      repository, or a separate git folder in each ignored folder, and refuses a folder that it cannot
+      repository, or a separate git folder in every subfolder, and refuses a folder that it cannot
       read), a detached HEAD whose commits no branch, tag, or remote branch holds, and a run from a
       folder inside the worktree.
       It never passes --force. The removal also deletes the ignored files of the worktree, and an IGNORED
@@ -596,12 +596,10 @@ def hidden_files(path):
             if (entry[0] == "S" or entry[0].islower()) and os.path.lexists(os.path.join(str(path), entry[2:]))]
 
 
-def inner_git_entries(path, folders):
-    """Look in each ignored folder for a .git entry, a bare repository, or a separate git folder, at any depth.
+def inner_git_entries(path):
+    """Find nested repositories and unreadable folders, relative to the worktree.
 
-    The walk does not go into a symbolic link or a junction, and it skips a listed folder that is one. git
-    status does not look into an ignored folder, so it does not report a repository there. Return the
-    folders that hold a repository, and the folders that the walk could not read. Both are relative to path.
+    Git status can miss a repository even in a tracked folder.
     """
     found, unread = [], []
 
@@ -615,20 +613,22 @@ def inner_git_entries(path, folders):
         # os.walk follows a Windows junction, so skip each link and each junction here.
         try:
             info = os.lstat(name)
-        except OSError:
-            return False
+        except OSError as error:
+            cannot_read(error)
+            return True
         junction = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", -1)  # Only Windows has this tag.
         return stat.S_ISLNK(info.st_mode) or getattr(info, "st_reparse_tag", 0) == junction
 
-    for folder in folders:
-        if is_link(os.path.join(str(path), folder.rstrip("/"))):
-            continue
-        for top, dirs, files in os.walk(os.path.join(str(path), folder), onerror=cannot_read):
-            # A bare repository or a separate git folder has no .git entry, but it has HEAD, objects, and refs.
-            if ".git" in dirs or ".git" in files or ("HEAD" in files and {"objects", "refs"} <= set(dirs)):
-                found.append(relative(top))
-                dirs.clear()
-            dirs[:] = [name for name in dirs if not is_link(os.path.join(top, name))]
+    for top, dirs, files in os.walk(path, onerror=cannot_read):
+        # Only the root .git file belongs to this worktree.
+        if Path(top) == path and ".git" in files:
+            files.remove(".git")
+        nested = any(name.casefold() == ".git" for name in dirs + files)
+        bare = {"objects", "refs"} <= set(dirs) and ("HEAD" in files or "config" in files)
+        if nested or bare:
+            found.append(relative(top))
+            dirs.clear()
+        dirs[:] = [name for name in dirs if not is_link(os.path.join(top, name))]
     return found, unread
 
 
@@ -678,7 +678,7 @@ def remove(repo, args):
                             "git update-index --no-skip-worktree --no-assume-unchanged <file>")
         ignored = [entry[3:] for entry in changes(path, "--ignored=matching") if entry.startswith("!! ")]
         emit_all("IGNORED", ignored)
-        found, unread = inner_git_entries(path, [entry for entry in ignored if entry.endswith("/")])
+        found, unread = inner_git_entries(path)
         for folder in [folder for folder in found if norm(path / folder) not in listed_inside][:MAX_PATHS]:
             refusals.append(f"the folder {show(folder)} is a git repository or a worktree inside this worktree. "
                             "Move it out first")

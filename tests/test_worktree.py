@@ -539,6 +539,23 @@ class RemoveTests(WorktreeCase):
         self.assertEqual((notes / "other" / "draft.txt").read_bytes(), b"draft\n")
         self.assertTrue(self.is_listed(self.path()))
 
+    def test_inner_history_in_a_tracked_folder_survives_removal(self):
+        source = self.path() / "src"
+        self.write("src/base", "tracked\n", cwd=self.path())
+        self.commit_all("track src", cwd=self.path())
+        git_init(source)
+        self.write("only-here", "keep\n", cwd=source)
+        tip = self.commit_all("local work", cwd=source)
+        (source / "only-here").unlink()
+        self.assertEqual(self.git("status", "--porcelain", "--ignored", cwd=self.path()), "")
+        for extra in ((), ("--apply",)):
+            self.assertIn("REFUSED: the folder src is a git repository", self.script("remove", REF, *extra, code=3))
+        self.assertEqual(self.git("show", tip + ":only-here", cwd=source), "keep")
+        (source / ".git" / "HEAD").unlink()
+        self.assertIn("REFUSED: the folder src is a git repository", self.script("remove", REF, "--apply", code=3))
+        self.assertTrue((source / ".git" / "objects").is_dir())
+        self.assertTrue(self.is_listed(self.path()))
+
     def test_nested_worktree_with_no_registration_is_refused(self):
         notes = self.path() / "Notes"
         for depth in ("gone", "deep/er/gone"):
@@ -563,7 +580,7 @@ class RemoveTests(WorktreeCase):
 
     def test_ignored_folder_that_the_walk_cannot_read_is_refused(self):
         def fake_walk(top, onerror=None, **options):
-            onerror(PermissionError(13, "denied", os.path.join(top, "sub")))
+            onerror(PermissionError(13, "denied", os.path.join(top, "Notes", "sub")))
             return iter(())
 
         with mock.patch.object(os, "walk", fake_walk):
@@ -581,6 +598,9 @@ class RemoveTests(WorktreeCase):
                 self.assertIn("REFUSED: the folder Notes/mirror.git is a git repository or a worktree inside this "
                               "worktree. Move it out first", out)
         self.assertTrue((mirror / "HEAD").is_file())
+        (mirror / "HEAD").unlink()
+        self.assertIn("REFUSED: the folder Notes/mirror.git", self.script("remove", REF, "--apply", code=3))
+        self.assertTrue((mirror / "objects").is_dir())
 
     @unittest.skipUnless(os.name == "nt", "a junction exists only on Windows")
     def test_junction_in_an_ignored_folder_is_not_walked(self):
