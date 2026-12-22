@@ -9,6 +9,56 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.2.0, dotnet-backend-dev 1.8.7, doc-styles 1.1.11 in release [9.2.0] - 2026-12-22
+
+The skills now say what a workflow does, and leave the way to the model. The stages, gates, modes, output formats, and stops stay.
+
+### Changed in dev-essentials
+
+- Short versions of `process-pr-comments`, `review-loop`, `subagent-orchestration`, `engineering-discipline`, `feature-pipeline`, and `optimize-skill`. They keep the stages, the options, the states and tags, and the report forms. Repeated rules and step lists that the newest models plan on their own are gone.
+- Smaller cuts in the other skills, commands, and agents.
+- The workflows ask less about small values. Examples are the base branch, the branch prefix, and the test command. If nothing gives such a value, the run derives it from the repository. The report names it.
+- A workflow runs the full tests one time before a commit. A subagent runs only the tests that cover its files.
+- `research-implement-review-report` plans in the main session and not in a subagent.
+- `review-loop` shows the triage of each round as one line before the first fix. A longer text between tool calls can reach the user only as a summary.
+- `process-pr-comments` asks all open questions of a cycle in one message, before it posts or pushes anything.
+- The request can answer the first push question of `process-pr-comments` in advance. Such an answer never covers a commit that names no thread of that push.
+- `feature-pipeline` has a new state key, `editedStartChanges`. It lists the files of the user that a stage edited. A state file without this key still works.
+- If a resume of `feature-pipeline` starts at the implementation, it asks for the first approval again.
+- If the review of a task ends with an open blocking finding, `implement-batch` stops the batch.
+- `git-worktree-management` builds a missing branch name from the task and the naming of the repository. If the naming is not clear or the name exists, it asks.
+- `feature-pipeline` removes its worktree only through `git-worktree-management`. A refusal of that script is final.
+- If a choice between designs is hard to undo, it waits for the user. Every other choice gets a default.
+- `CODEX.md` says how to do the `simplify` pass in Codex.
+- `optimize-skill` can plan the removal of steps that a model plans on its own. It keeps each choice of the owner.
+
+### Fixed in dev-essentials
+
+- A test run with no passed test is no longer green in `review-loop`, `dotnet-build-test`, and `test-runner`.
+- A workflow that finishes an earlier run looks for the repository of the pull request first. If the clone has a second GitHub remote, it asks.
+- If a comment covers an unchanged line of a file in the PR diff, `process-pr-comments` can change that line.
+
+### Changed in dotnet-backend-dev
+
+- Shorter examples and conventions with the same rules.
+- If the string form of a type is no behavior, `create-tests` asks for no test of it.
+
+### Fixed in dotnet-backend-dev
+
+- Samples of `create-tests` that did not compile, wrong test filters, and texts that differed from the test standard.
+- The duplicate-key sample accepts only the three exception types of the providers.
+
+### Changed in doc-styles
+
+- `openbsd-style-docs` has no repeated rules.
+
+### Changed in the repository
+
+- A new eval case for `process-pr-comments`: in the full mode, a thread with an open question gets no reply and no push.
+- In the eval case `ppc-rule-candidates`, each posted reply gets its own ID, as on GitHub.
+- The eval cases cover a request for an endpoint that the OpenAPI spec does not have yet.
+- A test makes sure that only `git-worktree-management` names the git command that removes a worktree.
+
 ## kb 0.8.1 in release [9.1.3] - 2026-12-22
 
 ### Fixed in kb
@@ -3758,7 +3808,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.3...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.2.0...HEAD
+[9.2.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.3...v9.2.0
 [9.1.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.2...v9.1.3
 [9.1.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.1...v9.1.2
 [9.1.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.1.0...v9.1.1

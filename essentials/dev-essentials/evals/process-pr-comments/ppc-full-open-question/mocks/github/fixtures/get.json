@@ -1,0 +1,17 @@
+{
+  "number": 42,
+  "title": "Add paging to the order list",
+  "state": "open",
+  "draft": false,
+  "merged": false,
+  "base": {
+    "ref": "main"
+  },
+  "head": {
+    "ref": "feature/paging",
+    "sha": "e0d03815ccc0b932b7fc49c1bbce4de5c596c083"
+  },
+  "user": {
+    "login": "example-author"
+  }
+}

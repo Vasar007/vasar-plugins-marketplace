@@ -7,7 +7,7 @@ argument-hint: "[approve <numbers> | approve all promotes | approve none | defer
 
 # Promote Conventions
 
-This skill promotes the approved items of a triage into a marketplace plugin. The triage comes from `dev-essentials:audit-personal-conventions`. Only the user starts this skill, because it changes files, versions, and other repos. It follows the workflow of an earlier ad-hoc promotion of personal memory into a marketplace.
+This skill promotes the approved items of a triage into a marketplace plugin. The triage comes from `dev-essentials:audit-personal-conventions`. Only the user starts this skill, because it changes files, versions, and other repos.
 
 **Hard requirement: no hardcoded marketplace or host name**. Each mention of "the marketplace" resolves from `--marketplace=` and from the `name` field of that `marketplace.json`. This holds for the skill text, its phase prompts, its output templates, and its examples. The target can be a different marketplace than the one that ships this skill. Do not name this marketplace, another specific marketplace, or a specific host in prose, templates, or examples. One exception: you can name the source marketplace of an external, optional tool that this skill mentions.
 
@@ -47,7 +47,7 @@ Load the TODO file first. If the TODO has no `Marketplace remote` field, stop, o
 | `--cleanup-mode=stub\|annotate\|none` | `stub` | For fully promoted memory files only. `none` skips both the file and its `MEMORY.md` index bullet. See 9a for partial files and F items. |
 | `--update-global-claude-md` | off (bare) | Allow global CLAUDE.md edits through the 9b gates. Otherwise report only. |
 | `--cross-repo=off\|all\|<repo>[,<repo>...]` | `off` | Enable 9c for tracked instructions in other repos. Bare `--cross-repo` means `all`. If this run promoted nothing and has no `--resume` TODO, warn and ignore the flag. |
-| `--branch-prefix=<prefix>` | derive from context, else ask | The prefix of the branch name for Phase 9c branches (`<branch-prefix>/chores/claude-md-promotion-<YYYYMMDD>`). Default: use the first of these that gives a prefix: a branch-naming rule in the instructions file of the project, the configured branch prefix, a branch-naming rule in the global CLAUDE.md. If none gives a prefix, ask the user once for each run, before the first cross-repo branch. |
+| `--branch-prefix=<prefix>` | derive from context | The prefix of the branch name for Phase 9c branches (`<branch-prefix>/chores/claude-md-promotion-<YYYYMMDD>`). Default: use the first of these that gives a prefix: a branch-naming rule in the instructions file of the project, the configured branch prefix, a branch-naming rule in the global CLAUDE.md. If none gives a prefix, use the form of the recent branches on `origin`, else no prefix, and say so. |
 | `--delete-personal-entities` | off (bare) | Allow deletion of superseded personal commands, agents and skills only through the 9d gates. Otherwise report only. |
 | `--resume=<path>` | none | Start at "Phase 0 for a resume run". Resume only Phase 9c from the TODO file (9c.1). Skip the audit. |
 | `--report=chat\|<path>` | `chat` | Where the final report goes. |

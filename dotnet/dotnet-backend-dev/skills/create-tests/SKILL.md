@@ -102,7 +102,7 @@ A test can still pin a value that other systems or stored data read. Examples ar
 - [ ] Use Test Mock Builders for all interface mocks. Never create them directly in fixtures or tests, even with `Substitute.For<T>()`, `Fixture.Freeze<IInterface>()` or `Fixture.Create<IInterface>()`. With NSubstitute through AutoFixture, use `_fixture.Create<IInterface>()` inside the builder.
 - [ ] Follow rules 1 to 7 of [Private Helper Methods](#private-helper-methods). Keep builder and generator calls there. Add no setup to returned mocks.
 - [ ] Test constructor validation. Follow [Constructor Null-Argument Tests](#constructor-null-argument-tests) for the positional helper and `foreach`. Never use boolean stripes.
-- [ ] Test `ToString` on domain models. For `IEquatable<T>` with `IEqualityOperators`, extend `BaseEqualityMemberTests<T>`. Override `CreateUniqueValue`. `GetValueMutatorsForInequality` and `GetValueMutatorsForEquality` are optional.
+- [ ] If the string form of a domain model is a behavior, test `ToString`. Else write no `ToString` test. Examples of a behavior are a hidden secret and a format that another system reads. For `IEquatable<T>` with `IEqualityOperators`, extend `BaseEqualityMemberTests<T>`. Override `CreateUniqueValue`. `GetValueMutatorsForInequality` and `GetValueMutatorsForEquality` are optional.
 - [ ] Use `StringNullOrWhiteSpace_TestCases` for string validation.
 - [ ] Run migration tests for each test database provider with `TestDbContextFactory_DiSafeCases` (in NUnit, `[TestFixtureSource(typeof(TestDbContextFactory_DiSafeCases))]`). Cover an empty database, success, idempotency on a repeat run and invalid data.
 
@@ -120,7 +120,7 @@ Some test paths compile only under a define constant, for example the constant f
 1. Add the define constant to the Debug `<DefineConstants>` in `Directory.Build.props` for the time of the work.
 2. Run **only** targeted tests: `dotnet test --filter "FullyQualifiedName~<name>"`. Never run the full suite while the constant is set.
 3. Before the test run of step 4, remove the constant from the Debug constants. The props file then has its committed content again.
-4. Before you report the work as complete, run the test classes that you wrote or changed. Run them in one run, with one filter that joins the full class names with `|`, for example `dotnet test <TestProject>.csproj --filter "FullyQualifiedName~<Namespace>.<TestClassA>.|FullyQualifiedName~<Namespace>.<TestClassB>."`. Use the full class name and end it with a dot, because `~` also matches longer names that start with it. If the user asks for the full suite, run it. A change in a props file changes the build of every project. If the work keeps such a change, ask the user before a full-suite run. A full-suite run can start slow integration tests, so follow `dev-essentials:dotnet-build-test` for it. No failure counts as pre-existing: you must fix each red signal in the session (see `dev-essentials:engineering-discipline` Rule 1).
+4. Before you report the work as complete, run the test classes that you wrote or changed. Run them in one run, with one filter that joins the full class names with `|`, for example `dotnet test <TestProject>.csproj --filter "FullyQualifiedName~<Namespace>.<TestClassA>.|FullyQualifiedName~<Namespace>.<TestClassB>."`. Use the full class name and end it with a dot, because `~` also matches longer names that start with it. The full name of a generic fixture goes on with `<`, so end that name with `<` and not with a dot. If the user asks for the full suite, run it. A change in a props file changes the build of every project. If the work keeps such a change, ask the user before a full-suite run. A full-suite run can start slow integration tests, so follow `dev-essentials:dotnet-build-test` for it. No failure counts as pre-existing: you must fix each red signal in the session (see `dev-essentials:engineering-discipline` Rule 1).
 
 ### Props / config files — never stage automatically
 
@@ -138,7 +138,7 @@ Never stage `Directory.Build.props`, `Directory.Packages.props`, or `global.json
 
 ### Test Structure
 
-An example in NUnit is `[Test] public void MethodName_Condition_ExpectedResult()`. In every test, use the section comments `// Arrange.`, `// Act.` and `// Assert.`. Keep the final dot and a blank line after each section.
+An example in NUnit is `[Test] public void MethodName_Condition_ExpectedResult()`. The test names that this skill sets for constructor tests and for Gate 1 stay as written. In every test, use the section comments `// Arrange.`, `// Act.` and `// Assert.`. Keep the final dot and a blank line after each section.
 
 If one statement covers several sections, use one combined comment. Join the names with `&`. Never use `+` or another separator. Use `// Act & Assert.` or `// Arrange, Act & Assert.`. If construction is the action under test, you can use `// Arrange & Act.`.
 
@@ -232,7 +232,7 @@ Before writing these tests, read [examples/constructor-null-arg-tests.md](exampl
 
 For each service or hosted service with constructor dependencies, write exactly two constructor tests.
 
-1. `Constructor_OnAllArgumentsProvided_CreatesInstance` calls `CreateServiceWithAllArguments` with valid arguments and asserts no exception.
+1. `Constructor_OnAllArgumentsProvided_CreatesInstance` calls `CreateServiceWithAllArguments` with valid arguments and asserts no exception. It shows that the exception in the second test comes from `null!`, not from another argument.
 2. `Constructor_ThrowsArgumentNullException_WhenNullValueProvided` loops with `foreach` over a `List<Action>`. Use one entry per dependency, even for one dependency. Each action calls the same helper with positional arguments. Pass `null!` for one dependency and valid values for the rest. Assert `ArgumentNullException` for each action.
 
 Put the helper in `#region Helper Methods` at the end of the file. Require positional parameters without defaults or `??`. Never use boolean stripes (one flag per dependency).

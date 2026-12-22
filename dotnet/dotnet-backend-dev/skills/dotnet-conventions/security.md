@@ -5,6 +5,7 @@
 - **Authentication credentials**: Passwords, secret keys, API tokens, access keys
 - **Private cryptographic material**: Private keys, certificates with private data
 - **Security tokens**: Session tokens, OAuth tokens, refresh tokens
+- **Personal data (PII)**: When not necessary for the operation
 
 **Not sensitive** (safe to log): Resource IDs, tenant IDs, region names, usernames (without passwords), instance IDs, timestamps, status codes, version numbers.
 
@@ -24,15 +25,14 @@ public override String ToString()
     var sb = new StringBuilder(capacity: 256)
         .Append(nameof(UserCredentials))
         .Append(" {")
-        .Append(" HashCode = ").Append(GetHashCode())
-        .Append(", UserName = ").Append(UserName)
+        .Append(" UserName = ").Append(UserName)
         .Append(", Password = ").Append(DefaultErasedPlaceholder)  // Erased!
         .Append(" }");
     return sb.ToString();
 }
 ```
 
-- `Equals()` and `GetHashCode()` can use sensitive data (internal, never logged).
+- `Equals()` and `GetHashCode()` can use sensitive data (internal, never logged). So `ToString()` does not print the hash code.
 - `ToString()` must erase sensitive fields with the placeholder.
 - A serializer does not call `ToString()`. For JSON, see the `handle-sensitive-data` skill.
 

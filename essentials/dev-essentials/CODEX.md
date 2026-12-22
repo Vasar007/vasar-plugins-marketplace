@@ -19,17 +19,19 @@ Use a fast model for extraction, a coding model for a settled plan, and a reason
 Never pass a Claude model name to a Codex model field.
 
 If the session permits delegation, use an agent for independent work. Read a named agent brief in `agents/<name>.md` in its package.
-Pass the task, limits, and required evidence to the worker. A Markdown field alone cannot restrict tool access.
+Pass the task, limits, and required evidence to the worker. A task name that a Codex dispatch needs makes no named teammate. A Markdown field alone cannot restrict tool access.
 If a required independent review cannot run, report that gate as open.
 
 ## Work without an optional plugin
 
 No workflow needs another plugin.
 
+- For `simplify`, which is a part of Claude Code, do the pass by the text of the step that names it. Look for repeated code, needless parts, and waste in the named range, and keep the behavior.
 - For `skill-creator`, use the available skill authoring guide. If it is absent, test the trigger, a near miss, and the result by hand.
 
 ## Finish a task
 
 Check all paths in a patch before a write. The optional `kb` plugin needs a trusted root and active Codex hooks.
 Run the project checks and review the diff. Record open questions and test results in the task files before you change sessions.
+If a skill asks for a Claude trailer or footer, use the attribution of the actual client and of the user. Never claim an author that did not write the change.
 Use the sync method of the project. Avoid two writers in the same folder.

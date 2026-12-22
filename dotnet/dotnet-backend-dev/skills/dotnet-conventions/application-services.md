@@ -122,7 +122,7 @@ For long-running operations (for example, store onboarding or a data import):
 4. Use the app-level `CancellationTokenSource.Token`. Never use the cancellation token of the request.
 
 ```csharp
-var session = await _sessionRepository.AddAsync(request, cancellationToken);
+var session = await _sessionService.CreateAsync(request, cancellationToken);
 
 _ = _backgroundTaskQueue.Queue(
     () => DoWorkOnBackgroundAsync(session, request, _cancellationTokenSource.Token),

@@ -54,10 +54,11 @@ WebApi.Tests/
 ```csharp
 // Copyright (c) Vasily Vasilyev
 
+using Microsoft.Extensions.DependencyInjection;
+using MyApp.Domain.Sales.Customers;
 using MyApp.Resources.Properties;
 using MyApp.Tests.Common.Helpers.Generators.Sales.Customers;
 using MyApp.Tests.Common.Helpers.Persistence.Sales.Customers;
-using MyApp.WebApi.Converters.Sales.Customers;
 using MyApp.WebApi.Tests.ForTests;
 using MyApp.WebApi.Tests.ForTests.FluentAssertions;
 using MyApp.Framework.Basic.Strings;
@@ -81,7 +82,7 @@ public sealed class CustomersControllerTests : WebApiBaseTest
     }
 
     [Test]
-    public async Task GetCustomersAsync_ReturnsOk_WhenCustomersExist()
+    public async Task GetCustomersAsync_WhenCustomersExist_ReturnsOk()
     {
         // Arrange.
         await using var scope = _webApplicationFactory.Services.CreateAsyncScope();
@@ -108,7 +109,7 @@ public sealed class CustomersControllerTests : WebApiBaseTest
     }
 
     [Test]
-    public async Task GetCustomersAsync_ReturnsOk_WhenNoCustomersFound()
+    public async Task GetCustomersAsync_WhenNoCustomersExist_ReturnsEmptyPage()
     {
         // Arrange.
         // empty database (cleared in SetUp).
@@ -132,7 +133,7 @@ public sealed class CustomersControllerTests : WebApiBaseTest
     }
 
     [Test]
-    public async Task GetCustomerAsync_ReturnsNotFound_WhenCustomerDoesNotExist()
+    public async Task GetCustomerAsync_WhenCustomerDoesNotExist_ReturnsNotFound()
     {
         // Arrange.
         var customerId = GenerateCustomerId();
@@ -147,7 +148,7 @@ public sealed class CustomersControllerTests : WebApiBaseTest
     }
 
     [Test]
-    public async Task GetCustomerAsync_ReturnsBadRequest_WhenInvalidCustomerId()
+    public async Task GetCustomerAsync_WithInvalidCustomerId_ReturnsBadRequest()
     {
         // Arrange.
         var invalidCustomerId = CustomerId.Empty;
@@ -162,7 +163,7 @@ public sealed class CustomersControllerTests : WebApiBaseTest
     }
 
     [Test]
-    public async Task RegisterCustomerAsync_ReturnsSessionLink()
+    public async Task RegisterCustomerAsync_WithValidRequest_ReturnsSessionLink()
     {
         // Arrange.
         var request = CreateTestRegistrationRequest();
@@ -196,73 +197,14 @@ public sealed class CustomersControllerTests : WebApiBaseTest
 
 ## Test Patterns
 
-### 1. Success Case - Resource Exists
-
-```csharp
-[Test]
-public async Task GetResource_ReturnsOk_WhenExists()
-{
-    // Arrange.
-    await using var scope = _webApplicationFactory.Services.CreateAsyncScope();
-    var builder = CreateTestRepository(scope);
-    var expected = await builder.AddResourceAsync();
-    await builder.SaveChangesAsync();
-
-    // Act.
-    var actual = await _client.GetResourceAsync(expected.Id.Value);
-
-    // Assert.
-    actual.Should().NotBeNull();
-    actual.Id.Should().Be(expected.Id.Value);
-}
-```
-
-### 2. Not Found Case
-
-```csharp
-[Test]
-public async Task GetResource_ReturnsNotFound_WhenDoesNotExist()
-{
-    // Arrange.
-    var resourceId = GenerateResourceId();
-
-    // Act.
-    var act = () => _client.GetResourceAsync(resourceId.Value);
-
-    // Assert.
-    await act.CustomShould().ContainNotFoundError(
-        StringResources.NotFoundResourceMessage.SafeFormat(resourceId)
-    );
-}
-```
-
-### 3. Bad Request Case
-
-```csharp
-[Test]
-public async Task GetResource_ReturnsBadRequest_WhenInvalidId()
-{
-    // Arrange.
-    var invalidId = ResourceId.Empty;
-
-    // Act.
-    var act = () => _client.GetResourceAsync(invalidId.Value);
-
-    // Assert.
-    await act.CustomShould().ContainBadRequest(
-        StringResources.InvalidResourceIdMessage.SafeFormat(invalidId)
-    );
-}
-```
-
-### 4. Parameterized Tests
+The complete example shows the success, not-found, and bad-request cases. Use a parameterized test for an optional argument:
 
 ```csharp
 [Test]
 [TestCase(null)]
 [TestCase(false)]
 [TestCase(true)]
-public async Task DeleteResource_ReturnsOk(Boolean? force)
+public async Task DeleteResource_WithEachForceValue_ReturnsSessionLink(Boolean? force)
 {
     // Arrange.
     await using var scope = _webApplicationFactory.Services.CreateAsyncScope();
@@ -317,7 +259,7 @@ await builder.SaveChangesAsync();
 
 ## External Service Mocking
 
-Configure external service responses on `ExternalServicesMock` in the test case. This is the one exception to the no-post-setup rule (rule 3 of [SKILL.md](../SKILL.md)). `WebApiBaseTest` injects this mock into the ASP.NET pipeline, where it intercepts the calls of the running app to external services. So the test case sets up the behavior that it needs after the setup:
+Configure external service responses on `ExternalServicesMock` in the test case. The example needs `using NSubstitute.ExceptionExtensions;`. This is the one exception to the no-post-setup rule (rule 3 of [SKILL.md](../SKILL.md)). `WebApiBaseTest` injects this mock into the ASP.NET pipeline, where it intercepts the calls of the running app to external services. So the test case sets up the behavior that it needs after the setup:
 
 ```csharp
 [Test]

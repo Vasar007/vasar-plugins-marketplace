@@ -4,58 +4,43 @@ description: Runs one task, from a task provider or a plain request, through a g
 argument-hint: <task-id or "request"> [--dry-run] [--no-worktree] [--start-from=<stage>] [--skip=<stage>] [--model-override=<stage>:<model>] [--commit-mode=<per-step|finalization>] [--mode interactive|partial|full]
 when_to_use: "If the user names the feature pipeline, for example 'run the feature pipeline on issue 123', use it. Otherwise, do not use it, also not for a small edit. For one task without the pipeline, use research-implement-review-report or implement-task. For N related tasks, use implement-batch."
 ---
+
 # Feature Pipeline
 
-Implement one task end-to-end with an implementation-first pipeline of subagents in an isolated git worktree. The task is a tracked task or a plain request.
+Take one task from its requirements to a pull request through gated stages in an isolated git worktree. The task is a tracked task or a plain request.
 
-After a compaction, Claude Code keeps only the first part of this file. If a step is no longer in your context, read this file again from the skill folder before you do the step. Do the same for a reference file that a step names.
+You are the master agent. Run Stages 1 to 8 (including 2b) in separate subagents with fresh contexts, with `stages/<stage key>.md` as each prompt. Do Stage 9, each gate, each post, and each push yourself. The stages hand over files in `{ARTIFACTS_DIR}/{TASK_ID}/`. The file `pipeline-state.json` in that folder lets a later session resume the run.
 
-## Overview
+| # | Stage key | Agent type | Default model | Reads | Writes |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `requirements` | `general-purpose` | `opus` | Task context only | `requirements.md` |
+| 2 | `spec` | `general-purpose` | `opus` | `requirements.md` | `spec.md`, `test-plan.md` |
+| 2b | `plan-artifact` | `general-purpose` | `sonnet` | `requirements.md`, `spec.md`, `test-plan.md` | `{TASK_ID}-implementation-plan.html` |
+| 3 | `implementation` | `general-purpose` | `sonnet` | `requirements.md`, `spec.md`, `test-plan.md`, and `review-feedback.md` on a re-entry | Code and tests |
+| 4 | `test-coverage` | `general-purpose` | `sonnet` | `requirements.md`, `spec.md`, `test-plan.md` | Test files |
+| 5 | `simplifier` | `general-purpose` | `sonnet` | The diff against the base branch | Code |
+| 6 | `docs` | `general-purpose` | `sonnet` | `requirements.md`, `spec.md` | Docs |
+| 7 | `review` | `general-purpose` | `opus` | `requirements.md`, `spec.md`, `test-plan.md`, `review-diff.patch` | Final reply, which you save as `review.md` |
+| 8 | `security-review` | `general-purpose` | `opus` | `requirements.md`, `spec.md`, `review-diff.patch` | `security-review.md` |
+| 9 | `finalization` | none (the master agent) | none | `requirements.md`, `spec.md`, `review.md` | Commit, push, and PR |
 
-As the master agent, launch Stages 1 to 8 (including 2b) in separate subagents with fresh contexts. Use `stages/<stage key>.md` as each prompt. Run Stage 9 yourself from `stages/finalization.md`. Each stage reads and writes files in `{ARTIFACTS_DIR}/{TASK_ID}/`.
+The order: setup, Stages 1, 2, and 2b, Human Approve #1, Task Comment #1, Stage 3, the Build Gate, and Stages 4 and 5. Then come Stages 6 to 8 in parallel, Human Approve #2, Task Comment #2, Stage 9, the merge, and the cleanup.
 
-| # | Stage key | Agent type | Default model |
-| --- | --- | --- | --- |
-| 1 | `requirements` | `general-purpose` | `opus` |
-| 2 | `spec` | `general-purpose` | `opus` |
-| 2b | `plan-artifact` | `general-purpose` | `sonnet` |
-| 3 | `implementation` | `general-purpose` | `sonnet` |
-| 4 | `test-coverage` | `general-purpose` | `sonnet` |
-| 5 | `simplifier` | `general-purpose` | `sonnet` |
-| 6 | `docs` | `general-purpose` | `sonnet` |
-| 7 | `review` | `general-purpose` | `opus` |
-| 8 | `security-review` | `general-purpose` | `opus` |
-| 9 | `finalization` | none (the master agent) | none |
-
-See "Stage files" in [references/stage-launch.md](references/stage-launch.md) for inputs and outputs.
-
-The skill folder is `${CLAUDE_SKILL_DIR}`. The starter context file is `${CLAUDE_SKILL_DIR}/project-context.template.md`.
-
-Run order:
-
-1. Step 0: setup
-2. Steps 1, 2, and 2b
-3. Human Approve #1, then Task Comment #1
-4. Step 3, then the Build Gate
-5. Steps 4 and 5, then Steps 6, 7, and 8 in parallel
-6. Human Approve #2, then Task Comment #2
-7. Step 9, then Step 9b in the full mode or with the approval of `dev-essentials:merge-pr`, then Step 10: cleanup
-
-See "Autonomy" for approvals. For model tiers and the Haiku and Fable rules, see "Model selection" in `dev-essentials:subagent-orchestration`. Stage 2b uses `dev-essentials:create-html-artifact` from this plugin.
+The skill folder is `${CLAUDE_SKILL_DIR}`. A compaction can remove a part of this file or of a reference file from your context. Read that file again before you do a step whose text is gone.
 
 ## Arguments
 
 - Arguments of this run: `$ARGUMENTS`
-- The task: the text before the flags at the end. It is a task ID, for example `TASK-123`, or a plain request. Required. "Task input" in [references/setup.md](references/setup.md) says how the run tells them apart.
+- The task: the text before the flags at the end. It is a task ID, for example `TASK-123`, or a plain request. Required.
 - `--dry-run`: make the plan only. Create no worktree and no branch, write no file, and run no stage.
 - `--no-worktree`: create no worktree. Work on the current branch in the current working directory.
 - `--start-from=<stage>`: resume the pipeline at the named stage.
 - `--skip=<stage>`: skip a stage. Separate more than one stage with commas.
-- `--model-override=<stage>:<model>`: use another model for a stage. Separate more than one entry with commas, for example `--model-override=review:sonnet,spec:sonnet`.
-- `--commit-mode=<per-step|finalization>`: the commit cadence of the run. The default is `finalization`. See "Commit Cadence".
-- `--mode interactive|partial|full`: the work mode of the run. The default is `partial`. `dev-essentials:work-modes` defines the modes, and "Autonomy" lists what each mode does at each gate. `--mode full` does not stop at Human Approve #1 or #2. It posts the task comments, pushes, opens the PR, and merges it (Step 9b), with no question. The full mode that the user picked is the approval of the merge.
+- `--model-override=<stage>:<model>`: use another model for a stage: `opus`, `sonnet`, `haiku`, or `fable`. Separate more than one entry with commas. An entry with `fable` that the user typed is its own approval.
+- `--commit-mode=<per-step|finalization>`: the commit cadence of the run. The default is `finalization`. See "Commits and pushes".
+- `--mode interactive|partial|full`: the work mode of the run. The default is `partial`. `--mode full` does not stop at Human Approve #1 or #2. It posts the task comments, pushes, opens the PR, and merges it (Step 9b), with no question. The full mode that the user picked is the approval of the merge.
 
-The stage names are the stage keys in the Overview table. The valid models are `opus`, `sonnet`, `haiku`, and `fable`. A `--model-override=<stage>:fable` that the user typed is its own approval, because the explicit choice of the user outranks the matrix. For a Fable choice on the own initiative of the master agent, see "Autonomy". Both rules follow the "Model selection" section of `dev-essentials:subagent-orchestration`.
+The stage names are the stage keys of the table above.
 
 ## Autonomy
 
@@ -70,75 +55,63 @@ Before Step 0, load `dev-essentials:work-modes` with the `Skill` tool. It define
 | Fix round for blocking issues | Run one round with no stop | Ask before each round | Same as partial |
 | Human Approve #2 (posts, push, PR) | Stop | Stop | No stop. If blocking issues remain after the fix round, write the gate into the final report, and end the run with no push |
 | Step 9b: the merge | Only with the approval that `dev-essentials:merge-pr` needs. If the merge gate fails, report it, and go to Step 10 | Same as partial | No stop. If the merge gate fails, report it, and go to Step 10 |
-| `--no-worktree` on the default branch, the base branch, or a detached HEAD | Ask | Ask | Create the branch of sub-step 5 in `references/setup.md` |
+| `--no-worktree` on the default branch, the base branch, or a detached HEAD | Ask | Ask | Create the branch that `references/setup.md` resolves |
 | Step 10: worktree removal | Only after the PR merges, or on a request of the user | Same | Same |
 | Step 10: the PR lookup fails | Stop and ask | Same | Skip the archive and the worktree removal, and report the lookup |
-| Fable on the own initiative of the agent | Move up by the model ladder, and name the stage in the final report | Ask before each Fable dispatch | Same as partial |
+| Fable on the own initiative of the agent | Move up by the model ladder of `dev-essentials:subagent-orchestration`, and name the stage in the final report | Ask before each Fable dispatch | Same as partial |
 
-## Pipeline Discipline
+## Commits and pushes
 
-These safeguards apply to you and to every stage: claims about Claude Code, schema and configuration errors, and an MCP failure. Their text is in [references/pipeline-discipline.md](references/pipeline-discipline.md). Read it at Step 0. Each stage prompt gets the text word for word (see "Stage Launch").
+Only `implementation`, `test-coverage`, `simplifier`, `docs`, and `finalization` can commit.
 
-## Commit Cadence
+- `finalization` mode (default): each stage stages its own changes and does not commit. You make the one commit of the run at Step 9.
+- `per-step` mode: each stage commits its own changes as soon as they are green. Step 9 creates no commit. If source changes of the run are uncommitted at Step 9, stop and report. Do not commit them.
 
-These stages can commit: `implementation` (also in the fix rounds of Human Approve #2, which run this stage again), `test-coverage`, `simplifier`, `docs`, and `finalization`. No other stage commits. Stage 2b does not touch git.
-
-- `finalization` mode (default): each stage stages only its own changes with an explicit `git add <path>`, never `-A` or `.`. It does not commit. At Step 9, the master agent makes the one commit of the run, pushes, and opens the PR.
-- `per-step` mode: each of these stages before `finalization` commits its own changes as soon as they are green. Each stage file states its own commit granularity. Stage 9 creates no commit. If `git status` shows uncommitted or unstaged source changes when Stage 9 starts, Stage 9 stops and reports. It does not commit them. The start-change paths that no stage edited do not count.
-
-In both modes, only the master agent pushes, at Step 9, never between commits. Its push follows hard stop 2 of `dev-essentials:work-modes` (Step 9). Never commit anything under `{ARTIFACTS_DIR}/`.
-
-Stages 3 to 6 get `{COMMIT_MODE}` and the `<commit-conventions>` block of [references/commit-conventions.md](references/commit-conventions.md) in their prompts (see "Stage Launch"). At Step 9, you follow the same block.
-
-## Stage Launch
-
-Before each launch, read [references/stage-launch.md](references/stage-launch.md) and follow its launch steps. Build the prompt from the Step 0 blocks and replace `{TASK_ID}`, `{WORKTREE_PATH}`, `{ARTIFACTS_DIR}` and `{COMMIT_MODE}`. After each stage, follow "After the stage" in that file. Read the final reply, handle questions from Stages 1 and 2 and run the output check.
-
-## Checkpoints
-
-The master agent keeps `{ARTIFACTS_DIR}/{TASK_ID}/pipeline-state.json` up to date during the whole run. Read [references/checkpoint-protocol.md](references/checkpoint-protocol.md) at Step 0. It has the schema, the notes for each field, the updates during the run, and the resume checks. After each write and at each load on a resume, check the file as that reference says. If the file is not valid JSON, stop. On a resume, "Updates during the run" in that file decides the first stage, and the gate or the comment that runs before it.
+Only you push, and only at Step 9. Never commit anything under `{ARTIFACTS_DIR}/`.
 
 ## Orchestration
 
 ### Step 0: Setup
 
-Read [references/setup.md](references/setup.md) and follow sub-steps 1 to 15. Apply the resume rules and resolve `{COMMIT_MODE}`. With `--dry-run`, create and write nothing and end the run after Step 0.
+Read [references/setup.md](references/setup.md) and [references/checkpoint-protocol.md](references/checkpoint-protocol.md), and do the setup. With `--dry-run`, report the plan, and end the run.
+
+From here, keep `pipeline-state.json` up to date. On a resume, the checkpoint file decides the first stage, and the gate or the comment that runs before it.
 
 ### Steps 1, 2, and 2b
 
-Launch the stages `requirements`, `spec`, and `plan-artifact`, one after the other.
-
-Stage 2b does not block the pipeline. A broken renderer must never keep the run from Human Approve #1. Its retry and its checkpoint are in "After the stage" of [references/stage-launch.md](references/stage-launch.md).
+Read [references/stage-launch.md](references/stage-launch.md) before the first launch, and follow it for each stage. Launch `requirements`, `spec`, and `plan-artifact`, one after the other. A failed `plan-artifact` never stops the run.
 
 ### Human Approve #1 (after Spec)
 
-Outside the interactive mode, report the paths of `spec.md`, `test-plan.md`, and the HTML artifact in one status line, and continue. If `spec.md` lists open decisions without a resolution, first ask the user about them. In the full mode, decide them as `dev-essentials:work-modes` says for a critical decision, and write each decision into `spec.md`.
+If `spec.md` lists open decisions without a resolution, settle them first, as the gate table says. In the full mode, decide by the rule of `dev-essentials:work-modes` for a critical decision.
 
-In the interactive mode, show the user:
+Outside the interactive mode, report the paths of `spec.md`, `test-plan.md`, and the HTML artifact in one status line, and continue.
 
-- A summary of `{ARTIFACTS_DIR}/{TASK_ID}/spec.md`
-- A summary of `{ARTIFACTS_DIR}/{TASK_ID}/test-plan.md`
-- The path of the HTML artifact (`{ARTIFACTS_DIR}/{TASK_ID}/{TASK_ID}-implementation-plan.html`) to open in a browser, or a note that its render failed or was skipped
+In the interactive mode, show a summary of `spec.md` and of `test-plan.md`, and the path of the HTML artifact. If its render failed or was skipped, say so. Then ask: "Approve spec and proceed to implementation? (yes / edit feedback)". If the user gives feedback, run the `spec` stage again with the feedback in its prompt.
 
-Then ask this question: "Approve spec and proceed to implementation? (yes / edit feedback)".
-
-> **Anti-bypass clause (in the interactive mode).** This gate stands on its own. A general instruction to work without clarifying questions does **not** let you skip this gate. The same holds for an instruction to "make the reasonable call and continue". Such an instruction settles an ambiguity. This gate is a consent point that exists to get the explicit approval of the user.
+> **Anti-bypass clause.** Human Approve #1 in the interactive mode and Human Approve #2 outside the full mode are consent points. A general instruction to work without questions does **not** skip them.
 >
-> **Counts as explicit approval to skip the gate.** Only these phrases or a clear equivalent count. The user must type one in this session: "approve all gates", "auto-approve the pipeline", "skip Human Approve #1/#2", "I trust you, run end-to-end".
+> **Counts as explicit approval to skip the gate.** The user must type one of these in this session: "approve all gates", "auto-approve the pipeline", "skip Human Approve #1/#2", "I trust you, run end-to-end", or a clear equivalent.
 >
-> **Does not count**, and the gate stays armed: "no clarifying questions" and "make the reasonable call". A bare "continue" or "ok" from an unrelated context does not count either. Neither does an approval that the agent infers or makes up.
+> **Does not count**: "no clarifying questions", "make the reasonable call and continue", a bare "continue" or "ok" from an unrelated context, or an approval that you infer.
 >
 > At each gate, use `AskUserQuestion`, or stop and wait. Never act on a paraphrase of "the user said to continue".
 
-If the user gives feedback, run the `spec` stage again with the feedback in its prompt. If the user approves, continue.
-
 ### Task Comment #1 (before Implementation)
 
-If `taskSource` is `request`, the run has no task to comment on. Skip Task Comment #1 and #2 in every mode, and say so in the final report.
+If `taskSource` is `request`, the run has no task to comment on. Skip both task comments in every mode, and say so in the final report.
 
-In the partial mode, do not post this comment now. Write it to `{ARTIFACTS_DIR}/{TASK_ID}/task-comment-1.md`. Post it at Human Approve #2, after the yes of the user and before Task Comment #2. Then write "implementation started" in the past tense. In the interactive and the full modes, post it now.
+In the interactive and the full modes, post the comment now. In the partial mode, write it to `{ARTIFACTS_DIR}/{TASK_ID}/task-comment-1.md`. Post it after the yes of the user at Human Approve #2, before Task Comment #2, with "implementation started" in the past tense.
 
-Write and post the comment as [references/task-comments.md](references/task-comments.md) says. If the post fails, stop at once.
+The comment gives:
+
+- The task objective in plain English
+- The approved approach from `spec.md`
+- The planned test strategy from `test-plan.md`
+- The key constraints, risks, and migrations
+- That the implementation starts now
+
+Rules for both comments: write short, plain English. Follow Rule 3 of `dev-essentials:engineering-discipline`. If the provider supports Markdown, use short headings and flat bullets. Else use plain text. End with the line "This comment was generated by Claude Code". Post with the comment call of the task provider. For GitHub Issues, that is the `gh issue comment` recipe of `dev-essentials:github-conventions`. If a post fails, stop at once. Record the time and the comment ID in `taskComments`.
 
 ### Step 3: Implementation
 
@@ -146,59 +119,52 @@ Launch the stage `implementation`.
 
 ### Build Gate (after Implementation)
 
-The master agent runs this gate itself, in the main session. The gate is not a stage, so `--model-override` does not apply to it.
+Run this gate yourself. In `{WORKTREE_PATH}`, run the build command of the project context, with no tests. For .NET, use the output filter of `dev-essentials:dotnet-build-test`. If the command exits with code 0 and prints no error line, the gate is green. Any other result is red.
 
-1. In `{WORKTREE_PATH}`, run the build command from the project context, for example the `dotnet build ...` line under Commands. Build only, with no tests. Filter the output to the error lines and the result line. For .NET, use the filter of `dev-essentials:dotnet-build-test`. Keep the exit code of the build command. If the command exits with code 0 and the output shows no error line, the status is GREEN. A warning line is not an error line. Any other result is RED.
-2. If the status is GREEN, update the checkpoint, and continue with Step 4.
-3. If the status is RED, do the steps of "Build Gate retry" in [references/stage-launch.md](references/stage-launch.md). If the build fails after 2 attempts in total, stop the pipeline, and report the build errors to the user. Do not continue to `test-coverage` with broken code.
-4. Record the result of the gate (`pass`, `pass-after-retry`, or `fail`) in `buildGate` of `pipeline-state.json`.
+If the gate is red, write the error lines (at most 50) to `review-feedback.md`, with the instruction to fix the compilation only. Run `implementation` again, and then the same build. If the build fails after 2 attempts in total, stop the pipeline, and report the errors. Never continue with broken code.
+
+Record `pass`, `pass-after-retry`, or `fail` in `buildGate`.
 
 ### Steps 4 and 5: Test Coverage and Code Simplifier
 
-Launch the stage `test-coverage`, then the stage `simplifier`.
+Launch `test-coverage`, then `simplifier`.
 
 ### Steps 6, 7, and 8: Docs, Code Review, and Security Review (parallel)
 
-Launch the stages `docs`, `review`, and `security-review` at the same time, with three `Agent` calls in one message. Before the launch of the two reviews, write their patch as "Review patch" in [references/stage-launch.md](references/stage-launch.md) says. If the fetch fails, stop and ask the user. Wait until all three are done, then update the checkpoint.
+Write the review patch, as "Review patch" in [references/stage-launch.md](references/stage-launch.md) says. Then launch `docs`, `review`, and `security-review` at the same time, with three `Agent` calls in one message. Wait for all three.
 
 ### Human Approve #2 (after Review)
 
-This gate stops outside the full mode, because it approves the posts to the task provider, the push, and the PR of Step 9. In the full mode, write the gate content to the final report, and continue to Task Comment #2. If Task Comment #1 is not posted yet, post it first.
+This gate approves the posts to the task provider, the push, and the PR of Step 9. The blocking issues are the items under `## Blocking Issues` in `review.md` and in `security-review.md`.
 
-One exception: blocking issues remain after the automatic fix round. The run cannot fix them itself. Outside the full mode, stop and show this gate. In the full mode, write the gate content and the blocking issues to the final report, and end the run. Do not post Task Comment #2, and do not do Step 9, Step 9b, or Step 10. So the run pushes nothing, and the worktree and the artifacts stay.
+If the reviews have blocking issues, the mode is not interactive, and `autoFixRound` is not `true`, first run a fix round. "Fix round" in [references/stage-launch.md](references/stage-launch.md) has the steps. Every other round needs a request of the user.
 
-"Blocking issues in the reviews" means the items under `## Blocking Issues` in `review.md` and in `security-review.md`.
+Outside the full mode, stop and show the user:
 
-Show the user:
+- The contents of `review.md` and of `security-review.md`, or "skipped" for a stage that the run skipped
+- A summary of the git diff: the changed files, and the added and removed lines
 
-- The contents of `{ARTIFACTS_DIR}/{TASK_ID}/review.md`
-- The contents of `{ARTIFACTS_DIR}/{TASK_ID}/security-review.md`
-- A summary of the git diff: the changed files and the added and removed lines
+Then ask: "Approve finalization (task comments, push, PR)? (yes / request changes)". If `taskSource` is `request`, leave out "task comments". Outside the full mode, the merge can already have the approval that `dev-essentials:merge-pr` needs. If it does, and the second item of Step 9b can hold, write "PR, merge" in place of "PR" in the question. The anti-bypass clause of Human Approve #1 applies here too.
 
-If the run skipped `review` or `security-review`, show "skipped" in place of its file. The blocking issues then come only from the review file that exists.
+In the full mode with no blocking issue, write the gate content to the final report, and continue.
 
-Then ask this question: "Approve finalization (task comments, push, PR)? (yes / request changes)". For a request, ask "Approve finalization (push, PR)? (yes / request changes)". Outside the full mode, the merge can have the approval that `dev-essentials:merge-pr` needs. If it does, and the second item of Step 9b can hold, write "PR, merge" in place of "PR" in the question.
-
-The anti-bypass clause of Human Approve #1 applies to this gate too, also in the partial mode. The same lists of phrases count and do not count.
-
-Run a fix round, as "Fix round" in [references/stage-launch.md](references/stage-launch.md) says, in these cases:
-
-- The reviews have blocking issues, the run is not in the interactive mode, and `autoFixRound` in `pipeline-state.json` is not `true`. Run this round before you show the gate.
-- The user asks for a fix round (request changes).
-
-If the user approves, continue.
+If blocking issues remain after the fix round, the run cannot pass this gate on its own. In the full mode, write the gate content and the blocking issues to the final report, and end the run. Do not post Task Comment #2, and do not do Step 9, Step 9b, or Step 10. So the run pushes nothing, and the worktree and the artifacts stay.
 
 ### Task Comment #2 (before Finalization)
 
-Skip this comment for a request, and also with a set `taskComments.preFinalizationPostedAt`. Else, before you launch Step 9, write and post a second comment as [references/task-comments.md](references/task-comments.md) says. If the post fails, stop at once.
+If Task Comment #1 is not posted yet, post it first. If `taskComments.preFinalizationPostedAt` is set, skip this comment. Else post a comment that gives:
+
+- What the run implemented
+- The added or updated tests, and the latest test status
+- The documentation updates
+- The results of the code review and the security review, or a note that the run skipped one
+- The steps that are left, such as the push and the pull request
 
 ### Step 9: Finalization + PR
 
-Run the stage `finalization` yourself, in the main session. Read [stages/finalization.md](stages/finalization.md), and do its steps: the build and test run, the commit, the push, and the PR. No subagent runs this stage, so `--model-override` does not apply to it. The push stays with you (`dev-essentials:subagent-orchestration` Rule 4), so that the user sees the push command and its result. Human Approve #2 approved the commit, the push, and the PR, or the full mode did.
+Read [stages/finalization.md](stages/finalization.md), and do its steps yourself. Human Approve #2 approved the commit, the push, and the PR, or the full mode did.
 
-Add `finalization` to `completed` only after these steps. Put the "Not committed" list of the stage into the final report. Then update the checkpoint, and report the branch or PR status.
-
-If the run created a PR, write its `number`, `url`, `owner`, and `repo` into `pr` of `pipeline-state.json` before the next step. If it created no PR (a branch-only flow, or no PR command), leave `pr` as `null`.
+If the run created a PR, write its `number`, `url`, `owner`, and `repo` into `pr` of `pipeline-state.json` before the next step. Else leave `pr` as `null`. Add `finalization` to `completed` only after all steps of that file.
 
 ### Step 9b: Merge (only in the full mode, or with the approval of `merge-pr`)
 
@@ -211,10 +177,12 @@ In the full mode, or with that approval, these items must hold:
 
 If an item does not hold, do not merge. Report the item, and go to Step 10.
 
-Else load the skill `dev-essentials:merge-pr` with the `Skill` tool, and do its steps for the PR of `pr`. Leave items 3 and 6 of its Step 4, the merged local branch and the KB task folder, to Step 10. Step 10 archives the task logs first. If the skill does not merge, the PR stays open. In both cases, put the report of the skill into the final report, and go to Step 10.
+Else load the skill `dev-essentials:merge-pr` with the `Skill` tool, and do its steps for the PR of `pr`. Leave items 3 and 6 of its Step 4, the merged local branch and the KB task folder, to Step 10. Step 10 archives the task logs first. If the skill does not merge, the PR stays open. In both cases, put its report into the final report, and go to Step 10.
 
 On a resume in the full mode, or with the approval of `dev-essentials:merge-pr`, run this step before Step 10. This holds also for a run that ended earlier with an open PR in another mode.
 
 ### Step 10: Cleanup
 
-After the result of Step 9 is final, read [references/cleanup.md](references/cleanup.md), and do its steps. Do not archive the task logs or remove the worktree before you read it. By default, the worktree and the artifacts stay until the PR is merged.
+Read [references/cleanup.md](references/cleanup.md) before you archive or remove anything, and do its steps. By default, the worktree and the artifacts stay until the PR is merged.
+
+The final report gives the branch or PR status, the "Not committed" list of Step 9, and what `dev-essentials:work-modes` asks for.

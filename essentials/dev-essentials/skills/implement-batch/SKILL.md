@@ -6,14 +6,6 @@ argument-hint: <parent issue reference, or an explicit list of N tasks> [--base=
 
 # Implement Batch (N tasks, N commits + at most 1 final-review commit)
 
-## Division of labor in this skill family
-
-- `dev-essentials:implement` runs the tasks of an existing plan file, with no research and no review loop.
-- `dev-essentials:research-implement-review-report` (RIRR) works one task: research, a plan, the implementation, a review loop, and a report.
-- `dev-essentials:implement-task` wraps RIRR for one task. It adds a sweep of extra context first and a `/simplify` commit at the end.
-- `dev-essentials:implement-batch` works N related tasks in one branch: one squashed commit for each task, then one final review across the tasks.
-- `dev-essentials:feature-pipeline` runs one task end-to-end in an isolated git worktree. The task is a tracked task of the task provider (for example, GitHub Issues or Jira), or a plain request. Subagents run its stages from the requirements to the reviews, the session pushes and opens the PR, and it has its own approval gates.
-
 The configured branch prefix is `${user_config.branch_prefix}`. Set it with `/plugin configure` (see `plugin.json`). If the value still shows as a `${...}` placeholder, no value is saved, and the configured branch prefix is empty. The notes folder is the folder that `${CLAUDE_PLUGIN_ROOT}/references/notes-root.md` gives. Read that file before the first read or write in the notes folder.
 
 **Arguments**: $ARGUMENTS
@@ -30,8 +22,8 @@ The configured branch prefix is `${user_config.branch_prefix}`. Set it with `/pl
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `--base=<branch>` | from context, else ask | Use the base from the flag or the prose of $ARGUMENTS (for example, "from release/2.0"). Otherwise run `git ls-remote --heads origin`. If it lists exactly one branch, use it and say so. Otherwise ask with `AskUserQuestion`. Never guess a default. |
-| `--worktree=<branch-ref>` | ask or derive | Use one ref for all tasks. Use the ref from the flag or the prose of $ARGUMENTS verbatim. Otherwise build `<prefix>/<parent-type>s/<parent-ID>-<slug>`. Use the first prefix available. Try branch rules in the repo `AGENTS.md` or `CLAUDE.md`, then the configured prefix. Try the branch rules in the user `CLAUDE.md` last. If none applies, ask once. With `--no-worktree`, defer resolution until Step 1 needs a new branch. |
+| `--base=<branch>` | from context | Use the base from the flag or the prose of $ARGUMENTS (for example, "from release/2.0"). Else use the base branch that the instructions files of the repo name. If they name none, use the default branch of `origin` (`git ls-remote --symref origin HEAD`). Say which one you use. If neither exists, ask. |
+| `--worktree=<branch-ref>` | derive | Use one ref for all tasks. Use the ref from the flag or the prose of $ARGUMENTS verbatim. Otherwise build `<prefix>/<parent-type>s/<parent-ID>-<slug>`. Use the first prefix available. Try branch rules in the repo `AGENTS.md` or `CLAUDE.md`, then the configured prefix. Try the branch rules in the user `CLAUDE.md` last. If none gives a prefix, use the form of the recent branches on `origin`, else no prefix, and say so. With `--no-worktree`, defer resolution until Step 1 needs a new branch. |
 | `--no-worktree` | off | Work in the current folder and branch. Follow Step 1 for the default branch, the base branch or a detached HEAD. |
 | `--plan-dir=<path>` | `Plans/` in the notes folder | The plan location that the repo documents wins. Never commit plans. |
 | `--rounds=<N>` | `2` | Pass `--rounds` to every plan, code and final review loop. |
@@ -50,6 +42,7 @@ Before the first step, load `dev-essentials:work-modes` with the `Skill` tool. I
 | Steps 2 to 4: review loops | See "Review-loop configuration" | Same | Same |
 | Steps 3.6 and 4.4: the squash script refuses (exit code 3) or cannot run (exit code 2, or no `RESULT` and no `OLD HEAD` line) | Stop and ask | Same | Skip the squash, and report it |
 | Steps 3.6 and 4.4: the squash script fails (`RESULT: FAILED`, or an `OLD HEAD` line and no `RESULT` line) | Stop and ask | Same | Stop and ask |
+| Steps 2 and 3.6: the review loop of a plan or of a task ends with `stop-blocked`, or a finding of a task stays open and blocking | Stop the batch, squash nothing, and report | Same | Same |
 | Step 6: push, pull request, and merge | Ask one question after the report | Same | No stop. A failed step ends the run with a report |
 | Fable on the own initiative of the agent | Move up by the model ladder, and name the step in the final report | Ask before each Fable dispatch | Same as partial |
 
@@ -72,7 +65,7 @@ Read `dev-essentials:subagent-orchestration` before the first dispatch. Its rule
 - **One task per commit** in the final stack. Do not merge two tasks into one commit or split one task across two, unless the user asks.
 - **Plan files stay out of commits**. Never stage a plan file of this run, and name the plan paths in the final report. A later reader of the history does not have the plans (`dev-essentials:engineering-discipline` Rule 3). Also, a repo can ignore the plan folder, and then `git add` of a plan file fails.
 - **Own every red signal** from each build or test run in this session (`dev-essentials:engineering-discipline` Rule 1). Never call one "pre-existing", and do not search the history to find out whether it predates the batch.
-- **Do not improvise.** Ask the user about an unclear plan item, an ambiguous review finding, or a task that is bigger than its plan. Do not guess. In the full mode, decide as `dev-essentials:work-modes` says.
+- **Decisions**. Ask the user about a critical decision that the plan does not settle, and about two readings with different results. Else take the default that follows the plan and the code, and list it in the report. In the full mode, decide as `dev-essentials:work-modes` says.
 - The plan files are the source of truth. Keep them up to date as tasks complete.
 
 ## Progress tracking for the user
@@ -90,7 +83,7 @@ A request to finish an earlier run of this skill goes straight to Step 6, as "Re
    - A plan file path: use the task or phase list of the plan.
    - For a parent issue, dispatch a subagent to list sub-issues from the tracker. Follow Rule 4 and, for GitHub, `dev-essentials:github-conventions`. Give the list and count in one status line and again in the final report. In interactive mode, wait for approval of that list. Otherwise start without approval. Explicit lists need no approval.
 2. Resolve `--base` and `--worktree` per Options.
-3. Before any work, use `AskUserQuestion` for missing or unclear facts that affect the run. These can include tasks, branches, the worktree name, order and dependencies.
+3. If the tasks, their order, or their dependencies are unclear and two readings give different results, ask before any work.
 4. State the order in one line. Use the order of the user, else the dependency order of the plan.
 
 ### Step 1 — Worktree setup
@@ -107,9 +100,9 @@ Then record `BATCH_BASE_SHA = git -C "<worktree>" rev-parse HEAD`.
 
 Dispatch planners in parallel, one for each task. Each one writes `<--plan-dir>/<task-slug>-plan.md`. A plan holds the scope of the task, the files that it touches, and the patterns that it must follow (with `file:line` anchors). It also holds its verification commands and each open decision. An open decision is a critical decision that the task, the code, and the documentation do not settle (`dev-essentials:engineering-discipline` Rule 2).
 
-Then, for each plan, run `dev-essentials:review-loop` with `target=spec <plan path>`, and fix the plan as the loop decides, with the options of "Review-loop configuration".
+Then, for each plan, run `dev-essentials:review-loop` with `target=spec <plan path>`, and fix the plan as the loop decides, with the options of "Review-loop configuration". If a loop ends with `stop-blocked`, implement no task, and go to Step 5.
 
-Collect the open decisions of all N plans, and each finding that a plan-review fixer did not resolve with confidence. If the list is empty, start Step 3 without a stop. Else, outside the full mode, ask the user all of them in one batch before Step 3. In the full mode, decide each one as "Autonomy" says, write the decision into its plan, and start Step 3. Do not carry ambiguity into the implementation. The plan-review loops run without the routine triage stop. "Review-loop configuration" says which findings still reach the user.
+Collect the open decisions of all N plans, and each finding that a plan-review fixer did not resolve with confidence. If the list is empty, start Step 3 without a stop. Else, outside the full mode, ask the user all of them in one batch before Step 3. In the full mode, decide each one as "Autonomy" says, write the decision into its plan, and start Step 3. The plan-review loops run without the routine triage stop. "Review-loop configuration" says which findings still reach the user.
 
 **Step 2 makes no commit.** The planners and the plan-review loops change only the plan files. The plan files stay out of commits (see "Guardrails"). So each plan-review loop runs `dev-essentials:review-loop` with `--no-commit`, which turns off its Phase 7. The next cycle of that loop reviews the plan file again, as the fix pass changed it.
 
@@ -119,10 +112,10 @@ For task `i`:
 
 1. **Record the base SHA of the task**: `TASK_BASE_SHA[i] = git -C "<worktree>" rev-parse HEAD`.
 2. **Implement.** Dispatch an implementer subagent with the absolute worktree path, the plan file, and the guard "implement only this task". With `--no-worktree`, also give it the files of the user from Step 1, which it must not write. The brief tells it not to commit, because the session makes the commit in item 4. Name the skills for the change type (domain models, tests, controllers, configuration, and others), and the build and test commands that prove the work done. It marks the plan items `- [ ]` → `- [x]` as they complete.
-3. **Build and test** before the commit. The implementer runs its own build and tests, and reports the verbatim result lines. Then run the build and test commands of the plan one time in the worktree, as item 1 of the section `Trust but verify` in `dev-essentials:subagent-orchestration` says. If the result differs from the report, or the run is red, resume the implementer with the error lines, and run again. Never give a red signal to the review loop. Own every failure of this session (`dev-essentials:engineering-discipline` Rule 1). For .NET, follow `dev-essentials:dotnet-build-test`.
+3. **Build and test** before the commit. The implementer runs the build and the tests that cover its files, and reports the verbatim result lines. Then run the build and all tests one time in the worktree, as item 1 of the section `Trust but verify` in `dev-essentials:subagent-orchestration` says. If the run is red, resume the implementer with the error lines, and run again. Never give a red signal to the review loop. Own every failure of this session (`dev-essentials:engineering-discipline` Rule 1). For .NET, follow `dev-essentials:dotnet-build-test`.
 4. **Commit** the implementation of the task. Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`): only the source and test changes of this task. Never stage a plan file (see "Guardrails"). Record the SHA of the commit in `TASK_COMMITS[i]`.
 5. **Review-loop the implementation** with `dev-essentials:review-loop` and `target=diff <TASK_BASE_SHA[i]>..HEAD`. Keep its commit for each review cycle. Add the SHA of each commit that the loop makes to `TASK_COMMITS[i]`.
-6. **Squash the commits of this task into one**, from `TASK_BASE_SHA[i]` to `HEAD`, with the script `squash_task.py` of this plugin. It needs Python 3 and git. On Windows, run it in the Bash tool (Git Bash). Give one `--commit` for each SHA of `TASK_COMMITS[i]`, and the plan folder as `--plan-dir`:
+6. If the loop of item 5 ends with `stop-blocked`, or leaves a blocking finding open, squash nothing and start no other task. Keep the commits, and go to Step 5 with that verdict. Else **squash the commits of this task into one**, from `TASK_BASE_SHA[i]` to `HEAD`, with the script `squash_task.py` of this plugin. It needs Python 3 and git. On Windows, run it in the Bash tool (Git Bash). Give one `--commit` for each SHA of `TASK_COMMITS[i]`, and the plan folder as `--plan-dir`:
 
    ```bash
    python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/squash_task.py" --repo "<worktree>" --plan-dir "<plan folder>" --base <TASK_BASE_SHA[i]> --commit <sha> --commit <sha> --message "<Issue ref> — <summary> (implement + <rounds> review rounds)" --apply
@@ -130,12 +123,9 @@ For task `i`:
 
    - Take the SHAs from the commits that this run made, never from `git log` of the range. A list from the log hides the commit of someone else.
    - The script makes each check before the squash. It refuses a commit of the range that is not a `--commit`, and a merge commit. It also refuses a changed tracked file, a staged plan file, a detached HEAD, and a plan file in the commits. A refusal changes nothing.
-   - `RESULT: REFUSED` (exit code 3) is the squash-base safety stop. **Stop and ask the user**, and show the `REFUSED`, `COMMIT`, `MISSING`, `CHANGED`, and `PLAN FILE` lines. Never squash across the commit of someone else. In the full mode, do not stop. Skip this squash, keep the commits as they are, and report the refusal.
    - `RESULT: ONE COMMIT`: the review loop made no commit, so the task already has one commit. The script makes no commit. Say so.
    - `RESULT: SQUASHED`: the `NEW` line gives the SHA of the task commit. Report each `WARN` line.
-   - `RESULT: FAILED` (exit code 1), for example after a failed commit hook: the script put the old HEAD back. Show the `FAILED` and `OUTPUT` lines to the user, and ask. If the `RESULT` line says `NOT RESTORED`, first run `git -C "<worktree>" reset --soft <OLD HEAD>`. After a `RESTORED` line, this command changes nothing.
-   - An `OLD HEAD` line and no `RESULT` line: an error, for example Ctrl+C, stopped the script after it moved the branch. This output has no `OUTPUT` line, so show the last line of the error output to the user, and ask. After a `RESTORED HEAD` line, the old HEAD is back and nothing needs an undo. With no `RESTORED HEAD` line, the restore failed: show the output to the user, and give the command `git -C "<worktree>" reset --soft <OLD HEAD>`.
-   - If `python3` is not available, or the script exits with code 2, keep the commits as they are, and ask the user. If the output has no `RESULT` line and no `OLD HEAD` line, do the same. In the full mode, report the problem instead.
+   - Each other output is a stop: read `${CLAUDE_PLUGIN_ROOT}/references/squash-results.md`, and follow it before any other git command. Never squash across the commit of someone else.
 7. Report one status line, and go to task `i+1`.
 
 ### Step 4 — Final cross-task review
@@ -143,20 +133,20 @@ For task `i`:
 1. Record `FINAL_BASE_SHA = git -C "<worktree>" rev-parse HEAD`.
 2. Run `dev-essentials:review-loop` once over the **combined** work, with `target=diff <BATCH_BASE_SHA>..HEAD`. This pass finds what single-task reviews cannot: inconsistency across tasks, duplicated abstractions, contradictory assumptions, and coverage gaps at the seams.
 3. Commit once for each review cycle, as the loop does by default. Record the SHA of each commit that the loop makes.
-4. **Squash only the commits of this pass**, from `FINAL_BASE_SHA` to `HEAD`, with the script of Step 3.6: the same `--repo` and `--plan-dir`, `--base <FINAL_BASE_SHA>`, one `--commit` for each commit of the final loop, and `--message "Final review across <N> tasks — <summary of fixes>"`. The N task commits of Step 3 stay as they are. The rules of Step 3.6 for each output of the script apply, also the squash-base safety stop. If the final loop made no commit, there is nothing to squash, so do not run the script. Report N commits and no final-review commit. Do not invent one.
+4. After `stop-blocked`, squash nothing. Else **squash only the commits of this pass**, from `FINAL_BASE_SHA` to `HEAD`, with the script of Step 3.6: the same `--repo` and `--plan-dir`, `--base <FINAL_BASE_SHA>`, one `--commit` for each commit of the final loop, and `--message "Final review across <N> tasks — <summary of fixes>"`. The N task commits of Step 3 stay as they are. The rules of Step 3.6 for each output of the script apply, also the squash-base safety stop. If the final loop made no commit, there is nothing to squash, so do not run the script. Report N commits and no final-review commit. Do not invent one.
 
 ### Step 5 — Report
 
 - Push nothing in this step. Step 6 holds the push, the pull request, and the merge.
 - Report the real commit topology: `git -C "<worktree>" log --oneline <BATCH_BASE_SHA>..HEAD`. The expected end state is **N task commits plus at most 1 final-review commit**. If the real topology differs, report it and explain why. Never report the planned shape as a fact.
 - For each task: what was implemented, which files, the review-loop verdict (`stop-clean`, `stop-max-rounds`, or `stop-blocked`), and the subject of the squashed commit.
-- The paths of the N plan files. They are not in any commit.
+- The paths of the N plan files, and the verdict of each plan review. The files are not in any commit. If a stop ended the batch, name each review that did not run.
 - For the batch: the verdict of the final review, the build and test state at `HEAD`, and each decision that needed a sign-off with its outcome. Also each gate that this run passed without a stop, and each finding deferred by agreement. In the full mode, also list each decision that the run made for the user under "Decisions for your review".
 - The absolute worktree path, the branch name, and the head commit at the end of the run.
 
 ### Step 6 — Finish (push, pull request, merge)
 
-Read `${CLAUDE_PLUGIN_ROOT}/skills/work-modes/references/finish.md`, and do its steps in the worktree. With `--no-worktree`, the worktree is the folder of the user, so remove no worktree in item 3 of Step 4 of `dev-essentials:merge-pr`. If the run has `--no-worktree` and a linked worktree holds the branch, also keep the branch. Name both in the finish report. The base branch is the Step 0 base. The review verdicts are the verdicts of the Step 3 loops and of the Step 4 loop. In the partial mode and in the interactive mode, ask the question of its final gate after the Step 5 report.
+Read `${CLAUDE_PLUGIN_ROOT}/skills/work-modes/references/finish.md`, and do its steps in the worktree. With `--no-worktree`, the worktree is the folder of the user, so remove no worktree in item 3 of Step 4 of `dev-essentials:merge-pr`. If the run has `--no-worktree` and a linked worktree holds the branch, also keep the branch. Name both in the finish report. The base branch is the Step 0 base. The review verdicts are the verdicts of the loops of Steps 2, 3, and 4. In the partial mode and in the interactive mode, ask the question of its final gate after the Step 5 report.
 
 ## Review-loop configuration
 

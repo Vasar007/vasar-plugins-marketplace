@@ -155,7 +155,7 @@ public sealed class MarketServiceTests : BaseMockTest
     }
 
     [Test]
-    public async Task GetAllMarkets_ReturnsAllMarkets()
+    public async Task GetAllMarkets_WithSeveralMarkets_ReturnsAllMarkets()
     {
         // Arrange.
         var market1 = GenerateMarket();

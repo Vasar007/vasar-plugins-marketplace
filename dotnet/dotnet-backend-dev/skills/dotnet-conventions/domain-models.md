@@ -69,6 +69,7 @@ public readonly record struct OrderId : IGuidWrapper<OrderId>
     private OrderId(Guid value) { Value = value.ThrowIfEmpty(); }
     public static OrderId CreateNew() => new(Guid.NewGuid());
     public static OrderId FromValue(Guid value) => new(value);
+    public override String ToString() { return Value.ToString(); }
 }
 ```
 
@@ -77,13 +78,14 @@ public readonly record struct OrderId : IGuidWrapper<OrderId>
 ```csharp
 public readonly record struct ShippingMethodId : IStringWrapper<ShippingMethodId>
 {
-    public static StringComparer DefaultStringComparer => Constants.DefaultStringComparer;
+    private static StringComparer DefaultStringComparer => Constants.DefaultStringComparer;
     public static ShippingMethodId Empty { get; } = new();
     [Required] public String Value { get; init; }
     public Boolean IsEmpty => this == Empty;
     public ShippingMethodId() { Value = String.Empty; }
     private ShippingMethodId(String value) { Value = value.ThrowIfNullOrWhiteSpace(); }
     public static ShippingMethodId FromValue(String value) => new(value);
+    public override String ToString() { return Value; }
     public Boolean Equals(ShippingMethodId other) => DefaultStringComparer.Equals(Value, other.Value);
     public override Int32 GetHashCode() => DefaultStringComparer.GetHashCode(Value);
 }

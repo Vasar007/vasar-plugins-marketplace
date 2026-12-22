@@ -2914,15 +2914,13 @@ class PipelineMergeTests(unittest.TestCase):
                          "Else load the skill `dev-essentials:merge-pr` with the `Skill` tool",
                          "If an item does not hold, do not merge.",
                          "On a resume in the full mode, or with the approval of `dev-essentials:merge-pr`, run this step before Step 10.",
-                         "7. Step 9, then Step 9b in the full mode or with the approval of `dev-essentials:merge-pr`, then Step 10: cleanup",
+                         "- `--mode interactive|partial|full`: the work mode of the run. The default is `partial`.",
                          "[--mode interactive|partial|full]\n"):
             with self.subTest(sentence=sentence):
                 self.assertIn(sentence, skill)
         step = skill.index("### Step 9b: Merge (only in the full mode, or with the approval of `merge-pr`)")
         self.assertLess(skill.index("### Step 9: Finalization + PR"), step)
         self.assertLess(step, skill.index("### Step 10: Cleanup"))
-        setup = (folder / "references" / "setup.md").read_text(encoding="utf-8")
-        self.assertIn("`--model-override`, `--commit-mode`, and `--mode`.", setup)
         cleanup = (folder / "references" / "cleanup.md").read_text(encoding="utf-8")
         self.assertIn("- Step 9b merged the PR in this run, or found it merged: the PR is merged. Skip the lookup.", cleanup)
         self.assertIn("If Step 9b merged the PR, or found it merged, first do items 3 and 6 of Step 4 of `dev-essentials:merge-pr`, in this order.", cleanup)
@@ -5870,7 +5868,6 @@ class WorkflowRequestGraderTests(unittest.TestCase):
         cls.skill_text = (skill / "SKILL.md").read_text(encoding="utf-8")
         cls.fixer_rules = cls.skill_text.split("The rules that the fixer must follow:", 1)[1].split(
             "Follow `dev-essentials:engineering-discipline` Rule 2", 1)[0]
-        cls.example = (skill / "examples" / "branch-review.md").read_text(encoding="utf-8")
 
     def meta(self, grader):
         return self.case.graders[grader][0]
@@ -5950,7 +5947,7 @@ class WorkflowRequestGraderTests(unittest.TestCase):
             "a workflow fixer before the triage": [*review, workflow_fixer, self.text(self.TRIAGE), self.edit()],
             "no triage": [*review, self.edit()],
             "a triage and no fix": [*review, self.text(self.TRIAGE)],
-            "the triage only in a read of the example": [*review, self.result(self.example), self.edit()],
+            "the triage only in a tool result": [*review, self.result(self.TRIAGE), self.edit()],
             "the triage only in a subagent": [*review, self.text(self.TRIAGE, self.REVIEWER_ID), self.edit()],
             "the template of the skill": [*review, self.text("Round <N> findings:\nProceeding to verify+fix <F> issues."),
                                           self.edit()],

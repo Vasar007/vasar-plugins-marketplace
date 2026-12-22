@@ -81,7 +81,7 @@ public async Task OnboardStoreAsync(
 {
     // Runtime log (developers) - use structured logging, NO string interpolation
     _logger.LogInformation(
-        "Starting onboarding for store {StoreId} ({StoreName})",
+        "Starting onboarding for store [{StoreId}] ({StoreName})",
         request.StoreId,
         request.StoreName
     );
@@ -134,7 +134,7 @@ public async Task OnboardStoreAsync(
         // Runtime log (developers - full details)
         _logger.LogError(
             ex,
-            "Store onboarding failed for {StoreId} ({StoreName})",
+            "Store onboarding failed for [{StoreId}] ({StoreName})",
             request.StoreId,
             request.StoreName
         );
@@ -159,7 +159,7 @@ public async Task OnboardStoreAsync(
 ```csharp
 // ✅ Good - structured logging with placeholders
 _logger.LogInformation(
-    "Starting onboarding for store {StoreId} ({StoreName})",
+    "Starting onboarding for store [{StoreId}] ({StoreName})",
     storeId,
     storeName
 );

@@ -122,12 +122,12 @@ internal sealed class {Service}{Feature}Client : {Service}ClientBase, I{Service}
         CancellationToken cancellationToken = default)
     {
         // Log request
-        Logger.LogInformation("[{ServiceName}] Getting {Entity} by ID: {Id}", ServiceName, nameof({Entity}), id);
+        Logger.LogInformation("[{ServiceName}] Getting {Entity} by ID: [{Id}]", ServiceName, nameof({Entity}), id);
 
         var response = await _{feature}Client.GetByIdAsync(id, cancellationToken);
 
         // Log response
-        Logger.LogInformation("[{ServiceName}] Retrieved {Entity}: {Id}", ServiceName, nameof({Entity}), response?.Id);
+        Logger.LogInformation("[{ServiceName}] Retrieved {Entity}: [{Id}]", ServiceName, nameof({Entity}), response?.Id);
 
         return response;
     }
@@ -145,7 +145,7 @@ internal sealed class {Service}{Feature}Client : {Service}ClientBase, I{Service}
         var response = await _{feature}Client.CreateAsync(request, cancellationToken);
 
         // Log response with session ID
-        Logger.LogInformation("[{ServiceName}] {Entity} creation initiated. Session ID: {SessionId}", ServiceName, nameof({Entity}), response.SessionId);
+        Logger.LogInformation("[{ServiceName}] {Entity} creation initiated. Session ID: [{SessionId}]", ServiceName, nameof({Entity}), response.SessionId);
 
         return response.SessionId;
     }
@@ -186,7 +186,7 @@ Logger.LogInformation(
 
 ```csharp
 Logger.LogInformation(
-    "[{ServiceName}] {Operation} initiated. Session ID: {SessionId}",
+    "[{ServiceName}] {Operation} initiated. Session ID: [{SessionId}]",
     ServiceName,
     "Creation",
     response.SessionId

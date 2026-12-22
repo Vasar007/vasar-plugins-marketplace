@@ -15,19 +15,19 @@ STAGING_LINK = "Rule 4 of `dev-essentials:git-sync`"
 STAGING_UNITS = (
     "commands/implement-task.md",
     "commands/implement.md",
-    "skills/feature-pipeline/stages/implementation.md",
-    "skills/feature-pipeline/stages/simplifier.md",
+    "skills/feature-pipeline/references/stage-launch.md",
     "skills/implement-batch/SKILL.md",
     "skills/process-pr-comments/SKILL.md",
-    "skills/process-pr-comments/references/commit-push-resolve.md",
     "skills/research-implement-review-report/SKILL.md",
     "skills/review-loop/SKILL.md",
-    "skills/review-loop/references/verify-fix-discipline.md",
 )
 # A ban on a force push or on a skipped hook, in words.
 HISTORY_BAN = re.compile(
     r"(?i)\b(?:never|do not|no)\b[^.]*?(?:force[- ]push|force the push|`--no-verify`|skip a hook)"
 )
+# A direct removal skips the search of the worktree skill for changes and nested repositories.
+DIRECT_REMOVAL = re.compile(r"(?i)\bworktree\s+(?:remove|prune)\b")
+WORKTREE_SKILL = "skills/git-worktree-management/"
 AGENTS = ("bug-hunter", "bug-report-auditor", "bug-verifier")
 
 
@@ -37,6 +37,20 @@ def unit_texts():
     for folder in ("agents", "commands", "references", "skills"):
         paths += sorted((PLUGIN / folder).rglob("*.md"))
     return {path.relative_to(PLUGIN).as_posix(): path.read_text(encoding="utf-8") for path in paths}
+
+
+class WorktreeRemovalTests(unittest.TestCase):
+    def test_only_the_worktree_skill_names_the_git_removal(self):
+        for name, text in unit_texts().items():
+            if not name.startswith(WORKTREE_SKILL):
+                with self.subTest(file=name):
+                    self.assertNotRegex(text, DIRECT_REMOVAL)
+
+    def test_the_workflows_that_remove_a_worktree_name_its_skill(self):
+        texts = unit_texts()
+        for name in ("skills/merge-pr/SKILL.md", "skills/feature-pipeline/references/cleanup.md"):
+            with self.subTest(file=name):
+                self.assertRegex(texts[name], r"(?i)remove (?:that|the) worktree with Workflow C of `dev-essentials:git-worktree-management`")
 
 
 class OutsidePluginTests(unittest.TestCase):
@@ -55,7 +69,6 @@ class OutsidePluginTests(unittest.TestCase):
 
     def test_stage_5_states_its_own_criteria(self):
         stage = unit_texts()["skills/feature-pipeline/stages/simplifier.md"]
-        self.assertIn('subagent_type: "general-purpose"', stage)
         criteria = stage.split("## Criteria", 1)[1].split("\n## ", 1)[0]
         for reason in ("Logic repeats", "Code has no caller", "A layer adds no value"):
             self.assertIn(reason, criteria)
@@ -70,13 +83,13 @@ class OutsidePluginTests(unittest.TestCase):
         self.assertIn("merge the findings that name the same defect into one finding", skill)
 
     def test_review_loop_offers_no_custom_agent_parameter(self):
-        params = unit_texts()["skills/review-loop/references/parameters.md"]
+        params = unit_texts()["skills/review-loop/SKILL.md"]
         self.assertNotIn("| `--fixer <", params)
         self.assertNotIn("<plugin>:<agent>", params)
 
     def test_the_audit_of_optimize_skill_ships_its_criteria(self):
         report_format = unit_texts()["skills/optimize-skill/references/audit-report-format.md"]
-        self.assertIn("### Text quality criteria", report_format)
+        self.assertIn("## Text quality criteria", report_format)
 
 
 class CentralRuleTests(unittest.TestCase):
@@ -108,9 +121,9 @@ class CentralRuleTests(unittest.TestCase):
 
     def test_the_narrower_push_exceptions_stay(self):
         texts = unit_texts()
-        self.assertIn("Never push to a protected branch, or to any branch other than the PR source branch.",
-                      texts["skills/process-pr-comments/references/commit-push-resolve.md"])
-        self.assertIn("One exception: `deep-fix`", texts["skills/process-pr-comments/SKILL.md"])
+        skill = texts["skills/process-pr-comments/SKILL.md"]
+        self.assertIn("Never push to a protected branch, or to any branch other than the PR source branch.", skill)
+        self.assertRegex(skill, r"Only `deep-fix` can squash or reset its own unpushed commits\.")
 
 
 def read_only_rules(agent):

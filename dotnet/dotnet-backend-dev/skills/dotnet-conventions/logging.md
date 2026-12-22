@@ -32,18 +32,18 @@ Use **named placeholders**. Never use composite formatting or string interpolati
 
 ```csharp
 // CORRECT — structured
-_logger.LogInformation("Onboarding store {StoreId} ({StoreName}).", storeId, storeName);
+_logger.LogInformation("Onboarding store [{StoreId}] ({StoreName}).", storeId, storeName);
 
 // WRONG — interpolation (loses structured data)
-_logger.LogInformation($"Onboarding store {storeId}.");
+_logger.LogInformation($"Onboarding store [{storeId}].");
 
 // WRONG — composite formatting
-_logger.LogInformation("Onboarding store {0}.", storeId);
+_logger.LogInformation("Onboarding store [{0}].", storeId);
 ```
 
 ### Event IDs
 
-Each service owns a `{Service}LogEvents` static class (by convention under `Domain/Logging/Events/`) exposing `EventId` constants for significant milestones:
+Each service owns a `{Service}LogEvents` static class (by convention under `Domain/Logging/Events/`) exposing `static readonly EventId` fields for significant milestones:
 
 ```csharp
 _logger.LogInformation(

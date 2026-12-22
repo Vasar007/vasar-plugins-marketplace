@@ -16,8 +16,8 @@ argument-hint: "<repo-path> [--ref=<branch|commit>] [--base=<branch>|none] [--ba
 
 The main session is the orchestrator. It plans the run and dispatches the agents.
 
-Earlier runs forgot these rules most often: the orchestrator checks only the structure of the
-agent output (rule 3), and all text follows plain English (rule 5).
+Two rules hold for the whole run: the orchestrator checks only the structure of the agent output
+(rule 3), and all text follows plain English (rule 5).
 
 ## Terms
 

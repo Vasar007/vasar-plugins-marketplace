@@ -1,6 +1,6 @@
 # Entity Authoring Conventions — Phase 6
 
-Phase 6 of `SKILL.md` reads this file. The conventions come from an earlier ad-hoc promotion in the history of this marketplace (see the intro of `SKILL.md`).
+Phase 6 of `SKILL.md` reads this file.
 
 ## Contents
 
@@ -66,7 +66,6 @@ when_to_use: "Use it for 'add a feature flag', 'promote this flag to 100%', or '
 ## Body structure
 
 - **H1 title**: the name of the skill in prose form.
-- **Provenance preamble**, in this style: "This skill consolidates `<N>` rules that the user corrected the main agent on many times. They belong here, not only in personal memory." A skill that comes from another kind of precedent uses an equivalent frame. The intro of this skill is an example: it names the earlier ad-hoc promotion that the skill comes from.
 - **`## Rule N — <imperative>`** sections. Each one has:
   - **Why**: the reasoning or the failure mode that makes the rule necessary.
   - **How to apply**: the concrete mechanics.

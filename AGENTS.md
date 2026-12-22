@@ -24,7 +24,7 @@ Each plugin sets an explicit `version` field in its `plugin.json`, and **only** 
 
 **What does not get bumped**: the marketplace itself (no `version` is set on `marketplace.json`), and any plugin whose files are unchanged in the PR.
 
-**How users receive updates**: after the new version lands on `main`, users get it in one of these ways. They select "Update marketplace" for `vasar-plugins-marketplace` in the "Marketplaces" tab of `/plugin`. Or they run `claude plugin update <plugin>@vasar-plugins-marketplace` in a shell. Then they run `/reload-plugins`. If the `version` of a plugin is new, Claude Code replaces the cached copy of that plugin. Else the cached copy stays. Automatic updates are off by default for this marketplace. If a user turns them on, Claude Code updates the plugins after a session starts. The user then runs `/reload-plugins` or starts a new session. For the details, see [Update the plugins](./docs/installing.md#update-the-plugins).
+**How users receive updates**: users get a new version only after they [update the plugin](./docs/installing.md#update-the-plugins) and reload.
 
 **Validator note**: `claude plugin validate` accepts `version`. If a plugin manifest sets `version`, the validator gives no warning for it. So expect no warnings on the plugin manifests.
 
@@ -33,7 +33,7 @@ Each plugin sets an explicit `version` field in its `plugin.json`, and **only** 
 - This is a **personal** Claude Code marketplace in a public repository. Keep all artifacts (skills, agents, commands, READMEs) generic and stack-neutral. No company or product names of a workplace, no internal hostnames, no internal URLs.
 - Skill / agent names use lowercase-kebab-case without organization prefixes.
 - Each plugin lives at `<group>/<plugin>/` with its own `.claude-plugin/plugin.json`.
-- Each plugin has an icon at `assets/icon.png` in its folder: a square PNG of 512 to 2048 px on each side, under 2 MB. `claude plugin validate` finds the file by this path. Do not set the `icon` field of `plugin.json`, because the claude.ai sync strips it and warns. `tests/test_claude_ai_sync.py` makes sure that the file is there and has this size. It also makes sure that `plugin.json` has no `icon` key. If the file is missing or is not a PNG or SVG, `claude plugin validate` reports `ICON_MISSING` or `ICON_INVALID` as a plugin directory warning. That warning does not fail a `--strict` run. The validator does not make sure that the size is right.
+- Each plugin has an icon at `assets/icon.png` in its folder: a square PNG of 512 to 2048 px on each side, under 2 MB. Do not set the `icon` field of `plugin.json`, because the claude.ai sync strips it. `tests/test_claude_ai_sync.py` tests both.
 - Register a new plugin in both catalogs and the matrix in `README.md`. Follow the [Codex packaging rules](docs/authoring.md#folder-structure). A Codex manifest mirrors the version of the Claude manifest.
 - If a behavior depends on a specific tool or runtime (for example .NET, PowerShell, or AWS), document the assumption explicitly inside the skill. Do not spread it across files.
 - A skill, an agent, or a command names the instructions file of a project in a form that does not depend on one agent tool: `AGENTS.md` first, `CLAUDE.md` second. A unit that reads the rules of a project reads each of `AGENTS.md`, `CLAUDE.md`, and `.claude/CLAUDE.md` that exists. The user file `~/.claude/CLAUDE.md` and the `.claude/` folder keep their names.

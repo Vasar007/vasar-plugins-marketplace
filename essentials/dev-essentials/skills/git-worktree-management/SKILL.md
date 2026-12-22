@@ -34,19 +34,14 @@ Pipeline mode skips the Workflow A Step 3 prompt in every mode.
 
 ### Pre-check: Gather required information
 
-**Never invent or guess branch names, task numbers, or descriptions.**
+**Never invent a task number or a task.**
 
 You need:
 
 - The full branch ref (for example `feature/tasks/1370383-foo`). It can include any prefix segment. Do not flatten it, and do not drop a segment.
 - A short description. You need it only in the interactive mode, for your approval prompt. The path comes only from the branch ref.
 
-If the user did not give the branch ref, stop and ask. In the interactive mode, also ask for the description:
-
-> To create a worktree I need:
->
-> 1. The full branch ref (for example `feature/tasks/1370383-add-feature`)
-> 2. A short description of the task (only for the approval prompt)
+If the user did not give the branch ref, build it from the task and the branch naming of the repository, and say it. Ask for the ref in these cases: the request names no task, the repository shows no clear naming, or the built name already exists as a local or remote branch.
 
 ### Step 1: Get repository root
 
@@ -235,7 +230,9 @@ python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" remove <branch-ref> --apply
 
 The worktree path is the full branch ref. If long paths cause this error often, suggest shorter branch names to the user. Never shorten the path or the ref yourself (Workflow A).
 
-Tell the user which step fixed the error. Do not force a removal past a real refusal for uncommitted changes.
+Tell the user which step fixed the error.
+
+**A refusal of the script is final.** Report each `REFUSED` line. Never run or offer `git worktree remove --force`, or a deletion by hand, as the way around it.
 
 ---
 
@@ -334,12 +331,12 @@ Then work in the recreated worktree. Do not work from the main worktree through 
 
 **Cannot remove main worktree:** The main repo worktree cannot be removed with this skill. Only secondary worktrees under `.claude/worktrees/` can be removed.
 
-**Uncommitted changes in worktree:** The script refuses the removal, and a `CHANGED` line names each change. Ask the user to commit or stash first. In the full mode, keep that worktree, and name it in the final report. Do not suggest `--force` removal without an explicit warning that uncommitted changes will be lost.
+**Uncommitted changes in worktree:** The script refuses the removal, and a `CHANGED` line names each change. Ask the user to commit or stash first. In the full mode, keep that worktree, and name it in the final report. If the user wants to lose the changes, the user discards them first, and the script runs again.
 
 **Hidden changes in worktree:** The script prints a `HIDDEN` line for each tracked file that has the flag skip-worktree or assume-unchanged. Git does not report a change of such a file. The removal deletes the change. Ask the user to look at each file, to save the change, and to clear the flag. In the full mode, keep that worktree, and name it in the final report.
 
 **Commits that no branch, tag, or remote branch holds:** The script refuses a worktree with a detached HEAD that has commits of its own. No branch, tag, or remote branch holds them. The removal loses them. Ask the user to keep them with the `git branch` command of the `REFUSED` line. In the full mode, keep that worktree, and name it in the final report.
 
-**Another repository inside the worktree:** The script refuses a worktree that holds another worktree or git repository. It looks in each ignored folder, such as a folder of drafts. It looks for a `.git` entry, a bare repository, or the git folder of `--separate-git-dir`. A `REFUSED` line names each such folder. The script also refuses an ignored folder that it cannot read. Tell the user the path of the folder. It can hold work that has no other copy. Ask the user to look at it and to move it out first. In the full mode, keep the outer worktree, and name the folder in the final report.
+**Another repository inside the worktree:** The script refuses a worktree that holds another worktree or git repository. It looks in each folder, tracked or ignored. It looks for a `.git` entry, a bare repository, or the git folder of `--separate-git-dir`. A `REFUSED` line names each such folder. The script also refuses a worktree with a folder that it cannot read. Tell the user the path of the folder. It can hold work that has no other copy. Ask the user to look at it and to move it out first. In the full mode, keep the outer worktree, and name the folder in the final report.
 
 **Permission denied on removal:** On Windows, this is usually not an IDE file lock. Work through the ordered diagnosis in Workflow C Step 3. Do not report an IDE lock and stop. Never blind force-remove.

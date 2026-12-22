@@ -9,6 +9,7 @@ Use `BaseEqualityMemberTests<T>` for **all** domain models implementing `IEquata
 - Optional Overrides (Mutators)
 - Complete Example (Simple record: all fields affect equality)
 - Complete Example (Complex model: some fields are excluded from equality)
+- ToString Test
 - Key Points
 
 The test class of a model that implements these interfaces must inherit from `BaseEqualityMemberTests<T>`. Do not inherit from `BaseTest` or `BaseMockTest` for such models.
@@ -94,7 +95,7 @@ public sealed class StoreShipmentsTests : BaseEqualityMemberTests<StoreShipments
     }
 
     [Test]
-    public void Constructor_SetsPropertiesCorrectly()
+    public void Constructor_WithValidArguments_SetsProperties()
     {
         // Arrange.
         var outboundShipmentId = GenerateShipmentId();
@@ -118,24 +119,6 @@ public sealed class StoreShipmentsTests : BaseEqualityMemberTests<StoreShipments
         shipments.ReplacementShipmentId.Should().Be(replacementShipmentId);
         shipments.ExchangeShipmentId.Should().Be(exchangeShipmentId);
         shipments.StoreId.Should().Be(storeId);
-    }
-
-    [Test]
-    public void ToString_ShouldReturnStringContainingAllProperties()
-    {
-        // Arrange.
-        var shipments = CreateUniqueValue();
-
-        // Act.
-        var stringRepresentation = shipments.ToString();
-
-        // Assert.
-        stringRepresentation.Should().NotBeNullOrEmpty();
-        stringRepresentation.Should().Contain(nameof(StoreShipments));
-        stringRepresentation.Should().Contain(nameof(StoreShipments.OutboundShipmentId));
-        stringRepresentation.Should().Contain(shipments.OutboundShipmentId.ToString());
-        stringRepresentation.Should().Contain(nameof(StoreShipments.ReturnShipmentId));
-        stringRepresentation.Should().Contain(shipments.ReturnShipmentId.ToString());
     }
 
     // --- BaseEqualityMemberTests overrides ---
@@ -193,6 +176,8 @@ Override `GetValueMutatorsForEquality()` **only** for a model with fields that d
 
 using MyApp.Domain.Sales.Customers;
 using MyApp.Tests.Common.Helpers.Generators.Sales.Customers;
+using MyApp.Tests.Common.Helpers.Generators.Sales.Regions;
+using MyApp.Tests.Common.Helpers.Generators.Stores;
 using MyApp.Testing.Basic.Equality;
 
 namespace MyApp.Domain.Tests.Sales.Customers;
@@ -203,44 +188,19 @@ public sealed class CustomerTests : BaseEqualityMemberTests<Customer>
 {
     private readonly CustomerGenerator _customerGenerator;
     private readonly StoreGenerator _storeGenerator;
-    private readonly OrganizationGenerator _organizationGenerator;
     private readonly SalesRegionGenerator _salesRegionGenerator;
 
     public CustomerTests()
     {
         _customerGenerator = new CustomerGenerator();
         _storeGenerator = new StoreGenerator();
-        _organizationGenerator = new OrganizationGenerator();
         _salesRegionGenerator = new SalesRegionGenerator();
-    }
-
-    // --- BaseEqualityMemberTests overrides ---
-
-    protected override Customer CreateUniqueValue()
-    {
-        return _customerGenerator.GenerateCustomer();
-    }
-
-    protected override IEnumerable<Func<Customer, Customer>> GetValueMutatorsForInequality()
-    {
-        // Fields that AFFECT equality — changing them makes instances unequal
-        yield return x => x with { CustomerId = GenerateCustomerId() };
-        yield return x => x with { SalesRegionId = _salesRegionGenerator.GenerateSalesRegionId() };
-        yield return x => x with { CreatedTime = x.CreatedTime.AddDays(1) };
-    }
-
-    protected override IEnumerable<Func<Customer, Customer>> GetValueMutatorsForEquality()
-    {
-        // Fields that DO NOT affect equality — changing them keeps instances equal
-        yield return x => CreateCustomer(x.CustomerId, GenerateCustomerName(), x.SalesRegionId, x.Status, x.CustomerStore, x.Organizations, x.CreatedTime, x.LoyaltyProgram);
-        yield return x => CreateCustomer(x.CustomerId, x.CustomerName, x.SalesRegionId, x.Status.SelectOtherUniqueEnumValue(), x.CustomerStore, x.Organizations, x.CreatedTime, x.LoyaltyProgram);
-        yield return x => CreateCustomer(x.CustomerId, x.CustomerName, x.SalesRegionId, x.Status, GenerateStore(), x.Organizations, x.CreatedTime, x.LoyaltyProgram);
     }
 
     // --- Additional tests beyond automatic equality tests ---
 
     [Test]
-    public void Constructor_Sets_Properties_Correctly()
+    public void Constructor_WithValidArguments_SetsProperties()
     {
         // Arrange.
         var customerId = GenerateCustomerId();
@@ -255,21 +215,27 @@ public sealed class CustomerTests : BaseEqualityMemberTests<Customer>
         customer.CustomerName.Should().Be(customerName);
     }
 
-    [Test]
-    public void ToString_ShouldReturnStringContainingAllProperties()
+    // --- BaseEqualityMemberTests overrides ---
+
+    protected override Customer CreateUniqueValue()
     {
-        // Arrange.
-        var customer = CreateUniqueValue();
+        return _customerGenerator.GenerateCustomer();
+    }
 
-        // Act.
-        var stringRepresentation = customer.ToString();
+    protected override IEnumerable<Func<Customer, Customer>> GetValueMutatorsForInequality()
+    {
+        // Fields that AFFECT equality — changing them makes instances unequal
+        yield return x => x with { CustomerId = GenerateCustomerId() };
+        yield return x => x with { SalesRegionId = GenerateSalesRegionId() };
+        yield return x => x with { CreatedTime = x.CreatedTime.AddDays(1) };
+    }
 
-        // Assert.
-        stringRepresentation.Should().NotBeNullOrEmpty();
-        stringRepresentation.Should().Contain(nameof(Customer));
-        stringRepresentation.Should().Contain(nameof(Customer.CustomerId));
-        stringRepresentation.Should().Contain(customer.CustomerId.ToString());
-        // ... check all properties
+    protected override IEnumerable<Func<Customer, Customer>> GetValueMutatorsForEquality()
+    {
+        // Fields that DO NOT affect equality — changing them keeps instances equal
+        yield return x => CreateCustomer(x.CustomerId, GenerateCustomerName(), x.SalesRegionId, x.Status, x.CustomerStore, x.Organizations, x.CreatedTime, x.LoyaltyProgram);
+        yield return x => CreateCustomer(x.CustomerId, x.CustomerName, x.SalesRegionId, x.Status.SelectOtherUniqueEnumValue(), x.CustomerStore, x.Organizations, x.CreatedTime, x.LoyaltyProgram);
+        yield return x => CreateCustomer(x.CustomerId, x.CustomerName, x.SalesRegionId, x.Status, GenerateStore(), x.Organizations, x.CreatedTime, x.LoyaltyProgram);
     }
 
     private CustomerId GenerateCustomerId()
@@ -280,6 +246,11 @@ public sealed class CustomerTests : BaseEqualityMemberTests<Customer>
     private CustomerName GenerateCustomerName()
     {
         return _customerGenerator.GenerateCustomerName();
+    }
+
+    private SalesRegionId GenerateSalesRegionId()
+    {
+        return _salesRegionGenerator.GenerateSalesRegionId();
     }
 
     private Store GenerateStore()
@@ -311,6 +282,26 @@ public sealed class CustomerTests : BaseEqualityMemberTests<Customer>
 }
 ```
 
+## ToString Test
+
+If the string form of the model is a behavior, write a `ToString` test. Else write none. Examples of a behavior are a hidden secret and a format that another system reads. This example is for a model that hides a password:
+
+```csharp
+[Test]
+public void ToString_WithPassword_HidesPassword()
+{
+    // Arrange.
+    var credentials = GenerateUserCredentials();
+
+    // Act.
+    var stringRepresentation = credentials.ToString();
+
+    // Assert.
+    stringRepresentation.Should().NotContain(credentials.Password);
+    stringRepresentation.Should().Contain(Constants.DefaultErasedPlaceholder);
+}
+```
+
 ## Key Points
 
 1. **Inheritance**: a test for a model that implements `IEquatable<T>` and `IEqualityOperators` must use `BaseEqualityMemberTests<T>`
@@ -323,7 +314,7 @@ public sealed class CustomerTests : BaseEqualityMemberTests<Customer>
 
 5. **Mutators for equality**: override `GetValueMutatorsForEquality()` **only** for a model with fields that equality excludes, for example a mutable `Name` or `Status`. If all fields take part in equality, do not override it
 
-6. **Additional tests**: add `ToString` and method behavior tests as test methods next to the automatic equality tests. Add a constructor test for a hand-written constructor, because it can swap two values of one type. A positional record needs no such test (see [Useful Tests](../SKILL.md#useful-tests))
+6. **Additional tests**: add method behavior tests as test methods next to the automatic equality tests. For `ToString`, see [ToString Test](#tostring-test). Add a constructor test for a hand-written constructor, because it can swap two values of one type. A positional record needs no such test (see [Useful Tests](../SKILL.md#useful-tests))
 
 7. **Private helpers**: make all generator and factory calls through private methods, with the same rules as in [SKILL.md](../SKILL.md)
 

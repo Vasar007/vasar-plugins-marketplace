@@ -70,6 +70,8 @@ Use the mapping library of the project (for example, Riok.Mapperly with `[Mapper
 | DELETE (async) | 202 Accepted | 404 Not Found                 |
 | Any error      | -            | 503 via `ServerException(ex)` |
 
+For a `NotFoundException`, `ServerException(ex)` returns 404 and not 503.
+
 ## OpenAPI Linting
 
 The OpenAPI linter (for example, Spectral with `.spectral.yaml` in the Spec folder) lints the API spec in CI.

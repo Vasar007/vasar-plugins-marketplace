@@ -45,10 +45,14 @@ public sealed class EmbedLineItemsInOrderSummaryMigrationTests<TTestDbContextFac
     where TTestDbContextFactory : ITestDbContextFactory, new()
 {
     private readonly TTestDbContextFactory _testDbContextFactory;
+    private readonly SessionGenerator _sessionGenerator;
+    private readonly OrderLegacyGenerator _orderLegacyGenerator;
 
     public EmbedLineItemsInOrderSummaryMigrationTests()
     {
         _testDbContextFactory = new TTestDbContextFactory();
+        _sessionGenerator = new SessionGenerator();
+        _orderLegacyGenerator = new OrderLegacyGenerator();
     }
 
     // Tests...
@@ -122,7 +126,7 @@ Test that the migration completes without errors on an empty database:
 
 ```csharp
 [Test]
-public async Task ExecuteAsync_ShouldComplete_WhenDatabaseIsEmpty()
+public async Task ExecuteAsync_WhenDatabaseIsEmpty_Completes()
 {
     // Arrange.
     await using var serviceProvider = SetupServiceProvider();
@@ -148,7 +152,7 @@ Verify migration successfully transforms records:
 
 ```csharp
 [Test]
-public async Task ExecuteAsync_ShouldMigratePlacedOnlyRecord()
+public async Task ExecuteAsync_WithPlacedRecordOnly_MigratesRecord()
 {
     // Arrange.
     await using var serviceProvider = SetupServiceProvider();
@@ -158,7 +162,7 @@ public async Task ExecuteAsync_ShouldMigratePlacedOnlyRecord()
 
     var sessionRepository = TestSessionRepository.CreateFromScope(scope);
 
-    var session = await sessionRepository.AddSessionAsync(CreateSession());
+    var session = await sessionRepository.AddSessionAsync(GenerateSession());
     await sessionRepository.SaveChangesAsync();
 
     var placedResult = GenerateOrderPlacedResult();
@@ -195,7 +199,7 @@ Test migration with multiple related records:
 
 ```csharp
 [Test]
-public async Task ExecuteAsync_ShouldMigratePlacedAndPaidRecords()
+public async Task ExecuteAsync_WithPlacedAndPaidRecords_MigratesBoth()
 {
     // Arrange.
     await using var serviceProvider = SetupServiceProvider();
@@ -205,7 +209,7 @@ public async Task ExecuteAsync_ShouldMigratePlacedAndPaidRecords()
 
     var sessionRepository = TestSessionRepository.CreateFromScope(scope);
 
-    var session = await sessionRepository.AddSessionAsync(CreateSession());
+    var session = await sessionRepository.AddSessionAsync(GenerateSession());
     await sessionRepository.SaveChangesAsync();
 
     var placedResult = GenerateOrderPlacedResult();
@@ -254,7 +258,7 @@ Verify running twice produces same result:
 
 ```csharp
 [Test]
-public async Task ExecuteAsync_ShouldBeIdempotent()
+public async Task ExecuteAsync_OnSecondRun_ChangesNothing()
 {
     // Arrange.
     await using var serviceProvider = SetupServiceProvider();
@@ -264,7 +268,7 @@ public async Task ExecuteAsync_ShouldBeIdempotent()
 
     var sessionRepository = TestSessionRepository.CreateFromScope(scope);
 
-    var session = await sessionRepository.AddSessionAsync(CreateSession());
+    var session = await sessionRepository.AddSessionAsync(GenerateSession());
     await sessionRepository.SaveChangesAsync();
 
     var placedResult = GenerateOrderPlacedResult();
@@ -298,7 +302,7 @@ Verify migration skips records with missing required data:
 
 ```csharp
 [Test]
-public async Task ExecuteAsync_ShouldSkipRecord_WhenPlacedRecordIsMissing()
+public async Task ExecuteAsync_WhenPlacedRecordIsMissing_SkipsRecord()
 {
     // Arrange.
     await using var serviceProvider = SetupServiceProvider();
@@ -308,7 +312,7 @@ public async Task ExecuteAsync_ShouldSkipRecord_WhenPlacedRecordIsMissing()
 
     var sessionRepository = TestSessionRepository.CreateFromScope(scope);
 
-    var session = await sessionRepository.AddSessionAsync(CreateSession());
+    var session = await sessionRepository.AddSessionAsync(GenerateSession());
     await sessionRepository.SaveChangesAsync();
 
     // Only Paid record, no Placed record.
@@ -340,7 +344,7 @@ Verify migration handles invalid JSON gracefully:
 
 ```csharp
 [Test]
-public async Task ExecuteAsync_ShouldSkipRecord_WhenPlacedResultJsonIsInvalid()
+public async Task ExecuteAsync_WhenPlacedResultJsonIsInvalid_SkipsRecord()
 {
     // Arrange.
     await using var serviceProvider = SetupServiceProvider();
@@ -350,7 +354,7 @@ public async Task ExecuteAsync_ShouldSkipRecord_WhenPlacedResultJsonIsInvalid()
 
     var sessionRepository = TestSessionRepository.CreateFromScope(scope);
 
-    var session = await sessionRepository.AddSessionAsync(CreateSession());
+    var session = await sessionRepository.AddSessionAsync(GenerateSession());
     await sessionRepository.SaveChangesAsync();
 
     var legacyRecord = CreateLegacyPlacedRecordWithRawResult(session.Id, "{ invalid json }");
@@ -379,7 +383,7 @@ Test batch processing across multiple sessions:
 
 ```csharp
 [Test]
-public async Task ExecuteAsync_ShouldMigrateMultipleSessions()
+public async Task ExecuteAsync_WithMultipleSessions_MigratesEachSession()
 {
     // Arrange.
     await using var serviceProvider = SetupServiceProvider();
@@ -389,9 +393,9 @@ public async Task ExecuteAsync_ShouldMigrateMultipleSessions()
 
     var sessionRepository = TestSessionRepository.CreateFromScope(scope);
 
-    var session1 = await sessionRepository.AddSessionAsync(CreateSession());
-    var session2 = await sessionRepository.AddSessionAsync(CreateSession());
-    var session3 = await sessionRepository.AddSessionAsync(CreateSession());
+    var session1 = await sessionRepository.AddSessionAsync(GenerateSession());
+    var session2 = await sessionRepository.AddSessionAsync(GenerateSession());
+    var session3 = await sessionRepository.AddSessionAsync(GenerateSession());
     await sessionRepository.SaveChangesAsync();
 
     var placedResult1 = GenerateOrderPlacedResult();
@@ -424,11 +428,11 @@ public async Task ExecuteAsync_ShouldMigrateMultipleSessions()
 
 ### Loading Production Data from JSON
 
-Test migration against real production data exported from database:
+Test migration against real production data exported from database. The file goes into the repository, so it must hold no secrets and no personal data (see [handle-sensitive-data](../../handle-sensitive-data/SKILL.md)).
 
 ```csharp
 [Test]
-public async Task ExecuteAsync_ShouldMigrateRealProductionData()
+public async Task ExecuteAsync_WithProductionData_MigratesAllRecords()
 {
     // Arrange & Act.
     var result = await RunMigrationWithProductionDataAsync(
@@ -508,7 +512,7 @@ private async Task<ProductionMigrationResult> RunMigrationWithProductionDataAsyn
     var sessionIdMap = new Dictionary<Guid, SessionId>();
     foreach (var group in sessionGroups)
     {
-        var session = await sessionRepository.AddSessionAsync(CreateSession());
+        var session = await sessionRepository.AddSessionAsync(GenerateSession());
         sessionIdMap[group.Key] = session.Id;
     }
     await sessionRepository.SaveChangesAsync();
@@ -556,7 +560,7 @@ private sealed record ProductionMigrationResult(
 ### Session Creation
 
 ```csharp
-private Session CreateSession()
+private Session GenerateSession()
 {
     return _sessionGenerator.GenerateSessionPartially(
         type: SessionType.OrderImport,
@@ -582,49 +586,28 @@ private OrderPaidLegacyResult GenerateOrderPaidResult(Int32 lineItemCount)
 
 ### Legacy Record Creation
 
+The generator builds the entity, gives it a random `Id`, and serializes the result to JSON:
+
 ```csharp
 private OrderEventLegacyEntity CreateLegacyPlacedRecord(
     SessionId sessionId,
     OrderPlacedLegacyResult placedResult)
 {
-    return new OrderEventLegacyEntity
-    {
-        Id = GenerateOrderEventId().Value,
-        SessionId = sessionId.Value,
-        ResultType = OrderEventTypeLegacyEntity.Placed,
-        Result = SerializeToJsonString(placedResult).Value,
-    };
+    return _orderLegacyGenerator.CreateLegacyPlacedRecord(sessionId, placedResult);
 }
 
 private OrderEventLegacyEntity CreateLegacyPlacedRecordWithRawResult(
     SessionId sessionId,
     String rawResult)
 {
-    return new OrderEventLegacyEntity
-    {
-        Id = GenerateOrderEventId().Value,
-        SessionId = sessionId.Value,
-        ResultType = OrderEventTypeLegacyEntity.Placed,
-        Result = rawResult,
-    };
+    return _orderLegacyGenerator.CreateLegacyPlacedRecordWithRawResult(sessionId, rawResult);
 }
 
 private OrderEventLegacyEntity CreateLegacyPaidRecord(
     SessionId sessionId,
     OrderPaidLegacyResult paidResult)
 {
-    return new OrderEventLegacyEntity
-    {
-        Id = GenerateOrderEventId().Value,
-        SessionId = sessionId.Value,
-        ResultType = OrderEventTypeLegacyEntity.Paid,
-        Result = SerializeToJsonString(paidResult).Value,
-    };
-}
-
-private static JsonString SerializeToJsonString<TValue>(TValue? value)
-{
-    return JsonString.Serialize(value);
+    return _orderLegacyGenerator.CreateLegacyPaidRecord(sessionId, paidResult);
 }
 ```
 

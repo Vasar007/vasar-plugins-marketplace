@@ -5,15 +5,7 @@ argument-hint: <issue reference or task description> [--base=<branch>] [--worktr
 
 # Implement Task (context sweep → full cycle → simplify commit)
 
-## Division of labor in this command family
-
-- `dev-essentials:implement` runs the tasks of an existing plan file, with no research and no review loop.
-- `dev-essentials:research-implement-review-report` (RIRR) works one task: research, a plan, the implementation, a review loop, and a report.
-- `dev-essentials:implement-task` wraps RIRR for one task. It adds a sweep of extra context first and a `/simplify` commit at the end.
-- `dev-essentials:implement-batch` works N related tasks in one branch: one squashed commit for each task, then one final review across the tasks.
-- `dev-essentials:feature-pipeline` runs one task end-to-end in an isolated git worktree. The task is a tracked task of the task provider (for example, GitHub Issues or Jira), or a plain request. Subagents run its stages from the requirements to the reviews, the session pushes and opens the PR, and it has its own approval gates.
-
-This command owns only the order of the phases, the worktree, the context sweep (Phase 2), and the `/simplify` commit (Phase 4). It also owns the finish steps (Phase 6). Do not reimplement RIRR, `/simplify`, or `dev-essentials:git-worktree-management`.
+This command owns only the order of the phases, the worktree, the context sweep (Phase 2), and the `/simplify` commit (Phase 4). It also owns the finish steps (Phase 6). Do not reimplement `dev-essentials:research-implement-review-report` (RIRR), `/simplify`, or `dev-essentials:git-worktree-management`.
 
 The configured branch prefix is `${user_config.branch_prefix}`. If the value still shows as a `${...}` placeholder, no value is saved, and the configured branch prefix is empty. The notes folder is the folder that `${CLAUDE_PLUGIN_ROOT}/references/notes-root.md` gives. Read that file before the first read or write in the notes folder.
 
@@ -30,8 +22,8 @@ The configured branch prefix is `${user_config.branch_prefix}`. If the value sti
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `--base=<branch>` | from context, else ask | Use the base that this flag or the prose of $ARGUMENTS names (for example "... from release/2.0"). If neither names a base and `git ls-remote --heads origin` lists exactly one branch, use that branch, and say so. Else use the **AskUserQuestion** tool to ask. If the remote has more than one branch, never assume `main`, `master`, or `develop`. |
-| `--worktree=<branch-ref>` | ask or derive | Use the ref that this flag or the prose of $ARGUMENTS names, verbatim. Else build it with the branch-name table in Phase 0 of RIRR. Take `<prefix>` from the first of these that gives one: a branch-naming rule in `AGENTS.md` or `CLAUDE.md` of the repo, the configured branch prefix, a branch-naming rule in the `CLAUDE.md` of the user. If none gives a prefix, **ask once**. With `--no-worktree`, the ref names only the branch that Phase 1 creates, so resolve it only then. |
+| `--base=<branch>` | from context | Use the base that this flag or the prose of $ARGUMENTS names (for example "... from release/2.0"). Else use the base branch that the instructions files of the repo name. If they name none, use the default branch of `origin` (`git ls-remote --symref origin HEAD`). Say which one you use. If neither exists, ask. |
+| `--worktree=<branch-ref>` | derive | Use the ref that this flag or the prose of $ARGUMENTS names, verbatim. Else build it with the branch-name table in Phase 0 of RIRR. Take `<prefix>` from the first of these that gives one: a branch-naming rule in `AGENTS.md` or `CLAUDE.md` of the repo, the configured branch prefix, a branch-naming rule in the `CLAUDE.md` of the user. If none gives a prefix, use the form of the recent branches on `origin`, else no prefix, and say so. With `--no-worktree`, the ref names only the branch that Phase 1 creates, so resolve it only then. |
 | `--no-worktree` | off | Make no worktree, and work on the current branch in the current folder. Phase 1 says what the run does on the default branch, the base branch, or a detached HEAD. |
 | `--refs=<url\|id\|text>` | none | Extra context, repeatable, added to the references in the prose. A value is **a URL or an ID** (a PR, an issue, a document, or a wiki page). Or it is **plain free text** with nothing to fetch. The way that a value reads decides its kind, not a tag. Read-only (see Phase 2). |
 | `--commit-mode=<per-phase\|single>` | `single` | Passed verbatim to the `--commit-mode` of RIRR. RIRR defaults to `per-phase`. This command defaults to `single`, because the goal is one task commit plus one simplify commit. Both modes work (see Phase 4). |
@@ -86,7 +78,7 @@ A request to finish an earlier run of this command goes straight to Phase 6, as 
 1. Take these items from $ARGUMENTS verbatim: the task, the base branch, the worktree branch ref, every context item (from `--refs` and from the prose), and each scope guard of the user. Sort the context items as the `--refs` row says. Pass all of it verbatim into every brief.
 2. Resolve `--base` and `--worktree` as the Options table says.
 3. Before any work, echo one short block: the task, the base branch, the worktree branch ref or `--no-worktree`, the context list, the commit mode, and whether the simplify pass runs.
-4. If a material fact is missing or unclear, ask with the **AskUserQuestion** tool before any work. Examples: the task, the branch, the worktree name, which of two readings applies, or whether a link is context or the thing to change. If nothing is unclear, start without a round of approval.
+4. If the task is unclear, ask before any work. Examples are two readings with different results, or a link that can be context or the thing to change. Else start without a round of approval.
 
 ### Phase 1 — Worktree setup
 
@@ -138,8 +130,8 @@ Skip this phase only with `--no-simplify`. `/simplify` is an external skill that
 1. Dispatch one subagent that runs `Skill(skill: "simplify")` (or `/simplify`) exactly once on `<RUN_BASE_SHA>..HEAD` in the worktree, and then does steps 2 to 4. Name the range in the call, because the skill defaults to "the changed code" and this run is already committed. One pass, not a loop.
 2. Tell the skill to look for complexity that this run added. Examples: a guard that no failure needs, an abstraction with one caller, logic that a helper already covers, useless indirection, or code at the wrong altitude.
 3. Scope: a simpler diff with the same behavior. Out of scope: code that this run did not change, and a change of behavior or of a public contract. Also out of scope: a deleted or weaker test, and a swallowed error path. If a cleanup needs one of these, stop that cleanup. Put the question in your report, so that the caller asks the user (`dev-essentials:engineering-discipline` Rule 2). In the full mode, keep the code and list the skipped cleanup in the report.
-4. Build and test again. A test that the cleanup breaks is a regression of this session (Rule 1 of the same skill). For .NET, follow `dev-essentials:dotnet-build-test`.
-5. When the subagent reports, read the verbatim result lines of its build and test run. Then run the build and the tests one time in the worktree, as item 1 of the section `Trust but verify` in `dev-essentials:subagent-orchestration` says. If the result differs from the report, or the run is red, resume the subagent with the error lines. Do not commit before the run is green.
+4. Build, and run the tests that cover the changed files. A test that the cleanup breaks is a regression of this session (Rule 1 of the same skill). For .NET, follow `dev-essentials:dotnet-build-test`.
+5. When the subagent reports, read the verbatim result lines of its build and test run. Then run the build and all tests one time in the worktree, as item 1 of the section `Trust but verify` in `dev-essentials:subagent-orchestration` says. If the run is red, resume the subagent with the error lines. Do not commit before the run is green.
 6. Commit the cleanup as **a separate commit on top**. Stage explicit paths only (Rule 4 of `dev-essentials:git-sync`).
 
    ```bash

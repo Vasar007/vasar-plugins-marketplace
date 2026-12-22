@@ -1,7 +1,7 @@
 ---
 name: create-html-artifact
 description: "Use this skill before you create or update a standalone HTML file for local use. This includes fixes to offline guides, forms and timelines. Examples include plans, PR reviews, reports, dashboards and mockups. It also maps code flow, states and error routes in HTML or text. Skip app templates and hosted pages."
-when_to_use: "Use it for 'HTML artifact', 'HTML report', 'render as HTML' or 'make this easier to review'. Code map examples are 'map the code flow' and 'draw the states and the routes'. Also use it for 'map of the states' or 'where each error goes'."
+when_to_use: "Use it for 'HTML artifact', 'HTML report', 'render as HTML' or 'make this easier to review'. For a code map: 'map the code flow' or 'draw the states and the routes'."
 ---
 
 # Create HTML Artifact

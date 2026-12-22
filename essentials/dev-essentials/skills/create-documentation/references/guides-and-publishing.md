@@ -2,18 +2,6 @@
 
 The section "Guide Drafts and Publishing" of `SKILL.md` points here. A guide is concise documentation outside the `Docs/` layout of the project, for example a how-to guide.
 
-## Documentation Style
-
-Follow this style:
-
-- **Structure**: Use H1 for the main title, H2 for sections, H3 for subsections.
-- **Introduction**: Start with a brief overview explaining the topic.
-- **Lists**: Numbered lists for steps/procedures, bullet points for features/options.
-- **Code blocks**: Use appropriate language tags, for example `shell`, `json`, or `yaml`.
-- **Tables**: For structured data comparisons.
-- **Examples**: Include practical, real-world examples.
-- **Warnings**: Use a blockquote for an important warning or note.
-
 ## Workflow
 
 ### 1. Creating Documentation
@@ -22,7 +10,7 @@ When the user requests a guide on a topic:
 
 1. Create a Markdown file in `Docs/` of the notes folder. If the repository uses a different drafts folder, for example `docs/drafts/`, use that folder instead. The notes folder is the folder that `references/notes-root.md` at the root of this plugin gives. From the base folder of this skill, its path is `../../references/notes-root.md`.
 2. Use kebab-case for the filename: `topic-name.md`.
-3. Write the content in the style of "Documentation Style" above.
+3. Write the content. Put an important warning in a blockquote.
 
 ### 2. Editing Documentation
 
@@ -40,7 +28,7 @@ Get these values from the user. If a required value is missing, stop and ask for
 
 Before publishing:
 
-1. Make sure that the heading levels follow "Documentation Style".
+1. Make sure that the page has one H1 and no skipped heading level.
 2. Find the MCP servers of the session, and pick the server that matches the target platform. Examples are a Confluence server, for the cloud or for a self-hosted site, and any other documentation server that the user configured.
 3. **Inspect the tool schema of the chosen server** before the call. Parameter names differ between servers, so do not assume them. For Confluence cloud, the create-page tool typically expects `cloudId`, `spaceId`, `title`, `parentId`, `status`, `contentFormat`, and `content`. The local server uses `spaceKey` and `parentPageId`. Treat an ID that the user mentioned as a value from the user. This also holds for an example ID in a configuration, such as a `cloudId` or a `spaceId`. Do not hardcode it.
 4. For an existing page, read the current revision. Prepare the smallest edit that the server supports. If a preview is available, inspect it. If it differs from the intended edit, stop.
@@ -65,44 +53,6 @@ Never claim a publish that did not happen. If the tool call cannot happen, say s
 1. **Never publish without an explicit "publish".**
 2. **Use Markdown format** for both the local and the published versions, unless the tool schema of the chosen server asks for another format.
 3. **Never hardcode platform-specific IDs** (cloudId, spaceId, parentId). Get them from the user or from the tool schema of the MCP server at call time.
-
-## Example Documentation Structure
-
-````markdown
-# [Topic Title]
-
-Brief introduction explaining what this is and why it matters.
-
-## Overview
-
-High-level explanation of the concept or process.
-
-## [Main Section 1]
-
-Detailed information with context.
-
-### [Subsection 1.1]
-
-Specific details or steps.
-
-```language
-code example
-```
-
-## [Main Section 2]
-
-Next major topic with examples.
-
-| Column 1 | Column 2 |
-|----------|----------|
-| Data     | Data     |
-
-## Best Practices
-
-- Key recommendation 1
-- Key recommendation 2
-- Key recommendation 3
-````
 
 ## Response Style
 

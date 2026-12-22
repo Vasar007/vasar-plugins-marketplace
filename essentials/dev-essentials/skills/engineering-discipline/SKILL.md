@@ -6,167 +6,93 @@ when_to_use: "Load it first in any task that can change code, even a quick bug f
 
 # Engineering Discipline
 
-Apply these rules all session. They are not a list for the end of the task.
+Apply these rules all session.
 
 ## Rule 1 — Own every red signal in your session
 
-A red signal is a failure from an automated tool: a failing test, a spec validator, a linter (for example, markdownlint), a compile error, or a warning treated as an error. If you see a red signal, it is yours to fix at once.
+A red signal is a failing test, a compile error, or a failure of a linter or a validator. If you see one, fix it. "It failed before my change" is no reason to skip it. Do not search the history for its author. You can run an older commit to find the cause, but never to excuse the failure.
 
-Do not say "pre-existing failure", "not caused by my change", "already failing before I touched this", or anything with the same meaning. Do not look in `git log` to find out whether the failure predates your work. Work in the area makes the failure yours. This also holds for a failure across the whole codebase, for example a format issue that many specs share. "Everyone has it" is not a reason to skip it.
+If the fix is out of scope, for example in unrelated code, tell the user and ask before you go on. If a test fails against your new code, look for the defect in the code or the design. Do not relax the assertion.
 
-Why: a deferred red signal starts the next session broken too. Over time, the team accepts a build that is always red.
+## Rule 2 — No critical decision alone in spec-first or plan-first work
 
-How to apply:
+These decisions are critical:
 
-- If a test or a tool fails, investigate and fix it. Do not look for the author of the failure first.
-- If a fix is out of scope, tell the user and ask before you move on. Examples: the fix touches unrelated code, or it needs a new design discussion. Never skip it silently.
-- One named exception to the history rule above: Phase 6 of `dev-essentials:review-loop` runs a failing build or test again. It runs it on the commit before the fixes of its cycle. The result only picks the next step of the loop: one more fix, or a stop with a report to the user. It never excuses the failure.
-- If tests fail against your new code, a relaxed assertion is almost never the fix. Investigate the design gap before you touch the test (see also Rule 2).
-
-## Rule 2 — No unilateral critical decisions in spec-first / plan-first work
-
-Inside a spec-first or plan-first workflow, you must not make a critical decision that the artifact does not already cover. Examples of such workflows: spec frameworks, design docs, task plans, RFCs, ADRs, and feature-pipeline. Critical decisions include at least these:
-
-- A change to a public signature (method, interface, or controller endpoint shape)
-- A new DI dependency or a new persistence concern
-- A choice between alternatives for layering, a library, or an option
+- A change to a public signature
+- A new dependency or a new persistence concern
+- A choice of a layer, a library, or a design that the plan leaves open and that is hard to undo
 - A move of a type across architectural layers
-- A weaker test assertion that makes broken code pass
+- A weaker test assertion
 
-If the artifact does not authorize the decision, stop. Cite where the decision lives, or pause and ask the user. If the choice is real, also propose an amendment to the artifact in the same session.
+If the spec, the plan, the code, or a documented convention settles the decision, cite it and go on. Else stop, and ask the user. Ask also about two readings of the task with different results. For any other choice, take a sensible default and go on.
 
-A refactor merged two public endpoints. A null default in one path and tests that accepted null hid a bug that breaks production. Never weaken a test or invent a default to get a green result. Report the gap instead.
+In the full mode, choose the option that follows the plan and the existing code. If neither one supports an option, choose the smallest change that keeps the current behavior. List each such decision in the final report. Never weaken a test assertion to make code pass, in any mode.
 
-How to apply:
+## Rule 3 — No pipeline-internal artifacts in shipped text
 
-- An A-or-B decision that nothing in front of you names is the trigger. Stop, write the question, and ask.
-- A workflow that approves its own plan by default does not change this rule. If the auto-approved plan grounds a critical decision in the task, the code, or the documentation, the plan covers it. Else the decision stays a question for the user. One exception: the user runs the workflow in the full mode. Then choose the option that follows the plan and the existing code. If neither one supports an option, choose the smallest change that keeps the current behavior. Never weaken a test assertion to make code pass. List each such decision in the final report for the user to review.
-- "Implicit by convention" is not a citation. If a convention drives the decision, point to the file or the skill that documents the convention. If you cannot, treat the decision as undocumented and ask.
+These rules hold for code, tests, docs, and commit messages. They also hold for the text of a pull request, and for each comment or reply on GitHub or in a tracker. Such a text never names:
 
-## Rule 3 — No pipeline-internal artifacts in shipped code, docs, or commit messages
+- Paths in the notes folder (`${CLAUDE_PLUGIN_ROOT}/references/notes-root.md`) or in the artifacts folder of a pipeline
+- Files such as `requirements.md`, `spec.md`, `test-plan.md`, `review.md`, or `pipeline-state.json`
+- Section anchors such as `§7d` or `Q5`, and stage names such as `Stage 3`
 
-Production source files, shipped tests, shipped docs, commit messages, PR titles, and PR descriptions must not reference any pipeline-internal artifact. Shipped docs are, for example, `Docs/`, or the specs of a spec framework. The pipeline-internal artifacts are:
+Describe the behavior itself. For the reason, link to an issue or a task ID. Put this rule into the brief of each subagent that writes shipped text.
 
-- Paths in the notes folder (`${CLAUDE_PLUGIN_ROOT}/references/notes-root.md`) or in the artifacts folder of a pipeline, for example `tasks/<id>/...`
-- Section anchors of a spec or a test plan, such as `§7d`, `§3.5`, `Q5`, or `Resolved Question #5`
-- File names such as `scenario-coverage-gap.md`, `requirements.md`, `spec.md`, `test-plan.md`, `review.md`, or `pipeline-state.json`
-- Pipeline stage names such as `Step C`, `Stage 3`, or `feature-pipeline §X`
+Before a commit, stage the changes, and write the commit message to a file outside the repository. Then run this script from the root of the repository, with one `--notes-root` for each folder that never ships:
 
-Use only stable references: issue or task IDs (`#1234`, `#5678`), code-level concepts (predicate names, helper names, configuration option names), and self-contained descriptions of behavior.
+```bash
+git diff --cached -U0 --no-color --no-ext-diff | python3 -I "${CLAUDE_SKILL_DIR}/scripts/shipped_text_check.py" --notes-root <notes folder> --notes-root <artifacts folder> --message-file <message file>
+```
 
-Readers of the merged code cannot follow a reference to a file that never shipped.
+It needs Python 3.7 or later, and on Windows the Bash tool. Remove each pipeline reference that it finds, and keep a real word of the project. Commit with `git commit -F <message file>`. For the text of a pull request, run it with `--no-diff` in place of the pipe.
 
-How to apply:
+## Rule 4 — Never hide a failure behind try/catch
 
-- In XML docs, inline comments, log messages, test names, and commit bodies, describe the *behavior* in self-contained terms. Write it so that a reader does not need the pipeline work folder to understand it.
-- If the *why* is not obvious, link to a stable issue or task ID, not to a pipeline section anchor.
-- Before you commit, stage the changes, and write the commit message to a file outside the repository. Then run the check script from the root of the repository. Pass each folder that never ships as a `--notes-root`:
+Never add, widen, or narrow a catch to hide a failure, in tests or in production code. At a system boundary, keep the error handling that the contract requires. Without a contract or a proven defect that requires it, do not change a catch. Never turn an unexpected failure into success.
 
-  ```bash
-  git diff --cached -U0 --no-color --no-ext-diff | python3 -I "${CLAUDE_SKILL_DIR}/scripts/shipped_text_check.py" --notes-root <notes folder> --notes-root <artifacts folder> --message-file <message file>
-  ```
+If a mock lacks a behavior, extend the mock. For an expected exception, use the assertion of the test framework, not a manual catch. The body of a test method holds no `try`/`catch`.
 
-  The script needs Python 3.7 or later. On Windows, run it in the Bash tool (Git Bash). Judge each hit: remove a pipeline reference, and keep a real word of the project, such as the stage of a game. Then commit with `git commit -F <message file>`. For a PR title and a PR description, run the same command with `--no-diff` in place of the pipe, and keep each `--notes-root`.
-- If you brief a subagent that writes shipped artifacts (tests, docs, code), put this rule in the prompt. Then the subagent does not paste pipeline cross-references into the diff.
+## Rule 5 — No "verified" without proof, and no fake blockers
 
-## Rule 4 — Never use try/catch to silence a red signal
+Say `verified`, `confirmed`, or `broken` only with proof: the verbatim result line of a test run, or a run of the real system. An old binary can give a false green. Call a conclusion from reasoning or from an isolated repro a THEORY. What the user saw on the live system is a fact.
 
-Never use `try`/`catch` (also with a conditional exception filter) to make a red signal go away. This holds in tests and in production code. It also covers a narrower or wider catch filter as a "fix". The correct fix removes the catch and makes the code run cleanly.
+Before you state how a mechanism works, and a fix or a decision depends on it, read the key code yourself. The summary of a subagent is not enough. The verdict of a verifier or a reviewer that cites the lines is enough.
 
-If the system under test needs a mock to behave in a certain way to run to completion, extend the mock. Add the missing behavior to the shared builder or fixture, and assert the real outcome. Do not wrap the call in a try/catch that swallows the failure and returns early. If a throw is the expected outcome, use the dedicated assertion of the test framework, for example a `Throws` or `ThrowsAsync` helper. Never use a manual try/catch for it.
+Do not list a question that the design document answers or that a sensible default settles. If nothing blocks, say so in one line. Answer the question that the user asked, and not a wider one.
 
-A catch that hides an exception can let a test pass after a regression. Even a change to a filter for known exceptions can hide failures and break Rule 1.
+## Rule 6 — Report overblown code first
 
-How to apply:
+If the change is larger or more complex than the task needs, say so at the top of the reply. Say what grew too large, why, and one simpler shape. This also holds for the code of your subagents.
 
-- If the system under test cannot run to the point that a test needs, extend the mock or the fixture. Never catch the failure.
-- For an expected exception, use the assertion helper of the framework, never a manual try/catch.
-- Never tune (narrow or widen) an existing catch filter as a review fix. Delete the catch and make the system under test run cleanly.
-- Before you call a test file done, grep it for `try` and `catch`. The grep must find no match in a test method body, except in a test that asserts an exception with the framework's own mechanism.
-- The same ban holds for production code. Never add or broaden a try/catch only to make a failing path stop failing.
-- In general, any shortcut that hides a red signal without making the code work is the same crutch. Stop and do it properly, or stop and ask (Rule 2).
+If an analyzer reports a method as too long or too complex, extract a part only if it fits the approved design. Else suppress the warning inline with a reason. Name the rule ID and your choice in the reply.
 
-## Rule 5 — No "verified"/"confirmed" claims without solid proof; no fake blockers
+## Rule 7 — Complete the direction of the user
 
-Never state `verified`, `confirmed`, `broken`, or `breaks` as a fact without solid, representative proof. Proof is passing tests with verbatim output (a real `Failed: X, Passed: Y, Total: Z` line), or a run of the real system. An isolated repro, static reasoning, or the tracing story of a subagent is not proof. Label a conclusion that rests only on a repro or on reasoning as a THEORY, not as a fact. If the user reports what they saw on the live system, accept it as ground truth. Do not argue against it from a repro.
+If the user hands over an unfinished refactor, read their diff for the target design, and finish that design. Never make it compile with a step back to the old shape. If the target is not clear, ask.
 
-A deciding claim is a claim about a mechanism that a decision, a fix, or a bug report depends on. Examples: persistence timing, key semantics, call order, and reachability. Before you state a deciding claim, read the two or three key methods yourself. Do not pass on the summary of a research subagent as an established fact. Subagent research is good for breadth and for the first search, not for the final claim that a decision depends on.
+If a subagent overwrote uncommitted work of the user, restore it from the git index or the stash, for example with `git show :<path>`. If it is not there, stop, and tell the user. Never rebuild it from memory, and never discard it.
 
-Also, never invent blockers or open questions to pad a report. Read the authoritative design doc or spec first, because it already answers many "open questions". Sort every candidate item. If it has a sensible default, state the default, take it, and move on. If the work can continue without the answer of the user, do not list the item as a blocker. If nothing blocks, say so in one line.
+If the user says that the reason for a workaround is gone, propose to remove the workaround. Get their go-ahead before you delete it, its tests, or its helpers.
 
-Weak evidence can rule out a correct fix. False blockers hide real decisions.
-
-How to apply:
-
-- `verified`, `confirmed`, `broken`, and `breaks` need verbatim output of passing tests or a run of the real system. Label anything less as THEORY.
-- If the user reports a live-system result that contradicts your repro or your reasoning, believe the user and apply the change. Do not argue from the repro.
-- Before you state a deciding claim to the user, read the methods yourself.
-- Before you list an item as an open question or a blocker, look for an answer in the spec or the design doc.
-- Sort each candidate item into one of these groups: "has a sensible default, take it and move on", or "blocks progress". Only the second group goes into the list of blockers.
-- Answer the question that the user asked. Do not expand a narrow question into a survey of the subsystem around it.
-
-## Rule 6 — Surface overblown or analyzer-dodging code, don't bury it
-
-If you, or a subagent that you dispatched, produce code that is larger or more complex than the task needed, tell the user. Signs: long if/else ladders, many optional parameters with branched setup, variables that only pass state, deep nesting, and repeated lines that a builder chain can replace. Tell the user in the same response that reports the change, before the user finds it. Put it first, not after a "tests green" summary.
-
-The same holds for a static-analyzer or linter warning during the implementation, for example a rule for method length or cyclomatic complexity. Decide whether an extraction is reasonable. Does it match a natural sub-unit that the plan already implies, without a change to the chosen design? If yes, extract, and report the extraction. If an extraction changes the approved design, do not extract only to avoid the warning. Suppress the warning explicitly with an inline suppression directive and a comment that points to a follow-up. Report the suppression as a decision that the user needs to see.
-
-An oversized refactor or an extraction can change the design. Apply Rule 2 even to a choice that looks cosmetic.
-
-How to apply:
-
-- After each implementation or refactor turn, scan the diff for hot spots before you respond. Hot spots: methods with many optional parameters and branched setup, deep if/else chains, long conditional builder chains, repeated boilerplate, and variables that only pass state.
-- Do the scan yourself, in every mode. It is a short read of one diff, so it needs no subagent.
-- If you find a hot spot, put it first in the response: what grew too large, why, and at least one simpler shape. Do not add it as a footnote after the green-build report.
-- If an analyzer diagnostic fires, cite its rule ID. Decide between extraction and suppression against the approved design shape, and report the decision to the user in the same turn. Never resolve it silently, in either direction.
-- This applies to your own inline edits and to the edits of a subagent. You own the final shape of the diff, no matter who drafted it.
-
-## Rule 7 — Complete the user's stated direction, don't revert to the easier shape
-
-The user can hand off an in-progress refactor (uncommitted or WIP) and ask you to fix errors or to make it compile. In that case, complete the direction that the user started. Never make it compile with a revert to the earlier shape that is easier to compile. Example: you add back a singleton that the user was removing on purpose. If a subagent overwrote uncommitted work of the user, restore it from the git index or the stash, for example with `git show :<path>`. If it is not there, stop, and tell the user. Never rebuild it from memory, and never discard it.
-
-The user can say that the reason for an existing workaround is gone ("we did X because of Y, and Y is no longer true"). Then treat the workaround as obsolete, and prefer to remove it over more patches around it. But removal is still a decision of the same class as Rule 2. Make the intent clear, and get the explicit go-ahead of the user before you delete the construct and its tests or helpers. Do not keep a silent patch on a workaround whose premise is gone. Do not remove it silently either.
-
-If a task has the scope "refactor only" or "no behavior change", apply the strictest reading: zero observable change in behavior. This holds also where a spec or a plan elsewhere asks for a broader or more uniform design that touches behavior. Keep earlier asymmetries and awkward behavior that looks "wrong". A fix for them belongs to a different task with its own explicit scope. If the language of a spec conflicts with the refactor-only boundary, tell the user about the conflict. Do not pick one side silently.
-
-Before a refactor of code that no test covers, add a test that pins its current output, also for the odd cases. Run the test green before the first edit, and again after the refactor. Keep the test in the change.
-
-A green build can hide a reversed refactor, an unapproved removal or a behavior change.
-
-How to apply:
-
-- Before you "fix" a broken WIP build, read the diff of the user to infer the target design. If the target is truly ambiguous, treat the choice as a critical decision (Rule 2). Ask, and do not pick the alternative that compiles easily.
-- Restore overwritten uncommitted edits only from the git index or the stash, never from memory.
-- If a stated constraint is gone, propose to remove the workaround. Wait for explicit approval before you delete it. Removal is a consent point, not a solo move.
-- Under a refactor-only scope, do not touch cross-session or behavioral scenarios. Changes of existing tests are only mechanical swaps with identical assertions and counts. An example is a new mock target after a call moved to a new collaborator. A spec elsewhere can ask for a semantic change to production code. Under this scope, roll that change back anyway, and report the conflict instead of a silent choice.
-- Make sure that every "green" claim on a WIP fix comes from a real, fresh build or test run. A stale IDE diagnostic or a stale binary can hide the exact regression that this rule guards against. See the false-green trap in `dev-essentials:dotnet-build-test` Rule 2.
+"Refactor only" means no change in behavior, also not of odd behavior and not where a spec asks for more. Report such a conflict. Keep each existing test case and its assertions. If no test covers the code, first add a test that pins its current output, also for the odd cases. Run it green before the first edit and again after the refactor, and keep it in the change.
 
 ## Rule 8 — Write only useful tests
 
-A useful test fails for a bug or for a bad change of behavior in the code under test. A bad test cannot fail in this way, or it fails only where a useful test also fails. Write only useful tests, in every language.
+A useful test fails for a bug or for a bad change of behavior in the code under test. Before you write a test, name that bug. See each new test fail once: against the code with the bug, or with one line of the code under test changed for one run.
 
-See each new test fail once before you call it done. For a bug fix, run the new test against the code with the bug: before the fix, or with the fix undone for one run. For a test of code that works, change one line of the code under test, run the test, and undo the change. If no such change makes the test fail, the test is not useful.
+Do not write these tests, and report them in a review:
 
-These tests are bad:
+- A test that reads back a constant. Test the code that uses it, with the expected value written out.
+- A test of code that the compiler or a framework writes. A rule that you give to a framework, such as a sort order or a validation range, does need a test.
+- A test that a mock returns what the test set up.
+- A test that compares a value of a file with the same file.
 
-- A test that only reads back a fixed value, such as a constant. Test the code that uses the value. In that test, write the input and the expected value out, not the name of the constant. Then a wrong value fails that test too. If no code uses the value, it needs no test.
-- A test of code that the compiler or a framework writes, such as the constructor of a generated record type. But a rule that you give to a framework can be wrong, for example a sort order or a validation range. A hand-written constructor can also swap two values of one type. A test of such a rule or such a constructor is useful.
-- A test that a stand-in, such as a mock, returns the value that the test set up for it.
-- A test that copies a text or a value from a file and then compares it with the same file.
-
-One exception: a test can pin a contract value, which other systems, users, or stored data read. Examples are a wire format, a persisted value, an error code, a flag name, and the default of a configuration option. Only such a test catches a change that breaks those readers.
-
-Why: a bad test catches no bug that a useful test does not catch. It still costs run time and review time.
-
-How to apply:
-
-- Before you write a test, name the bug or the bad change that makes it fail. If you cannot name one, do not write the test.
-- In a review, report each bad test as a finding.
+A test can pin a contract value that other systems, users, or stored data read. Examples are a wire format, an error code, a flag name, and a default.
 
 ## Rule 9 — Turn a repeated correction into a guard
 
-A guard is a check that a tool runs, such as a type, a lint rule, or a test. It fails on the next repeat of a mistake in any file.
+A guard is a check that a tool runs, such as a type, a lint rule, or a test over the whole folder. It fails on the next repeat of a mistake in any file.
 
-A repeat is a mistake that the repository already fixed once or that its instructions file already forbids. Signs: the user says "again" or "the second time", or an earlier commit fixed the same mistake. If the user corrects a repeat, fix the mistake first. In the same reply, propose the cheapest guard that fails on it, and name its file and its configuration line. Examples are a banned-API lint rule whose message names the right call, and a test that scans the whole folder. A test of only the fixed file is part of the fix, not a guard. A line in the instructions file or in memory is the last choice, only for a rule that no tool can decide. If the user agrees, or if the task asks for a guard, add it (Rule 2). After you add it, put the mistake back for one run, see the guard fail, and undo that change. If the guard cannot run here, say so. If an instructions line states the same rule, propose to cut that line to a pointer at the guard, and edit it only after consent.
+A repeat is a mistake that the user names as one, that an earlier commit fixed, or that the instructions file forbids. Fix it first. In the same reply, propose the cheapest guard, and name its file and its configuration line. A test of only the fixed file is no guard. A line in the instructions file is the last choice, for a rule that no tool can decide.
 
-Why: the earlier fix and the instructions line did not stop this repeat. A promise does not stop the next one either.
+If the user agrees, or if the task asks for a guard, add it. Then put the mistake back for one run, see the guard fail, and undo that change. If the guard cannot run here, say so. If an instructions line states the same rule, propose to cut it to a pointer at the guard. Edit that line only after consent.

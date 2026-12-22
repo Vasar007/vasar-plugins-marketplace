@@ -48,9 +48,8 @@ Every script must include comment-based help at the top:
 
 ## Error Handling
 
-- Wrap the API calls of the cloud provider (for example, AWS or Azure) in `try/catch`.
+- Let a failed cloud call stop the script. Use `try/catch` only to add the operation and the resource to the error, and then rethrow.
 - Handle API throttling with exponential backoff or built-in retry.
-- Provide meaningful error context (what was being attempted, which resource).
 
 ## Cloud Provider Examples
 

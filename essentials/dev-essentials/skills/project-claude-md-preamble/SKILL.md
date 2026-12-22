@@ -46,7 +46,7 @@ Root `AGENTS.md` (the repo has no `CLAUDE.md`):
 - If a request is ambiguous, ask before proceeding — do not guess.
 - Prefer this repo's own skills/commands for recurring tasks (tests,
   docs, PR descriptions) over ad hoc one-off approaches.
-- Verify generated output (build, tests, lint) before reporting a task done.
+- Build and test: `<command>`. Lint: `<command>`.
 - Commit and branch-naming conventions: see `docs/contributing.md`.
 ```
 
@@ -56,7 +56,7 @@ Correct nested `backend/AGENTS.md`, with a pointer instead of a copy:
 # backend/AGENTS.md
 
 See the root `AGENTS.md`'s **General conventions** section for how to
-respond, when to ask versus proceed, tooling preference, and verification —
+respond, when to ask versus proceed, tooling preference, and commands —
 this file only adds what's specific to `backend/`.
 
 ## Backend-specific notes
@@ -87,9 +87,8 @@ one misses a section that it probably needs:
 4. **Tooling and skill-usage pointer**: where the skills, agents, or commands
    of the repo live, and that they come first, before an improvised approach
    to the same task.
-5. **Verification-before-done expectation**: a rule that the assistant tests
-   generated code or answers (build, tests, lint, a manual read) before it
-   reports them as complete.
+5. **Build, test, and lint commands**: the exact commands of the repo, and any
+   check that the assistant cannot guess.
 6. **Commit, PR, and branch convention pointer**: not the conventions
    themselves, only where they live (a doc, a linked skill, or a later
    section of the same file).

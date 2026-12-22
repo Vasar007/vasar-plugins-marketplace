@@ -1,7 +1,7 @@
 ---
 name: create-controller
 description: Implement a .NET WebAPI controller from the generated interface of a spec-first OpenAPI definition.
-when_to_use: Use it for "create controller", "add endpoint", or "add API method".
+when_to_use: Use it for "create controller" or "implement the endpoint". The spec must already have the operation.
 ---
 
 # Create Controller Implementation
@@ -154,7 +154,7 @@ Wrap every controller method in `try-catch`. Catch `Exception ex` and return `Se
   - `NotFoundException` → 404 with error body
   - All other exceptions → 503 Service Unavailable with error body
 - **User-Facing Messages**: Use a centralized string resources file for user-facing messages
-- **No Stack Trace Leakage**: Structured errors prevent exposing internal implementation details
+- **No Stack Trace Leakage**: The structured error holds the exception message, not the stack trace
 
 ### {ServiceName}ControllerBase.ServerException
 

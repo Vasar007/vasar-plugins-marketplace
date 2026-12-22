@@ -265,20 +265,13 @@ Use `<remarks>` for:
 
 ## Key Rules
 
-1. **All public and protected members, and all internal types, methods, and properties, need XML docs** (except tests)
-2. **Document exceptions based on validation** in method body
-3. **Use standard formats** for common validation exceptions
-4. **Include CancellationToken docs**: if a method has a `CancellationToken` parameter, document it with the standard text
-5. **Use `<see langword="..."/>` for keywords** (null, true, false)
-6. **Put header comments in `<remarks>`** section
-7. **Be concise but complete**: describe what, not how
-8. **Use proper grammar**: capitalize, punctuate correctly
-9. **Do not delete any constants, fields, methods, or properties**: only add or edit documentation. Fix or replace invalid or incorrect existing XML docs.
-10. **Search for examples**: if you find no specific rule, search the project for similar classes and follow their documentation patterns
+1. **Document exceptions based on validation** in the method body.
+2. **Do not delete any constants, fields, methods, or properties**: only add or edit documentation. Fix or replace invalid or incorrect existing XML docs.
+3. **Search for examples**: if you find no specific rule, search the project for similar classes and follow their documentation patterns.
 
 ## Checklist
 
-Build the changed projects with `-p:GenerateDocumentationFile=true` (see `dev-essentials:dotnet-build-test`). Find the CS1591 warnings for the files that you changed. Add the missing docs and build again until none is left for these files. After three failed fix attempts, or for an error outside the changed code, stop and report the last errors. These flags are the one exception to the rule of `dev-essentials:dotnet-build-test` that allows no other flags. The option is for this build only. Do not add it to a project file. If the project hides CS1591 with `NoWarn` or with an `.editorconfig` severity of `none`, the build shows none. Then use the checklist below for all members. If the project sets `TreatWarningsAsErrors`, also pass `-p:TreatWarningsAsErrors=false`. CS1591 covers only members that are visible outside the assembly, so the checklist below stays the test for internal members (rule 1 of Key Rules).
+Build the changed projects with `-p:GenerateDocumentationFile=true` (see `dev-essentials:dotnet-build-test`). Find the CS1591 warnings for the files that you changed. Add the missing docs and build again until none is left for these files. After three failed fix attempts, or for an error outside the changed code, stop and report the last errors. These flags are the one exception to the rule of `dev-essentials:dotnet-build-test` that allows no other flags. The option is for this build only. Do not add it to a project file. If the project hides CS1591 with `NoWarn` or with an `.editorconfig` severity of `none`, the build shows none. Then use the checklist below for all members. If the project sets `TreatWarningsAsErrors`, also pass `-p:TreatWarningsAsErrors=false`. CS1591 covers only members that are visible outside the assembly, so the checklist below stays the test for internal members (see "Required Documentation").
 
 - [ ] Type has `<summary>` describing its purpose
 - [ ] All public, protected, and internal methods have `<summary>`

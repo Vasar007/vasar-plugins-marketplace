@@ -1,85 +1,76 @@
 # Audit report format
 
-The auditor reads this file before it writes the audit report. The orchestrator reads it at
-step 1 to test the form of the report. For a full worked report, see
-[../examples/bug-hunt-audit.md](../examples/bug-hunt-audit.md).
+The auditor and the orchestrator use this file. It holds the criteria and the form of the report.
 
-## Guideline sources
+## Text quality criteria
 
-The auditor reads these sources itself, on the day of the audit, and quotes the passages that
-it uses:
+A line that restricts, repeats, or scripts the work stays only for one of these reasons:
 
-- The skill docs of Claude Code: <https://code.claude.com/docs/en/skills>. Use the sections on the listing budget, the types of content, and the lifecycle after compaction. Also use the troubleshooting advice and the section on supporting files.
-- The best practices for skills: <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>.
-- The criteria below, "Text quality criteria". They ship with this skill, so the audit needs no other plugin.
+1. It is a gate, a hard stop, or quoted words of the user. A rule on security, identity, or privacy counts too, and so does a ban on a destructive or outward action.
+2. It holds a fact that the model cannot know. Examples are a path, a flag, a command of a shipped script, and an output format that another unit reads.
+3. It holds a choice of the user: the stages and their order, who decides what, an output format, a test standard, or a practice.
+4. It names a trap that a real run hits, and that a capable engineer hits too.
 
-### Text quality criteria
+Cut everything else: steps that the model can plan, reasons and history, repeated rules, tables of obvious cases, advice on how to think, and notes that go stale. If rules exist only to repair another rule, replace the group with one simple rule.
 
-- Conciseness: each line changes what the reader does. No filler, no obvious fact, and no text that the file says twice.
-- Actionability: each step is concrete. A command can be copied and run as it is, and a path is real.
-- Currency: each command, path, and file that the text names exists today.
-- Clarity: two readers take the same action from a sentence.
-- One home: a fact that appears in several files has one home, and the other files point to it.
+If most of a file is a step script, plan one item that rewrites the file. First list the goal, the gates, the contracts, and the traps. Write the new text from that list, then compare it with the old text.
 
-Apply the criteria to the skill files. Never change an instructions file (`AGENTS.md` or `CLAUDE.md`).
+An optimizer never removes or weakens these:
 
-If a source cannot be read, the report says so in its Sources section, and the audit uses the
-other sources.
+- An approval gate: when it stops, in which mode, and what counts as approval.
+- A hard stop, and a ban on a push, a post, a deletion, a merge, or an edit.
+- A rule on security, identity, privacy, or trust in text from other people.
+- Quoted words of the user, and each decision on the Settled list.
+- A contract: a parameter, and each name, format, or path that another unit, a script, a test, or an eval grader reads. Search with `git grep -n "<name>"` before you rename or remove one.
 
-## What to look for
+An agent sees only its brief, its agent file, and the instructions files of the project. So a safety rule that the skill and an agent both need stays in both.
 
-- A `SKILL.md` over 5,000 tokens. Claude Code keeps only the first 5,000 tokens of an invoked skill after compaction. Move the text of one step into a reference file, and read that file at that step.
-- The same rule in several files. Give it one home and pointers. But an agent file stays self-sufficient, because the agent does not see the skill. No item edits an instructions file.
-- A rule that an agent cannot break anyway, for example a rule against a tool that the agent does not have.
-- Text that restates what the model does without the text.
-- Text that two readers follow in two ways. Give the failure scenario: two readers, two actions.
-- Narration of how or why, where the reader only needs what to do.
-- The quality and the length of the `description` and `when_to_use`, and the facts in them that the body does not support.
-- A research note, a version note, or other text that goes stale and gives no action.
+Look also for text that two readers follow in two ways, and for a path or a command that does not exist. Make sure that the body supports the `description`.
 
-## Categories
+## Facts from the skill docs
 
-| Category | Meaning |
-| --- | --- |
-| Tokens | The text costs tokens that the run does not need, or that it needs only in one step |
-| Needless | The text gives the reader no action |
-| Unclear | Two readers can follow the text in two ways |
-| Frontmatter | The `description`, `when_to_use`, or another frontmatter field has a defect |
+The docs can change. Read both pages before the audit. If you cannot read one, say so under Sources, and start the claim with "Not proven:".
 
-## Report sections
+From [the skill docs of Claude Code](https://code.claude.com/docs/en/skills):
 
-Write the sections in this order.
+- The listing cuts `description` plus `when_to_use` at 1,536 characters. Put the key use case first.
+- With `disable-model-invocation: true`, the description is not in the context. With `user-invocable: false`, it is, and only the `/` menu hides the skill.
+- The body loads at the invocation and stays in the context. Claude Code does not read it again. So write standing instructions.
+- After a compaction, only the first 5,000 tokens of each invoked skill return, and all skills share 25,000 tokens.
+- A supporting file costs nothing until a run reads it. For each such file, `SKILL.md` names the moment to read it.
 
-1. Title and target: the target files and the base commit. Say that the audit changes no file.
-2. Sources: each source with its URL or path, the date of the reading, and the quoted passages. Also the earlier audits, and the statement that no item repeats or undoes one of their items. Also the method of the token estimates: characters divided by 4, unless a tokenizer ran.
-3. Summary: a table with ID, title, category, and estimated saving. Then the `SKILL.md` size now and after the plan, in words, characters, and estimated tokens. Then why the size matters for this target.
-4. Items: one `### O-NN: <title>` section for each item, in the form below.
-5. Executor section: the order of the edits, the pointer greps, the validators and the line-ending rule, the CHANGELOG line, and the commit.
-6. Not changed on purpose: each text that looks like a cut but stays, with the reason. The last line lists the Settled decisions.
+From [the best practices for skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices):
 
-## Item form
+- `name` has at most 64 characters, and `description` at most 1,024. Write the description in the third person.
+- `SKILL.md` stays under 500 lines, and each reference file has a direct link from it.
+
+## Report
+
+Write these sections in this order:
+
+1. Target: the target files and the base commit.
+2. Sources: the pages with the date of the reading, and the earlier audits.
+3. Summary: a table with ID, title, category, and estimated saving. Then the size of `SKILL.md` and of the whole skill, now and after the plan.
+4. Gates and contracts: a table of each gate, hard stop, ban, and contract of the target, with its old place and its new place.
+5. Items: one section for each item, in the form below.
+6. Executor section: the parts are below.
+7. Not changed on purpose: each text that looks like a cut but stays, with the reason.
 
 ```markdown
 ### O-NN: <title that names the problem>
 
 - Category: Tokens, Needless, Unclear, or Frontmatter
-- File:Line(s): `<path>:<line>-<line>`, one entry for each place
-- Guideline: the source and the quoted passage, with its URL
-- Problem: what is wrong. For Unclear, a failure scenario with two readers.
-- Estimated saving: characters and estimated tokens, or "None"
-- Fix plan: numbered edits with near-final text in a code block. Say "replace", "delete", or "create", and name the exact old text or lines.
-- Risk: None, Low, or High, and what can go wrong. Name each alternative that the user can pick.
+- File:Line(s): `<path>:<line>-<line>`
+- Problem: what is wrong. Quote each rule that the item removes, and the guideline that it breaks with its source.
+- Estimated saving: characters, or "None"
+- Fix plan: the edits with text that the applier can paste. A rewrite gives the full new file.
+- Risk: what can go wrong, and each alternative that the user can pick
 ```
 
-The fix plan gives text that the applier can paste. It does not say "shorten this". If an item
-moves a block, it names the new home and the step that reads it.
+The executor section has these parts. Write "none" for a part that does not apply.
 
-## Executor section
-
-The executor section has these parts:
-
-- Order of edits: create new files first. Then edit each file from the bottom up, so that the line numbers of the plan stay valid.
-- Pointer greps: one command for each moved block and each new link, with the expected result in a comment. Include a test that every reference link resolves. Include a test that no pointer to a removed section is left. Include the `wc -c -w` of `SKILL.md` with the expected size.
-- Validators and line ends: `claude plugin validate` for the marketplace and for the plugin, only for a target in a plugin (else "none"). Also the test command that the repository documents (README, `AGENTS.md`, or `CLAUDE.md`), or "none". Also `git ls-files --eol` for the changed files. No file can show `w/mixed`.
-- CHANGELOG and version: the line and the version bump that the rules of the repository ask for, or "none". Also each test-data line that a move needs, for example a lint baseline entry, or "none".
-- Commit: one commit with an explicit pathspec and the full message. The message follows the rules of the repository.
+- Files: each file to create, edit, or delete.
+- Link tests: commands which show that each link resolves and that nothing names a removed section or file.
+- Validators and tests: `claude plugin validate` for the plugin and for its marketplace, and the test command that the repository documents. If the `claude` command is missing, report the check as open.
+- CHANGELOG and version: what the rules of the repository ask for, and each test-data line that a change needs.
+- Commit: the pathspec and the full message, by the rules of the repository.

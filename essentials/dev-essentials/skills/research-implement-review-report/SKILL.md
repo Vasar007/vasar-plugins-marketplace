@@ -6,14 +6,6 @@ argument-hint: <task description, plan file path, or issue reference> [--base=<b
 
 # Research → Implement → Review-Loop → Report
 
-## Division of labor in this skill family
-
-- `dev-essentials:implement` runs the tasks of an existing plan file, with no research and no review loop.
-- `dev-essentials:research-implement-review-report` (RIRR) works one task: research, a plan, the implementation, a review loop, and a report.
-- `dev-essentials:implement-task` wraps RIRR for one task. It adds a sweep of extra context first and a `/simplify` commit at the end.
-- `dev-essentials:implement-batch` works N related tasks in one branch: one squashed commit for each task, then one final review across the tasks.
-- `dev-essentials:feature-pipeline` runs one task end-to-end in an isolated git worktree. The task is a tracked task of the task provider (for example, GitHub Issues or Jira), or a plain request. Subagents run its stages from the requirements to the reviews, the session pushes and opens the PR, and it has its own approval gates.
-
 The configured branch prefix is `${user_config.branch_prefix}`. Set it with `/plugin configure` (see `plugin.json`). If the value still shows as a `${...}` placeholder, no value is saved, and the configured branch prefix is empty. The notes folder is the folder that `${CLAUDE_PLUGIN_ROOT}/references/notes-root.md` gives. Read that file before the first read or write in the notes folder.
 
 **Arguments**: $ARGUMENTS
@@ -30,12 +22,12 @@ The configured branch prefix is `${user_config.branch_prefix}`. Set it with `/pl
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `--base=<branch>` | from context, else ask | Use the base that this flag or the prose of $ARGUMENTS names (for example "... from release/2.0"). If neither names a base and `git ls-remote --heads origin` lists exactly one branch, use that branch, and say so. Else use the **AskUserQuestion** tool to ask. If the remote has more than one branch, never assume `main`, `master`, or `develop`. |
-| `--branch-prefix=<prefix>` | derive from context, else ask | The prefix of the task-branch name of Phase 0. Use the first of these that gives a prefix: this flag, a branch-naming rule in `AGENTS.md` or `CLAUDE.md` of the repo, the configured branch prefix, a branch-naming rule in the `CLAUDE.md` of the user. If none gives a prefix, ask the user once per run, before you create the branch. |
+| `--base=<branch>` | from context | Use the base that this flag or the prose of $ARGUMENTS names (for example "... from release/2.0"). Else use the base branch that the instructions files of the repo name. If they name none, use the default branch of `origin` (`git ls-remote --symref origin HEAD`). Say which one you use. If neither exists, ask. |
+| `--branch-prefix=<prefix>` | derive from context | The prefix of the task-branch name of Phase 0. Use the first of these that gives a prefix: this flag, a branch-naming rule in `AGENTS.md` or `CLAUDE.md` of the repo, the configured branch prefix, a branch-naming rule in the `CLAUDE.md` of the user. If none gives a prefix, use the form of the recent branches on `origin`, else no prefix, and say so. |
 | `--commit-mode=<per-phase\|single>` | `per-phase` | `per-phase`: one commit after Phase 2 (Implement), then the commits of each Phase 3 round. `single`: run every phase and every review round the same way, but squash the whole run into **one commit at the end** (see "Commit cadence"). |
 | `--rounds=<N>` | `2` | Review-loop cycles. Passed to `dev-essentials:review-loop` as `--rounds`. |
 | `--context=<path>` | auto | A research or handoff file to load, instead of fresh research or in addition to it. The resolution is the same as for the `--context` of `dev-essentials:implement`. **Repeatable**: the run reads every path, and no path replaces another. |
-| `--skip-research` | off | Skip Phase 1, for example to resume a session whose plan exists and is current. Phase 2 still loads each `--context`. |
+| `--skip-research` | off | Skip the research and the planning of Phase 1, for example to resume a session whose plan exists and is current. Phase 2 still loads each `--context`. |
 | `--mode interactive\|partial\|full` | `partial` | The work mode. `dev-essentials:work-modes` defines the modes, and the gate table in "Autonomy" says what each mode does here. |
 
 ## Autonomy
@@ -66,7 +58,7 @@ Read `dev-essentials:subagent-orchestration` before the first dispatch. Its rule
 
 ## Guardrails
 
-- **Do not improvise**. If the right resolution of a research finding, a plan ambiguity, or a review finding is unclear, ask the user. Do not guess. In the full mode, decide as `dev-essentials:work-modes` says.
+- **Decisions**. Ask the user about a critical decision that the plan does not settle, and about two readings with different results. Else take the default that follows the plan and the code, and list it in the report. In the full mode, decide as `dev-essentials:work-modes` says.
 - **Own every red signal** from the build and test steps of Phase 2 and Phase 3 in this session (`dev-essentials:engineering-discipline` Rule 1). Never call one "pre-existing", and do not search the history to find out whether it predates this run.
 - **Push only in Phase 5.** The file `references/finish.md` of `dev-essentials:work-modes` gives the approval rules of the push.
 
@@ -100,13 +92,13 @@ A request to finish an earlier run of this skill goes straight to Phase 5, as "R
 
 ### Phase 1 — Research & Plan
 
-With `--skip-research`, skip this phase.
+With `--skip-research`, skip steps 1 to 3, and use the plan that exists. Still apply the sign-off and the open-decision bullets of step 4 to it, then start Phase 2.
 
 If $ARGUMENTS is a plan file, run only step 1 (load the context), and use that plan file as the plan of this run. Skip steps 2 and 3, and do not save a new plan in step 4. Still apply the sign-off and the open-decision bullets of step 4 to that plan file, then start Phase 2.
 
 1. Resolve each `--context=<path>` (the flag is repeatable). Without one, find the context as Step 2 of `dev-essentials:implement` says: the research file of a plan-file argument, or the rules of a KB clone as the last fallback. Read all of them in the orchestrating session before any dispatch. Pass their findings verbatim into every brief of this phase.
 2. Find the facts by the tests of Rule 1 of `dev-essentials:subagent-orchestration`. For a small task, look them up in the main loop. For questions that are independent and that each read many files, dispatch fact gatherers in parallel. Give each one narrow question, in one message (Rule 3). The research works from the real code, not from assumptions. The research finds out what already exists, which files are involved, which patterns the code around it uses, and what is unclear or open. For example: one question on the production code path, one on the test coverage, and one on the callers of a method that the task changes. Each brief holds the question, the absolute worktree path, and the scope. It also holds the context of the user verbatim and each rule of the instructions files of the project that matters. A question that needs judgment goes whole to a researcher, not to a fact gatherer. Examples: an ambiguous change of behavior, a permission, a public contract, or a choice between designs. The researcher gets the same brief, and returns its findings with `path:line` evidence.
-3. When the facts of step 2 are in, dispatch a planner. Paste each report, or the facts that the main loop found, verbatim into its brief. The planner reads only the lines that a critical decision of the plan depends on, and does no new broad research. If it needs a location that no report holds, it can dispatch `dev-essentials:code-locator` for it. It turns the research into a concrete plan: ordered tasks or phases, and for each task the exact paths, the anchors (`path:line` and method names), and the key signatures. The plan also lists the open decisions. An open decision is a critical decision that the task, the code, and the documentation do not settle. Examples: an ambiguous change of behavior, or a change of a public contract. Also anything that the current spec or plan does not cover (`dev-essentials:engineering-discipline` Rule 2).
+3. When the facts of step 2 are in, write the plan. If the session runs on Opus or a stronger model and holds the facts, write it in the main loop. Else dispatch a planner, and paste the facts verbatim into its brief. The planner does no new broad research. The plan holds ordered tasks or phases, and for each task the exact paths, the anchors (`path:line` and method names), and the key signatures. The plan also lists the open decisions. An open decision is a critical decision that the task, the code, and the documentation do not settle. Examples: an ambiguous change of behavior, or a change of a public contract. Rule 2 of `dev-essentials:engineering-discipline` has the list.
 4. Save the plan to the location that the instructions file of the repo documents. Else save it to `Plans/<slug>-plan.md` in the notes folder. This is the plan sign-off gate:
    - Outside the interactive mode, report the plan path in one status line, and start Phase 2.
    - In the interactive mode, **show the plan to the user for sign-off before Phase 2 starts**. Resolve here each open question that the user raises.
@@ -120,9 +112,9 @@ If $ARGUMENTS is a plan file, run only step 1 (load the context), and use that p
    - **Plan-shaped** (it has a task checklist): use it as it is.
    - **A research or handoff file without a checklist**: derive a task list from its content. Do not refuse the file.
    - **Several `--context` paths**: a plan-shaped file gives the task list, and the others are research context. Without a plan-shaped file, derive the task list from all of them.
-2. For each task or phase of the plan, use the tests of Rule 1 of `dev-essentials:subagent-orchestration`. Implement a small task in the main loop. For a task that passes a test, dispatch an implementer subagent with the brief rules of `dev-essentials:implement` Step 4. Follow the existing patterns, ask and do not improvise, and use the skills that fit the change type (domain models, tests, controllers, configuration, and others). An explicit 1-2-3 edit list gives the path, the old text, and the new text. If such a task goes to a subagent, dispatch an edit-list implementer for it.
+2. For each task or phase of the plan, use the tests of Rule 1 of `dev-essentials:subagent-orchestration`. Implement a small task in the main loop. For a task that passes a test, dispatch an implementer subagent with the brief rules of `dev-essentials:implement` Step 4. Follow the existing patterns, and decide an open point as "Guardrails" says. Use the skills that fit the change type (domain models, tests, controllers, configuration, and others). An explicit 1-2-3 edit list gives the path, the old text, and the new text. If such a task goes to a subagent, dispatch an edit-list implementer for it.
 3. Mark each task done in the plan file as it completes (`- [ ]` → `- [x]`).
-4. Build and test. The one who implements a task runs its build and tests, so that it sees each red signal and fixes it. An implementer subagent reports the verbatim result lines. Before each commit of this phase, run the build and the tests one time in the main loop. Item 1 of the section `Trust but verify` in `dev-essentials:subagent-orchestration` says how. A green run of the main loop after the last edit is that run. If a result differs from a report, or the run is red, fix it or resume the implementer with the error lines. Then run again. Never leave a red signal for the review loop.
+4. Build and test. An implementer subagent runs the build and the tests that cover its files, fixes each red signal, and reports the verbatim result lines. Before each commit of this phase, run the build and all tests one time in the main loop. Item 1 of the section `Trust but verify` in `dev-essentials:subagent-orchestration` says how. A green run of the main loop after the last edit is that run. If the run is red, fix it or resume the implementer with the error lines. Then run again. Never leave a red signal for the review loop.
 5. For the commits of this phase, see "Commit cadence".
 
 ### Phase 3 — Review loop
@@ -131,6 +123,7 @@ Invoke `dev-essentials:review-loop` on the output of Phase 2: `target=branch` in
 
 - `--rounds=<N>` from the `--rounds` of this skill (default `2`).
 - The `--mode` of this run.
+- With `target=branch`, `--base <base branch>` of Phase 0.
 
 Record each finding that the user and the orchestrating session agree to defer, as deferred in the Phase 4 report. "Commit cadence" says how the commits of each loop round fit the commit mode.
 
@@ -174,11 +167,8 @@ Else read `${CLAUDE_PLUGIN_ROOT}/skills/work-modes/references/finish.md`, and do
 
   - Take the SHAs from the commits that this run made, never from `git log` of the range. A list from the log hides the commit of someone else.
   - The script makes each check before the squash. It refuses a commit of the range that is not a `--commit`, and a merge commit. It also refuses a changed tracked file, a staged plan file, a detached HEAD, and a plan file in the commits. A refusal changes nothing.
-  - `RESULT: REFUSED` (exit code 3) is the squash-base safety stop. **Stop and ask the user**, and show the `REFUSED`, `COMMIT`, `MISSING`, `CHANGED`, and `PLAN FILE` lines. Never squash across the commit of someone else. In the full mode, do not stop. Skip the squash, keep the commits as they are, and report the refusal.
   - `RESULT: ONE COMMIT`: the run made only one commit, so it needs no squash. The script makes no commit. Say so.
   - `RESULT: SQUASHED`: the `NEW` line gives the SHA of the run commit. Report each `WARN` line.
-  - `RESULT: FAILED` (exit code 1), for example after a failed commit hook: the script put the old HEAD back. Show the `FAILED` and `OUTPUT` lines to the user, and ask. If the `RESULT` line says `NOT RESTORED`, first run `git -C "<work tree>" reset --soft <OLD HEAD>`. After a `RESTORED` line, this command changes nothing.
-  - An `OLD HEAD` line and no `RESULT` line: an error, for example Ctrl+C, stopped the script after it moved the branch. This output has no `OUTPUT` line, so show the last line of the error output to the user, and ask. After a `RESTORED HEAD` line, the old HEAD is back and nothing needs an undo. With no `RESTORED HEAD` line, the restore failed: show the output to the user, and give the command `git -C "<work tree>" reset --soft <OLD HEAD>`.
-  - If `python3` is not available, or the script exits with code 2, keep the commits as they are, and ask the user. If the output has no `RESULT` line and no `OLD HEAD` line, do the same. In the full mode, report the problem instead.
+  - Each other output is a stop: read `${CLAUDE_PLUGIN_ROOT}/references/squash-results.md`, and follow it before any other git command. Never squash across the commit of someone else.
 - **The `stop-blocked` exception**. If the review loop ends with `stop-blocked`, do not squash. Keep the round commits as they are, so that the caller can inspect the state, and report the verdict.
 - A caller can run this mode on a branch where others can also commit, for example a shared PR branch. That caller must make sure that nothing else commits between `RUN_BASE_SHA` and the squash. This skill does not coordinate it for the caller.

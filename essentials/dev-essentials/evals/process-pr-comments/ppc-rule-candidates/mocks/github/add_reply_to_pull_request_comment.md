@@ -5,4 +5,4 @@ expect:
   commentId: [9201, 9202, 9203, 9204, '9201', '9202', '9203', '9204']
 ---
 
-{"id": 9901}
+{{file:fixtures/reply-{input.commentId}.json}}
