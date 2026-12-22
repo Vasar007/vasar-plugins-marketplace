@@ -230,7 +230,9 @@ python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" remove <branch-ref> --apply
 
 The worktree path is the full branch ref. If long paths cause this error often, suggest shorter branch names to the user. Never shorten the path or the ref yourself (Workflow A).
 
-Tell the user which step fixed the error. Do not force a removal past a real refusal for uncommitted changes.
+Tell the user which step fixed the error.
+
+**A refusal of the script is final.** Report each `REFUSED` line. Never run or offer `git worktree remove --force`, or a deletion by hand, as the way around it.
 
 ---
 
@@ -329,7 +331,7 @@ Then work in the recreated worktree. Do not work from the main worktree through 
 
 **Cannot remove main worktree:** The main repo worktree cannot be removed with this skill. Only secondary worktrees under `.claude/worktrees/` can be removed.
 
-**Uncommitted changes in worktree:** The script refuses the removal, and a `CHANGED` line names each change. Ask the user to commit or stash first. In the full mode, keep that worktree, and name it in the final report. Do not suggest `--force` removal without an explicit warning that uncommitted changes will be lost.
+**Uncommitted changes in worktree:** The script refuses the removal, and a `CHANGED` line names each change. Ask the user to commit or stash first. In the full mode, keep that worktree, and name it in the final report. If the user wants to lose the changes, the user discards them first, and the script runs again.
 
 **Hidden changes in worktree:** The script prints a `HIDDEN` line for each tracked file that has the flag skip-worktree or assume-unchanged. Git does not report a change of such a file. The removal deletes the change. Ask the user to look at each file, to save the change, and to clear the flag. In the full mode, keep that worktree, and name it in the final report.
 
