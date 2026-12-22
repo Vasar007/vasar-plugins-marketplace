@@ -188,12 +188,6 @@
       "reason": "Heading text: the contents list repeats the words of the heading. The heading keeps its name, because other files and anchors use it."
     },
     {
-      "file": "essentials/dev-essentials/skills/process-pr-comments/references/review-principles.md",
-      "rule": "synonym_rotation",
-      "text": "confirmation (check-verify)",
-      "reason": "Heading text: the contents list repeats the words of the heading. The heading keeps its name, because other files and anchors use it."
-    },
-    {
       "file": "essentials/doc-styles/evals/style-compare/coexist/d3-config-reference/prompt.md",
       "rule": "synonym_rotation",
       "text": "config (config-settings)",

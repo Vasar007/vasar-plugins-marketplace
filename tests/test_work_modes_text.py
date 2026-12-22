@@ -214,10 +214,6 @@ class UnitRuleTests(unittest.TestCase):
         "skills/trim-artifacts/SKILL.md": ("| Step 5: deletion gate | Stop | Stop | Put the lists into the final message, and continue |",),
         "skills/merge-pr/SKILL.md": (
             "A yes of the user to a question of this session that names the merge is a request in their own words.",),
-        "skills/process-pr-comments/references/tag-actions.md": (
-            "In the full mode, create no issue, post no reply for this thread, and list the thread and the failed search in the cycle report.",),
-        "skills/process-pr-comments/SKILL.md": (
-            "If the search fails, create no issue, and list the thread and the failed search in the cycle report.",),
     }
 
     def test_the_unit_rules_stay(self):
@@ -249,15 +245,19 @@ class FullModeEndTests(unittest.TestCase):
 
     def test_the_full_mode_creates_an_out_of_scope_issue_with_no_question(self):
         folder = PLUGIN / "skills/process-pr-comments"
-        self.assertIn("3. Else, in the full mode, ask no question.", read(folder / "references/tag-actions.md"))
-        skill = read(folder / "SKILL.md")
-        self.assertIn("If it finds none, ask no question, and create the new issue", skill)
-        # The open items follow the second question, so a third question in this list fails the test.
-        self.assertIn("Some questions still stop in the full mode. "
-                      "The first is the question of Phase 2 step 5 for an `unconfirmed-commit-claim` thread. "
-                      "The second is the one push question in the push-gate item of Rules. "
-                      "The open items of Stage 2 also still stop", skill)
-        self.assertIn("| `--mode` | `interactive`, `partial`, `full` | `partial` |", read(folder / "references/parameters.md"))
+        issues = read(folder / "references/tag-actions.md").split("## Issue flow")[1]
+        self.assertRegex(issues, r"search fails in full mode, create no issue, post no reply for this thread and report")
+        self.assertRegex(issues, r"successful search finds no match in full mode, .*create the issue without asking")
+        self.assertRegex(issues, r"Outside full mode,[^\n]+\n +Require a yes for creation and the fields")
+        self.assertIn("`partial` (default)", autonomy(read(PLUGIN / PPC)))
+
+    def test_full_mode_keeps_the_claim_and_extra_commit_questions(self):
+        skill = read(PLUGIN / PPC)
+        self.assertIn("Even in full mode, ask about eligible unpushed claims", skill)
+        self.assertIn("List every extra commit and ask before posting, even in full mode", skill)
+        self.assertIn("Ask all open action questions in the same message", skill)
+        self.assertIn("A recovery answer never approves the push", skill)
+        self.assertIn("for this push in the current turn", skill)
 
 
 FINISH = PLUGIN / "skills/work-modes/references/finish.md"
@@ -456,8 +456,8 @@ class FinishCallerTests(unittest.TestCase):
         task = read(PLUGIN / "commands/implement-task.md")
         self.assertIn("Tell it not to run its Phase 5 (Finish), because Phase 6 of this command does the finish steps.", task)
         fix = read(PLUGIN / "skills/process-pr-comments/references/deep-fix.md")
-        self.assertIn("8. **No finish steps**. This skill owns the one push of the cycle. "
-                      "Tell `/research-implement-review-report` not to run its Phase 5 (Finish).", fix)
+        self.assertIn("skip Phase 5 (Finish)", fix)
+        self.assertIn("Only the main session can publish the batch and push", fix)
 
     def test_no_other_workflow_does_the_finish_steps(self):
         for rel in ("skills/feature-pipeline/SKILL.md", "commands/implement.md",

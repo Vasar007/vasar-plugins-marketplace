@@ -19,7 +19,6 @@ STAGING_UNITS = (
     "skills/feature-pipeline/stages/simplifier.md",
     "skills/implement-batch/SKILL.md",
     "skills/process-pr-comments/SKILL.md",
-    "skills/process-pr-comments/references/commit-push-resolve.md",
     "skills/research-implement-review-report/SKILL.md",
     "skills/review-loop/SKILL.md",
 )
@@ -107,9 +106,9 @@ class CentralRuleTests(unittest.TestCase):
 
     def test_the_narrower_push_exceptions_stay(self):
         texts = unit_texts()
-        self.assertIn("Never push to a protected branch, or to any branch other than the PR source branch.",
-                      texts["skills/process-pr-comments/references/commit-push-resolve.md"])
-        self.assertIn("One exception: `deep-fix`", texts["skills/process-pr-comments/SKILL.md"])
+        skill = texts["skills/process-pr-comments/SKILL.md"]
+        self.assertIn("Never push to a protected branch, or to any branch other than the PR source branch.", skill)
+        self.assertRegex(skill, r"Only `deep-fix` can squash or reset its own unpushed commits\.")
 
 
 def read_only_rules(agent):
