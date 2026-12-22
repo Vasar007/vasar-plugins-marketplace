@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -33,6 +34,9 @@ class PrFactsTests(unittest.TestCase):
 
     def call(self, mode="gate", ahead=""):
         def reply(args, **kwargs):
+            if os.name == "nt":
+                self.assertTrue(Path(args[0]).is_absolute())
+                self.assertNotIn(Path.cwd(), Path(args[0]).resolve().parents)
             args = (Path(args[0]).stem, *args[1:])
             if args[0] == "git":
                 self.assertIn(args[1], ("check-ref-format", "rev-list"))
@@ -70,6 +74,14 @@ class PrFactsTests(unittest.TestCase):
     def test_comment_does_not_clear_a_request(self):
         self.pages[1] = dict(reviews=page(review(1, "CHANGES_REQUESTED"), review(2, "COMMENTED")))
         self.assertIn("Review blocks the merge", self.call()["reasons"])
+
+    def test_missing_reviewer(self):
+        self.pages[1] = dict(reviews=page(dict(review(1, "APPROVED"), author=None)))
+        self.assertIn("Missing author of review 1", self.call()["reasons"][0])
+
+    def test_open_thread_alone_blocks_merge(self):
+        self.thread.update(isResolved=False, isOutdated=True)
+        self.assertEqual(self.call()["reasons"], ["Open review thread"])
 
     def test_all_blocks_including_a_later_page_and_unpushed_work(self):
         self.pages[:1] = [dict(reviewThreads=page(self.thread, more=True, total=2)),
