@@ -14,7 +14,7 @@ Run all tests from the repository root:
 python3 tools/run_tests.py
 ```
 
-The runner prints the revision and the test counts. It fails if no test passes. To run one module, give its name.
+The runner prints the revision and the test counts. If no test passes, the runner fails. To run one module, give its name.
 
 ```bash
 python3 tools/run_tests.py test_worktree

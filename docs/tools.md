@@ -4,6 +4,7 @@ This page is for a maintainer of this repository. The folder `tools/` holds scri
 
 | Script | Job |
 | --- | --- |
+| `tools/run_tests.py` | Run the selected tests and require at least one pass |
 | `tools/changelog_merge.py` | Merge `main` into an open branch with no conflict in `CHANGELOG.md` and `plugin.json` |
 | `tools/release.py` | Write the release section of a version bump, and the notes of the GitHub release |
 | `tools/eval_results.py` | Read the result files and the traces of eval runs |
