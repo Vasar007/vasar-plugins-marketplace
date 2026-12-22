@@ -173,11 +173,11 @@ Present the output showing path, branch, and commit hash. Note which entry is th
 
 ### Step 1: Check PR status before removing
 
-Keep the worktree until its PR merges. Read the PR with the `gh pr view` recipe of `dev-essentials:github-conventions`. For automatic cleanup, get the PR ID or URL from the user if it is missing.
+Keep the worktree until its PR merges. Read the PR with the `gh pr view` recipe of `dev-essentials:github-conventions`. If automatic cleanup lacks the PR ID or URL, ask the user for it.
 
 **User-directed override**. If the user explicitly asks to remove this specific worktree, continue, also if the PR is still open or no PR exists. Examples of such a request: "remove this worktree", "clean up the worktree", and "you can drop the worktree now". Tell the user that the worktree goes away before the PR is merged. Then continue to Step 2.
 
-For automatic cleanup, including Workflow D, confirm that the merged PR belongs to this repository and branch. Fetch the target from `origin`. Keep other writers out. Add `--merged METHOD HEAD MERGE TARGET` to both removal commands below. Use the recorded method (`squash` or `merge`), full head and merge commit IDs at the merge, and target branch name. Never infer them from current tips. The script needs `git merge-tree --write-tree`. On missing proof or a refusal, keep the worktree and branch, report the reason and never retry without proof.
+For automatic cleanup, including Workflow D, make sure that the merged PR belongs to this repository and branch. Fetch the target from `origin`. Keep other writers out. Add `--merged METHOD HEAD MERGE TARGET` to both removal commands below. Use the recorded method (`squash` or `merge`), full head and merge commit IDs at the merge, and target branch name. Never infer them from current tips. The script needs `git merge-tree --write-tree`. On missing proof or a refusal, keep the worktree and branch, report the reason and never retry without proof.
 
 For a branch alone, `python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" prove BRANCH METHOD HEAD MERGE TARGET` runs the proof without deleting anything. It requires a free branch. Proof gives no approval to delete it.
 
