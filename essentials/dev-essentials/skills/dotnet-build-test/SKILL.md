@@ -61,7 +61,7 @@ echo "exit code: $ec"
 rm -f "$log"
 ```
 
-If the exit code is 0 and the result line shows zero failed tests, the run is green. Any other result is not green.
+If the exit code is 0 and the result line shows zero failed tests and at least one passed test, the run is green. Any other result is not green.
 
 ## Rule 2: Avoid `dotnet build --no-incremental` for verification
 

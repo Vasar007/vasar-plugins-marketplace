@@ -11,10 +11,10 @@ Run `/audit-team <path> [agent-count] [model]`, with no reviewer brief. A value 
 
 Turn the report into findings for Phase 4:
 
-- `Blockers` become Blocker, `Warnings` become High, and `Suggestions` become Low. Record the bucket. If the text clearly calls for another severity, change it. Find the place, the input, and the wrong result of each Blocker. If you cannot show the failure, say so in the finding.
+- `Blockers` become Blocker, `Warnings` become High, and `Suggestions` become Low. Record the bucket. If the text clearly calls for another severity, change it.
 - Build the conclusion apart from the severity. Blockers go to "Must fix before merge", Warnings to "Needs discussion", and Suggestions to "Acceptable risks". If several roles in the agreement matrix flag a finding, raise it by one list at most. Its severity stays.
 - Keep the confidence. The type is `Spec` for a spec. For a file, take it from the text, or else use `Docs`.
-- The severity and the merits decide the `blocking` flag, as for any other finding.
+- The severity and the merits decide the `blocking` flag, as for any other finding. Find the place, the input, and the wrong result of each blocking finding. If you cannot show the failure, say so in the finding.
 - A role that the **Reviewers** line marks as `(not covered)` goes to the `Not covered:` line of the summary.
 
 The report has no fix plans. So step 5a makes one plan dispatch on `--reviewer-model`.

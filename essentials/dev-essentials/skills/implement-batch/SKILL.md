@@ -140,13 +140,13 @@ For task `i`:
 - Push nothing in this step. Step 6 holds the push, the pull request, and the merge.
 - Report the real commit topology: `git -C "<worktree>" log --oneline <BATCH_BASE_SHA>..HEAD`. The expected end state is **N task commits plus at most 1 final-review commit**. If the real topology differs, report it and explain why. Never report the planned shape as a fact.
 - For each task: what was implemented, which files, the review-loop verdict (`stop-clean`, `stop-max-rounds`, or `stop-blocked`), and the subject of the squashed commit.
-- The paths of the N plan files. They are not in any commit.
+- The paths of the N plan files, and the verdict of each plan review. The files are not in any commit. If a stop ended the batch, name each review that did not run.
 - For the batch: the verdict of the final review, the build and test state at `HEAD`, and each decision that needed a sign-off with its outcome. Also each gate that this run passed without a stop, and each finding deferred by agreement. In the full mode, also list each decision that the run made for the user under "Decisions for your review".
 - The absolute worktree path, the branch name, and the head commit at the end of the run.
 
 ### Step 6 — Finish (push, pull request, merge)
 
-Read `${CLAUDE_PLUGIN_ROOT}/skills/work-modes/references/finish.md`, and do its steps in the worktree. With `--no-worktree`, the worktree is the folder of the user, so remove no worktree in item 3 of Step 4 of `dev-essentials:merge-pr`. If the run has `--no-worktree` and a linked worktree holds the branch, also keep the branch. Name both in the finish report. The base branch is the Step 0 base. The review verdicts are the verdicts of the Step 3 loops and of the Step 4 loop. In the partial mode and in the interactive mode, ask the question of its final gate after the Step 5 report.
+Read `${CLAUDE_PLUGIN_ROOT}/skills/work-modes/references/finish.md`, and do its steps in the worktree. With `--no-worktree`, the worktree is the folder of the user, so remove no worktree in item 3 of Step 4 of `dev-essentials:merge-pr`. If the run has `--no-worktree` and a linked worktree holds the branch, also keep the branch. Name both in the finish report. The base branch is the Step 0 base. The review verdicts are the verdicts of the loops of Steps 2, 3, and 4. In the partial mode and in the interactive mode, ask the question of its final gate after the Step 5 report.
 
 ## Review-loop configuration
 

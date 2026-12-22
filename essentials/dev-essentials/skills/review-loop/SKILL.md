@@ -93,7 +93,7 @@ If a fetch or the read of the pull request fails, stop and ask. Never fall back 
 
 For a diff of more than about 2,000 lines or 30 files, you can use the large-target orchestrated mode. It keeps the diff out of the main context. Read `references/orchestrated-review.md`.
 
-Then state the run format in a few lines, as "Run format agreement" of `dev-essentials:subagent-orchestration` says, and continue. The orchestrator tests the structure of each subagent report, not its content. The re-review tests the fixes. Each cycle prints the triage block of Phase 4 and one status line in chat, and no more.
+Then state the run format in a few lines, as "Run format agreement" of `dev-essentials:subagent-orchestration` says, and continue. The orchestrator tests the structure of each subagent report, not its content. The re-review tests the fixes. The routine status of a cycle in chat is the triage block of Phase 4 and one status line.
 
 ## Phase 3: review
 
@@ -154,7 +154,7 @@ For a spec or a documentation file, run the validator that the instructions file
 
 A green run has exit code 0 for each command, at least one passed test, and no failed test. An output filter must not hide the exit code. For .NET, use the filters of `dev-essentials:dotnet-build-test`. For a run of more than 10 minutes, dispatch the agent type `dev-essentials:test-runner`. Give it the absolute path of the work tree, the commands, the expected time, and the test filter or the words "run the whole suite".
 
-If a command fails:
+If a run is not green:
 
 - If this cycle has fixes to commit, do Phase 7 first. Then read `references/failure-check.md`, and do the check. It decides with a run, not with a guess, whether the fixes caused the failure.
 - With no fix commit in this cycle, do no check and no fix. Report the failure, and end with `stop-blocked`.
@@ -173,7 +173,7 @@ A re-review cycle with no edit skips Phase 6 and keeps the last result.
 
 The verdict is the first of these that fits:
 
-1. **stop-blocked**: the build, the tests, or the lint fail, and this session cannot fix them. Or the `Not covered:` line of the summary is not `none`, because that part got no review.
+1. **stop-blocked**: the last run of Phase 6 is not green, and this session cannot fix it. Or the `Not covered:` line of the summary is not `none`, because that part got no review.
 2. **stop-clean**: the last cycle applied no edit, and `--skip` did not defer every finding. Also, no open finding of the run is `blocking: true`, and none is a Blocker, Critical, or High. A deferred finding is open. The unproven part of a PARTIAL and a REJECT for missing proof are open too. A REJECT with a source that refutes the finding resolves it.
 3. **stop-max-rounds**: every other case. An example is a last cycle with fixes that no re-review tested.
 

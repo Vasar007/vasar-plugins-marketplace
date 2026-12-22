@@ -58,7 +58,7 @@ If the brief says that a test run can take longer than 10 minutes, use these ste
 
 Set the status this way:
 
-- GREEN: every command exited with code 0, and the test result line shows zero failures.
+- GREEN: every command exited with code 0. If the brief has a test command, its result line shows zero failures and at least one passed test.
 - RED: any other result of a run.
 - STOPPED: you stopped before a run, and you ask the caller a question.
 

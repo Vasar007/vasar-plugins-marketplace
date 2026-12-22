@@ -62,7 +62,7 @@ After each write, and on a resume, parse the file. If it is not valid JSON, stop
 
 Do this check right after the load, before any write. For each stage that can commit, is not in `completed`, and has a `stageStartSha` entry, compare that entry with `git rev-parse HEAD`. If they differ, the stage stopped after a commit. Stop and report. Never start such a stage from scratch, because it can commit the same work twice.
 
-To resume, choose an option:
+Ask the user which option to take before the resume:
 
 1. Discard the commits: reset HEAD to the recorded SHA, and resume with `--start-from=<stage>`.
 2. Keep the commits: add the stage to `completed`, or set its `stageStartSha` entry to the new HEAD. Then resume with `--start-from=<stage>`. For `finalization`, only set the SHA, because a completed stage skips the push and the PR.
@@ -71,7 +71,7 @@ To resume, choose an option:
 
 This check is for a change of the recorded `commitMode` from `per-step` to `finalization`. If a stage that can commit is in `completed`, stop and report. Write nothing. The branch can already hold commits, and this mode promises one commit for the run. Each other change is allowed.
 
-To resume, choose an option:
+Ask the user which option to take before the resume:
 
 1. Resume with `--commit-mode=per-step`.
 2. Reset the branch to the state before the commits of the run. Then delete `pipeline-state.json`, or remove the stages that can commit from `completed` and `stageStartSha`.

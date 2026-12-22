@@ -33,6 +33,7 @@ The skills now say what a workflow does, and leave the way to the model. The sta
 
 ### Fixed in dev-essentials
 
+- A test run with no passed test is no longer green in `review-loop`, `dotnet-build-test`, and `test-runner`.
 - A workflow that finishes an earlier run looks for the repository of the pull request first. If the clone has a second GitHub remote, it asks.
 - If a comment covers an unchanged line of a file in the PR diff, `process-pr-comments` can change that line.
 

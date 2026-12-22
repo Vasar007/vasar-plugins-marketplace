@@ -205,7 +205,7 @@ Other local commits alone never start one. Neither `dry-run` nor `no-commit` all
 2. Outside full mode, require the explicit go-ahead of the user for this push in the current turn.
    "Push", "you can push", "push and reply" or an equally explicit instruction that names the push counts. Unrelated "ok", "continue", earlier approval and inferred consent never count. If unsure, ask.
    A commit is extra unless its subject names a thread of this push.
-   An answer that the user gave in advance in this request counts once, for the first such question. It never covers an extra commit, a later push or a polling cycle.
+   The user can answer a push question in advance in this request. Such an answer counts once, for the question that it names, or else for the first one. It never covers an extra commit, a later push or a polling cycle.
    In full mode, the only push question is about extra commits. The open questions of step 1 still stop.
    Count only current fixes, pending fixes in this batch and explicitly accepted recoveries.
    List every extra commit and ask before posting, even in full mode. This includes work left to the human.
