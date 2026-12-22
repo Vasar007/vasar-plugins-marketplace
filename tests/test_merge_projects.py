@@ -470,6 +470,16 @@ class MatchTests(MergeCase):
 
 
 class OutputTests(MergeCase):
+    def test_delete_lines_keep_the_last_character_of_each_folder_name(self):
+        prefix = (MAIN + "--claude-worktrees-").ljust(193, "x")
+        for suffix in "ab":
+            self.write(f"{prefix}{suffix}/{suffix}")
+        self.age()
+        dry = self.merge()
+        self.assertResult(dry, 0, "RESULT: DRY RUN")
+        lines = [line for line in dry.stdout.splitlines() if line.startswith("DELETE ")]
+        self.assertCountEqual(lines, [f"DELETE {prefix}{suffix}" for suffix in "ab"])
+
     def test_long_lists_and_long_lines_are_cut(self):
         for i in range(25):
             self.write(f"{MAIN}/memory/n{i:02}.md", "main\n")
