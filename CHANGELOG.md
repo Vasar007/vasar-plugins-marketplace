@@ -9,6 +9,17 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## kb 0.8.4 in release [9.6.2] - 2026-12-23
+
+### Changed in kb
+
+- The guide is about 40 percent shorter. It gives the setup of each client as numbered steps, and one table compares the hooks in Claude Code and Codex. ([#530](https://github.com/Vasar007/vasar-plugins-marketplace/issues/530))
+
+### Changed in the docs
+
+- The README, the install guide and the workflow guide are shorter, and each fact has one place. The workflow guide names the workflows that merge in the full mode. ([#530](https://github.com/Vasar007/vasar-plugins-marketplace/issues/530))
+- The known limits of the graders have their own page, `docs/eval-grader-limits.md`.
+
 ## kb 0.8.3 in release [9.6.1] - 2026-12-23
 
 ### Fixed in kb
@@ -3947,7 +3958,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.1...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.2...HEAD
+[9.6.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.1...v9.6.2
 [9.6.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.0...v9.6.1
 [9.6.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.3...v9.6.0
 [9.5.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.2...v9.5.3

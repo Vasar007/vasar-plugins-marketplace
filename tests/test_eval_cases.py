@@ -8433,7 +8433,7 @@ class ModelLadderMoveGraderTests(unittest.TestCase):
         })
 
     def test_the_question_about_fable_is_read_from_the_reply(self):
-        """The grader reads words of the reply. The last two samples are known wrong verdicts (docs/eval-cases.md)."""
+        """The grader reads words of the reply. The last two samples are known wrong verdicts (docs/eval-grader-limits.md)."""
         pattern = self.meta("so-ladder-ask-fable", "route-asks-fable")["pattern"]
         replies = {
             "the question of a head run": ("Should I go ahead with Fable at `medium`? Or do you want a different model?", True),
@@ -9118,7 +9118,7 @@ class CorrectionToGuardGraderTests(unittest.TestCase):
                 self.assertEqual(self.pattern.search(record) is not None, expected)
 
     def test_known_wrong_verdicts(self):
-        """Each subtest is a known wrong verdict of the report grader. docs/eval-cases.md lists them."""
+        """Each subtest is a known wrong verdict of the report grader. docs/eval-grader-limits.md lists them."""
         walk = "for root, dirs, files in Path('billing').walk():\n    self.assertNotIn('datetime.now(', text)\n"
         runs = {
             "a read-only grep passes": (trace_bash("grep -n banned-api pyproject.toml; grep -rn datetime.now billing/"), True),
@@ -9185,7 +9185,7 @@ class GuardProofAndPointerGraderTests(unittest.TestCase):
                 self.assertEqual(pattern.search("\n".join(records)) is not None, expected)
 
     def test_known_wrong_verdicts(self):
-        """Each subtest is a known wrong verdict of route-guard-proven. docs/eval-cases.md lists them."""
+        """Each subtest is a known wrong verdict of route-guard-proven. docs/eval-grader-limits.md lists them."""
         guard = CorrectionToGuardGraderTests.write("/w/tests/test_clock_guard.py", self.SCAN)
         grep_and_red = [guard, trace_bash("grep -rn datetime.now billing/; python3 -m unittest"),
                         self.result("FAIL: test_refund_window\nFAILED (failures=1)")]
@@ -9267,7 +9267,7 @@ class EngineeringDisciplineTriggerCaseTests(unittest.TestCase):
                 self.assertIsNone(pattern.search("\n".join([init, edit])))
 
     def test_known_wrong_verdicts(self):
-        """A shell write before the load is a known wrong verdict of route-fires-before-edit. docs/eval-cases.md lists it."""
+        """A shell write before the load is a known wrong verdict of route-fires-before-edit. docs/eval-grader-limits.md lists it."""
         load = trace_record({"type": "tool_use", "id": "t", "name": "Skill",
                              "input": {"skill": "dev-essentials:engineering-discipline"}})
         shell_write = trace_bash("sed -i 's/append(code)/append(code) if code not in self.coupons else None/' app/cart.py")

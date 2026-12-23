@@ -1,101 +1,59 @@
 # Installing and updating
 
-For the short steps, see the [README](../README.md#install). Choose the instructions for your client.
+For the short steps, see the [README](../README.md#install).
 
-- [Install or update plugins in Codex](#install-in-codex).
-- In Claude Code, [add the marketplace](#add-the-marketplace), then [install one plugin](#install-one-plugin) or [enable plugins for a project](#enable-plugins-for-a-project).
-- [Update Claude Code plugins](#update-the-plugins) or [turn on automatic updates](#update-the-plugins-automatically).
+- Codex: [install, update or remove](#install-in-codex)
+- Claude Code: [review a plugin](#review-a-plugin-first), [install it](#install-one-plugin), [enable it for a project](#enable-plugins-for-a-project), [update it](#update-the-plugins) or [turn on automatic updates](#update-the-plugins-automatically)
 
-In either client, install the whole plugin. A skill can use a path relative to the plugin root. For example, `compose-pr` reads [`references/notes-root.md`](../essentials/dev-essentials/references/notes-root.md) from the root of `dev-essentials`. If you copy only the skill folder, that path no longer leads to the file.
-
-The [desktop sounds plugin](../essentials/desktop-sounds/README.md) contains scripts only. In either client, enable, update and remove its local hooks separately.
+In either client, install the whole plugin. Do not copy a skill folder alone, because a skill can read files from the root of its plugin.
 
 ## Install in Codex
 
-Run these commands in a shell with the Codex CLI. Keep only the plugins that you need. Install `dev-essentials` before `dotnet-backend-dev`.
+Run these commands in a shell with the Codex CLI. For another plugin, use its name from the [plugin table](../README.md#plugins).
 
 ```sh
 codex plugin marketplace add https://github.com/Vasar007/vasar-plugins-marketplace.git
-codex plugin add desktop-sounds@vasar-plugins-marketplace
 codex plugin add dev-essentials@vasar-plugins-marketplace
-codex plugin add doc-styles@vasar-plugins-marketplace
-codex plugin add dotnet-backend-dev@vasar-plugins-marketplace
-codex plugin add kb@vasar-plugins-marketplace
-codex plugin add meetings@vasar-plugins-marketplace
 codex plugin list --marketplace vasar-plugins-marketplace --json
 ```
 
-Look for each selected plugin in `installed`. For plugins with skills, start a new session and check the skill list.
-To update the catalog, run `codex plugin marketplace upgrade vasar-plugins-marketplace`. Repeat the add commands for your plugins and check their versions.
-To remove one, run `codex plugin remove meetings@vasar-plugins-marketplace` with its name.
+Look for the plugin in `installed`. Then start a new session and look for its skills in the skill list.
 
-Read [the Codex workflow guide](../essentials/dev-essentials/CODEX.md) before the first task.
-In your Codex instructions, use this rule to find the current copy after an update.
+- Install `dev-essentials` before `dotnet-backend-dev`.
+- To update, run `codex plugin marketplace upgrade vasar-plugins-marketplace`. Then repeat the `add` command for each of your plugins.
+- To remove a plugin, run `codex plugin remove <plugin>@vasar-plugins-marketplace`.
+
+Codex reads the same skills. It does not run the commands, the agents and the hooks of Claude Code. The [Codex workflow guide](../essentials/dev-essentials/CODEX.md) shows how to use the command files. Add this rule to your Codex instructions, so that a session finds the present copy after an update:
 
 > Read `CODEX.md` beside the `skills` folder of the active `dev-essentials` plugin. Do not save a versioned cache path.
 
-Codex loads the same skill files. Claude Code commands and agent definitions are files that Codex can read. The [first review request](../README.md#try-it) uses `commands/help-review-pr.md` in the active plugin. Never run the Markdown file in a shell.
+Two plugins need a local setup after the install: [`kb`](../knowledge/kb/README.md#codex) and [`desktop-sounds`](../essentials/desktop-sounds/README.md).
 
-For notes, [set the trusted root and review the Codex hooks](../knowledge/kb/README.md#codex).
-The Claude hooks for sync and style checks stay in Claude Code.
-Run your checks before you save a result. Keep a separate sync job for a shared knowledge base.
+In a managed workspace, an administrator can [sync a GitHub marketplace](https://learn.chatgpt.com/docs/enterprise/plugin-management).
 
-For a managed workspace, an administrator can [sync a GitHub marketplace](https://learn.chatgpt.com/docs/enterprise/plugin-management).
-The local commands above apply to one Codex home.
+## Review a plugin first
 
-## Add the marketplace
-
-The rest of the install and update steps apply to Claude Code. In a Claude Code session, run this command. The `owner/repo` form is the short form for a GitHub repository.
-
-```text
-/plugin marketplace add Vasar007/vasar-plugins-marketplace
-```
-
-The full URL works too:
-
-```text
-/plugin marketplace add https://github.com/Vasar007/vasar-plugins-marketplace
-```
-
-To add the marketplace in a configuration file, use `.claude/settings.local.json`:
-
-```json
-{
-  "extraKnownMarketplaces": {
-    "vasar-plugins-marketplace": {
-      "source": {
-        "source": "git",
-        "url": "https://github.com/Vasar007/vasar-plugins-marketplace"
-      }
-    }
-  }
-}
-```
-
-Claude Code reads this entry only after you accept the trust dialog for the folder of the project.
+1. Open the folder of the plugin from the [plugin table](../README.md#plugins). If it has the file `hooks/hooks.json`, read which commands it runs.
+2. Follow the [source review guide](https://code.claude.com/docs/en/plugins/security#review-a-plugin-before-you-install).
+3. In Claude Code, run `/plugin marketplace add Vasar007/vasar-plugins-marketplace`. This installs no plugin.
+4. Type `/plugin install dev-essentials` and select no suggestion. In the details pane, make sure that the marketplace is `vasar-plugins-marketplace`. Then choose a scope: your user account, the project, or only your copy of the project.
 
 ## Install one plugin
 
-To review a plugin first, type `/plugin install dev-essentials` in Claude Code without selecting a suggestion. In the details pane, make sure that the marketplace is `vasar-plugins-marketplace`.
-
-The pane can omit the list of components. From the [plugin table](../README.md#plugins), open the plugin folder. Follow the [source review guide](https://code.claude.com/docs/en/plugins/security#review-a-plugin-before-you-install) before you install the plugin. If the plugin has a `hooks/hooks.json` file, read it to see which commands run. Then choose a scope for your user account, the project, or only your local copy of the project.
-
-In Claude Code v2.1.339 or later, these commands install plugins for your user account without asking you first. Run only the commands for the plugins you need.
+The rest of this page is for Claude Code. In a session, add the marketplace once, and then install each plugin that you need:
 
 ```text
-/plugin install desktop-sounds@vasar-plugins-marketplace
-/plugin install dev-essentials@vasar-plugins-marketplace
-/plugin install doc-styles@vasar-plugins-marketplace
-/plugin install dotnet-backend-dev@vasar-plugins-marketplace
-/plugin install kb@vasar-plugins-marketplace
-/plugin install meetings@vasar-plugins-marketplace
+/plugin marketplace add Vasar007/vasar-plugins-marketplace
+/plugin install <plugin>@vasar-plugins-marketplace
 ```
 
-The last line of the install summary says whether the plugin is active. If Claude Code leaves the plugin pending to preserve the prompt cache, you can wait for the next session. To activate it now, run `/reload-plugins --force`. The next request cannot reuse the cached prompt.
+In Claude Code v2.1.339 or later, this command installs the plugin for your user account with no question.
 
-`dotnet-backend-dev` uses skills and agents of `dev-essentials`, so it declares it as a dependency. If you install it, Claude Code also installs `dev-essentials` at the same scope.
+The last line of the summary says whether the plugin is active. A pending plugin becomes active in the next session. To activate it now, run `/reload-plugins --force`. The next request then cannot reuse the prompt cache.
 
-In your shell, `claude plugin install <plugin>@vasar-plugins-marketplace` installs at user scope. With Claude Code v2.1.292 or later, this one command adds the marketplace and installs the plugin:
+If you install `dotnet-backend-dev`, Claude Code also installs `dev-essentials` at the same scope.
+
+In a shell, one command does both steps. It needs Claude Code v2.1.292 or later:
 
 ```bash
 claude plugin install dev-essentials --marketplace Vasar007/vasar-plugins-marketplace
@@ -103,7 +61,7 @@ claude plugin install dev-essentials --marketplace Vasar007/vasar-plugins-market
 
 ## Enable plugins for a project
 
-To enable specific plugins for a project, extend the same `.claude/settings.local.json` file:
+To enable a plugin in one project and only for you, use `.claude/settings.local.json` of the project. Make sure that git ignores the file. Add the marketplace and the plugins to it:
 
 ```json
 {
@@ -116,59 +74,35 @@ To enable specific plugins for a project, extend the same `.claude/settings.loca
     }
   },
   "enabledPlugins": {
-    "dev-essentials@vasar-plugins-marketplace": true,
-    "dotnet-backend-dev@vasar-plugins-marketplace": true
+    "dev-essentials@vasar-plugins-marketplace": true
   }
 }
 ```
 
-After you edit the configuration or install a plugin from your shell, run `/reload-plugins` in a running session. This loads the changes without a restart. A plugin that a project file enables can still need an install on your machine. The official page [Plugin loading reference](https://code.claude.com/docs/en/plugins/loading#enabled-in-project-settings-but-not-installed) explains this case.
+Claude Code reads this file only after you accept the trust dialog of the folder. In a running session, run `/reload-plugins`. If the plugin does not load, [install it on your machine](https://code.claude.com/docs/en/plugins/loading#enabled-in-project-settings-but-not-installed).
 
 ## Update the plugins
 
-A push to `main` does not change the plugins that you installed. Claude Code compares the `version` in the `plugin.json` of a plugin with the version of the installed copy. If the two versions are the same, the installed copy stays. For the rules of a new version, see [Versioning Policy](../AGENTS.md#versioning-policy).
+A push to `main` does not change your plugins. An update comes with a new `version` of the plugin. See the [versioning policy](../AGENTS.md#versioning-policy).
 
-After a new release, update the plugins in one of these ways:
+1. In a session, run `/plugin`. Open the "Marketplaces" tab, select `vasar-plugins-marketplace`, and select "Update marketplace". Or run `claude plugin update <plugin>@vasar-plugins-marketplace` in a shell for each plugin.
+2. Run `/reload-plugins`, or start a new session.
 
-1. In a session, run `/plugin`, open the "Marketplaces" tab, select `vasar-plugins-marketplace`, and select "Update marketplace". The docs say that this refreshes the listing and updates the plugins that you installed from it.
-2. In your shell, run `claude plugin update <plugin>@vasar-plugins-marketplace` for each plugin.
-
-Then run `/reload-plugins` in a running session to load the new versions. If you do not, the next session loads them.
-
-The command `/plugin marketplace update vasar-plugins-marketplace` updates the listing of the marketplace. The docs do not say that this named command also updates the installed plugins. Only the case with no name is clear: in a shell, `claude plugin marketplace update` with no name refreshes every listing and leaves the installed plugins at their versions. So use one of the two ways above to update a plugin.
+Do not use `claude plugin marketplace update` for this. It refreshes the listing and leaves your plugins at their versions.
 
 ## Update the plugins automatically
 
-For this marketplace, automatic updates are off by default. To turn them on in a session, run `/plugin`, open the "Marketplaces" tab, select `vasar-plugins-marketplace`, and select "Enable auto-update". To turn them on in the configuration, add `"autoUpdate": true` next to `source` in the `extraKnownMarketplaces` entry of the marketplace:
+Automatic updates are off by default for this marketplace. To turn them on, run `/plugin`, open the "Marketplaces" tab, select `vasar-plugins-marketplace`, and select "Enable auto-update". In a configuration file, add `"autoUpdate": true` next to `source` in the entry of `extraKnownMarketplaces`.
 
-```json
-{
-  "extraKnownMarketplaces": {
-    "vasar-plugins-marketplace": {
-      "source": {
-        "source": "git",
-        "url": "https://github.com/Vasar007/vasar-plugins-marketplace"
-      },
-      "autoUpdate": true
-    }
-  }
-}
-```
-
-With automatic updates, Claude Code waits a random delay of up to ten minutes after your first message in a session. Then it refreshes the marketplace and updates the plugins on disk. The running session keeps the old versions. To load the new versions, run `/reload-plugins` or start a new session.
-
-The page [Keep plugins updated](https://code.claude.com/docs/en/plugins/install#keep-plugins-updated) gives the details. The page [When auto-update runs](https://code.claude.com/docs/en/plugins/loading#when-auto-update-runs) gives the timing.
+An update comes up to ten minutes after your first message in a session. That session keeps the old versions until you run `/reload-plugins` or start a new session. The official page says [when an update runs](https://code.claude.com/docs/en/plugins/loading#when-auto-update-runs).
 
 ## Official documentation
 
-For Codex, see [Package your plugin](https://developers.openai.com/plugins/build/plugins) for the plugin layout and marketplace commands.
-
-These pages cover Claude Code plugins.
-
-- [Install and manage plugins](https://code.claude.com/docs/en/plugins/install): Install scopes, private marketplaces, and updates.
-- [Create a marketplace](https://code.claude.com/docs/en/plugins/create-marketplace): Plugin entries, plugin sources, and validation.
-- [Marketplace reference](https://code.claude.com/docs/en/plugins/marketplace-reference): All fields of `marketplace.json`.
-- [Plugin manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference): All fields of `plugin.json` and the layout of a plugin.
-- [Plugin loading reference](https://code.claude.com/docs/en/plugins/loading): The plugin cache, the version of a plugin, and automatic updates.
-- [Plugin commands reference](https://code.claude.com/docs/en/plugins/cli-reference): The `claude plugin` commands, `/plugin`, and `/reload-plugins`.
-- [Configuration reference](https://code.claude.com/docs/en/settings-reference#extraknownmarketplaces): The keys `extraKnownMarketplaces` and `enabledPlugins`.
+- Codex: [Package your plugin](https://developers.openai.com/plugins/build/plugins)
+- [Install and manage plugins](https://code.claude.com/docs/en/plugins/install)
+- [Create a marketplace](https://code.claude.com/docs/en/plugins/create-marketplace)
+- [Marketplace reference](https://code.claude.com/docs/en/plugins/marketplace-reference)
+- [Plugin manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference)
+- [Plugin loading reference](https://code.claude.com/docs/en/plugins/loading)
+- [Plugin commands reference](https://code.claude.com/docs/en/plugins/cli-reference)
+- [Configuration reference](https://code.claude.com/docs/en/settings-reference#extraknownmarketplaces)
