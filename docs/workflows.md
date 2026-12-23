@@ -15,13 +15,21 @@ Add `--mode` to the request of a gated workflow.
 | --- | --- |
 | `interactive` | Stops at each gate, and you approve each step |
 | `partial` (default) | Reports its plan and goes on. Asks before a push or a pull request, except with a push flag such as `--commit-push` |
-| `full` | Asks nothing, and ends at its last outward step. For `process-pr-comments`, that is the pushed fixes and the posted replies. For the other workflows, that is the merge of the pull request |
+| `full` | Asks nothing, except at a hard stop or at a stop that the workflow keeps. The table below shows where it ends |
 
-Only you can pick the full mode, in your request. These events stop a run in every mode: a failed gate, a blocking question, your own instruction, a loss of data, a change of pushed history, a red default branch, and a security risk.
+Only you can pick the full mode, in your request.
+
+| Workflow | End of the full mode |
+| --- | --- |
+| `feature-pipeline`, `research-implement-review-report`, `implement-task`, `implement-batch` | The merge of the pull request |
+| `process-pr-comments` | The pushed fixes and the posted replies |
+| Each other workflow | Local work, unless its own text or your flag names an outward step |
+
+The hard stops hold in every mode: a loss of data, a change of pushed history, a red default branch, and a security risk. A failed gate, a blocking question, and your own instruction also stop the run.
 
 In `research-implement-review-report`, `implement-task` and `implement-batch`, these rules hold too:
 
-- **A failed merge gate.** If the branch caused it, for example with a red check or a conflict, the workflow fixes it at most 2 times. Only the full mode pushes such a fix without a question.
+- **A failed merge gate.** If the branch caused it, for example with a conflict or a check that also fails on your computer, the workflow fixes it at most 2 times. Only the full mode pushes such a fix without a question.
 - **You keep the merge.** Answer "push and pull request only", or forbid the merge in your request. The workflow then reports the state of the gate and never merges.
 - **No GitHub repository.** The workflow opens no pull request and merges nothing.
 
@@ -32,21 +40,27 @@ The skill [`work-modes`](../essentials/dev-essentials/skills/work-modes/SKILL.md
 `feature-pipeline`, `implement-task` and `implement-batch` make a git worktree for each run. To work in the current folder, add `--no-worktree`.
 
 - On the default branch or the base branch, the full mode creates a branch first. The other modes ask.
-- If a tracked file has a change, `implement-task` and `implement-batch` stop. They ask before they write to an untracked file of yours.
-- If the branch holds other commits that are not on the remote base, they ask. In the full mode, they do not push.
+
+Three more rules hold for `implement-task` and `implement-batch`:
+
+- If a tracked file has a change, they stop before any work.
+- Before they write to an untracked file of yours, they ask.
+- If the branch holds other commits that are not on the remote base, they ask. The full mode goes on without a question, but it does not push.
 
 ## Where the notes go
 
-The workflows write plans, reports, reviews and drafts into a notes folder outside the repository. The first of these that exists wins:
+The workflows write plans, reports, reviews and drafts into a notes folder. The first of these that exists wins:
 
 1. The folder in your request, for example with `--notes-dir` of `implement-task`
 2. The folder that `AGENTS.md`, `CLAUDE.md` or `.claude/CLAUDE.md` of the repository names for notes
 3. The task folder of the knowledge base that `KB_DIR` names
 4. `~/claude-notes/<repo>/<branch>/`
 
+The last two are outside the repository, so no commit takes the notes.
+
 The file [`notes-root.md`](../essentials/dev-essentials/references/notes-root.md) holds the exact rule. Claude Code asks before each write outside the working folders. To allow these writes, add the folder with `/add-dir` or in `permissions.additionalDirectories`.
 
-`feature-pipeline` keeps its files in the worktree during a run. At the end, it copies them to `Pipeline/<task ID>/` in the notes folder.
+`feature-pipeline` keeps its files in the worktree during a run. After the merge, it copies them to `Pipeline/<task ID>/` in the notes folder.
 
 ## One session or a new one
 

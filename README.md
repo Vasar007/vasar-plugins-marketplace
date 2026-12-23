@@ -79,7 +79,7 @@ Some skills push. Their rules against a force push and `--no-verify` are only te
 
 | Task | Page |
 |---|---|
-| Install, update or remove a plugin | [Installing and updating](./docs/installing.md) |
+| Install or update a plugin, or remove it in Codex | [Installing and updating](./docs/installing.md) |
 | Pick a work mode, find the notes, continue in a new session | [Working across sessions](./docs/workflows.md) |
 | Block a force push | [Permission rules](./docs/permissions.md) |
 | Use the workflows in Codex | [Codex workflow guide](./essentials/dev-essentials/CODEX.md) |

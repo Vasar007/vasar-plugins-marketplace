@@ -60,7 +60,7 @@ claude plugin install dev-essentials --marketplace Vasar007/vasar-plugins-market
 
 ## Enable plugins for a project
 
-Add the marketplace and the plugins to `.claude/settings.local.json` of the project:
+The file `.claude/settings.local.json` of a project is only for you. Add the marketplace and the plugins to it:
 
 ```json
 {
@@ -91,9 +91,9 @@ Do not use `claude plugin marketplace update` for this. It refreshes the listing
 
 ## Update the plugins automatically
 
-Automatic updates are off by default for this marketplace. To turn them on, open the same tab and select "Enable auto-update". In a configuration file, add `"autoUpdate": true` next to `source` in the entry of `extraKnownMarketplaces`.
+Automatic updates are off by default for this marketplace. To turn them on, run `/plugin`, open the "Marketplaces" tab, select `vasar-plugins-marketplace`, and select "Enable auto-update". In a configuration file, add `"autoUpdate": true` next to `source` in the entry of `extraKnownMarketplaces`.
 
-A running session keeps the old versions until you run `/reload-plugins` or start a new session. The official page says [when an update runs](https://code.claude.com/docs/en/plugins/loading#when-auto-update-runs).
+An update comes up to ten minutes after your first message in a session. That session keeps the old versions until you run `/reload-plugins` or start a new session. The official page says [when an update runs](https://code.claude.com/docs/en/plugins/loading#when-auto-update-runs).
 
 ## Official documentation
 

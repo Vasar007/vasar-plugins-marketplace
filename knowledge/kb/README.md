@@ -13,12 +13,12 @@ This plugin connects Claude Code and Codex to a personal knowledge base (KB): a 
 - A local clone of the KB that you trust. It must hold the file `_claude/RULES.md`.
 - The full path of that clone. Claude Code reads it from `KB_DIR`. Codex reads it from `KB_DIR` or from the file `~/.codex/kb-root`.
 
-The plugin runs scripts only from that clone, and never from the project folder of a session. With no path, the hooks do nothing. In Codex, a wrong path blocks the edits and the shell commands until you correct it.
+The plugin runs scripts only from that clone, and never from the project folder of a session. With no path, the hooks do nothing. In Claude Code, a wrong path also turns them off. In Codex, a wrong path blocks the edits and the shell commands until you correct it.
 
 ## Claude Code
 
 1. [Add the marketplace](../../docs/installing.md#install-one-plugin), and run `/plugin install kb@vasar-plugins-marketplace`.
-2. Run `/kb:setup` once on each machine. It lists each missing piece: the clone, `KB_DIR`, the allow rules, the import lines, the sync timer and the git configuration. It shows each change and waits for your yes.
+2. Run `/kb:setup` once on each machine. It finds each missing piece, shows the change, and makes it after your yes. The pieces are the clone itself, `KB_DIR`, the allow rules, the import lines, the sync timer and the git configuration.
 3. Run `/kb:setup` again. If it prints no `MISSING:` line and no `STALE:` line, the setup is done.
 
 A `STALE:` line names an old allow rule with a relative path. Remove the rule only if the line says "Remove it".
@@ -27,7 +27,7 @@ A `STALE:` line names an old allow rule with a relative path. Remove the rule on
 
 1. [Install the package](../../docs/installing.md#install-in-codex) and Python 3.10 or later. On Windows, install Git for Windows and make `python` available. On Linux, use `python3`.
 2. Set `KB_DIR` in the environment of the Codex process, or put the path alone in `~/.codex/kb-root`. The environment wins. Never use a path from a project under review.
-3. Open `/hooks` in Codex. Read the commands of this plugin, and trust them before the first edit. Do this again after each change of a hook.
+3. Open `/hooks` in Codex. Read the commands of this plugin, and trust them before the first edit. Do this again after each change of a hook or of its code.
 4. Keep a separate sync job on the host. In Codex, the plugin starts no sync.
 
 ## What it does
@@ -54,7 +54,8 @@ The [skills](skills/) add these steps:
 
 - The checks do not replace file permissions. A shell script or an MCP tool can change a note, and no check sees it.
 - A Claude Code session that signs in with a token or an API key loads no synced plugins, so it runs no KB hook.
-- An older clone can lack a check script. Then that check does not run, and you get no error. Sync the clone.
+- An older clone can lack a check script. Then Claude Code skips that check and prints no error, but Codex blocks the call. Sync the clone.
+- An interrupted session can leave its folder claims until they expire.
 - The path of the clone can hold only ASCII letters, digits, `.`, `_`, `/`, `:`, `~` and `-`. For another path, `/kb:setup` adds no allow rule for the scripts. Move the clone.
 - Add no allow rule for `git diff`. Such a rule can print any file of the machine with no question.
 - Do not run the same hooks from `~/.claude/settings.json` too. Each hook then runs twice.
