@@ -110,8 +110,13 @@ dirs="$(tr -d '\r\n' 2>/dev/null < "$settings" | grep -o '"additionalDirectories
 if [ "$os" = windows ] && [ -n "$kb" ] && ! printf '%s' "$dirs" | grep -qiF "\"$kb_fwd\""; then
   missing "additionalDirectories: $kb_fwd is not in permissions.additionalDirectories in $settings."
 fi
-if ! grep -qsE '^@.*/_claude/CLAUDE\.global\.md' "$global_md"; then
-  missing "import line: @.../_claude/CLAUDE.global.md is not in $global_md."
+global_rules=AGENTS.global.md
+# An older clone holds the same rules under the name of one client.
+if [ -n "$kb" ] && [ ! -f "$kb/_claude/$global_rules" ] && [ -f "$kb/_claude/CLAUDE.global.md" ]; then
+  global_rules=CLAUDE.global.md
+fi
+if ! grep -qsE "^@.*/_claude/${global_rules//./\\.}" "$global_md"; then
+  missing "import line: @.../_claude/$global_rules is not in $global_md."
 fi
 if ! grep -qsE '^@.*/_claude/RULES\.md' "$global_md"; then
   missing "import line: @.../_claude/RULES.md is not in $global_md."

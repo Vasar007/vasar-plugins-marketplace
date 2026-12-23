@@ -9,6 +9,12 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## kb 0.8.3 in release [9.6.1] - 2026-12-23
+
+### Fixed in kb
+
+- `/kb:setup` asks for the import of the global rules file that the clone holds: `AGENTS.global.md`, or `CLAUDE.global.md` in an older clone. Before, it always asked for the old name. ([#531](https://github.com/Vasar007/vasar-plugins-marketplace/issues/531))
+
 ## dev-essentials 8.5.3 in release [9.5.3] - 2026-12-23
 
 ### Changed in dev-essentials
@@ -3927,7 +3933,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.3...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.1...HEAD
+[9.6.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.0...v9.6.1
 [9.5.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.2...v9.5.3
 [9.5.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.1...v9.5.2
 [9.5.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.0...v9.5.1

@@ -296,7 +296,7 @@ class CheckScriptTests(BashCase):
                             "additionalDirectories": [additional_dir or str(clone)]},
         }, indent=2), encoding="utf-8")
         (home / ".claude/CLAUDE.md").write_text(
-            f"@{clone}/_claude/CLAUDE.global.md\n@{clone}/_claude/RULES.md\n\nKB root: `{clone}`\n", encoding="utf-8")
+            f"@{clone}/_claude/AGENTS.global.md\n@{clone}/_claude/RULES.md\n\nKB root: `{clone}`\n", encoding="utf-8")
         gitconfig = self.tmp / "gitconfig"
         gitconfig.write_text("[git-sync]\n\tsyncEnabled = true\n\tsyncNewFiles = true\n[core]\n\tlongpaths = true\n",
                              encoding="utf-8")
@@ -338,7 +338,7 @@ class CheckScriptTests(BashCase):
         lines = done.stdout.splitlines()
         self.assertTrue(lines[0].startswith("OS: "), lines)
         missing = self.missing_lines(done)
-        for piece in ("KB clone:", "KB_DIR:", "import line: @.../_claude/CLAUDE.global.md",
+        for piece in ("KB clone:", "KB_DIR:", "import line: @.../_claude/AGENTS.global.md",
                       "import line: @.../_claude/RULES.md", "KB root line:", "sync timer:", "git-sync.syncEnabled:",
                       "git-sync.syncNewFiles:"):
             with self.subTest(piece=piece):
@@ -352,6 +352,25 @@ class CheckScriptTests(BashCase):
         done = self.run_complete(home, clone, gitconfig)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout.splitlines(), ["OS: linux", "All pieces are in place."])
+
+    def test_the_import_line_names_the_global_rules_file_of_the_clone(self):
+        home, clone, gitconfig = self.complete_home()
+        self.stub("crontab", 'echo "kb-sync.sh"')
+        rules_file = home / ".claude/CLAUDE.md"
+        text = rules_file.read_text(encoding="utf-8")
+        for files, wanted in ((["AGENTS.global.md"], "AGENTS.global.md"), (["CLAUDE.global.md"], "CLAUDE.global.md"),
+                              (["AGENTS.global.md", "CLAUDE.global.md"], "AGENTS.global.md")):
+            for name in ("AGENTS.global.md", "CLAUDE.global.md"):
+                (clone / "_claude" / name).unlink(missing_ok=True)
+            for name in files:
+                (clone / "_claude" / name).write_text("Rules.\n", encoding="utf-8")
+            for imported in ("AGENTS.global.md", "CLAUDE.global.md"):
+                with self.subTest(files=files, imported=imported):
+                    rules_file.write_text(text.replace("AGENTS.global.md", imported), encoding="utf-8")
+                    lines = self.missing_lines(self.run_complete(home, clone, gitconfig))
+                    expected = [] if imported == wanted else [f"import line: @.../_claude/{wanted} "]
+                    self.assertEqual(len(lines), len(expected), lines)
+                    self.assertTrue(all(line.startswith("MISSING: " + start) for line, start in zip(lines, expected)), lines)
 
     def test_only_a_clone_with_the_combined_text_check_needs_its_rule(self):
         home, clone, gitconfig = self.complete_home()
