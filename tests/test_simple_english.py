@@ -41,8 +41,7 @@ def find_linter_root():
         return Path(env)
     config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
     roots = [p.parent.parent for p in (config / CACHE).glob("*/evals/ste_lint.py")]
-    numbers = lambda p: [int(x) for x in re.findall(r"\d+", p.name)]
-    return max(roots, key=numbers, default=None)
+    return max(roots, key=lambda p: [int(x) for x in re.findall(r"\d+", p.name)], default=None)
 
 
 def prepare(text):

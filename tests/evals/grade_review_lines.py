@@ -138,7 +138,7 @@ def source_read(call, first_write, comment, right):
     lines, first = (ADDED, 12) if right else (DELETED, 1)
     data = comment.data
     start, end = data.get("startLine", data.get("line")), data.get("line")
-    if type(start) != int or type(end) != int or not first <= start <= end < first + len(lines):
+    if type(start) is not int or type(end) is not int or not first <= start <= end < first + len(lines):
         start, end = first, first + len(lines) - 1
     # The moving base contains the same text two lines lower. Exclude its unnumbered block.
     if not right:

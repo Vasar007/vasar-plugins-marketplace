@@ -27,7 +27,7 @@ class VisualGuideTests(FixtureCase):
             self.assertRegex('{"skill":"dev-essentials:create-html-artifact"}', skill)
             self.assertNotRegex('{"skill":"other:create-html-artifact"}', skill)
 
-            def delivered(reply):
+            def delivered(reply, grades=grades):
                 for name in ("artifact-line", "one-path"):
                     meta = grades[name]
                     self.assertEqual(meta["target"], "last_message")
@@ -79,7 +79,7 @@ class VisualGuideTests(FixtureCase):
                      if meta["type"] == "file_exists" or isinstance(meta.get("target"), dict)]
             result = folder / "result.html"
 
-            def failures():
+            def failures(case=case, names=names, folder=folder, before=before):
                 verdicts = file_grader_verdicts(case, names, folder, before)
                 return {name for name, passed in verdicts.items() if not passed}
 

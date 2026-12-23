@@ -338,7 +338,7 @@ def add_dependencies(root, plugin, extra=()):
         # Leave out the eval folder of the dependency, or claude plugin eval also runs its cases.
         skip = manifest_suite(folder) or "evals"
         shutil.copytree(folder, target, symlinks=True,
-                        ignore=lambda where, names: [skip] if Path(where) == folder else [])
+                        ignore=lambda where, names: [skip] if Path(where) == folder else [])  # noqa: B023  It runs at once.
 
 
 def add_stubs(root, plugin):

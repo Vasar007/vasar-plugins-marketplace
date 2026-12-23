@@ -6,6 +6,7 @@ temporary folder as the home folder and with no network share in front of each L
 the Windows part and the Linux part together, on a small repository, and calls no model. The tests of the
 stand-in need Linux: the Linux parts use flock and unshare, and each path of a test is a Linux path.
 """
+import contextlib
 import json
 import os
 import re
@@ -256,10 +257,8 @@ class UnitTestsTests(WslCase):
         marker = f"marker-{os.getpid()}"
 
         def remove_stray_marker():
-            try:
+            with contextlib.suppress(OSError):
                 os.remove(os.path.join("/tmp/plugin-evals", marker))
-            except OSError:
-                pass
 
         self.addCleanup(remove_stray_marker)
         env = dict(self.env, MOUNT_MARKER=marker)

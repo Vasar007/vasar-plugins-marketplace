@@ -9,6 +9,16 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.5.3 in release [9.5.3] - 2026-12-23
+
+### Changed in dev-essentials
+
+- Small cleanups of three scripts after the first Ruff run. Their behavior does not change.
+
+### Added in the tests
+
+- CI now runs the static analyzer Ruff on the Python files. It also finds syntax that is too new for the oldest Python version that a script supports.
+
 ## dev-essentials 8.5.0 in release [9.5.0] - 2026-12-22
 
 ### Changed in dev-essentials
@@ -3896,7 +3906,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.3...HEAD
+[9.5.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.0...v9.5.3
 [9.5.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.4.0...v9.5.0
 [9.4.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.1...v9.4.0
 [9.3.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.0...v9.3.1

@@ -158,7 +158,7 @@ def short(value, limit):
 
 def trace_lines(path, limit):
     try:
-        handle = open(path, encoding="utf-8", errors="replace")
+        handle = open(path, encoding="utf-8", errors="replace")  # noqa: SIM115  The block below closes it.
     except OSError as error:
         raise Stop(f"cannot read {path}: {error}") from error
     with handle:

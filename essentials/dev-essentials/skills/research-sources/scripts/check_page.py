@@ -35,7 +35,7 @@ def rows(text):
 
 def validate(page, expected, roots):
     seen = Counter()
-    for key, point, verdict, evidence in rows(page):
+    for key, _point, verdict, evidence in rows(page):
         key = key.strip("`")
         seen[key] += 1
         verdict = verdict.strip("`")
