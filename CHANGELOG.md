@@ -13,7 +13,7 @@ The other numbers in a heading are plugin versions.
 
 ### Changed in kb
 
-- The guide is about half as long. It gives the setup of each client as numbered steps, and one table compares the hooks in Claude Code and Codex. ([#530](https://github.com/Vasar007/vasar-plugins-marketplace/issues/530))
+- The guide is about 40 percent shorter. It gives the setup of each client as numbered steps, and one table compares the hooks in Claude Code and Codex. ([#530](https://github.com/Vasar007/vasar-plugins-marketplace/issues/530))
 
 ### Changed in the docs
 
