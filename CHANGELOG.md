@@ -9,6 +9,30 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.6.0 in release [9.6.0] - 2026-12-23
+
+### Added in dev-essentials
+
+- `compose-pr` shows measured values from before and after a change as a table and a Mermaid chart. The chart keeps a slower workload visible. The table and the chart do not count for the length limit. ([#528](https://github.com/Vasar007/vasar-plugins-marketplace/issues/528))
+
+### Added in the tests
+
+- The eval cases `cmp-pr-benchmark` and `cmp-pr-benchmark-inline` measure the new rule.
+
+### Fixed in the tests
+
+- `cmp-pr-untested-diff` accepts a Testing section that names the new test by the customers that it covers.
+
+## dev-essentials 8.5.3 in release [9.5.3] - 2026-12-23
+
+### Changed in dev-essentials
+
+- Small cleanups of three scripts after the first Ruff run. Their behavior does not change.
+
+### Added in the tests
+
+- CI now runs the static analyzer Ruff on the Python files. It also finds syntax that is too new for the oldest Python version that a script supports.
+
 ## dev-essentials 8.5.2, doc-styles 1.1.12 in release [9.5.2] - 2026-12-23
 
 ### Changed in dev-essentials
@@ -3917,7 +3941,9 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.2...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.0...HEAD
+[9.6.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.3...v9.6.0
+[9.5.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.2...v9.5.3
 [9.5.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.1...v9.5.2
 [9.5.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.0...v9.5.1
 [9.5.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.4.0...v9.5.0

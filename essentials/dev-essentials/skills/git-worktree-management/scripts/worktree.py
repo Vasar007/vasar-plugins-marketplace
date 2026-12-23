@@ -408,7 +408,7 @@ def add_exclude(repo):
         with open(str(exclude), "ab") as out:
             out.write((b"" if not text or text.endswith(b"\n") else b"\n") + EXCLUDE_LINE.encode("ascii") + b"\n")
     except OSError as error:
-        raise Failed(f"the write of the exclude file {show(str(exclude))}: {error.strerror or error}")
+        raise Failed(f"the write of the exclude file {show(str(exclude))}: {error.strerror or error}") from error
     emit(f"EXCLUDE added {EXCLUDE_LINE} to {show(str(exclude))}")
 
 

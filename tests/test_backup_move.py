@@ -66,7 +66,7 @@ class PlanAndApplyTests(BackupMoveCase):
         env = dict(os.environ, HOME=str(home), USERPROFILE=str(home))
         result = self.run_script("--workspace", self.ws, "Notes/old.md", env=env)
         self.assertResult(result, 0, "RESULT: PLAN 1")
-        line = next(l for l in result.stdout.splitlines() if l.startswith("BACKUP "))
+        line = next(text for text in result.stdout.splitlines() if text.startswith("BACKUP "))
         backup = Path(line[len("BACKUP "):])
         self.assertEqual(backup.parent, (home / "save-context-backups").resolve())
         self.assertTrue(backup.name.startswith("ws-"), backup.name)
