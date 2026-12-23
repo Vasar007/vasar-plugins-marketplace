@@ -1339,7 +1339,7 @@ class DeleteTempTests(GitCase):
             with self.subTest(swapped=swapped.name):
                 self.layout(scratch)
 
-                def swap(a, out):
+                def swap(a, out, swapped=swapped, target=target):
                     os.rename(swapped, self.tmp / "old")
                     junction(swapped, target)
                     return []

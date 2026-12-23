@@ -239,9 +239,9 @@ class ApplyTests(MergeCase):
         result = self.apply_with_a_failed_move(self.code(dry), name)
         self.assertResult(result, 1, "FAILED move")
         lines = result.stdout.splitlines()
-        self.assertEqual([l for l in lines if l.startswith("RESULT:")],
+        self.assertEqual([line for line in lines if line.startswith("RESULT:")],
                          ["RESULT: FAILED. The run stopped at the first failed action. Run a dry run again."])
-        failed = next(l for l in lines if l.startswith("FAILED move"))
+        failed = next(line for line in lines if line.startswith("FAILED move"))
         self.assertIn("\\u2028" if os.name == "nt" else "\\n", failed)
 
 

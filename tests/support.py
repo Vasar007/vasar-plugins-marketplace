@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from testkit import load_module  # Re-export: three test files import it from here.
+from testkit import load_module  # noqa: F401  Re-export: three test files import it from here.
 
 # Keep __pycache__ folders out of the plugin folders, which ship to users.
 sys.dont_write_bytecode = True

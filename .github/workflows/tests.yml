@@ -47,6 +47,12 @@ jobs:
         with:
           python-version: "3.13"
 
+      # The configuration is ruff.toml. A new version can report more, so raise the pinned version in its own pull request.
+      - name: Check the Python code with Ruff
+        run: |
+          python3 -m pip install ruff==0.17.8
+          ruff check --output-format github
+
       # tests/test_eval_front_matter.py and tests/test_unit_front_matter.py parse YAML with PyYAML.
       - name: Install PyYAML
         run: python3 -m pip install PyYAML==6.0.3

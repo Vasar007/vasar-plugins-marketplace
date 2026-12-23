@@ -289,7 +289,7 @@ def entries(secs):
     """Yield (id, title, section name, lines, raw id) for each BH entry."""
     for name, body in secs:
         cur = None
-        for n, line, fence in body:
+        for _n, line, fence in body:
             m = None if fence else re.match(r"^### BH-(\d+): (.+)$", line)
             if m or (not fence and line.startswith("### ")):
                 if cur:
@@ -551,7 +551,7 @@ def check_report(a):
         for m in re.finditer(r"^Pending (search|verification|the first search)\.$|\{[A-Z0-9_]+\}",
                              plain, re.M):
             defect(f"placeholder left: {m.group(0)}")
-        for area, src, n, line in open_notes(secs):
+        for area, src, n, _line in open_notes(secs):
             defect(f"open note in Area {src}, line {n}, for Area {area}: no 'Result:'")
 
     art = report_dir / "bug-hunt-artifacts"
@@ -693,7 +693,7 @@ def repo_paths(repo):
     try:
         paths += linked_worktrees(common)
     except OSError as error:
-        raise Refused(f"the script cannot read the worktree list in {show(common / 'worktrees')}: {error}")
+        raise Refused(f"the script cannot read the worktree list in {show(common / 'worktrees')}: {error}") from error
     return paths
 
 

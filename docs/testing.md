@@ -22,7 +22,15 @@ python3 tools/run_tests.py test_worktree
 
 The whole suite passes only on Linux. On Windows, run it in WSL2 with `tools/wsl/unit-tests.sh`. See [Maintainer tools](tools.md#run-the-unit-suite-and-eval-runs-in-wsl2).
 
-The two linters read only the files that git tracks. If you add a new `.md` file, run `git add` on it before you run the tests.
+The two linters of the text read only the files that git tracks. If you add a new `.md` file, run `git add` on it before you run the tests.
+
+[Ruff](https://docs.astral.sh/ruff/) checks the Python files in less than a second. CI runs it before the tests. The step "Check the Python code with Ruff" of `.github/workflows/tests.yml` names the version. Run it from the repository root:
+
+```bash
+ruff check
+```
+
+If a finding is wrong for one line, add `# noqa: <rule>` with the reason to that line. If a rule does not fit the repository, add it to `ignore` in `ruff.toml` with the reason.
 
 ## Requirements
 
@@ -77,7 +85,7 @@ Each plugin with a changed file must have a higher `version` in its `plugin.json
 
 The workflow `.github/workflows/tests.yml` runs on each pull request and on each push to `main`. A new push to a pull request cancels the earlier run of that pull request. A run for a push to `main` is never cancelled while it runs.
 
-The job `test` runs the whole suite on Linux. It installs the latest Claude Code, the .NET SDK 10, PyYAML, and the latest release of SimpleEnglish. It also fetches the full history, so that the version bump test finds the merge base. A new linter release can make the lint test fail. Treat that as a blocker: open an issue and fix it at once in its own pull request.
+The job `test` runs Ruff and the whole suite on Linux. It installs the latest Claude Code, the .NET SDK 10, PyYAML, and the latest release of SimpleEnglish. It also fetches the full history, so that the version bump test finds the merge base. A new linter release can make the lint test fail. Treat that as a blocker: open an issue and fix it at once in its own pull request.
 
 The job `test-windows` runs the tests of the plugin scripts, the maintainer tools, and the test helpers in Git Bash on Windows. These scripts have Windows paths: Git Bash, PowerShell, junctions, CRLF line ends, read-only files, and the stop of a process with `taskkill`. The job needs no linter, no Claude Code, no .NET, and no Node.js. The step "Run the tests of the plugin scripts and the maintainer tools" lists the modules. To run the same tests on Windows, run the command of that step in Git Bash from `tests/`. If you add a test module for a plugin script or a tool, add it to that step. `test_repository_rules.py` fails for a test module that names a script and is not in that step. Its list `LINUX_ONLY_MODULES` names each module that stays out of the step, with the reason.
 

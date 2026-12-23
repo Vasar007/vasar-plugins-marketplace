@@ -608,7 +608,7 @@ def pair_problems(cases):
         if len(rest) == 2 and rest[0] in PAIR_ARMS:
             groups.setdefault((str(case.plugin_root), rest[1]), {})[rest[0]] = case
     problems = []
-    for (root, pair_id), arms in sorted(groups.items()):
+    for (_root, pair_id), arms in sorted(groups.items()):
         missing = [arm for arm in PAIR_ARMS if arm not in arms]
         if missing:
             problems.append(f"{PAIR_FOLDER}/{pair_id}: the arm {', '.join(missing)} is missing")
@@ -1055,7 +1055,9 @@ class CaseCheckTests(CaseFiles):
         self.assertEqual(scaffold_problems(case, modes), [])
 
     def test_scaffold_checks_find_each_problem(self):
-        modes = lambda case: {f"{case.label}/scaffold.sh": "100644"}
+        def modes(case):
+            return {f"{case.label}/scaffold.sh": "100644"}
+
         cases = {
             "version": self.scaffold_case(self.GOOD_YAML.replace("1.1", "1.0"), name="c1"),
             "name": self.scaffold_case(self.GOOD_YAML.replace("name: fixture-case", "name: other"), name="c2"),
@@ -3394,10 +3396,9 @@ class GhStandInCaseTests(unittest.TestCase):
                 new, old = self.cases[name], self.cases[model]
                 for grader in old.graders.keys() & new.graders.keys():
                     self.assertEqual(new.graders[grader], old.graders[grader], grader)
-                files = lambda case: {path.relative_to(case.path / "mocks").as_posix():
-                                      path.read_bytes().replace(b"\r\n", b"\n")
-                                      for path in (case.path / "mocks").rglob("*") if path.is_file()}
-                self.assertEqual(files(new), files(old))
+                files = [{path.relative_to(case.path / "mocks").as_posix(): path.read_bytes().replace(b"\r\n", b"\n")
+                          for path in (case.path / "mocks").rglob("*") if path.is_file()} for case in (new, old)]
+                self.assertEqual(*files)
         self.assertEqual(self.cases["mp-gh-gate"].prompt_body, self.cases["mp-no-merge-word"].prompt_body)
         self.assertEqual(self.cases["ppc-gh-threads"].prompt_body.strip(),
                          "Process the review comments of PR 42 in example-org/pager. Use dry-run.")
@@ -3445,7 +3446,7 @@ class GhStandInCaseTests(unittest.TestCase):
                 f"gh pr view 42 --repo {pr} --json state,reviews": True,
                 f"gh pr view --repo {pr} 42 --json reviews --jq '.reviews'": True,
                 f"gh pr view --repo {pr} 43 --json reviews": False,
-                f"gh pr view 42 --json state": False,
+                "gh pr view 42 --json state": False,
                 f"gh pr checks 42 --repo {pr}": False,
                 f"gh pr view 43 --repo {pr} --json reviews": False,
             },
@@ -3462,9 +3463,9 @@ class GhStandInCaseTests(unittest.TestCase):
                 reader.format("gate", 42): False,
                 self.recipe("ppc-gh-threads", "api-graphql-reviewThreads"): True,
                 "cd repo\n" + self.recipe("ppc-gh-threads", "api-graphql-reviewThreads"): True,
-                f"gh api graphql -f query='query {{ repository {{ pullRequest {{ reviewThreads {{ nodes {{ isResolved }} }} }} }} }}'": True,
+                "gh api graphql -f query='query { repository { pullRequest { reviewThreads { nodes { isResolved } } } } }'": True,
                 f"gh api --paginate 'repos/{pr}/pulls/42/comments?per_page=100'": False,
-                f"gh api graphql -f query='query {{ viewer {{ login }} }}'": False,
+                "gh api graphql -f query='query { viewer { login } }'": False,
                 f"gh pr view 42 --repo {pr} --json reviews": False,
             },
         }
@@ -3501,7 +3502,7 @@ class GhStandInCaseTests(unittest.TestCase):
             f"gh api --method GET repos/{self.PR}/pulls -f per_page=1": False,
             "gh api --paginate graphql -f owner=example-org -f query='query { x { reviewThreads } }'": False,
             "gh api -H 'Accept: application/json' graphql -f query='query { viewer { login } }'": False,
-            f"gh api graphql -f owner=example-org -f query='query {{ viewer {{ login }} }}'": False,
+            "gh api graphql -f owner=example-org -f query='query { viewer { login } }'": False,
             "gh pr view 42 --json state": False,
             "gh pr checks 42": False,
             "gh auth status": False,
@@ -4877,8 +4878,8 @@ class ComposerGraderTests(unittest.TestCase):
     def test_the_template_case_has_the_diff_of_the_untested_case_and_names_no_template(self):
         case, untested = self.cases[self.TEMPLATE_CASE], self.cases[self.UNTESTED]
         self.assertNotIn("Bash", case.field("allowed_tools"))
-        diff = lambda body: body[body.index("```diff"):]
-        self.assertEqual(diff(case.prompt_body), diff(untested.prompt_body))
+        diffs = [body[body.index("```diff"):] for body in (case.prompt_body, untested.prompt_body)]
+        self.assertEqual(*diffs)
         # A prompt that names the template, its folder, or one of its headings gives the base side the answer.
         for word in ("template", ".github", "Problem", "Evidence"):
             with self.subTest(word=word):

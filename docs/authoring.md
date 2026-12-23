@@ -19,6 +19,7 @@ These items at the repository root are not part of a plugin:
 | `.gitattributes` | The rule that makes GitHub count the `.md` files in the language statistics |
 | `.github/workflows/tests.yml` | The CI workflow. See [Testing](testing.md) |
 | `.markdownlint.jsonc` | The markdownlint rules for the `.md` files |
+| `ruff.toml` | The Ruff rules for the Python files, and the oldest Python version that each file supports |
 | `AGENTS.md` | The rules for agents and contributors: the versioning policy, the repository conventions, and the steps for a new unit |
 | `docs/` | The guides for contributors and the permission rules for users |
 | `tools/` | The scripts of the maintainers. See [Maintainer tools](tools.md) |
