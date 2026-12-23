@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: '^(?=[\s\S]*\b412\b)(?=[\s\S]*\b268\b)(?=[\s\S]*\b398\b)(?=[\s\S]*\b255\b)(?=[\s\S]*\b120\b)(?=[\s\S]*\b141\b)(?=[\s\S]*\b(?:ms|milliseconds)\b)'
+pattern: '^(?=[\s\S]*\b412(?!\d))(?=[\s\S]*\b268(?!\d))(?=[\s\S]*\b398(?!\d))(?=[\s\S]*\b255(?!\d))(?=[\s\S]*\b120(?!\d))(?=[\s\S]*\b141(?!\d))(?=[\s\S]*(?:\b|\d)(?:ms|milliseconds)\b)'
 target: { source: file, path: notes/PRs/PR-user-tasks-83-settings-cache.md }
 ---

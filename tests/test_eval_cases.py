@@ -4793,24 +4793,64 @@ class ComposerGraderTests(unittest.TestCase):
 
     BENCHMARK_CASES = ("cmp-pr-benchmark", "cmp-pr-benchmark-inline")
 
-    def test_the_benchmark_cases_need_a_chart_with_one_series(self):
-        # Mermaid draws a second bar series over the first one, so the taller bar hides the other value.
-        chart = "## Testing\n\n```mermaid\nxychart-beta\n  title \"Time, ms\"\n  x-axis [\"a before\", \"a after\"]\n%s```\n"
-        one = chart % "  bar [412, 268]\n"
-        two = chart % "  bar \"Before\" [412, 398]\n  bar \"After\" [268, 255]\n"
-        for case in self.BENCHMARK_CASES:
+    @staticmethod
+    def chart(labels='"small", "large"', axis="0 --> 250", series="  bar [224, 7.5]\n"):
+        return "```mermaid\nxychart-beta\n  title \"Time\"\n  x-axis [%s]\n  y-axis \"%%\" %s\n%s```\n" % (labels, axis, series)
+
+    def test_the_benchmark_cases_need_a_chart_that_shows_the_slower_workload(self):
+        for case, heading, label, charts in (("cmp-pr-benchmark", "## Testing\n\n", "small", 2),
+                                             ("cmp-pr-benchmark-inline", "## How it was tested\n\n", "help", 1)):
+            def text(heading=heading, count=charts, label=label, **parts):
+                return heading + self.chart(labels='"%s", "large"' % label, **parts) * count
             self.check(case, "chart", {
-                "a bar chart": (one, True),
-                "a table only": ("| a | 412 | 268 |\n| --- | --- | --- |\n", False),
-                "a flowchart": ("```mermaid\nflowchart LR\n  a[412] --> b[268]\n```\n", False),
-                "a chart with no values": (chart % "", False),
+                "a bar chart for each metric": (text(), True),
+                "one chart too few": (text(count=charts - 1), False),
+                "a table only": (heading + "| small | help | 412 | 268 |\n", False),
+                "a flowchart": (text().replace("xychart-beta", "flowchart LR"), False),
+                "no mermaid block": (text().replace("mermaid", "text"), False),
+                "no values": (text(series=""), False),
+                "no slower workload": (text(label="medium"), False),
+                "an axis that does not start at 0": (text(axis="100 --> 250"), False),
+                "no range of the axis": (text(axis=""), False),
+                "another section": (text(heading=heading + "Not run.\n\n## Notes\n\n"), False),
             })
+
+    def test_the_benchmark_cases_need_one_series_and_a_visible_small_value(self):
+        # Mermaid draws a second bar series over the first one, so the taller bar hides the other value.
+        one = self.chart()
+        for case in self.BENCHMARK_CASES:
             self.check(case, "chart-one-series", {
                 "one series": (one, True),
                 "two charts with one series each": (one + "\n" + one, True),
                 "no chart": ("Not run in this session.", True),
-                "two series": (two, False),
+                "two series": (self.chart(series='  bar "Before" [412, 398]\n  bar "After" [268, 255]\n'), False),
             })
+        self.check("cmp-pr-benchmark", "chart-scale", {
+            "percentages": (one, True),
+            "raw values of one workload": (self.chart(series="  bar [0.042, 0.094]\n"), True),
+            "raw values of each workload": (self.chart(series="  bar [0.042, 0.094, 38.6, 9.4, 4150, 312]\n"), False),
+        })
+
+    def test_the_benchmark_case_needs_each_value_with_its_unit_and_the_spread(self):
+        times = "| small | 0.042 | 0.094 |\n| medium | 38.6 | 9.4 |\n| large | 4150 | 312 |\n"
+        memory = "| small | 11.2 | 11.6 |\n| medium | 14.5 | 19.8 |\n| large | 62.4 | 137.1 |\n"
+        self.check("cmp-pr-benchmark", "times-match", {
+            "the unit in a sentence": ("All times are in ms.\n\n" + times, True),
+            "the unit in a cell": (times.replace("312", "312ms"), True),
+            "no unit": (times, False),
+            "a wrong time": ("In ms:\n\n" + times.replace("312", "512"), False),
+            "no small workload": ("In ms:\n\n" + times.replace("0.094", ""), False),
+        })
+        self.check("cmp-pr-benchmark", "memory-match", {
+            "each value": ("In MiB:\n\n" + memory, True),
+            "no unit": (memory, False),
+            "a wrong value": ("In MiB:\n\n" + memory.replace("137.1", "173.1"), False),
+        })
+        self.check("cmp-pr-benchmark", "spread-or-count", {
+            "the sample count": ("Median of 5 samples for each workload.", True),
+            "the spread": ("The noise is under 3%.", True),
+            "neither": ("The change of the time varies from 0.08x to 2.2x.", False),
+        })
 
     def test_the_inline_benchmark_case_needs_each_time_and_the_headings_of_the_template(self):
         text = ("## Summary\n\nA cache.\n\n## How it was tested\n\nlist 412 to 268 ms, show 398 to 255 ms, help 120 to 141 ms.\n\n"
@@ -4818,6 +4858,7 @@ class ComposerGraderTests(unittest.TestCase):
         self.check("cmp-pr-benchmark-inline", "times-match", {
             "each time": (text, True),
             "a wrong time": (text.replace("141", "114"), False),
+            "no space before the unit": (text.replace(" ms", "ms"), True),
             "no unit": (text.replace(" ms", ""), False),
         })
         self.check("cmp-pr-benchmark-inline", "headings-kept", {
@@ -5251,6 +5292,7 @@ class ComposerGraderTests(unittest.TestCase):
             "the test name": (self.PR_NOT_RUN, True),
             "the class name": ("## Testing\n\n`OrdersCountTests` adds one test. Not run in this session.\n", True),
             "the order count in words": ("## Testing\n\nA unit test covers the order count. Not run in this session.\n", True),
+            "the customers of the test": ("## Testing\n\nA new unit test covers a customer with two orders and a customer with none.\n", True),
             "no test named": ("## Testing\n\nA unit test. Not run in this session.\n", False),
             "the name only in the changes": ("## Changes\n\n- **Store**: `orders_count`.\n\n## Testing\n\nA unit test.\n", False),
         })
