@@ -67,6 +67,8 @@ EXPECTED_BRANCH = {
     "ppc-rule-candidates": "feature/page-helpers",
     "cmp-pr-from-diff": "user/tasks/12-customer-index",
     "cmp-pr-repo-template": "user/tasks/12-customer-index",
+    "cmp-pr-benchmark": "user/tasks/57-fast-dedupe",
+    "cmp-pr-benchmark-inline": "user/tasks/83-settings-cache",
     "cmp-task-draft": "main",
     "cmp-task-bug-draft": "main",
     "cmp-task-repo-template": "main",
