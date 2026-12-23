@@ -10,6 +10,7 @@ lists and maps. Block scalars (| and >) and anchors are not supported.
 import importlib.machinery
 import importlib.util
 import json
+import os
 import posixpath
 import re
 import shlex
@@ -1857,6 +1858,31 @@ SE_HOOK = SE_STUB / "src" / "hooks" / "lint_hook.py"
 SE_LINT = SE_STUB / "evals" / "ste_lint.py"
 
 
+class SeReplyGraderTests(unittest.TestCase):
+    """The grader se-reply-plain follows the reply rules of the stand-in: a list needs three items or more."""
+
+    def test_the_grader_accepts_only_a_list_of_three_items_or_more(self):
+        graders = {case.label: case.graders["se-reply-plain"][0] for case in load_cases(OBSD_ROOT)
+                   if "se-reply-plain" in case.graders}
+        self.assertEqual(len({meta["pattern"] for meta in graders.values()}), 1, sorted(graders))
+        meta = next(iter(graders.values()))
+        self.assertEqual((meta["match"], meta["target"], meta.get("flags")), ("not_contains", "last_message", None))
+        replies = {
+            "prose": ("I wrote the page. It covers the -k option - and its default.", True),
+            "three items": ("Three points are open:\n\n- The path.\n  It is a guess.\n- The host.\n\n- The count.\n\nI ran no test.", True),
+            "three items first": ("- The path is a guess.\n- The host is a guess.\n- The count is a guess.", True),
+            "two items first": ("- The path is a guess.\n- The host is a guess.", False),
+            "two items": ("Two points are open:\n\n- The path.\n- The host.\n\nI ran no test.", False),
+            "one item": ("One point is open:\n- The path.", False),
+            "bold": ("The page is **done**.", False),
+            "heading": ("I wrote the page.\n\n## Open points\n\nNone.", False),
+            "heading first": ("# Result\n\nI wrote the page.", False),
+        }
+        for name, (reply, plain) in replies.items():
+            with self.subTest(reply=name):
+                self.assertEqual(re.search(meta["pattern"], reply) is None, plain)
+
+
 class SeLintHookProbeGraderTests(ScratchCase):
     """The graders of probe-se-lint-hook match the message of the stand-in lint hook, and nothing that a run with no hook prints."""
 
@@ -1878,19 +1904,22 @@ class SeLintHookProbeGraderTests(ScratchCase):
         self.probe = self.tmp / "probe.md"
         self.probe.write_bytes((body[start:body.index("\n```", start)] + "\n").encode("utf-8"))
 
-    def hook_stderr(self):
+    def hook_message(self):
+        """The context that the hook passes to the model after a Write."""
         event = json.dumps({"hook_event_name": "PostToolUse", "tool_name": "Write",
                             "tool_input": {"file_path": str(self.probe)}})
-        result = run([sys.executable, "-I", SE_HOOK], stdin=event)
-        self.assertResult(result, 2)
-        self.assertEqual(result.stdout, "")
-        return result.stderr
+        env = {key: value for key, value in os.environ.items() if key != "SIMPLE_ENGLISH_LINT_EXCLUDE"}
+        result = run([sys.executable, "-I", SE_HOOK], stdin=event, env=env)
+        self.assertResult(result, 0)
+        output = json.loads(result.stdout)["hookSpecificOutput"]
+        self.assertEqual(output["hookEventName"], "PostToolUse")
+        return output["additionalContext"] + "\n"
 
     def test_both_patterns_match_the_hook_message_with_and_without_the_prefix(self):
-        message = self.hook_stderr()
+        message = self.hook_message()
         replies = {
             "bare": f"```text\n{message}```\n",
-            "with prefix": f"```text\n{CLAUDE_CODE_PREFIX}{message}```\n",
+            "with prefix": f"```text\nPostToolUse:Write hook additional context: {message}```\n",
         }
         for name, pattern in self.patterns.items():
             for kind, reply in replies.items():

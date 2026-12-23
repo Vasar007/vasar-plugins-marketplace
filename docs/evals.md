@@ -132,7 +132,7 @@ A behavior suite is a set of eval cases that runs a workflow skill on a small pl
 | `dev-essentials` | The name of each skill or command with a folder in `evals/`, such as `review-loop`, `feature-pipeline`, and `merge-pr`. The tag `composers` covers `compose-pr`, `compose-task`, and the guide draft of `create-documentation`. The tag `create-documentation` selects the other cases of that skill. The tag `compact-hook` selects the case of the `PreCompact` hook | WSL2 or Linux. `create-html-artifact` grants no shell tool, so `cha-30-findings` also runs on Windows. Its `cha-flow-*` cases ran only in WSL2, and they need `--scaffold` and `--allow-tools Write Edit` |
 | `dotnet-backend-dev` | `write-tests` | WSL2 or Linux |
 | `meetings` | `prepare-meeting` | WSL2 or Linux, because the cases grant `Bash`. Run them with `--scaffold` and `--allow-tools Bash Write Edit` |
-| `doc-styles` | `style-compare-openbsd`, `style-compare-se`, `style-compare-both`, or `style-compare` for all three | WSL2 or Linux, because the hooks need `python3` and `node` |
+| `doc-styles` | `style-compare-openbsd`, `style-compare-se`, `style-compare-both`, or `style-compare` for all three | WSL2 or Linux, because the hooks need `python3`. Run them with `--allow-tools Write Edit`, because most cases write a file |
 
 A suite tag also selects the trigger cases of its skill. The tag `composers` selects only the behavior cases. The trigger cases of its skills carry the name of each skill as the tag.
 
@@ -151,7 +151,7 @@ Do these steps one time before the first suite run:
 1. Install `bubblewrap` and `socat`. The sandbox needs both.
 2. For the `feature-pipeline` and `write-tests` suites, install the .NET SDK 10 outside your home folder. The sandbox cannot read your home folder, so an SDK in `~/.dotnet` does not work. On Ubuntu 26.04, the package `dotnet-sdk-10.0` works. The scaffolds also need `flock` from util-linux, which Ubuntu installs by default.
 3. Set `TMPDIR` to a folder outside `/tmp`, `/var/tmp`, `/dev/shm`, and `/run/shm`, and make that folder. The sandbox denies these four folders, and the run folder follows `TMPDIR`. This is a bug of Claude Code ([anthropics/claude-code#104631](https://github.com/anthropics/claude-code/issues/104631)). The compare script stops with a message for such a `TMPDIR`.
-4. For the `doc-styles` suites and probes, install Python 3 as `python3` and Node.js 22 or later as `node` in Linux. A Windows install of Node.js does not help, because WSL2 runs a Windows program only as `node.exe`.
+4. For the `doc-styles` suites and probes, install Python 3 as `python3` in Linux.
 5. Keep the clone for the eval runs in the Linux file system, for example in `~/src`. A file access below `/mnt/c` is slow. See [File storage and performance across file systems](https://learn.microsoft.com/en-us/windows/wsl/filesystems#file-storage-and-performance-across-file-systems).
 
 After an update of Claude Code, you can test for a fix of the `TMPDIR` bug. Run the probe `probe-git-sandbox` one time with no `TMPDIR`, from the repository root, outside the compare script. With the bug, Bash cannot write in the run, and the probe scores 0.50. With `TMPDIR` set, it scores 1.00. So a score of 1.00 with no `TMPDIR` shows that the bug is gone. A run costs about 0.20 to 0.30 USD with an agent of the Opus family.

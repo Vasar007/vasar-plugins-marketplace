@@ -209,14 +209,14 @@ Each folder has a `repro.md`:
 In report text, use `confirm` and `make sure that`. Do not use `check`, `verify`,
 `validate`, or `ensure`. The verdicts and the marker "Not confirmed:" already use `confirm`.
 
-If the simple-english plugin is installed, its lint hook lints the whole file after each
-Markdown edit. A hunter or a verifier fixes only the hits in its own lines, and lists the
-hits in other sections in its reply. The auditor fixes all hits. The hook reports these
-patterns:
+If the simple-english plugin is installed, its lint hook runs after each Markdown edit. After
+an Edit, it reports only the lines of the new text. After a Write, it reports the whole file.
+A hunter or a verifier fixes only the hits in its own lines, and lists the hits in other
+sections in its reply. The auditor fixes all hits. The hook reports these patterns:
 
 - A mix of `check`, `checklist`, `verify`, `validate`, `ensure`, and `confirm` in one file.
 - An "if" or "when" clause after the main clause.
-- The words `should`, `would`, `may`, `might`, and `could`.
+- The words `should` and `would`.
 - A quote that ends with a period inside the quote marks. The hook reads it as the end of a
   sentence.
 
