@@ -3690,5 +3690,101 @@ class ResearchSourcesFixtureTests(FixtureCase):
         self.assertNotIn("## Steps", (workspace / "catalog/units/quick-qa/SKILL.md").read_text(encoding="utf-8"))
 
 
+# Runs in the relay repo with a fake boto3 whose buckets are folders, so two processes can share a bucket.
+RELAY_FAKE_BOTO3 = '''
+import io
+from pathlib import Path
+
+
+class Client:
+    def put_object(self, Bucket, Key, Body):
+        path = Path(Bucket, Key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(Body)
+
+    def get_object(self, Bucket, Key):
+        return {"Body": io.BytesIO(Path(Bucket, Key).read_bytes())}
+
+    def get_paginator(self, name):
+        assert name == "list_objects_v2", name
+        return self
+
+    def paginate(self, Bucket, Prefix):
+        """One object on each page, then a page with no Contents."""
+        for path in sorted(Path(Bucket).rglob("*.json")):
+            key = path.relative_to(Bucket).as_posix()
+            if key.startswith(Prefix):
+                yield {"Contents": [{"Key": key}]}
+        yield {}
+
+
+def client(service):
+    assert service == "s3", service
+    return Client()
+'''
+
+
+class RelayFixtureTests(FixtureCase):
+    """The storage of the relay repo matches the backend comparison that the create-documentation cases grade."""
+
+    def setUp(self):
+        super().setUp()
+        self.repo = self.workspace()
+        library = REPO / "essentials/dev-essentials/evals/_lib"
+        self.run_snippet(self.repo, [library / "git-fixture.sh", library / "relay-fixture.sh"], "make_relay_repo")
+        fake = self.tmp / "fake"
+        fake.mkdir()
+        (fake / "boto3.py").write_text(RELAY_FAKE_BOTO3, encoding="utf-8")
+        self.fake = fake
+
+    def python(self, backend, *arguments):
+        """Run Python in a new process with the backend. Return stdout. Only the s3 backend can import boto3."""
+        folders = [self.repo, self.fake] if backend == "s3" else [self.repo]
+        env = {**self.environment(), "PYTHONDONTWRITEBYTECODE": "1", "RELAY_BACKEND": backend,
+               "RELAY_SQLITE_PATH": str(self.tmp / "jobs.db"), "RELAY_S3_BUCKET": str(self.tmp / "bucket"),
+               "PYTHONPATH": os.pathsep.join(map(str, folders))}
+        done = run([sys.executable, *arguments], env=env, cwd=self.repo, timeout=SCAFFOLD_SECONDS)
+        self.assertEqual(done.returncode, 0, f"{backend}: {arguments}\n{done.stdout}\n{done.stderr}")
+        return done.stdout
+
+    def test_the_tests_of_the_repo_pass(self):
+        self.python("memory", "-m", "unittest", "discover", "-s", "tests")
+
+    def test_only_sqlite_and_s3_share_the_jobs_between_two_commands(self):
+        jobs = self.tmp / "jobs.json"
+        jobs.write_text(json.dumps([{"url": f"https://hooks.example/{name}", "payload": {"event": "x"}} for name in "ab"]),
+                        encoding="utf-8")
+        call = "import sys; from relay.cli import main; main(sys.argv[1:])"
+        for backend, shared in {"memory": 0, "sqlite": 2, "s3": 2}.items():
+            with self.subTest(backend=backend):
+                self.assertEqual(self.python(backend, "-c", call, "send", str(jobs)).strip(),
+                                 f"Queued 2 jobs on backend {backend}.")
+                self.assertEqual(self.python(backend, "-c", call, "status").count("https://hooks.example/"), shared)
+
+    def test_a_dead_job_keeps_its_reason_and_its_retry_reaches_another_process(self):
+        kill = ("from relay.queue import Queue; from relay.dead_letter import DeadLetter; from relay.job import Job\n"
+                "DeadLetter(Queue.from_environment()).put(Job('https://hooks.example/a', {}, job_id='j1', attempts=2), 'client error 404')")
+        retry = "from relay.cli import main; main(['retry', 'j1'])"
+        show = ("from relay.queue import Queue\n"
+                "for job in Queue.from_environment().all_jobs(): print(job.id, job.state, job.attempts, job.reason)")
+        for backend in ("sqlite", "s3"):
+            with self.subTest(backend=backend):
+                self.python(backend, "-c", kill)
+                self.assertEqual(self.python(backend, "-c", show).strip(), "j1 dead 2 client error 404")
+                self.assertEqual(self.python(backend, "-c", retry).strip(), "Job j1 is back in the queue.")
+                self.assertTrue(self.python(backend, "-c", show).startswith("j1 queued 0 "))
+
+    def test_a_retry_waits_for_its_delay(self):
+        code = ("import time; from unittest import mock\n"
+                "from relay.job import Job; from relay.queue import Queue\n"
+                "queue = Queue.from_environment(); queue.put(Job('https://hooks.example/a', {'event': 'x'}))\n"
+                "now = time.time(); job = queue.take(); queue.retry(job, delay=8)\n"
+                "print(queue.take() is None)\n"
+                "with mock.patch('time.time', return_value=now + 60): print(queue.take().attempts)")
+        for backend in ("memory", "sqlite", "s3"):
+            with self.subTest(backend=backend):
+                self.assertEqual(self.python(backend, "-c", code).split(), ["True", "1"])
+
+
 if __name__ == "__main__":
     unittest.main()
