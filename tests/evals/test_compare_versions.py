@@ -172,6 +172,24 @@ class NoiseTests(CompareCase):
         self.assertIn("## Run again", out)
         self.assertIn("- off-by-one", out)
 
+    def test_change_of_two_runs_of_three_is_listed_to_run_again(self):
+        for index in range(2):
+            self.fail_run(self.head, "off-by-one", index)
+        out = self.compare()[1]
+        self.assertIn("## Run again", out)
+        self.assertIn("- off-by-one", out)
+        self.assertNotIn("Read the table", out)
+
+    def test_seven_runs_on_each_side_end_the_advice(self):
+        for doc in (self.base, self.head):
+            runs = case(doc, "off-by-one")["arms"]["with"]
+            runs += [copy.deepcopy(runs[index % 3]) for index in range(4)]
+        self.fail_run(self.head, "off-by-one", 0)
+        out = self.compare()[1]
+        self.assertIn("| off-by-one | 1.00 | 0.90 | 7/7 |", out)
+        self.assertNotIn("## Run again", out)
+        self.assertIn("Read the table in docs/evals.md for these cases: off-by-one.", out)
+
     def test_change_of_all_runs_is_not_listed(self):
         for index in range(3):
             self.fail_run(self.head, "off-by-one", index)

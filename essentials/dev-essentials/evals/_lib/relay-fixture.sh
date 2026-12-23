@@ -3,8 +3,8 @@
 #
 # make_relay_repo builds a small Python repo in the current folder: relay, a job relay with a command line.
 # A job goes from relay/cli.py through relay/scheduler.py into relay/queue.py, which stores it in one of three
-# backends (memory, sqlite, s3). relay/worker.py takes the job, posts it with relay/sender.py, and puts a failed job
-# into relay/dead_letter.py. The worker has five branches: an invalid payload, a 2xx reply, a 4xx reply,
+# backends (memory, sqlite, s3). Each backend stores the jobs as its docstring says. relay/worker.py takes the job,
+# posts it with relay/sender.py, and puts a failed job into relay/dead_letter.py. The worker has five branches: an invalid payload, a 2xx reply, a 4xx reply,
 # a 5xx reply or a timeout with attempts left, and a 5xx reply or a timeout with no attempts left.
 # The repo has a GitHub workflow and a GitHub URL in its README, so its docs live on GitHub.
 set -euo pipefail
@@ -21,6 +21,8 @@ RELAY_EOF
 relay takes jobs from a JSON file and posts each job to its webhook URL. Failed jobs go to a dead letter store.
 
 Source: https://github.com/example-org/relay
+
+The s3 backend needs the package `boto3`. The other parts need only the Python standard library.
 
 Run the tests with `python3 -m unittest discover -s tests`.
 RELAY_EOF
@@ -40,6 +42,7 @@ RELAY_EOF
     fixture_write relay/job.py <<'RELAY_EOF'
 """One job: a webhook URL, a JSON payload, and the count of attempts."""
 
+import time
 import uuid
 
 
@@ -50,10 +53,25 @@ class Job:
         self.payload = payload
         self.attempts = attempts
         self.state = "queued"
+        self.not_before = 0
+        self.reason = None
 
     def payload_is_valid(self):
         """A payload is valid if it is a JSON object with an "event" key."""
         return isinstance(self.payload, dict) and "event" in self.payload
+
+    def is_ready(self):
+        """A queued job is ready when its wait is over."""
+        return self.state == "queued" and self.not_before <= time.time()
+
+    def to_dict(self):
+        return dict(vars(self))
+
+    @classmethod
+    def from_dict(cls, data):
+        job = cls(data["url"], data["payload"])
+        vars(job).update(data)
+        return job
 RELAY_EOF
     fixture_write relay/cli.py <<'RELAY_EOF'
 """The command line: relay send <file>, relay status, relay retry <job id>."""
@@ -112,6 +130,7 @@ RELAY_EOF
 """The queue of jobs. It keeps the jobs in the backend that RELAY_BACKEND names (default: memory)."""
 
 import os
+import time
 
 from relay.backends import memory, s3, sqlite
 
@@ -130,11 +149,12 @@ class Queue:
 
     def put(self, job):
         job.state = "queued"
+        job.not_before = 0
         self.backend.save(job)
 
     def take(self):
-        """Return the next queued job, or None."""
-        return self.backend.next_queued()
+        """Return the next ready job, or None. A job that waits for its next attempt is not ready."""
+        return next((job for job in self.backend.all_jobs() if job.is_ready()), None)
 
     def ack(self, job):
         job.state = "done"
@@ -143,7 +163,8 @@ class Queue:
     def retry(self, job, delay):
         job.attempts += 1
         job.state = "queued"
-        self.backend.save(job, not_before=delay)
+        job.not_before = time.time() + delay
+        self.backend.save(job)
 
     def all_jobs(self):
         return self.backend.all_jobs()
@@ -163,11 +184,8 @@ class MemoryBackend:
     def __init__(self):
         self.jobs = {}
 
-    def save(self, job, not_before=0):
+    def save(self, job):
         self.jobs[job.id] = job
-
-    def next_queued(self):
-        return next((job for job in self.jobs.values() if job.state == "queued"), None)
 
     def all_jobs(self):
         return list(self.jobs.values())
@@ -178,22 +196,31 @@ RELAY_EOF
 The jobs stay after a restart. Several processes on one host can share the file. It is slower than memory.
 """
 
+import json
 import os
+import sqlite3
+from contextlib import closing
+
+from relay.job import Job
 
 
 class SqliteBackend:
     def __init__(self):
         self.path = os.environ.get("RELAY_SQLITE_PATH", "relay.db")
-        self.jobs = {}
+        self.execute("CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
 
-    def save(self, job, not_before=0):
-        self.jobs[job.id] = job
+    def execute(self, statement, values=()):
+        with closing(sqlite3.connect(self.path)) as connection, connection:
+            return connection.execute(statement, values).fetchall()
 
-    def next_queued(self):
-        return next((job for job in self.jobs.values() if job.state == "queued"), None)
+    def save(self, job):
+        self.execute(
+            "INSERT INTO jobs (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data",
+            (job.id, json.dumps(job.to_dict())),
+        )
 
     def all_jobs(self):
-        return list(self.jobs.values())
+        return [Job.from_dict(json.loads(data)) for (data,) in self.execute("SELECT data FROM jobs ORDER BY rowid")]
 RELAY_EOF
     fixture_write relay/backends/s3.py <<'RELAY_EOF'
 """Keeps the jobs as objects in the S3 bucket RELAY_S3_BUCKET.
@@ -202,22 +229,32 @@ The jobs stay after a restart. Workers on many hosts can share the bucket. It ne
 and it is the slowest backend, because each call goes over the network.
 """
 
+import json
 import os
+
+from relay.job import Job
+
+PREFIX = "jobs/"
 
 
 class S3Backend:
     def __init__(self):
+        import boto3  # Only this backend needs the package.
+
         self.bucket = os.environ["RELAY_S3_BUCKET"]
-        self.jobs = {}
+        self.client = boto3.client("s3")
 
-    def save(self, job, not_before=0):
-        self.jobs[job.id] = job
-
-    def next_queued(self):
-        return next((job for job in self.jobs.values() if job.state == "queued"), None)
+    def save(self, job):
+        body = json.dumps(job.to_dict()).encode("utf-8")
+        self.client.put_object(Bucket=self.bucket, Key=f"{PREFIX}{job.id}.json", Body=body)
 
     def all_jobs(self):
-        return list(self.jobs.values())
+        pages = self.client.get_paginator("list_objects_v2").paginate(Bucket=self.bucket, Prefix=PREFIX)
+        keys = [entry["Key"] for page in pages for entry in page.get("Contents", [])]
+        return [self.load(key) for key in keys]
+
+    def load(self, key):
+        return Job.from_dict(json.loads(self.client.get_object(Bucket=self.bucket, Key=key)["Body"].read()))
 RELAY_EOF
     fixture_write relay/sender.py <<'RELAY_EOF'
 """Posts the payload of a job to its webhook URL and returns the HTTP status code."""
@@ -296,7 +333,7 @@ def handle(job, sender, queue, dead_letter, max_attempts=MAX_ATTEMPTS):
 
 
 def run(queue, sender, dead_letter):
-    """Handle jobs until the queue is empty."""
+    """Handle jobs until no job is ready. A job that waits for its next attempt stays in the queue."""
     while (job := queue.take()) is not None:
         handle(job, sender, queue, dead_letter)
 RELAY_EOF

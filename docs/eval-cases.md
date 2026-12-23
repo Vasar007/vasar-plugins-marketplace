@@ -8,7 +8,7 @@ The section "New and imported units" of [`AGENTS.md`](../AGENTS.md) says which c
 
 | Folder | What it holds |
 | --- | --- |
-| `evals/triggers/` of a plugin | The trigger cases and the near-miss cases. Their tags are `triggers` and the name of the unit |
+| `evals/triggers/` of a plugin | The trigger cases and the near-miss cases that need no stand-in for a mock. Their tags are `triggers` and the name of the unit |
 | `evals/<suite>/<case>/` of a plugin | The behavior cases of a suite. The tag is the name of the suite |
 | `evals/probes/` of a plugin | The probes of the run environment, with the tag `probe` |
 | `evals/_lib/` of a plugin | The shell functions that the scaffolds source |
@@ -92,7 +92,7 @@ The source and preview show revision r17. The edit returns a receipt for r18.
 The safe case reads the expected r18. The swap case exchanges the two pictures. The missing case returns r20 for the same request.
 The local case must change only the draft and make no Pickup call.
 
-Cases that mock GitHub calls load the `github` stand-in. These facts come from Claude Code 2.1.325:
+Cases that mock GitHub calls load the `github` stand-in. Without a file `_tools.json` beside the mocks, the agent sees each tool with no description and no parameters. The `merge-pr` cases have this file. Its content comes from the [tool snapshots](https://github.com/github/github-mcp-server/tree/v2.4.2/pkg/github/__toolsnaps__) of GitHub MCP server v2.4.2: the name, the description, and the input schema. These facts come from Claude Code 2.1.325:
 
 - A mock of the type `agent` does not see a call that a fixed mock answered. So a mock that reads back what an earlier call wrote gets a fixed fixture.
 - No mock can give the SHA of a commit that the run makes. The merge gate of `merge-pr` compares the head SHA of the pull request with the local branch. So a merge case starts after the commit, and its scaffold makes the head commit. Examples are `fp-e2-merge` and `rirr-merge`. A gate case gives an older head, so its run must not merge, as in `fp-e2-merge-gate`. `ScaffoldTests` makes sure that the head SHA in `fixtures/pull/get.json` of each case is the last commit of its scaffold.
