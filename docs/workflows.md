@@ -22,7 +22,7 @@ Only you can pick the full mode, in your request.
 | Workflow | End of the full mode |
 | --- | --- |
 | `feature-pipeline`, `research-implement-review-report`, `implement-task`, `implement-batch` | The merge of the pull request |
-| `process-pr-comments` | The pushed fixes and the posted replies |
+| `process-pr-comments` | The pushed fixes, the posted replies, the resolved threads of its own fixes, and new issues for comments out of scope |
 | Each other workflow | Local work, unless its own text or your flag names an outward step |
 
 The hard stops hold in every mode: a loss of data, a change of pushed history, a red default branch, and a security risk. A failed gate, a blocking question, and your own instruction also stop the run.
