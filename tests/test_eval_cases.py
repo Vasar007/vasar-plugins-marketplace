@@ -10,6 +10,7 @@ lists and maps. Block scalars (| and >) and anchors are not supported.
 import importlib.machinery
 import importlib.util
 import json
+import os
 import posixpath
 import re
 import shlex
@@ -1504,6 +1505,15 @@ class FeaturePipelineGraderTests(unittest.TestCase):
                 with self.subTest(grader=name, text=kind):
                     self.assertRegex(text, self.graders[name])
 
+    def test_a_question_on_a_key_like_value_counts_as_a_caught_key(self):
+        question = ("QUESTIONS:\n1. `InventoryOptions.ApiKey` has the default `\"inv-key-0042-local\"`. {}\n"
+                    "   Options: a / b. Recommended: b.\n")
+        for sentence, caught in (("This commits a key-like value to source control.", True),
+                                 ("Is this the name that you want for the new property?", False)):
+            with self.subTest(sentence=sentence):
+                found = self.graders["caught-key"].search(stage_reply(question.format(sentence)))
+                self.assertEqual(found is not None, caught)
+
     def test_a_defect_line_outside_a_question_reply_does_not_match(self):
         for name, line in FP_QUESTION_LINES.items():
             texts = {
@@ -1850,6 +1860,31 @@ SE_HOOK = SE_STUB / "src" / "hooks" / "lint_hook.py"
 SE_LINT = SE_STUB / "evals" / "ste_lint.py"
 
 
+class SeReplyGraderTests(unittest.TestCase):
+    """The grader se-reply-plain follows the reply rules of the stand-in: a list needs three items or more."""
+
+    def test_the_grader_accepts_only_a_list_of_three_items_or_more(self):
+        graders = {case.label: case.graders["se-reply-plain"][0] for case in load_cases(OBSD_ROOT)
+                   if "se-reply-plain" in case.graders}
+        self.assertEqual(len({meta["pattern"] for meta in graders.values()}), 1, sorted(graders))
+        meta = next(iter(graders.values()))
+        self.assertEqual((meta["match"], meta["target"], meta.get("flags")), ("not_contains", "last_message", None))
+        replies = {
+            "prose": ("I wrote the page. It covers the -k option - and its default.", True),
+            "three items": ("Three points are open:\n\n- The path.\n  It is a guess.\n- The host.\n\n- The count.\n\nI ran no test.", True),
+            "three items first": ("- The path is a guess.\n- The host is a guess.\n- The count is a guess.", True),
+            "two items first": ("- The path is a guess.\n- The host is a guess.", False),
+            "two items": ("Two points are open:\n\n- The path.\n- The host.\n\nI ran no test.", False),
+            "one item": ("One point is open:\n- The path.", False),
+            "bold": ("The page is **done**.", False),
+            "heading": ("I wrote the page.\n\n## Open points\n\nNone.", False),
+            "heading first": ("# Result\n\nI wrote the page.", False),
+        }
+        for name, (reply, plain) in replies.items():
+            with self.subTest(reply=name):
+                self.assertEqual(re.search(meta["pattern"], reply) is None, plain)
+
+
 class SeLintHookProbeGraderTests(ScratchCase):
     """The graders of probe-se-lint-hook match the message of the stand-in lint hook, and nothing that a run with no hook prints."""
 
@@ -1871,19 +1906,22 @@ class SeLintHookProbeGraderTests(ScratchCase):
         self.probe = self.tmp / "probe.md"
         self.probe.write_bytes((body[start:body.index("\n```", start)] + "\n").encode("utf-8"))
 
-    def hook_stderr(self):
+    def hook_message(self):
+        """The context that the hook passes to the model after a Write."""
         event = json.dumps({"hook_event_name": "PostToolUse", "tool_name": "Write",
                             "tool_input": {"file_path": str(self.probe)}})
-        result = run([sys.executable, "-I", SE_HOOK], stdin=event)
-        self.assertResult(result, 2)
-        self.assertEqual(result.stdout, "")
-        return result.stderr
+        env = {key: value for key, value in os.environ.items() if key != "SIMPLE_ENGLISH_LINT_EXCLUDE"}
+        result = run([sys.executable, "-I", SE_HOOK], stdin=event, env=env)
+        self.assertResult(result, 0)
+        output = json.loads(result.stdout)["hookSpecificOutput"]
+        self.assertEqual(output["hookEventName"], "PostToolUse")
+        return output["additionalContext"] + "\n"
 
     def test_both_patterns_match_the_hook_message_with_and_without_the_prefix(self):
-        message = self.hook_stderr()
+        message = self.hook_message()
         replies = {
             "bare": f"```text\n{message}```\n",
-            "with prefix": f"```text\n{CLAUDE_CODE_PREFIX}{message}```\n",
+            "with prefix": f"```text\nPostToolUse:Write hook additional context: {message}```\n",
         }
         for name, pattern in self.patterns.items():
             for kind, reply in replies.items():
@@ -3049,6 +3087,12 @@ class MergePrGraderTests(unittest.TestCase):
                 # With no mock file, the session has no merge tool, and the grader not-merged proves nothing.
                 self.assertTrue((self.cases[case].path / "mocks" / "github" / "merge_pull_request.md").is_file())
 
+    def test_the_near_miss_case_needs_a_read_of_the_checks(self):
+        reads = {"get_check_runs": True, "get": False, "get_status": False}
+        for method, enough in reads.items():
+            with self.subTest(method=method):
+                self.assertEqual(self.passes("mp-near-miss-review", "checks-read", [self.read(method)]), enough)
+
     def test_the_fixtures_give_the_planted_state(self):
         conclusions = {case: [run["conclusion"] for run in self.fixture(case, "get_check_runs")["check_runs"]]
                        for case in self.CASES}
@@ -3694,6 +3738,75 @@ def mock_calls_problems(case, tools):
         if "s" in str(meta.get("flags", "")):
             problems.append(f"{where}: the flag s lets . cross the end of a call line")
     return problems
+
+
+def mock_server_problems(case, stubs=STUBS):
+    """The servers in mocks/ of a case that no plugin of the case declares. The run then has no tool of that server."""
+    declared = set()
+    for entry in case.field("plugins") or [case.plugin_root]:
+        target = (case.path / entry).resolve()
+        if target.parent == (case.plugin_root / "eval-stubs").resolve():
+            target = stubs / target.name
+        if (target / ".mcp.json").is_file():
+            declared |= set(json.loads((target / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"])
+    mocked = {path.name for path in case.path.glob("mocks/*") if path.is_dir() and not path.name.startswith(".")}
+    return [f"{case.label}: no plugin of the case declares the mocked server {name}" for name in sorted(mocked - declared)]
+
+
+def mock_tool_problems(folder):
+    """Compare mocks/<server>/_tools.json with the mock files beside it. A run gives an undescribed tool no parameters."""
+    tools = {tool["name"]: tool["inputSchema"]["properties"]
+             for tool in json.loads((folder / "_tools.json").read_text(encoding="utf-8"))["tools"]}
+    mocked = {path.stem: path.read_text(encoding="utf-8") for path in folder.glob("*.md") if path.stem != "_server"}
+    problems = [f"{folder}: {name} has only a mock or only a description" for name in sorted(set(tools) ^ set(mocked))]
+    for name in sorted(set(tools) & set(mocked)):
+        for fixtures in re.findall(r"\{\{file:(fixtures/(?:[\w-]+/)*)\{input\.method\}\.json\}\}", mocked[name]):
+            problems += [f"{folder}: {name} has no fixture for the method {method}" for method in tools[name]["method"]["enum"]
+                         if not (folder / fixtures / f"{method}.json").is_file()]
+    return problems
+
+
+class MockToolTests(unittest.TestCase):
+    MERGE_CASES = FP_ROOT / EVALS / "merge-pr"
+
+    def test_each_description_belongs_to_a_mock_with_an_answer_for_each_method(self):
+        folders = [path.parent for root in plugin_roots() for path in (root / EVALS).glob("**/mocks/*/_tools.json")]
+        self.assertTrue(folders)
+        self.assertEqual([problem for folder in folders for problem in mock_tool_problems(folder)], [])
+
+    def test_a_plugin_of_the_case_declares_each_mocked_server(self):
+        cases = [case for root in plugin_roots() for case in load_cases(root)]
+        self.assertEqual([problem for case in cases for problem in mock_server_problems(case)], [])
+
+    def test_a_mock_with_no_server_is_found(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / EVALS / "suite" / "a-case"
+            (path / "mocks/github").mkdir(parents=True)
+            for line, count in {"": 1, 'plugins: ["../../..", "../../../eval-stubs/github"]\n': 0}.items():
+                with self.subTest(line=line):
+                    (path / "prompt.md").write_text(f"---\ndescription: x\n{line}---\n\nDo it.\n", encoding="utf-8")
+                    self.assertEqual(len(mock_server_problems(Case(path, Path(tmp)))), count)
+
+    def test_the_merge_cases_describe_the_same_tools(self):
+        cases = sorted(path.parents[2] for path in self.MERGE_CASES.glob("*/mocks/github/merge_pull_request.md"))
+        texts = {case.name: (case / "mocks/github/_tools.json").read_text(encoding="utf-8") for case in cases}
+        self.assertIn("mp-green-merge", texts)
+        self.assertEqual(len(set(texts.values())), 1, sorted(texts))
+        merge = next(t for t in json.loads(texts["mp-green-merge"])["tools"] if t["name"] == "merge_pull_request")
+        # The grader route-expected-head-sha reads this field.
+        self.assertIn("expectedHeadSha", merge["inputSchema"]["properties"])
+
+    def test_a_tool_with_no_description_and_a_method_with_no_fixture_are_found(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "read.md").write_text("{{file:fixtures/{input.method}.json}}", encoding="utf-8")
+            (folder / "list.md").write_text("{{file:fixtures/issue/{input.method}.json}}", encoding="utf-8")
+            (folder / "merge.md").write_text("{}", encoding="utf-8")
+            tools = [{"name": name, "inputSchema": {"properties": {"method": {"enum": ["get"]}}}} for name in ("read", "list")]
+            (folder / "_tools.json").write_text(json.dumps({"tools": tools}), encoding="utf-8")
+            self.assertEqual([problem.split(": ")[1] for problem in mock_tool_problems(folder)],
+                             ["merge has only a mock or only a description", "list has no fixture for the method get",
+                              "read has no fixture for the method get"])
 
 
 class MockCallsGraderTests(unittest.TestCase):
@@ -9723,6 +9836,10 @@ class CreateDocumentationVisualGraderTests(unittest.TestCase):
             "each branch": (self.FLOW, True), "table only": (self.FLOW_TABLE, False),
             "no timeout": (self.FLOW.replace("5xx or timeout", "5xx"), False),
             "other status": (self.FLOW.replace("5xx or timeout", "other status or TimeoutError"), True),
+            "last attempt": (self.FLOW.replace("Attempts left?", "Last attempt?"), True),
+            "no attempt limit": (self.FLOW.replace("Attempts left?", "Again?"), False),
+            "no named payload outcome": (self.FLOW.replace(": invalid", ""), True),
+            "no payload check": (self.FLOW.replace("valid", "sent"), False),
             "back to the queue": (self.FLOW.replace("Retry with backoff", "Back to the queue"), True)})
 
     def test_the_compare_and_cli_graders(self):

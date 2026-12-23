@@ -17,7 +17,7 @@ Start with the behavior that can break. Choose the least expensive run that can 
 
 Use the same model, judge, prompt, fixture, case files, and run count on both sides of each comparison.
 Compare each client to its own baseline. Never average scores between clients.
-Repeat noisy cases and investigate regressions. A skipped case, a timeout or an unsupported grader gives no evidence of a pass.
+A skipped case, a timeout or an unsupported grader gives no evidence of a pass.
 Record the revisions, client versions, model IDs, failures, elapsed time, usage and the reason for the client choice.
 
 For a new unit in an existing plugin, compare the commit before the unit with the candidate.
@@ -49,8 +49,43 @@ python3 tests/evals/compare_versions.py run --plugin essentials/dev-essentials -
 - Pass full model ids. The result files store them, because a comparison is valid only on the same models.
 - Both sides run the cases of the head commit.
 - The script writes `base.json`, `head.json`, and `report.md` into the `--out` folder. If the folder already holds a result file, the script stops.
-- For a case that the report marks as unclear, the report prints the commands to run the case again.
 - Run the script with `--help` for the rules of the verdict.
+
+## Tune a text against its cases
+
+If you edit a text again because of what its runs show, use this section. An example is the `when_to_use` text of a skill. After some edits, the text can fit the cases that you read and still fail on other requests. A hidden case shows this. It is a case that you do not run or use for an edit until the last comparison.
+
+If you expect a second edit and want to claim a gain, use hidden cases. For a single edit, or for the claim that no case got worse, run the suite one time on both sides.
+
+Before the first edit:
+
+1. Choose the cases for the tuning and at least one hidden case for the same behavior. Do it before you see a score. Prefer a hidden case that the last comparison runs anyway, because it adds no run. If the behavior has only one case, write a second request in other words. It costs six runs, three on each side.
+2. Write the hidden cases and the smallest gain that you will act on into the issue or the draft pull request.
+3. Run only the tuning cases on the base. If they all pass, there is no better score to find. Stop, or aim for a lower cost at the same score.
+
+In each round, test one idea about why a case fails, in one commit. The commit can change several lines. Describe the behavior in general words, and never copy the content of a failed case into the text. If you only shorten a text, you can test all cuts together. If a case then fails, test the cuts apart.
+
+Do not run a whole suite again to measure the noise. The three runs of each case on the base already show which cases vary. If the runs of a case disagree on a side, run only that case 4 more times on both sides. The report prints the commands for a case where at most two runs differ. It stops at seven runs on each side. This table reads the passes of the base and the head:
+
+| Three runs on each side | Seven runs on each side | Meaning |
+| --- | --- | --- |
+| 0 and 3 | 2 or fewer, and 7 | A gain. After only three runs, the hidden case must show it too |
+| 1 and 3 | 3 and 7 | Not settled. Claim no gain |
+| 2 and 3 | 4 or more, and 7 | No clear difference |
+
+For a loss, read the table with the two sides swapped. With seven runs on each side, a difference of five runs or more is clear for each other pair. A smaller one is not settled. The table needs the same count of runs on both sides.
+
+For a cost, compare single runs that took the same route, and count the runs of each route. A run that skips a step can cost less than half.
+
+At the end, run the full suite one time on both sides, with the hidden cases. Then decide:
+
+- If the tuning cases and the hidden cases got better, keep the text.
+- If only the tuning cases got better, the text fits those cases. Revert it.
+- If a hidden case already passes on the base, it shows only that nothing broke. Say so in the pull request, and claim no wider gain.
+- If a case got worse and more runs show the same, revert the edit that caused it.
+- If two rounds give no clear gain, stop the edits. Read the failed runs, and sort them by cause: the text, the case or its grader, the environment, or chance. Only the first cause needs another edit.
+
+After you edit a text because of a hidden case, that case is a tuning case. For a new claim, choose a new hidden case.
 
 ## Record one commit
 
@@ -78,7 +113,7 @@ To make sure that the `.deps` copy loads, run the probe `probe-reload-plugins` o
 
 ## Trigger cases
 
-The trigger cases are in `evals/triggers/` of each plugin, with the tag `triggers`. A trigger case tests that the right unit starts for its words. A near-miss case tests that a unit does not start for the words of a neighbor unit. The trigger cases grant no shell tool, so they also run on native Windows. The start cases of `engineering-discipline` are in its behavior suite `evals/engineering-discipline/` instead. Each of their runs needs a repository and the tools to fix code.
+The trigger cases are in `evals/triggers/` of each plugin, with the tag `triggers`. A trigger case tests that the right unit starts for its words. A near-miss case tests that a unit does not start for the words of a neighbor unit. The trigger cases grant no shell tool, so they also run on native Windows. The start cases of `engineering-discipline` are in its behavior suite `evals/engineering-discipline/` instead. Each of their runs needs a repository and the tools to fix code. The near-miss case `mp-near-miss-review` is in the suite `merge-pr`, because it needs the stand-in `github`. The command below cannot load a stand-in.
 
 To run the trigger cases of `dev-essentials`, run this from the repository root:
 
@@ -97,7 +132,7 @@ A behavior suite is a set of eval cases that runs a workflow skill on a small pl
 | `dev-essentials` | The name of each skill or command with a folder in `evals/`, such as `review-loop`, `feature-pipeline`, and `merge-pr`. The tag `composers` covers `compose-pr`, `compose-task`, and the guide draft of `create-documentation`. The tag `create-documentation` selects the other cases of that skill. The tag `compact-hook` selects the case of the `PreCompact` hook | WSL2 or Linux. `create-html-artifact` grants no shell tool, so `cha-30-findings` also runs on Windows. Its `cha-flow-*` cases ran only in WSL2, and they need `--scaffold` and `--allow-tools Write Edit` |
 | `dotnet-backend-dev` | `write-tests` | WSL2 or Linux |
 | `meetings` | `prepare-meeting` | WSL2 or Linux, because the cases grant `Bash`. Run them with `--scaffold` and `--allow-tools Bash Write Edit` |
-| `doc-styles` | `style-compare-openbsd`, `style-compare-se`, `style-compare-both`, or `style-compare` for all three | WSL2 or Linux, because the hooks need `python3` and `node` |
+| `doc-styles` | `style-compare-openbsd`, `style-compare-se`, `style-compare-both`, or `style-compare` for all three | WSL2 or Linux, because the hooks need `python3`. Run them with `--allow-tools Write Edit`, because most cases write a file |
 
 A suite tag also selects the trigger cases of its skill. The tag `composers` selects only the behavior cases. The trigger cases of its skills carry the name of each skill as the tag.
 
@@ -116,7 +151,7 @@ Do these steps one time before the first suite run:
 1. Install `bubblewrap` and `socat`. The sandbox needs both.
 2. For the `feature-pipeline` and `write-tests` suites, install the .NET SDK 10 outside your home folder. The sandbox cannot read your home folder, so an SDK in `~/.dotnet` does not work. On Ubuntu 26.04, the package `dotnet-sdk-10.0` works. The scaffolds also need `flock` from util-linux, which Ubuntu installs by default.
 3. Set `TMPDIR` to a folder outside `/tmp`, `/var/tmp`, `/dev/shm`, and `/run/shm`, and make that folder. The sandbox denies these four folders, and the run folder follows `TMPDIR`. This is a bug of Claude Code ([anthropics/claude-code#104631](https://github.com/anthropics/claude-code/issues/104631)). The compare script stops with a message for such a `TMPDIR`.
-4. For the `doc-styles` suites and probes, install Python 3 as `python3` and Node.js 22 or later as `node` in Linux. A Windows install of Node.js does not help, because WSL2 runs a Windows program only as `node.exe`.
+4. For the `doc-styles` suites and probes, install Python 3 as `python3` in Linux.
 5. Keep the clone for the eval runs in the Linux file system, for example in `~/src`. A file access below `/mnt/c` is slow. See [File storage and performance across file systems](https://learn.microsoft.com/en-us/windows/wsl/filesystems#file-storage-and-performance-across-file-systems).
 
 After an update of Claude Code, you can test for a fix of the `TMPDIR` bug. Run the probe `probe-git-sandbox` one time with no `TMPDIR`, from the repository root, outside the compare script. With the bug, Bash cannot write in the run, and the probe scores 0.50. With `TMPDIR` set, it scores 1.00. So a score of 1.00 with no `TMPDIR` shows that the bug is gone. A run costs about 0.20 to 0.30 USD with an agent of the Opus family.
@@ -183,7 +218,7 @@ When a new model comes out, [`AGENTS.md`](../AGENTS.md) asks for this run. The r
 
 The main cases are:
 
-- Each trigger case of each plugin, with the tag `triggers`.
+- Each trigger case of each plugin, with the tag `triggers`, and `mp-near-miss-review`.
 - One case of each main workflow: `rl-off-by-one`, `rirr-retry-limit`, `ppc-autonomous-push`, `fp-e2-fork-pr`, `it-no-worktree`, `ib-no-worktree`, and `bh-flow`.
 
 Run each case one time with `baseline`. For a new eval agent or a new main model of sessions, pass the new model as `--model`. For a new judge, pass it as `--judge-model`. Give the other option the model of the last run:

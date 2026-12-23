@@ -23,6 +23,10 @@ from pathlib import Path
 ROUTE_PREFIX = "route-"
 SCHEMA_VERSION = 1
 NOT_RECORDED = "not recorded"
+# With three runs on each side, 1 of 3 against 3 of 3 gives p = 0.4 in Fisher's exact test, so two runs can be noise.
+NOISY_RUNS = 2
+# The first 3 runs and the 4 more runs of the advice. Then the table in docs/evals.md settles the case.
+ENOUGH_RUNS = 7
 BASELINE_FILE = "baseline.json"
 DEPENDENCY_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 REPO = Path(__file__).resolve().parents[2]
@@ -47,11 +51,14 @@ rules:
      verdict yet. If the mean score of the shared cases is lower at the head,
      the change does not hold. If one case got worse but the mean held, read
      the traces of that case before you keep the change.
-  5. A case whose score changed can be noise if at most one run differs
-     between the two sides, or if a side has only one run. The report lists
-     these changed cases and prints the commands to run each one 4 more
+  5. A case whose score changed can be noise if at most two runs differ
+     between the two sides, if the sides have different counts of runs, or if
+     a side has only one run. With fewer than 7 runs on a side, the report
+     lists these changed cases and prints the commands to run each one 4 more
      times on both sides and to compare again with all result files. A case
-     with the same score on both sides is not listed.
+     with the same score on both sides is not listed. For a changed case with
+     7 runs or more on each side, the report points to the table in
+     docs/evals.md.
   6. The report names the agent model and the judge model of each side. If
      the two sides used different models, the report gives a warning.
 
@@ -152,7 +159,8 @@ def compare(base, head):
     better = [r for r in rows if lower(r["base"], r["head"])]
     again = []
     for row in worse + better:
-        if min(row["base_runs"], row["head_runs"]) < 2 or runs_that_differ(row) <= 1:
+        fewest = min(row["base_runs"], row["head_runs"])
+        if fewest < ENOUGH_RUNS and (fewest < 2 or runs_that_differ(row) <= NOISY_RUNS):
             again.append(row["case"])
     routes = []
     for name in common:
@@ -222,7 +230,8 @@ def render(base, head, result, labels=("base", "head"), again_lines=None):
         lines += [f"| {case} | {grader} | {b} | {h} |" for case, grader, b, h in result["routes"]]
     if result["again"]:
         lines += ["", "## Run again", "",
-                  "These cases changed by the result of one run, or ran once. That can be noise. "
+                  "In these cases, one or two runs differ, a side ran once, or the sides have different counts of runs. "
+                  "That can be noise. "
                   "Run each case 4 more times on both sides, then compare again with all result files.", ""]
         lines += [f"- {case}" for case in result["again"]]
         if again_lines:
@@ -252,6 +261,10 @@ def render(base, head, result, labels=("base", "head"), again_lines=None):
                              f"runs with no score: {entry['unscored']}. Read the errors before you trust the score.")
         for partial in side["partial"]:
             notes.append(f"{side_name}: the suite did not finish in {partial}.")
+    enough = [r["case"] for r in changed if min(r["base_runs"], r["head_runs"]) >= ENOUGH_RUNS]
+    if enough:
+        notes.append(f"With {ENOUGH_RUNS} runs or more on each side, a small difference can still be chance. Read the table "
+                     f"in docs/evals.md for these cases: {', '.join(enough)}.")
     if result["only_head"]:
         notes.append(f"Not compared, because the base has no scored runs for them: {', '.join(result['only_head'])}.")
     lines += ["", "Notes:", ""] + [f"- {note}" for note in notes]

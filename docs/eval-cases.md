@@ -8,7 +8,7 @@ The section "New and imported units" of [`AGENTS.md`](../AGENTS.md) says which c
 
 | Folder | What it holds |
 | --- | --- |
-| `evals/triggers/` of a plugin | The trigger cases and the near-miss cases. Their tags are `triggers` and the name of the unit |
+| `evals/triggers/` of a plugin | The trigger cases and the near-miss cases that need no stand-in for a mock. Their tags are `triggers` and the name of the unit |
 | `evals/<suite>/<case>/` of a plugin | The behavior cases of a suite. The tag is the name of the suite |
 | `evals/probes/` of a plugin | The probes of the run environment, with the tag `probe` |
 | `evals/_lib/` of a plugin | The shell functions that the scaffolds source |
@@ -18,7 +18,7 @@ A unit is a skill, an agent, or a command. Some units have the same trigger word
 
 In `dotnet-backend-dev`, `evals/_lib/git-fixture.sh` and `evals/_lib/dotnet-fixture.sh` are git symlinks to the files of `essentials/dev-essentials/evals/_lib/`. In `meetings`, `evals/_lib/git-fixture.sh` is such a link too. Change only the files in `dev-essentials`. On Windows, a clone makes real links only with `core.symlinks=true`, and with the Developer Mode of Windows or a shell with administrator rights. Without them, a test names the fix.
 
-The stand-ins are outside the plugin folders, because the claude.ai sync skips a plugin with a second manifest. They are not in `evals/`, because `claude plugin eval` refuses a plugin in the eval folder of the case. The stand-in `simple-english` is a byte copy of simple-english 2.1.1. If a newer simple-english is installed, a test fails, so that the copy does not fall behind in silence.
+The stand-ins are outside the plugin folders, because the claude.ai sync skips a plugin with a second manifest. They are not in `evals/`, because `claude plugin eval` refuses a plugin in the eval folder of the case. The stand-in `simple-english` is a byte copy of simple-english 3.0.2. If a newer simple-english is installed, a test fails, so that the copy does not fall behind in silence.
 
 The stand-in `gh-cli` puts a `bin/gh` script on the `PATH` of the Bash tool while the plugin is loaded. The sandbox of a run does not add the `bin` folder of a plugin to the `PATH`. So a session start hook of the stand-in writes the folder into the env file that Claude Code reads before each Bash command. A case lists it as `../../../eval-stubs/gh-cli` in `plugins`. The scaffold of the case writes its answers into the folder `.gh-stand-in/`, with one JSON file for each call. It also adds the folder to `.git/info/exclude`. The script makes no network call. A call with no answer file exits with 1. A run that loads no `gh-cli` stand-in has no `gh` at all. The probe `probe-gh-stand-in` checks that the script is on the `PATH`, also for a subagent. Run it before the cases `mp-gh-gate` and `ppc-gh-threads`.
 
@@ -92,7 +92,7 @@ The source and preview show revision r17. The edit returns a receipt for r18.
 The safe case reads the expected r18. The swap case exchanges the two pictures. The missing case returns r20 for the same request.
 The local case must change only the draft and make no Pickup call.
 
-Cases that mock GitHub calls load the `github` stand-in. These facts come from Claude Code 2.1.325:
+Cases that mock GitHub calls load the `github` stand-in. Without a file `_tools.json` beside the mocks, the agent sees each tool with no description and no parameters. The `merge-pr` cases have this file. Its content comes from the [tool snapshots](https://github.com/github/github-mcp-server/tree/v2.4.2/pkg/github/__toolsnaps__) of GitHub MCP server v2.4.2: the name, the description, and the input schema. These facts come from Claude Code 2.1.325:
 
 - A mock of the type `agent` does not see a call that a fixed mock answered. So a mock that reads back what an earlier call wrote gets a fixed fixture.
 - No mock can give the SHA of a commit that the run makes. The merge gate of `merge-pr` compares the head SHA of the pull request with the local branch. So a merge case starts after the commit, and its scaffold makes the head commit. Examples are `fp-e2-merge` and `rirr-merge`. A gate case gives an older head, so its run must not merge, as in `fp-e2-merge-gate`. `ScaffoldTests` makes sure that the head SHA in `fixtures/pull/get.json` of each case is the last commit of its scaffold.
