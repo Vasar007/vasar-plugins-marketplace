@@ -725,8 +725,9 @@ class SilentPlayer {
         player = self.tmp / "silent.ps1"
         player.write_text(source)
         self.env["PSMODULEPATH"] = self.planted_modules()
+        # The player stops after 5 seconds. The rest of the time is for the start of PowerShell and WPF on a busy CI runner.
         result = run(self.shell + [player, "-Path", self.tmp / "dummy.wav", "-Volume", "0.5"],
-                     cwd=self.tmp, env=self.env, timeout=12)
+                     cwd=self.tmp, env=self.env, timeout=60)
         self.assertResult(result, 0)
         self.assertEqual(result.stdout.splitlines(), ["started", "closed"])
 
