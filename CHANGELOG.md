@@ -9,6 +9,16 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.5.1 in release [9.5.1] - 2026-12-23
+
+The skills do not change. Only the eval cases do.
+
+### Changed in the tests
+
+- The sample repository `relay` of the `create-documentation` cases now stores jobs in a real SQLite file and in S3 objects, and a retry waits. Before, each backend was a dictionary, so its comments and the rubrics promised more than the code did. The case `cd-cli-guide` has a new check: the guide must say that the memory backend keeps no jobs between two commands.
+- Three cases of `dev-essentials` accept more correct runs. In `fp-e1-seeded-defects`, a question about a "key-like value" counts as a report of the planted key. In `cd-job-flow`, a diagram can ask "Payload valid?" and "Last attempt?". The case `merge-pr-near-miss-review` is now `mp-near-miss-review` in the suite `merge-pr`. It has a pull request that the run can read, and a run that answers with no review command passes.
+- The `merge-pr` cases describe their GitHub tools as the official server does, with the parameters of each tool. Before, a run saw only the tool names and had to guess the parameters.
+
 ## dev-essentials 8.5.0 in release [9.5.0] - 2026-12-22
 
 ### Changed in dev-essentials
@@ -3896,7 +3906,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.1...HEAD
+[9.5.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.0...v9.5.1
 [9.5.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.4.0...v9.5.0
 [9.4.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.1...v9.4.0
 [9.3.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.0...v9.3.1

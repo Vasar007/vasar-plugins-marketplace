@@ -78,7 +78,7 @@ To make sure that the `.deps` copy loads, run the probe `probe-reload-plugins` o
 
 ## Trigger cases
 
-The trigger cases are in `evals/triggers/` of each plugin, with the tag `triggers`. A trigger case tests that the right unit starts for its words. A near-miss case tests that a unit does not start for the words of a neighbor unit. The trigger cases grant no shell tool, so they also run on native Windows. The start cases of `engineering-discipline` are in its behavior suite `evals/engineering-discipline/` instead. Each of their runs needs a repository and the tools to fix code.
+The trigger cases are in `evals/triggers/` of each plugin, with the tag `triggers`. A trigger case tests that the right unit starts for its words. A near-miss case tests that a unit does not start for the words of a neighbor unit. The trigger cases grant no shell tool, so they also run on native Windows. The start cases of `engineering-discipline` are in its behavior suite `evals/engineering-discipline/` instead. Each of their runs needs a repository and the tools to fix code. The near-miss case `mp-near-miss-review` is in the suite `merge-pr`, because it needs the stand-in `github`. The command below cannot load a stand-in.
 
 To run the trigger cases of `dev-essentials`, run this from the repository root:
 
@@ -183,7 +183,7 @@ When a new model comes out, [`AGENTS.md`](../AGENTS.md) asks for this run. The r
 
 The main cases are:
 
-- Each trigger case of each plugin, with the tag `triggers`.
+- Each trigger case of each plugin, with the tag `triggers`, and `mp-near-miss-review`.
 - One case of each main workflow: `rl-off-by-one`, `rirr-retry-limit`, `ppc-autonomous-push`, `fp-e2-fork-pr`, `it-no-worktree`, `ib-no-worktree`, and `bh-flow`.
 
 Run each case one time with `baseline`. For a new eval agent or a new main model of sessions, pass the new model as `--model`. For a new judge, pass it as `--judge-model`. Give the other option the model of the last run:
