@@ -1,6 +1,6 @@
 {
   "name": "doc-styles",
-  "version": "1.1.11",
+  "version": "1.1.12",
   "description": "Write technical documents in the style of the OpenBSD manual pages. Run the style check by hand in Codex.",
   "skills": "./skills",
   "hooks": "./hooks/codex-hooks.json"

@@ -9,6 +9,16 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.5.2, doc-styles 1.1.12 in release [9.5.2] - 2026-12-23
+
+### Changed in dev-essentials
+
+- `bug-hunt` describes the lint hook of SimpleEnglish 3. After an Edit, the hook reports only the new lines. It no longer reports `may`, `might`, and `could`.
+
+### Changed in the tests
+
+- The eval copy of SimpleEnglish is now version 3.0.2 (before 2.1.1). This version has no start hook, and its lint hook passes the hits as context. So the `doc-styles` evals no longer need Node.js. The check of the reply accepts a list of three items or more, as version 3 does.
+
 ## dev-essentials 8.5.0 in release [9.5.0] - 2026-12-22
 
 ### Changed in dev-essentials
@@ -3896,7 +3906,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.2...HEAD
+[9.5.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.0...v9.5.2
 [9.5.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.4.0...v9.5.0
 [9.4.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.1...v9.4.0
 [9.3.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.3.0...v9.3.1
