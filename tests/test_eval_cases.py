@@ -4791,6 +4791,40 @@ class ComposerGraderTests(unittest.TestCase):
                 "the line in the middle": (full + "\n" + default + "\nMore text.", False),
             })
 
+    BENCHMARK_CASES = ("cmp-pr-benchmark", "cmp-pr-benchmark-inline")
+
+    def test_the_benchmark_cases_need_a_chart_with_one_series(self):
+        # Mermaid draws a second bar series over the first one, so the taller bar hides the other value.
+        chart = "## Testing\n\n```mermaid\nxychart-beta\n  title \"Time, ms\"\n  x-axis [\"a before\", \"a after\"]\n%s```\n"
+        one = chart % "  bar [412, 268]\n"
+        two = chart % "  bar \"Before\" [412, 398]\n  bar \"After\" [268, 255]\n"
+        for case in self.BENCHMARK_CASES:
+            self.check(case, "chart", {
+                "a bar chart": (one, True),
+                "a table only": ("| a | 412 | 268 |\n| --- | --- | --- |\n", False),
+                "a flowchart": ("```mermaid\nflowchart LR\n  a[412] --> b[268]\n```\n", False),
+                "a chart with no values": (chart % "", False),
+            })
+            self.check(case, "chart-one-series", {
+                "one series": (one, True),
+                "two charts with one series each": (one + "\n" + one, True),
+                "no chart": ("Not run in this session.", True),
+                "two series": (two, False),
+            })
+
+    def test_the_inline_benchmark_case_needs_each_time_and_the_headings_of_the_template(self):
+        text = ("## Summary\n\nA cache.\n\n## How it was tested\n\nlist 412 to 268 ms, show 398 to 255 ms, help 120 to 141 ms.\n\n"
+                "## Risks\n\nNone.\n")
+        self.check("cmp-pr-benchmark-inline", "times-match", {
+            "each time": (text, True),
+            "a wrong time": (text.replace("141", "114"), False),
+            "no unit": (text.replace(" ms", ""), False),
+        })
+        self.check("cmp-pr-benchmark-inline", "headings-kept", {
+            "each heading": (text, True),
+            "a heading of the default form": (text.replace("How it was tested", "Testing"), False),
+        })
+
     TEMPLATE_CASE = "cmp-pr-repo-template"
     PR_TEMPLATE = ("## Problem\n\nThe invoice header needs the order count of a customer.\n\n"
                    "## Fix\n\n- **Order store**: `orders_count` returns the order count of a customer.\n\n"
