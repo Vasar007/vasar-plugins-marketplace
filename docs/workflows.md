@@ -29,7 +29,7 @@ The hard stops hold in every mode: a loss of data, a change of pushed history, a
 
 In `research-implement-review-report`, `implement-task` and `implement-batch`, these rules hold too:
 
-- **A failed merge gate.** If the branch caused it, for example with a conflict or a check that also fails on your computer, the workflow fixes it at most 2 times. Only the full mode pushes such a fix without a question.
+- **A failed merge gate.** Examples are a conflict, and a check that also fails on your computer. If the branch caused the failure, the workflow fixes it at most 2 times. Only the full mode pushes such a fix without a question.
 - **You keep the merge.** Answer "push and pull request only", or forbid the merge in your request. The workflow then reports the state of the gate and never merges.
 - **No GitHub repository.** The workflow opens no pull request and merges nothing.
 

@@ -8,7 +8,7 @@ The plugins are generic, except `dotnet-backend-dev`. Most of its templates assu
 
 ## Install
 
-A plugin can run commands on your computer. [Review it first](./docs/installing.md#review-a-plugin-first) if you do not know its source.
+A plugin can run commands on your computer. If you do not know its source, [review it first](./docs/installing.md#review-a-plugin-first).
 
 In Claude Code, run these commands in a session. The second one can install the plugin for your user account with no question.
 

@@ -82,7 +82,7 @@ Claude Code reads this file only after you accept the trust dialog of the folder
 
 ## Update the plugins
 
-A push to `main` does not change your plugins. You get an update only when the plugin has a new `version`. See the [versioning policy](../AGENTS.md#versioning-policy).
+A push to `main` does not change your plugins. An update comes with a new `version` of the plugin. See the [versioning policy](../AGENTS.md#versioning-policy).
 
 1. In a session, run `/plugin`. Open the "Marketplaces" tab, select `vasar-plugins-marketplace`, and select "Update marketplace". Or run `claude plugin update <plugin>@vasar-plugins-marketplace` in a shell for each plugin.
 2. Run `/reload-plugins`, or start a new session.

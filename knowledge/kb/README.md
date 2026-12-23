@@ -21,7 +21,7 @@ The plugin runs scripts only from that clone, and never from the project folder 
 2. Run `/kb:setup` once on each machine. It finds each missing piece, shows the change, and makes it after your yes. The pieces are the clone itself, `KB_DIR`, the allow rules, the import lines, the sync timer and the git configuration.
 3. Run `/kb:setup` again. If it prints no `MISSING:` line and no `STALE:` line, the setup is done.
 
-A `STALE:` line names an old allow rule with a relative path. Remove the rule only if the line says "Remove it".
+A `STALE:` line names an old allow rule with a relative path. If the line says "Remove it", remove the rule. Else keep it.
 
 ## Codex
 
@@ -34,12 +34,12 @@ A `STALE:` line names an old allow rule with a relative path. Remove the rule on
 
 | Moment | Claude Code | Codex |
 |---|---|---|
-| Start of a session | Syncs the KB, and prints its root and index lines | Prints the root and the rules, and the last sync result if the clone supports it |
+| Start of a session | Syncs the KB, and prints its root and index lines | Prints the root and the rules. If the clone supports it, also prints the last sync result |
 | Start of a subagent | Gives it the KB root and the core rule | The same |
 | Before an edit | Blocks a note outside the KB, and two sessions in one KB folder | The same for each path of a patch. It also blocks the removal of an owner decision |
 | Before a shell command | Blocks a Git write in the main clone, because the sync job commits there. Approves the text checks and read-only Git of the KB | Blocks a Git write in the main clone. Approves nothing |
 | After an edit | Runs the text checks on the note, and shows the hits | The same |
-| End of a turn | Syncs the KB if a file changed | Nothing |
+| End of a turn | Syncs the changed files of the KB | Nothing |
 | End of a session | Releases the folder claims of the session | The same |
 
 The exact events are in [`hooks.json`](hooks/hooks.json) for Claude Code and in [`codex-hooks.json`](hooks/codex-hooks.json) for Codex.
@@ -48,7 +48,7 @@ The [skills](skills/) add these steps:
 
 - `capture` writes a solved problem, a lesson or an owner rule into the KB.
 - `close-task` closes the task folder of a merged pull request.
-- `setup` runs only when you type `/kb:setup`.
+- `setup` needs your command `/kb:setup`. It never starts on its own.
 
 ## Limits
 
