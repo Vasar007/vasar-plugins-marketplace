@@ -35,7 +35,8 @@ In a managed workspace, an administrator can [sync a GitHub marketplace](https:/
 
 1. Open the folder of the plugin from the [plugin table](../README.md#plugins). If it has the file `hooks/hooks.json`, read which commands it runs.
 2. Follow the [source review guide](https://code.claude.com/docs/en/plugins/security#review-a-plugin-before-you-install).
-3. In Claude Code, type `/plugin install dev-essentials` and select no suggestion. In the details pane, make sure that the marketplace is `vasar-plugins-marketplace`. Then choose a scope: your user account, the project, or only your copy of the project.
+3. In Claude Code, run `/plugin marketplace add Vasar007/vasar-plugins-marketplace`. This installs no plugin.
+4. Type `/plugin install dev-essentials` and select no suggestion. In the details pane, make sure that the marketplace is `vasar-plugins-marketplace`. Then choose a scope: your user account, the project, or only your copy of the project.
 
 ## Install one plugin
 
@@ -60,7 +61,7 @@ claude plugin install dev-essentials --marketplace Vasar007/vasar-plugins-market
 
 ## Enable plugins for a project
 
-The file `.claude/settings.local.json` of a project is only for you. Add the marketplace and the plugins to it:
+To enable a plugin in one project and only for you, use `.claude/settings.local.json` of the project. Make sure that git ignores the file. Add the marketplace and the plugins to it:
 
 ```json
 {

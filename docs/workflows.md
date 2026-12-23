@@ -14,7 +14,7 @@ Add `--mode` to the request of a gated workflow.
 | Mode | What it does |
 | --- | --- |
 | `interactive` | Stops at each gate, and you approve each step |
-| `partial` (default) | Reports its plan and goes on. Asks before a push or a pull request, except with a push flag such as `--commit-push` |
+| `partial` (default) | Reports its plan and goes on, but stops for open decisions. Asks before a push or a pull request, except with a push flag such as `--commit-push` |
 | `full` | Asks nothing, except at a hard stop or at a stop that the workflow keeps. The table below shows where it ends |
 
 Only you can pick the full mode, in your request.
@@ -29,7 +29,7 @@ The hard stops hold in every mode: a loss of data, a change of pushed history, a
 
 In `research-implement-review-report`, `implement-task` and `implement-batch`, these rules hold too:
 
-- **A failed merge gate.** Examples are a conflict, and a check that also fails on your computer. If the branch caused the failure, the workflow fixes it at most 2 times. Only the full mode pushes such a fix without a question.
+- **A failed merge gate.** Examples are a conflict, and a check that also fails on your computer. If the branch caused the failure, the workflow fixes it at most 2 times. Only the full mode pushes such a fix without a question. The interactive mode also asks before the fix.
 - **You keep the merge.** Answer "push and pull request only", or forbid the merge in your request. The workflow then reports the state of the gate and never merges.
 - **No GitHub repository.** The workflow opens no pull request and merges nothing.
 
@@ -60,7 +60,7 @@ The last two are outside the repository, so no commit takes the notes.
 
 The file [`notes-root.md`](../essentials/dev-essentials/references/notes-root.md) holds the exact rule. Claude Code asks before each write outside the working folders. To allow these writes, add the folder with `/add-dir` or in `permissions.additionalDirectories`.
 
-`feature-pipeline` keeps its files in the worktree during a run. After the merge, it copies them to `Pipeline/<task ID>/` in the notes folder.
+`feature-pipeline` keeps its files in the worktree during a run. At its end, the run copies them to `Pipeline/<task ID>/` in the notes folder. While a pull request is open, this copy waits. If you merge later, resume the run before you remove the worktree.
 
 ## One session or a new one
 

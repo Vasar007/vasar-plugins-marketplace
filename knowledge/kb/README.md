@@ -18,8 +18,8 @@ The plugin runs scripts only from that clone, and never from the project folder 
 ## Claude Code
 
 1. [Add the marketplace](../../docs/installing.md#install-one-plugin), and run `/plugin install kb@vasar-plugins-marketplace`.
-2. Run `/kb:setup` once on each machine. It finds each missing piece, shows the change, and makes it after your yes. The pieces are the clone itself, `KB_DIR`, the allow rules, the import lines, the sync timer and the git configuration.
-3. Run `/kb:setup` again. If it prints no `MISSING:` line and no `STALE:` line, the setup is done.
+2. Run `/kb:setup` once on each machine. It finds each missing piece, shows the change, and makes it after your yes. The pieces are the clone itself, the sync timer, the git configuration and your Claude Code configuration.
+3. Run `/kb:setup` again. If it prints no `MISSING:` line, the setup is done.
 
 A `STALE:` line names an old allow rule with a relative path. If the line says "Remove it", remove the rule. Else keep it.
 
@@ -54,7 +54,7 @@ The [skills](skills/) add these steps:
 
 - The checks do not replace file permissions. A shell script or an MCP tool can change a note, and no check sees it.
 - A Claude Code session that signs in with a token or an API key loads no synced plugins, so it runs no KB hook.
-- An older clone can lack a check script. Then Claude Code skips that check and prints no error, but Codex blocks the call. Sync the clone.
+- An older clone can lack a check script. Then Claude Code skips that check and prints no error. Codex reports an error. If the check runs before the call, Codex also blocks the call. Sync the clone.
 - An interrupted session can leave its folder claims until they expire.
 - The path of the clone can hold only ASCII letters, digits, `.`, `_`, `/`, `:`, `~` and `-`. For another path, `/kb:setup` adds no allow rule for the scripts. Move the clone.
 - Add no allow rule for `git diff`. Such a rule can print any file of the machine with no question.
