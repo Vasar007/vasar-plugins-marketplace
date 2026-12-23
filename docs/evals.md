@@ -17,7 +17,7 @@ Start with the behavior that can break. Choose the least expensive run that can 
 
 Use the same model, judge, prompt, fixture, case files, and run count on both sides of each comparison.
 Compare each client to its own baseline. Never average scores between clients.
-Repeat noisy cases and investigate regressions. A skipped case, a timeout or an unsupported grader gives no evidence of a pass.
+A skipped case, a timeout or an unsupported grader gives no evidence of a pass.
 Record the revisions, client versions, model IDs, failures, elapsed time, usage and the reason for the client choice.
 
 For a new unit in an existing plugin, compare the commit before the unit with the candidate.
@@ -49,8 +49,43 @@ python3 tests/evals/compare_versions.py run --plugin essentials/dev-essentials -
 - Pass full model ids. The result files store them, because a comparison is valid only on the same models.
 - Both sides run the cases of the head commit.
 - The script writes `base.json`, `head.json`, and `report.md` into the `--out` folder. If the folder already holds a result file, the script stops.
-- For a case that the report marks as unclear, the report prints the commands to run the case again.
 - Run the script with `--help` for the rules of the verdict.
+
+## Tune a text against its cases
+
+If you edit a text again because of what its runs show, use this section. An example is the `when_to_use` text of a skill. After some edits, the text can fit the cases that you read and still fail on other requests. A hidden case shows this. It is a case that you do not run or use for an edit until the last comparison.
+
+If you expect a second edit and want to claim a gain, use hidden cases. For a single edit, or for the claim that no case got worse, run the suite one time on both sides.
+
+Before the first edit:
+
+1. Choose the cases for the tuning and at least one hidden case for the same behavior. Do it before you see a score. Prefer a hidden case that the last comparison runs anyway, because it adds no run. If the behavior has only one case, write a second request in other words. It costs six runs, three on each side.
+2. Write the hidden cases and the smallest gain that you will act on into the issue or the draft pull request.
+3. Run only the tuning cases on the base. If they all pass, there is no better score to find. Stop, or aim for a lower cost at the same score.
+
+In each round, test one idea about why a case fails, in one commit. The commit can change several lines. Describe the behavior in general words, and never copy the content of a failed case into the text. If you only shorten a text, you can test all cuts together. If a case then fails, test the cuts apart.
+
+Do not run a whole suite again to measure the noise. The three runs of each case on the base already show which cases vary. If the runs of a case disagree on a side, run only that case 4 more times on both sides. The report prints the commands for a case where at most two runs differ. It stops at seven runs on each side. This table reads the passes of the base and the head:
+
+| Three runs on each side | Seven runs on each side | Meaning |
+| --- | --- | --- |
+| 0 and 3 | 2 or fewer, and 7 | A gain. After only three runs, the hidden case must show it too |
+| 1 and 3 | 3 and 7 | Not settled. Claim no gain |
+| 2 and 3 | 4 or more, and 7 | No clear difference |
+
+For a loss, read the table with the two sides swapped. With seven runs on each side, a difference of five runs or more is clear for each other pair. A smaller one is not settled. The table needs the same count of runs on both sides.
+
+For a cost, compare single runs that took the same route, and count the runs of each route. A run that skips a step can cost less than half.
+
+At the end, run the full suite one time on both sides, with the hidden cases. Then decide:
+
+- If the tuning cases and the hidden cases got better, keep the text.
+- If only the tuning cases got better, the text fits those cases. Revert it.
+- If a hidden case already passes on the base, it shows only that nothing broke. Say so in the pull request, and claim no wider gain.
+- If a case got worse and more runs show the same, revert the edit that caused it.
+- If two rounds give no clear gain, stop the edits. Read the failed runs, and sort them by cause: the text, the case or its grader, the environment, or chance. Only the first cause needs another edit.
+
+After you edit a text because of a hidden case, that case is a tuning case. For a new claim, choose a new hidden case.
 
 ## Record one commit
 

@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Changed in the tests
+
+- In `compare_versions.py`, a difference of two runs now also marks a case as unclear. Before, only a difference of one run did. With seven runs on each side, it gives no advice to run the case again.
+
 ## dev-essentials 8.5.0 in release [9.5.0] - 2026-12-22
 
 ### Changed in dev-essentials
