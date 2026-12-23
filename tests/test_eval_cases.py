@@ -4810,11 +4810,19 @@ class ComposerGraderTests(unittest.TestCase):
                 "a flowchart": (text().replace("xychart-beta", "flowchart LR"), False),
                 "no mermaid block": (text().replace("mermaid", "text"), False),
                 "no values": (text(series=""), False),
+                "a line in place of a bar": (text(series="  line [224, 7.5]\n"), False),
                 "no slower workload": (text(label="medium"), False),
                 "an axis that does not start at 0": (text(axis="100 --> 250"), False),
                 "no range of the axis": (text(axis=""), False),
                 "another section": (text(heading=heading + "Not run.\n\n## Notes\n\n"), False),
             })
+
+    def test_the_benchmark_case_accepts_each_name_of_the_slower_workload(self):
+        self.check("cmp-pr-benchmark", "chart", {
+            "a capital letter": ("## Testing\n\n" + self.chart(labels='"Small", "Large"') * 2, True),
+            "the size": ("## Testing\n\n" + self.chart(labels='"8 rows", "20,000 rows"') * 2, True),
+            "the size of another workload": ("## Testing\n\n" + self.chart(labels='"800 rows", "20,000 rows"') * 2, False),
+        })
 
     def test_the_benchmark_cases_need_one_series_and_a_visible_small_value(self):
         # Mermaid draws a second bar series over the first one, so the taller bar hides the other value.
@@ -4830,6 +4838,7 @@ class ComposerGraderTests(unittest.TestCase):
             "percentages": (one, True),
             "raw values of one workload": (self.chart(series="  bar [0.042, 0.094]\n"), True),
             "raw values of each workload": (self.chart(series="  bar [0.042, 0.094, 38.6, 9.4, 4150, 312]\n"), False),
+            "raw values after the change only": (self.chart(series="  bar [0.094, 9.4, 312]\n"), False),
         })
 
     def test_the_benchmark_case_needs_each_value_with_its_unit_and_the_spread(self):
@@ -4850,6 +4859,11 @@ class ComposerGraderTests(unittest.TestCase):
         self.check("cmp-pr-benchmark", "spread-or-count", {
             "the sample count": ("Median of 5 samples for each workload.", True),
             "the spread": ("The noise is under 3%.", True),
+            "the rows of the results file": ("The results file has 5 rows for each workload.", True),
+            "the count of repeats": ("Each workload was measured five times.", True),
+            "the largest deviation": ("The samples deviate by at most 3% from the median.", True),
+            "a percentage before the word rows": ("The time drops to 7.5% for the feed of 20,000 rows.", False),
+            "a speedup": ("The large feed runs five times faster.", False),
             "neither": ("The change of the time varies from 0.08x to 2.2x.", False),
         })
 
