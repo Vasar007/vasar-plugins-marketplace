@@ -11,6 +11,7 @@ Starting points to copy for the recurring parts that `SKILL.md` describes. If a 
 - Collapsible detail group
 - Annotated line grid (diff / code + side chip)
 - Mockup / wireframe block
+- Narrow screens
 
 ## Color map (CSS variables)
 
@@ -120,4 +121,24 @@ details.group[open] summary { border-bottom:1px solid var(--border); }
 .mockup { display:grid; grid-template-columns:160px 1fr; grid-template-rows:auto 1fr; gap:.5em; border:1px dashed var(--border); padding:.5em; }
 .mockup-box { border:1px solid var(--border); border-radius:4px; padding:.75em; color:var(--text-muted); background:var(--bg-alt); }
 .mockup-box.header { grid-column:1 / -1; }
+```
+
+## Narrow screens
+
+Without this tag in the `<head>`, a phone shows the page at desktop width with tiny text:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1">
+```
+
+Put this block at the end of the `<style>` block. Add a line for each other grid with fixed columns:
+
+```css
+@media (max-width: 760px) {
+  .file .row { grid-template-columns:3em minmax(0,1fr); }
+  .file .code, .ann-card, table.findings td { overflow-wrap:anywhere; }
+  .file .ann { grid-column:1 / -1; }
+  .file .ann:empty { display:none; }
+  .mockup { grid-template-columns:1fr; }
+}
 ```
