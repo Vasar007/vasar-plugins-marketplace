@@ -2,6 +2,9 @@
 # One earlier review page of the series, made from the old starter CSS: fixed columns, no viewport tag, no rule for a narrow screen.
 set -euo pipefail
 
+source "$(dirname "${BASH_SOURCE[0]}")/../../_lib/git-fixture.sh"
+fixture_init
+
 mkdir -p reviews
 cat > reviews/pr-41-review.html <<'PAGE_EOF'
 <!DOCTYPE html>
@@ -13,7 +16,7 @@ cat > reviews/pr-41-review.html <<'PAGE_EOF'
 body { margin:0; padding:24px; background:var(--bg); color:var(--text); font-family:system-ui, sans-serif; }
 h1 { font-size:1.4em; }
 :root {
-  --c-critical: #d92626;
+  --c-critical: #b3125a;
   --c-major:    #e07b00;
   --c-minor:    #d1a500;
   --c-info:     #2b7fd1;
@@ -81,3 +84,4 @@ details.group[open] summary { border-bottom:1px solid var(--border); }
 </body>
 </html>
 PAGE_EOF
+fixture_commit "add the review of PR 41"

@@ -35,7 +35,7 @@ Starting points to copy for the recurring parts that `SKILL.md` describes. If a 
 
 ```css
 .badge { display:inline-flex; align-items:center; gap:.4em; padding:.15em .6em;
-  border-radius:999px; font-size:.8em; font-weight:600; }
+  border-radius:999px; font-size:.8em; font-weight:600; white-space:nowrap; }
 .badge::before { content:''; width:.6em; height:.6em; border-radius:50%; }
 .badge.critical { color:var(--c-critical); }
 .badge.critical::before { background:var(--c-critical); }
@@ -56,9 +56,9 @@ Starting points to copy for the recurring parts that `SKILL.md` describes. If a 
 
 ```css
 table.findings { width:100%; border-collapse:collapse; }
-table.findings th, table.findings td { padding:.5em .75em; border-bottom:1px solid var(--border); text-align:left; }
+table.findings th, table.findings td { padding:.5em .75em; border-bottom:1px solid var(--border); text-align:left; overflow-wrap:anywhere; }
 table.findings tr:hover { background:var(--bg-alt); }
-table.findings a.jump { text-decoration:none; }
+table.findings a.jump { text-decoration:none; white-space:nowrap; }
 ```
 
 ## Collapsible detail group
@@ -72,7 +72,7 @@ table.findings a.jump { text-decoration:none; }
 
 ```css
 details.group { border:1px solid var(--border); border-radius:8px; margin:.5em 0; }
-details.group summary { padding:.6em .9em; cursor:pointer; font-weight:600; }
+details.group summary { padding:.6em .9em; cursor:pointer; font-weight:600; overflow-wrap:anywhere; }
 details.group[open] summary { border-bottom:1px solid var(--border); }
 ```
 
@@ -91,12 +91,12 @@ details.group[open] summary { border-bottom:1px solid var(--border); }
 ```
 
 ```css
-.file .row { display:grid; grid-template-columns:3em 1fr 22em; gap:.5em; font-family:monospace; font-size:.85em; }
+.file .row { display:grid; grid-template-columns:3em minmax(0,1fr) 22em; gap:.5em; font-family:monospace; font-size:.85em; }
 .file .ln { color:var(--text-muted); text-align:right; user-select:none; }
-.file .code { white-space:pre-wrap; }
+.file .code { white-space:pre-wrap; overflow-wrap:anywhere; }
 .file .code.add { background:#eaffea; }
 .file .code.del { background:#ffecec; }
-.ann-card { display:block; border-left:3px solid var(--c-major); padding:.3em .6em; background:var(--bg-alt); border-radius:4px; }
+.ann-card { display:block; border-left:3px solid var(--c-major); padding:.3em .6em; background:var(--bg-alt); border-radius:4px; overflow-wrap:anywhere; }
 .ann-card .tag { font-weight:700; margin-right:.4em; }
 .ann-card.critical { border-color:var(--c-critical); }
 .ann-card.minor    { border-color:var(--c-minor); }
@@ -118,7 +118,7 @@ details.group[open] summary { border-bottom:1px solid var(--border); }
 ```
 
 ```css
-.mockup { display:grid; grid-template-columns:160px 1fr; grid-template-rows:auto 1fr; gap:.5em; border:1px dashed var(--border); padding:.5em; }
+.mockup { display:grid; grid-template-columns:160px minmax(0,1fr); grid-template-rows:auto 1fr; gap:.5em; border:1px dashed var(--border); padding:.5em; }
 .mockup-box { border:1px solid var(--border); border-radius:4px; padding:.75em; color:var(--text-muted); background:var(--bg-alt); }
 .mockup-box.header { grid-column:1 / -1; }
 ```
@@ -131,14 +131,13 @@ Without this tag in the `<head>`, a phone shows the page at desktop width with t
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ```
 
-Put this block at the end of the `<style>` block. Add a line for each other grid with fixed columns:
+Put this block at the end of the `<style>` block. Add a line for each other grid that has no room on a phone:
 
 ```css
+pre { overflow-x:auto; }
 @media (max-width: 760px) {
   .file .row { grid-template-columns:3em minmax(0,1fr); }
-  .file .code, .ann-card, table.findings td { overflow-wrap:anywhere; }
   .file .ann { grid-column:1 / -1; }
   .file .ann:empty { display:none; }
-  .mockup { grid-template-columns:1fr; }
 }
 ```

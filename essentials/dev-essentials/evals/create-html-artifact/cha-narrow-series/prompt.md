@@ -1,5 +1,5 @@
 ---
-description: The next review page of a series. The earlier page has fixed columns and no viewport tag, so it does not fit a phone. The new page must keep the look of the series and fit a phone. The request does not name the problem.
+description: The next review page of a series. The columns of the earlier page are fixed and it has no viewport tag, so it does not fit a phone. The new page must keep the look of the series and fit a phone. The request does not name the problem.
 tags: [create-html-artifact, route]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 40

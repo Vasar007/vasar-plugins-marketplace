@@ -2,6 +2,9 @@
 # The report of the last week: a fixed page width, a fixed side column, no viewport tag and no rule for a narrow screen.
 set -euo pipefail
 
+source "$(dirname "${BASH_SOURCE[0]}")/../../_lib/git-fixture.sh"
+fixture_init
+
 mkdir -p reports
 cat > reports/week-23.html <<'PAGE_EOF'
 <!DOCTYPE html>
@@ -41,3 +44,4 @@ aside { border-left:3px solid var(--mark); padding-left:16px; }
 </body>
 </html>
 PAGE_EOF
+fixture_commit "add the report of week 23"

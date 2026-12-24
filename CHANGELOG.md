@@ -13,12 +13,12 @@ The other numbers in a heading are plugin versions.
 
 ### Fixed in dev-essentials
 
-- `create-html-artifact` repairs the layout of the page that it takes as a template. If the last page of a series has fixed columns or no `viewport` tag, the new page still keeps the colors and the look, and it fits a phone. Before, the skill copied the layout exactly. ([#537](https://github.com/Vasar007/vasar-plugins-marketplace/issues/537))
-- The starter CSS of `create-html-artifact` has a rule for narrow screens. Before, a review page with notes beside the code was wider than a phone.
+- `create-html-artifact` repairs the layout of the page that it takes as a template. The new page keeps the colors and the look of the series, and it fits a phone. Before, the skill copied fixed columns and a missing `viewport` tag too. ([#537](https://github.com/Vasar007/vasar-plugins-marketplace/issues/537))
+- The starter CSS of `create-html-artifact` fits a narrow screen and breaks long names. Before, a review page with notes beside the code was wider than a phone.
 
 ### Added in the tests
 
-- The eval cases `cha-narrow-review`, `cha-narrow-series` and `cha-narrow-report` measure a page with no template, with an old review page, and with an old report. A unit test finds a wide grid of the starter CSS that has no rule for narrow screens.
+- The eval cases `cha-narrow-review`, `cha-narrow-series` and `cha-narrow-report` measure a page with no template, with an old review page, and with an old report. A unit test finds a review grid or a new wide grid of the starter CSS that has no rule for narrow screens.
 
 ## kb 0.8.4 in release [9.6.2] - 2026-12-23
 
