@@ -9,6 +9,17 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.6.1 in release [9.6.3] - 2026-12-24
+
+### Fixed in dev-essentials
+
+- `create-html-artifact` repairs the layout of the page that it takes as a template. If the last page of a series has fixed columns or no `viewport` tag, the new page still keeps the colors and the look, and it fits a phone. Before, the skill copied the layout exactly. ([#537](https://github.com/Vasar007/vasar-plugins-marketplace/issues/537))
+- The starter CSS of `create-html-artifact` has a rule for narrow screens. Before, a review page with notes beside the code was wider than a phone.
+
+### Added in the tests
+
+- The eval cases `cha-narrow-review`, `cha-narrow-series` and `cha-narrow-report` measure a page with no template, with an old review page, and with an old report. A unit test finds a wide grid of the starter CSS that has no rule for narrow screens.
+
 ## kb 0.8.4 in release [9.6.2] - 2026-12-23
 
 ### Changed in kb
@@ -3958,7 +3969,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.2...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.3...HEAD
+[9.6.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.2...v9.6.3
 [9.6.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.1...v9.6.2
 [9.6.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.0...v9.6.1
 [9.6.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.5.3...v9.6.0
