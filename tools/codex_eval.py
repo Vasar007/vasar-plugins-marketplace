@@ -38,6 +38,9 @@ SKILL_MATCH_HEAD = r'"skill"\s*:\s*"(?:[\w-]+:)?'
 SKILL_MATCH = re.compile(re.escape(SKILL_MATCH_HEAD) + r'([a-z0-9][a-z0-9-]*)"\Z')
 # Item types that are safe to see in a run. Any other type can hide a skill read or can be an outside effect.
 ALLOWED_ITEMS = {"agent_message", "reasoning", "command_execution", "todo_list", "error"}
+# Codex 0.180.0 reports each tool without an item of its own as a tool_call. These tools cannot hide a skill read: exec
+# runs a script, and its shell commands come as command_execution items. The other ones wait or ask the user.
+ALLOWED_TOOLS = {"exec", "wait", "sleep", "request_user_input_async"}
 DISABLED_FEATURES = ("plugins", "apps", "hooks", "multi_agent", "memories", "image_generation", "browser_use",
                      "computer_use")
 # The only variables that codex gets, so no secret of a service or API key reaches it. It uses the login of its home.
@@ -371,8 +374,11 @@ def parse_events(output):
         elif kind == "error" and not str(event.get("message", "")).startswith("Reconnecting"):
             errors.append(f"codex error: {str(event.get('message'))[:500]}")
         elif item_type is not None:
+            if item_type == "tool_call" and item.get("tool") in ALLOWED_TOOLS:
+                continue
             if item_type not in ALLOWED_ITEMS:
-                errors.append(f"the run used {item_type}, which the runner cannot observe or does not allow")
+                name = f"{item_type} {item.get('tool')}" if item_type == "tool_call" else item_type
+                errors.append(f"the run used {name}, which the runner cannot observe or does not allow")
             elif kind == "item.completed" and item_type == "command_execution":
                 commands.append(item)
             elif kind == "item.completed" and item_type == "agent_message":
@@ -762,6 +768,9 @@ def main(argv=None):
     if instructions:
         print(f"warning: Codex also loads your global instructions: {instructions[0]}. They can change the result.",
               file=sys.stderr)
+    if any(case["kind"] == "trigger" for case in cases):
+        print("warning: Codex shows the model only the name of a skill by default. A trigger case cannot test a change of "
+              "`description` or `when_to_use`. Run it in Claude Code.", file=sys.stderr)
     report = {"plugin": str(plugin), "model": args.model, "grading": PROXY, "skills": sorted(skills),
               "isolation": {"disabled_home_skills": len(disabled), "global_instructions": instructions[:1]}}
     if args.dry_run:

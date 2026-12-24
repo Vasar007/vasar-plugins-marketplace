@@ -43,6 +43,7 @@ If the selection includes an unsupported case, the command stops before it calls
 
 - A JSON case supplies a prompt and required or forbidden regular expressions for the final answer.
 - A supported trigger case looks for distinctive lines from the skill body in command output. This is indirect evidence of a read.
+- By default, Codex shows the model only the name of each skill. A trigger case tests that name, not the `description` or `when_to_use`. The runner prints a warning. Test these texts in [Claude Code](evals.md#choose-the-client).
 - A read does not prove that the model followed the skill. For a workflow, test its result separately.
 - For a Claude command, agent, mock or scaffold, use the [Claude runner](evals.md#choose-the-client).
 

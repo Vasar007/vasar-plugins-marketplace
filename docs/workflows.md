@@ -67,7 +67,7 @@ The file [`notes-root.md`](../essentials/dev-essentials/references/notes-root.md
 - **Review comments soon after the build:** stay in the same session. Its prompt cache is still warm, so the history costs little. `/usage` shows the state of the cache.
 - **Review comments after a longer pause:** save the context and start a new session, as the steps below show. A long session with a cold cache pays for its whole history again.
 - **`feature-pipeline`:** always start it in a new session. It reads its issue itself and needs no history.
-- **After a plugin update:** start a new session for the next workflow. In a test, a running session with the new text did not start the skill in 10 of 12 runs.
+- **After a plugin update:** start a new session for the next workflow. In a test, a session with the history of another plugin version did not start the skill in 10 of 12 runs.
 
 By default, the cache lasts one hour on a Claude subscription, and five minutes with an API key. See [cache lifetime](https://code.claude.com/docs/en/prompt-caching#cache-lifetime).
 
@@ -84,6 +84,6 @@ A test on 2026-11-16 compared a session of about 310000 tokens with a new one. T
 | Long session, cold cache | 3.04 | 1.00 |
 | Long session, warm cache | 0.82 | 1.00 |
 | New session with the saved file | 0.51 | 1.00 |
-| New session with no saved file | no record | 0.50 |
+| New session with no saved file | 0.61 | 0.50 |
 
 With no saved file, the run applied a change that the user had ruled out. `feature-pipeline` cost 5.42 to 7.60 USD in the long session and 3.21 USD in a new one, with the same score.
