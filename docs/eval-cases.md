@@ -171,7 +171,7 @@ In Bun, a long search can end with no match and no error. Then a grader fails a 
 
 `Not confirmed:` that the agent under test also gets the variable. The docs page says that a run gets only some variables of the shell.
 
-Bun 1.5.0 moved most of these limits. A test in the public Windows build on December 24, 2026 used the default pool. The two old patterns matched up to 32,000,000 characters, and `route-no-worktree-read` up to 4,000,000. The present patterns matched with 50 starts at 2,100,000 characters, with 100 starts at 600,000, and with 200 starts at 350,000. One limit stayed: the present `tests-before-commit` gave no match with 200 starts at 500,000 characters, also with 1 GiB. So a silent "no match" is still possible, and the advice below stays.
+Bun 1.5.0 moved most of these limits. A test in the public Windows build on December 24, 2026 used the default pool. The two old patterns matched at 32,000,000 characters, and `route-no-worktree-read` at 4,000,000. These are the largest tested sizes, not limits. The present patterns matched with 50 starts at 2,100,000 characters, with 100 starts at 600,000, and with 200 starts at 350,000. One limit stayed: the present `tests-before-commit` gave no match with 200 starts at 500,000 characters, also with 1 GiB. So a silent "no match" is still possible, and the advice below stays.
 
 These are the limits in the eval tool of Claude Code 2.1.334 (Bun 1.4.6), for an older client. The texts are built. Each number counts the characters between the calls, in thousands. A cell names the largest size with a match, then the smallest size with no match. "None found" means that each tested size gave a match. For these cells, the largest tested size is 4,000, except for 10 starts, where only 750 was tested.
 

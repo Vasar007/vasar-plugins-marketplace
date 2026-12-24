@@ -12,7 +12,7 @@ The other numbers in a heading are plugin versions.
 ### Changed in the docs and the tools
 
 - The guide on evals says that a Codex run cannot test the text that starts a skill. `tools/codex_eval.py` prints a warning for such a case. By default, Codex shows the model only the name of a skill. ([#540](https://github.com/Vasar007/vasar-plugins-marketplace/issues/540))
-- `tools/codex_eval.py` works with Codex 0.180.0. That version reports each use of the shell tool as an item of its own, and the runner failed every run with a shell command.
+- `tools/codex_eval.py` works with Codex 0.180.0. That version reports each script and each wait of the model as an item of its own, and the runner failed every run with one.
 - The limits of the regex graders have the measurements of Bun 1.5.0, which Claude Code 2.1.355 and later hold.
 - The workflow guide has the measured cost of a new session with no saved file. It also describes the test of a plugin update as it ran.
 

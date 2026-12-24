@@ -82,15 +82,16 @@ class GradingTests(CodexEvalCase):
         self.assertEqual(report["cases"][0]["runs"][0]["skills_read"], ["alpha"])
         self.assertIn("proxy", report["grading"])
 
-    def test_the_shell_tool_item_is_no_error_and_another_tool_is(self):
+    def test_a_script_or_a_wait_is_no_error_and_another_tool_is(self):
         read = command_event("\n".join(ALPHA))
-        for tool, code in (("exec", 0), ("view_image", 1)):
+        for tool, code in (("exec", 0), ("wait", 0), ("sleep", 0), ("view_image", 1), ("collaborationspawn_agent", 1)):
             with self.subTest(tool=tool):
-                # The shape that codex exec 0.180.0 printed around each shell command.
+                # The shape that codex exec 0.180.0 printed for a tool with no item of its own.
                 calls = [{"type": f"item.{state}", "item": {"id": "item_1", "type": "tool_call", "tool": tool}}
                          for state in ("started", "completed")]
                 result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(calls[0], read, calls[1])])
                 self.assertEqual(result, code, text)
+                self.assertEqual(f"tool_call {tool}" in text, code == 1, text)
 
     def test_a_name_in_the_answer_or_command_is_not_a_read(self):
         event = command_event(".agents/skills/alpha/SKILL.md\nname: alpha", command="rg --files alpha/SKILL.md")
