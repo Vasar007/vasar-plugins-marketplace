@@ -57,6 +57,14 @@ class NarrowPageGraderTests(unittest.TestCase):
                     rest = "\n".join(other for other in items if other != item)
                     self.assertFalse(self.passes(case, grader, "<style>p { opacity:.9; }</style>" + rest))
 
+    def test_another_count_of_failed_payments_fails(self):
+        page = "1,284 <b>{}</b> 2.4 days header row invoice number size limit storage team nightly export old order links"
+        self.assertTrue(self.passes("cha-narrow-report", "all-facts", page.format("9")))
+        self.assertTrue(self.passes("cha-narrow-report", "all-facts", page.format("9, last week 21")))
+        for count in ("90", "19", "9.5", "9,000"):
+            with self.subTest(count=count):
+                self.assertFalse(self.passes("cha-narrow-report", "all-facts", page.format(count)))
+
 
 if __name__ == "__main__":
     unittest.main()
