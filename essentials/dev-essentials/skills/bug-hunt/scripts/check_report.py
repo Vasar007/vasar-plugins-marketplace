@@ -223,6 +223,8 @@ def list_processes():
     try:
         if os.name == "nt":
             script = (
+                # Without this line, PowerShell writes the code page of the console, and letters outside it get lost.
+                "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); "
                 "Get-CimInstance Win32_Process | ForEach-Object { "
                 "$s = if ($_.CreationDate) { $_.CreationDate.ToString('s') } else { '' }; "
                 "$c = [string]$_.CommandLine -replace '[\\r\\n]+', ' '; "
@@ -230,7 +232,7 @@ def list_processes():
             cmd = ["powershell.exe", "-NoProfile", "-Command", script]
         else:
             cmd = ["ps", "-eo", "pid=,ppid=,lstart=,args="]
-        done = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        done = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", timeout=60)
     except (OSError, subprocess.SubprocessError):
         return None
     if done.returncode != 0:

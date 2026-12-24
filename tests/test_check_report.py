@@ -742,6 +742,17 @@ class RealProcessScanTests(unittest.TestCase):
         parents = {pid: ppid for pid, ppid, _, _ in records}
         self.assertEqual(parents.get(os.getpid()), os.getppid())
 
+    def test_scan_keeps_a_command_line_with_other_letters(self):
+        name = "\u043f\u0430\u043f\u043a\u0430-\u010de\u0161tina"  # Cyrillic and Czech, so that no single code page has both.
+        other = subprocess.Popen([sys.executable, "-I", "-c", "input()", name], stdin=subprocess.PIPE)
+        self.addCleanup(other.communicate, b"\n")
+        records = cr.list_processes()
+        if records is None and shutil.which("powershell" if os.name == "nt" else "ps") is None:
+            tool_missing(self, "the process list command (PowerShell or ps) is not available")
+        self.assertIsNotNone(records)
+        commands = {pid: command for pid, _, _, command in records}
+        self.assertIn(name, commands.get(other.pid, ""))
+
 
 class CommandLineTests(unittest.TestCase):
     def run_script(self, *args):

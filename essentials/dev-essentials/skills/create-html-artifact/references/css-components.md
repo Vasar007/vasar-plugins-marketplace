@@ -35,9 +35,9 @@ Starting points to copy for the recurring parts that `SKILL.md` describes. If a 
 
 ```css
 .badge { display:inline-flex; align-items:center; gap:.4em; padding:.15em .6em;
-  border-radius:999px; font-size:.8em; font-weight:600; white-space:nowrap; }
+  border-radius:999px; font-size:.8em; font-weight:600; white-space:nowrap; color:var(--text); }
 .badge::before { content:''; width:.6em; height:.6em; border-radius:50%; }
-.badge.critical { color:var(--c-critical); }
+/* the severity color is too light for text, so only the dot has it */
 .badge.critical::before { background:var(--c-critical); }
 /* repeat for .major/.minor/.info/.good/.pending, swapping the variable */
 ```
