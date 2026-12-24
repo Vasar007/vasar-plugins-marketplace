@@ -371,6 +371,8 @@ def parse_events(output):
         elif kind == "error" and not str(event.get("message", "")).startswith("Reconnecting"):
             errors.append(f"codex error: {str(event.get('message'))[:500]}")
         elif item_type is not None:
+            if item_type == "tool_call" and item.get("tool") == "exec":
+                continue  # Codex 0.180.0 also reports the shell tool. Its commands come as command_execution items.
             if item_type not in ALLOWED_ITEMS:
                 errors.append(f"the run used {item_type}, which the runner cannot observe or does not allow")
             elif kind == "item.completed" and item_type == "command_execution":
@@ -762,6 +764,9 @@ def main(argv=None):
     if instructions:
         print(f"warning: Codex also loads your global instructions: {instructions[0]}. They can change the result.",
               file=sys.stderr)
+    if any(case["kind"] == "trigger" for case in cases):
+        print("warning: Codex shows the model only the name of a skill by default. A trigger case cannot test a change of "
+              "`description` or `when_to_use`. Run it in Claude Code.", file=sys.stderr)
     report = {"plugin": str(plugin), "model": args.model, "grading": PROXY, "skills": sorted(skills),
               "isolation": {"disabled_home_skills": len(disabled), "global_instructions": instructions[:1]}}
     if args.dry_run:

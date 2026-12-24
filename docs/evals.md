@@ -10,8 +10,9 @@ Start with the behavior that can break. Choose the least expensive run that can 
 
 | Change | Evidence |
 | --- | --- |
-| Shared text or logic with the same observable result | One matched model set on Codex or Claude Code. Include a positive case and a near miss for a trigger. |
+| Shared text or logic with the same observable result | One matched model set on Codex or Claude Code. |
 | A tool, hook, permission, skill lookup or agent dispatch specific to one client | Run the affected case in that client. Use a real event for a hook. |
+| The text that starts a skill: `description` or `when_to_use` | Run the trigger cases in Claude Code. By default, Codex shows the model only the name of a skill, and it never reads `when_to_use`. So a Codex run cannot see a change of this text. |
 | Different client paths for the same feature | Run the affected scenarios in both clients. Run common cases once. |
 | A grader cannot observe the result | Use a capable runner or add an integration test. Report any remaining gap. |
 
@@ -103,7 +104,7 @@ Do not commit a result file. It holds local temporary paths.
 
 ## Dependencies and stand-ins
 
-`claude plugin eval` loads only the plugin under test. So a plugin with a dependency reports `dependency-unsatisfied` and does not load. This is a bug of Claude Code ([anthropics/claude-code#99246](https://github.com/anthropics/claude-code/issues/99246)). The compare script works around it in the copy of the plugin that it runs:
+`claude plugin eval` loads only the plugin under test. So a plugin with a dependency reports `dependency-unsatisfied` and does not load. This is a bug of Claude Code ([anthropics/claude-code#114989](https://github.com/anthropics/claude-code/issues/114989)). The compare script works around it in the copy of the plugin that it runs:
 
 - It copies each plugin of `dependencies` in the manifest into `.deps/<name>`, from the same commit. A case lists these copies in the `plugins` field of its `prompt.md`, for example `plugins: ["../../..", "../../../.deps/dev-essentials"]`. A case with no such list loads no plugin at all.
 - `--extra-dep <name>` copies a plugin that the manifest does not list. Repeat it for more plugins. The trigger cases of `doc-styles` use it for `dev-essentials`, because `doc-styles` must stay free of dependencies.
@@ -255,7 +256,7 @@ The probes `probe-reload-plugins` of `dev-essentials` and `dotnet-backend-dev` c
 - `BUILT_IN_AGENTS` in `tests/test_eval_cases.py` holds the count of the built-in agents of Claude Code. If an update of Claude Code changes that count, the agent grader of `dev-essentials` fails with no defect of the plugin. Then change that constant and the agent count in the grader. A run of the probe with `--ablation with-without` shows the count of the built-in agents in the reply of its arm with no plugin.
 - A `compare_versions.py run` gives the cases of the head to both sides. If a branch adds or removes a unit of `dev-essentials`, the base side fails the count graders. That change of score is expected.
 
-The probe `probe-regex-pool` of `dev-essentials` also costs nothing. Its scaffold writes a text of 3,000,000 characters, so pass `--scaffold`. Run it through the compare script, because the script sets the larger memory pool of the regex graders. If Bun ignores the variable, the grader `long-text` fails. The grader `short-text` must always pass. To see the failure, set the old pool size in the Linux shell of the compare script:
+The probe `probe-regex-pool` of `dev-essentials` also costs nothing. Its scaffold writes a text of 3,000,000 characters, so pass `--scaffold`. It shows that the engine of the regex graders finds a match on that text. The grader `short-text` must always pass. With Claude Code 2.1.334, `long-text` failed with the default memory pool of the engine. With 2.1.358, it passes with 1 MiB, 192 MiB, and 1 GiB. So on this version, the probe does not show whether the variable of the pool has an effect. To try another pool, set the variable in the Linux shell of the compare script:
 
 ```bash
 BUN_JSC_maxRegExpStackSize=201326592 python3 tests/evals/compare_versions.py baseline --plugin essentials/dev-essentials --commit HEAD --model <model id> --judge-model <model id> --case probe-regex-pool --scaffold --runs 1 --out <folder>

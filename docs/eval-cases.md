@@ -154,7 +154,7 @@ A run calls the Workflow tool only with the grant `--allow-tools Workflow`. The 
 
 ### Long traces
 
-The `claude` binary runs the regex graders in its own copy of Bun, which uses the JavaScriptCore engine. A test of the pool variable below proved it: the verdict of a grader changed with the variable. Claude Code 2.1.333 and 2.1.334 hold Bun 1.4.6. To read the Bun version of your binary with no model call, run this command in Linux or WSL2:
+The `claude` binary runs the regex graders in its own copy of Bun, which uses the JavaScriptCore engine. A test of the pool variable below proved it: the verdict of a grader changed with the variable. Claude Code 2.1.333 and 2.1.334 hold Bun 1.4.6, and 2.1.355 to 2.1.358 hold Bun 1.5.0. To read the Bun version of your binary with no model call, run this command in Linux or WSL2:
 
 ```bash
 grep -a -o 'Bun v1\.[0-9]*\.[0-9]*' "$(readlink -f "$(command -v claude)")" | sort -u
@@ -167,11 +167,13 @@ In Bun, a long search can end with no match and no error. Then a grader fails a 
 - The memory pool: the engine keeps one record for each repeat of a group, in a pool of 192 MiB. A full pool gives no match ([oven-sh/bun#44698](https://github.com/oven-sh/bun/issues/44698)). The variable `BUN_JSC_maxRegExpStackSize` sets the size of the pool.
 - The many-starts limit: a search begins again at each start, for example at each test command. Many starts on a long text also give no match. A larger pool did not help on the texts below. `Not confirmed:` the cause of this limit.
 
-`compare_versions.py` sets the variable to 1 GiB for `claude plugin eval`. If you set the variable yourself, the script keeps your value. A direct `claude plugin eval` command does not get it. The result file does not record the pool, so compare only results with the same pool. If Bun ignores the variable, the probe `probe-regex-pool` fails. If Bun removes the variable, each run stops with the error `invalid JSC environment variable`. See [Probes](evals.md#probes).
+`compare_versions.py` sets the variable to 1 GiB for `claude plugin eval`. If you set the variable yourself, the script keeps your value. A direct `claude plugin eval` command does not get it. The result file does not record the pool, so compare only results with the same pool. The probe `probe-regex-pool` no longer shows whether the variable has an effect, because its text now matches with each tested pool. If Bun removes the variable, each run stops with the error `invalid JSC environment variable`. See [Probes](evals.md#probes).
 
 `Not confirmed:` that the agent under test also gets the variable. The docs page says that a run gets only some variables of the shell.
 
-These are the limits in the eval tool of Claude Code 2.1.334 (Bun 1.4.6). The texts are built. Each number counts the characters between the calls, in thousands. A cell names the largest size with a match, then the smallest size with no match. "None found" means that each tested size gave a match. For these cells, the largest tested size is 4,000, except for 10 starts, where only 750 was tested.
+Bun 1.5.0 moved most of these limits. A test in the public Windows build on December 24, 2026 used the default pool. The two old patterns matched up to 32,000,000 characters, and `route-no-worktree-read` up to 4,000,000. The present patterns matched with 50 starts at 2,100,000 characters, with 100 starts at 600,000, and with 200 starts at 350,000. One limit stayed: the present `tests-before-commit` gave no match with 200 starts at 500,000 characters, also with 1 GiB. So a silent "no match" is still possible, and the advice below stays.
+
+These are the limits in the eval tool of Claude Code 2.1.334 (Bun 1.4.6), for an older client. The texts are built. Each number counts the characters between the calls, in thousands. A cell names the largest size with a match, then the smallest size with no match. "None found" means that each tested size gave a match. For these cells, the largest tested size is 4,000, except for 10 starts, where only 750 was tested.
 
 - In a one-start row, the first call is at the start of the text and the last call is at the end.
 - In a row with more starts, all starts are at the top. Then come the filler, a call that ends each search, one more start, and the commit. Smaller sizes were not tested.
@@ -209,7 +211,7 @@ node tests/evals/replay_graders.mjs --case <case folder> <run folder>...
 - If a replayed grader fails, the exit code is 1. If an argument or an input file is wrong, it is 2. A nested YAML block, such as `before:` of a `tool_order` grader on its own line, also gives exit code 2.
 - It does not know the arm of a run, and it does not read the `arm` key of a grader.
 
-The replay runs in Node.js, which uses the V8 engine. So a replay is no full proof for a grader that spans a large text. To find the verdict of the eval tool, run the pattern on the trace in the public Bun release with the version of your binary. Make sure that its checksum matches the `SHASUMS256.txt` file of the release. If no such release exists, use the newest release below the version of your binary, and name its version in your verdict. Bun 1.4.4 and Bun 1.4.5 have the same JavaScriptCore engine and gave the same limits. On 2026-12-01, no public release of Bun 1.4.6 exists. Set the variable `BUN_JSC_maxRegExpStackSize` to `1073741824` in that run, because the compare script sets it for the eval tool. A later Claude Code version can also grade in another way.
+The replay runs in Node.js, which uses the V8 engine. So a replay is no full proof for a grader that spans a large text. To find the verdict of the eval tool, run the pattern on the trace in the public Bun release with the version of your binary. Make sure that its checksum matches the `SHASUMS256.txt` file of the release. If no such release exists, use the newest release below the version of your binary, and name its version in your verdict. Bun 1.4.4 and Bun 1.4.5 have the same JavaScriptCore engine and gave the same limits. Bun 1.4.6 has no public release, and Bun 1.5.0 has one. Set the variable `BUN_JSC_maxRegExpStackSize` to `1073741824` in that run, because the compare script sets it for the eval tool. A later Claude Code version can also grade in another way.
 
 ### Review comments on changed lines
 

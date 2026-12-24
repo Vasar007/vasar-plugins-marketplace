@@ -82,6 +82,16 @@ class GradingTests(CodexEvalCase):
         self.assertEqual(report["cases"][0]["runs"][0]["skills_read"], ["alpha"])
         self.assertIn("proxy", report["grading"])
 
+    def test_the_shell_tool_item_is_no_error_and_another_tool_is(self):
+        read = command_event("\n".join(ALPHA))
+        for tool, code in (("exec", 0), ("view_image", 1)):
+            with self.subTest(tool=tool):
+                # The shape that codex exec 0.180.0 printed around each shell command.
+                calls = [{"type": f"item.{state}", "item": {"id": "item_1", "type": "tool_call", "tool": tool}}
+                         for state in ("started", "completed")]
+                result, text, _ = self.run_main("--case", "alpha-fires", outputs=[stream(calls[0], read, calls[1])])
+                self.assertEqual(result, code, text)
+
     def test_a_name_in_the_answer_or_command_is_not_a_read(self):
         event = command_event(".agents/skills/alpha/SKILL.md\nname: alpha", command="rg --files alpha/SKILL.md")
         result, text, _ = self.run_main("--case", "alpha-fires",
@@ -629,6 +639,18 @@ class SafetyTests(CodexEvalCase):
             result, text, _ = self.run_main("--case", "alpha-fires", "--dry-run")
             self.assertEqual(result, 0, text)
             self.assertIn("warning", text)
+
+    def test_a_trigger_case_warns_that_codex_hides_the_description(self):
+        home = self.tmp / "empty-home"
+        home.mkdir()
+        answer = self.tmp / "answer.json"
+        write(answer, json.dumps({"prompt": "Do it.", "required": ["done"]}))
+        with mock.patch.dict(os.environ, {"CODEX_HOME": str(home)}):
+            for case, warned in (("alpha-fires", True), (str(answer), False)):
+                with self.subTest(case=case):
+                    result, text, _ = self.run_main("--case", case, "--dry-run")
+                    self.assertEqual(result, 0, text)
+                    self.assertEqual("`when_to_use`" in text, warned, text)
 
     def test_missing_inputs_and_reparse_point(self):
         for args in (("--case", "none"), ("--case", str(self.tmp / "none.json"))):
