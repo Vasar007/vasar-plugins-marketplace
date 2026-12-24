@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Fixed in the tests
+
+- The eval case `cha-narrow-report` no longer accepts 90 failed payments in place of 9. ([#541](https://github.com/Vasar007/vasar-plugins-marketplace/issues/541))
+
 ## dev-essentials 8.6.1 in release [9.6.3] - 2026-12-24
 
 ### Fixed in dev-essentials
