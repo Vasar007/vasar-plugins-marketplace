@@ -249,6 +249,12 @@ A text score alone cannot pass the guide. Record a separate verdict for each ite
 - In an isolated offline view, close the details and disable scripts. Read both entries with their file names on a narrow screen and in print. Include the arrows and their heads in the contrast test. Force dark mode and inspect diagram labels with background printing on and off.
 - With scripts on, use the keyboard to follow the desk link and toggle the details. Capture the copy request in a test clipboard. Expect exactly `packet show C7`. Refuse the next copy and make sure that the success message clears.
 
+## Pages on a narrow screen
+
+The `cha-narrow-*` cases ask for a page and do not say that it must fit a phone. Two of them give the run an old page with fixed widths as the template.
+
+The graders read only the text of the page. They find the `viewport` tag and a rule for a narrow screen, but a rule that does not help passes too. So open each saved page of both sides in a frame of 390 pixels, and record `document.documentElement.scrollWidth`. A page that fits gives at most 390.
+
 ## Known limits of the graders
 
 Some graders give a wrong verdict for a rare form of a run. The page [Known limits of the graders](eval-grader-limits.md) lists them. If a new grader has such a limit, add it there, and pin it in the test class of the grader.
