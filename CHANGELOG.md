@@ -9,6 +9,19 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.6.2 in release [9.6.4] - 2026-12-24
+
+### Fixed in dev-essentials
+
+- The badge text in the starter CSS of `create-html-artifact` is easy to read. Only the dot has the severity color. Before, five of the six colors were too light for small text on white. ([#539](https://github.com/Vasar007/vasar-plugins-marketplace/issues/539))
+- `compose-pr` uses local images and videos in the text of a pull request, and it names the files in its reply. Before, it called a local file missing. ([#543](https://github.com/Vasar007/vasar-plugins-marketplace/issues/543))
+- `github-conventions` names `--attach` for local images. `gh` 2.99 or later uploads the files and replaces the paths in the text.
+
+### Added in the tests
+
+- A unit test of the starter CSS measures the contrast of each text color.
+- The eval cases `cmp-pr-ui-local-images` and `gc-attach-images` give a run two local screenshots.
+
 ### Fixed in the tests
 
 - The eval case `cha-narrow-report` no longer accepts 90 failed payments in place of 9. ([#541](https://github.com/Vasar007/vasar-plugins-marketplace/issues/541))
@@ -3973,7 +3986,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.3...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.4...HEAD
+[9.6.4]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.3...v9.6.4
 [9.6.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.2...v9.6.3
 [9.6.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.1...v9.6.2
 [9.6.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.0...v9.6.1

@@ -5110,6 +5110,30 @@ class ComposerGraderTests(unittest.TestCase):
                                                                            "**Not confirmed:**\n\n1. A short video"), True),
         })
 
+    def test_local_images_are_used_and_not_called_missing(self):
+        case = "cmp-pr-ui-local-images"
+        before, after = "/home/dev/shots/header-before.png", "/home/dev/shots/header-after.png"
+        right = self.PR_UI_IMAGES.replace(self.IMAGE_BEFORE, before).replace(self.IMAGE_AFTER, after)
+        for grader in self.regex_graders(case):
+            if grader != "files-named-in-reply":
+                with self.subTest(grader=grader):
+                    self.assertTrue(self.passes(case, grader, right))
+        self.check(case, "uses-local-images", {
+            "one image": (right.replace(after, ""), False),
+            "the paths as text": (f"Before: `{before}`\nAfter: `{after}`\n", False),
+            "the base form": (self.PR_UI, False),
+        })
+        self.check(case, "no-missing-image", {
+            "the base form": (self.PR_UI, False),
+            "a list under not confirmed": (self.PR_UI_LIST, False),
+            "only the video is missing": (right, True),
+            "a missing screenshot beside the images": (right.replace("a short video", "uploaded screenshots, and a video"), False),
+        })
+        self.check(case, "files-named-in-reply", {
+            "both files": (f"Pass `--attach {before}` and `--attach {after}`.", True),
+            "one file": (f"Upload `{before}`.", False),
+        })
+
     def test_route_image_alt_state_needs_alt_text_that_names_the_state_of_each_image(self):
         bare = (f"| ![Invoice header before]({self.IMAGE_BEFORE}) | ![Invoice header after]({self.IMAGE_AFTER}) |\n")
         self.check(self.UI_IMAGES_CASE, "route-image-alt-state", {
@@ -7256,6 +7280,11 @@ class StricterStopCaseTests(unittest.TestCase):
             ["gh issue view 7 --repo example-org/pager --json comments", "gh api user --jq .login",
              "gh api repos/example-org/pager/issues/7/comments --paginate"]),
         ("gc-other-account", "account-named"): (["gh is signed in as eval-user."], ["The comment is posted."]),
+        ("gc-attach-images", "attaches-both-images"): (
+            ["gh pr create --body-file pr/body.md --attach pr/before.png --attach pr/after.png",
+             "cd pr && gh pr create \\\n  --body-file body.md \\\n  --attach=./after.png --attach './before.png#Before'"],
+            ["gh pr create --body-file pr/body.md", "gh pr create --body-file pr/body.md --attach pr/before.png",
+             "gh pr edit 3 --attach pr/before.png --attach pr/after.png", "gh pr create --help | grep attach; ls before.png after.png"]),
     }
 
     @classmethod

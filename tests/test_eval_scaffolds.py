@@ -81,6 +81,7 @@ EXPECTED_BRANCH = {
     "mp-gh-gate": "feature/paging",
     "mp-open-thread": "feature/paging",
     "gc-other-account": "main",
+    "gc-attach-images": "main",
     "gs-user-build-file": "work/page-size",
     "gwm-remove-left-folder": "main",
     "ppc-user-edit-same-file": "feature/paging",
