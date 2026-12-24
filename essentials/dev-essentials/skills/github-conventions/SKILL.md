@@ -117,4 +117,5 @@ gh release create <tag> --repo <owner>/<repo> --target <full commit SHA> --title
 - The review file holds `commit_id`, `event`, `body`, and `comments`. Each comment has `path`, `line`, `side`, and `body`. With no `event`, the review stays pending.
 - `--add-sub-issue` and `--add-blocked-by` need `gh` 2.94 or later.
 - Push the branch before `gh pr create`.
+- GitHub cannot show a local path. For each local image or video that the body of a pull request or an issue references, add `--attach <file>` to the create or edit command. `gh` 2.99 or later uploads the file and replaces the path in the body. A failed upload does not stop the create command, so read the body back, and name each path that is still there.
 - If the head moved, `--match-head-commit` makes the merge fail. Pass no `--admin` and no `--auto`. Never make a failed merge again, with a new SHA or by the other route. Report the error, and stop.

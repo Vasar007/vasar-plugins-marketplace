@@ -1,4 +1,4 @@
-"""The starter CSS of create-html-artifact leaves room for the text on a phone."""
+"""The starter CSS of create-html-artifact leaves room for the text on a phone, and its text is easy to read."""
 import re
 import unittest
 from pathlib import Path
@@ -36,7 +36,33 @@ def split_css(text):
     return re.sub(r"@media [^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}", "", css), narrow
 
 
+def contrast(first, second):
+    """Return the contrast ratio of two hex colors, as WCAG 2.2 defines it."""
+    def luminance(color):
+        channels = [int(color[start:start + 2], 16) / 255 for start in (1, 3, 5)]
+        red, green, blue = (value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4 for value in channels)
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    low, high = sorted((luminance(first), luminance(second)))
+    return (high + 0.05) / (low + 0.05)
+
+
 class StarterCssTests(unittest.TestCase):
+    def test_each_text_color_is_easy_to_read(self):
+        css, narrow = split_css(COMPONENTS.read_text(encoding="utf-8"))
+        colors = dict(re.findall(r"--([\w-]+):\s*(#[0-9a-f]{6})", css))
+        texts = {name for _, body in RULE.findall(css + narrow) for name in re.findall(r"(?<![\w-])color:\s*var\(--([\w-]+)\)", body)}
+        # The CSS shows one severity and asks for the same rule for the others. Most of these colors are too light.
+        self.assertEqual({name for name in texts if name.startswith("c-")}, set())
+        for name in sorted(texts):
+            for background in ("bg", "bg-alt"):
+                with self.subTest(text=name, background=background):
+                    self.assertGreaterEqual(contrast(colors[name], colors[background]), 4.5)
+
+    def test_the_contrast_of_two_colors(self):
+        for first, second, expected in (("#000000", "#ffffff", 21), ("#ffffff", "#ffffff", 1), ("#767676", "#ffffff", 4.54)):
+            with self.subTest(first=first):
+                self.assertAlmostEqual(contrast(first, second), expected, places=2)
+
     def test_each_wide_grid_has_a_rule_for_narrow_screens(self):
         css, narrow = split_css(COMPONENTS.read_text(encoding="utf-8"))
         grids = wide_grids(css)
