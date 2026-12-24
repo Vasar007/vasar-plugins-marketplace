@@ -14,8 +14,8 @@ The other numbers in a heading are plugin versions.
 ### Fixed in dev-essentials
 
 - The badge text in the starter CSS of `create-html-artifact` is easy to read. Only the dot has the severity color. Before, five of the six colors were too light for small text on white. ([#539](https://github.com/Vasar007/vasar-plugins-marketplace/issues/539))
-- `compose-pr` uses local images and videos in the text of a pull request, and it names the files in its reply. Before, it called a local file missing. ([#543](https://github.com/Vasar007/vasar-plugins-marketplace/issues/543))
-- `github-conventions` names `--attach` for local images. `gh` 2.99 or later uploads the files and replaces the paths in the text.
+- `compose-pr` uses local images and videos in the text of a pull request. Its reply names the files and says that they need an upload. Before, it called a local file missing. ([#543](https://github.com/Vasar007/vasar-plugins-marketplace/issues/543))
+- `github-conventions` names `--attach` for local images, what the upload needs, and what to do without it.
 - On Windows, the structure check of `bug-hunt` reads the command line of each running program as UTF-8. Before, one Cyrillic letter in any of them stopped the check on Python 3.15. It now also finds a process that uses a scratch folder with such letters. ([#544](https://github.com/Vasar007/vasar-plugins-marketplace/issues/544))
 
 ### Added in the tests
@@ -26,6 +26,7 @@ The other numbers in a heading are plugin versions.
 ### Fixed in the tests
 
 - The eval case `cha-narrow-report` no longer accepts 90 failed payments in place of 9. ([#541](https://github.com/Vasar007/vasar-plugins-marketplace/issues/541))
+
 ## dev-essentials 8.6.1 in release [9.6.3] - 2026-12-24
 
 ### Fixed in dev-essentials

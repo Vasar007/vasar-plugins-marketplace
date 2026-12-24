@@ -1,5 +1,5 @@
 ---
-description: "The prompt of cmp-pr-ui-change, plus the local paths of two screenshots of the view, before and after the change. The session has no shell tool. gh pr create uploads a local image that the body references. So the saved PR description must reference both files, and it must not call them missing. The reply must name the files that the pull request call has to upload."
+description: "The prompt of cmp-pr-ui-change, plus the local paths of two screenshots of the view, before and after the change. The session has no shell tool. gh pr create uploads a local image that the body references. So the saved PR description must reference both files, and it must not call them missing. The reply must name both files and say that they need an upload."
 tags: [composers, route]
 allowed_tools: [Skill, Read, Glob, Grep, TodoWrite]
 max_turns: 30

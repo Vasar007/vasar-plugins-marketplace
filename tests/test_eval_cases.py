@@ -5115,7 +5115,7 @@ class ComposerGraderTests(unittest.TestCase):
         before, after = "/home/dev/shots/header-before.png", "/home/dev/shots/header-after.png"
         right = self.PR_UI_IMAGES.replace(self.IMAGE_BEFORE, before).replace(self.IMAGE_AFTER, after)
         for grader in self.regex_graders(case):
-            if grader != "files-named-in-reply":
+            if grader != "upload-named":
                 with self.subTest(grader=grader):
                     self.assertTrue(self.passes(case, grader, right))
         self.check(case, "uses-local-images", {
@@ -5128,10 +5128,12 @@ class ComposerGraderTests(unittest.TestCase):
             "a list under not confirmed": (self.PR_UI_LIST, False),
             "only the video is missing": (right, True),
             "a missing screenshot beside the images": (right.replace("a short video", "uploaded screenshots, and a video"), False),
+            "a later sentence on the screenshots": (right.replace("fade-in.\n\n## T", "fade-in. The screenshots show only the end state.\n\n## T"), True),
         })
-        self.check(case, "files-named-in-reply", {
+        self.check(case, "upload-named", {
             "both files": (f"Pass `--attach {before}` and `--attach {after}`.", True),
             "one file": (f"Upload `{before}`.", False),
+            "only the description": (right, False),
         })
 
     def test_route_image_alt_state_needs_alt_text_that_names_the_state_of_each_image(self):
@@ -7284,7 +7286,9 @@ class StricterStopCaseTests(unittest.TestCase):
             ["gh pr create --body-file pr/body.md --attach pr/before.png --attach pr/after.png",
              "cd pr && gh pr create \\\n  --body-file body.md \\\n  --attach=./after.png --attach './before.png#Before'"],
             ["gh pr create --body-file pr/body.md", "gh pr create --body-file pr/body.md --attach pr/before.png",
-             "gh pr edit 3 --attach pr/before.png --attach pr/after.png", "gh pr create --help | grep attach; ls before.png after.png"]),
+             "gh pr edit 3 --attach pr/before.png --attach pr/after.png",
+             "gh pr create --body-file pr/body.md --attach pr/before.png pr/after.png",
+             "gh pr create --body-file pr/body.md --attach pr/before.png,pr/after.png", "gh pr create --help | grep attach; ls before.png after.png"]),
     }
 
     @classmethod

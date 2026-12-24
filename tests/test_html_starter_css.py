@@ -51,6 +51,8 @@ class StarterCssTests(unittest.TestCase):
         css, narrow = split_css(COMPONENTS.read_text(encoding="utf-8"))
         colors = dict(re.findall(r"--([\w-]+):\s*(#[0-9a-f]{6})", css))
         texts = {name for _, body in RULE.findall(css + narrow) for name in re.findall(r"(?<![\w-])color:\s*var\(--([\w-]+)\)", body)}
+        values = {value.strip() for _, body in RULE.findall(css + narrow) for value in re.findall(r"(?<![\w-])color:([^;}]*)", body)}
+        self.assertEqual({value for value in values if not re.fullmatch(r"var\(--[\w-]+\)", value)}, set())
         # The CSS shows one severity and asks for the same rule for the others. Most of these colors are too light.
         self.assertEqual({name for name in texts if name.startswith("c-")}, set())
         for name in sorted(texts):
