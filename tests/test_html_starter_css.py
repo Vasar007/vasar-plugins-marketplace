@@ -32,7 +32,7 @@ def wide_grids(css):
 def split_css(text):
     """Return the CSS for each screen, and the CSS in the media block for a narrow screen."""
     css = re.sub(r"/\*.*?\*/", "", "\n".join(re.findall(r"```css\n(.*?)```", text, re.S)), flags=re.S)
-    narrow = "".join(re.findall(r"@media [^{]*\bwidth\b[^{]*\{((?:[^{}]*\{[^{}]*\})*)\s*\}", css))
+    narrow = "".join(re.findall(r"@media [^{]*(?:max-width:|width\s*<=?)\s*[4-9]\d\dpx[^{]*\{((?:[^{}]*\{[^{}]*\})*)\s*\}", css))
     return re.sub(r"@media [^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}", "", css), narrow
 
 

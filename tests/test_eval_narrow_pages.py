@@ -45,7 +45,7 @@ class NarrowPageGraderTests(unittest.TestCase):
         self.assertFalse(self.passes("cha-narrow-report", "series-look", ":root { --mark: #2b7fd1; }"))
 
     def test_a_page_that_drops_an_item_fails(self):
-        facts = ["1,284", "9", "2.4 days", "header row", "invoice number", "size limit", "Storage team", "nightly export",
+        facts = ["1,284", "<b>9</b>", "2.4 days", "header row", "invoice number", "size limit", "Storage team", "nightly export",
                  "old order links"]
         notes = ["N1 never saved", "N2 ignores the cancellation token", "N3 null reference", "_emailSender",
                  "GetUnpaidInvoicesAsync"]
@@ -54,7 +54,8 @@ class NarrowPageGraderTests(unittest.TestCase):
             self.assertTrue(self.passes(case, grader, "\n".join(items)))
             for item in items:
                 with self.subTest(case=case, missing=item):
-                    self.assertFalse(self.passes(case, grader, "\n".join(other for other in items if other != item)))
+                    rest = "\n".join(other for other in items if other != item)
+                    self.assertFalse(self.passes(case, grader, "<style>p { opacity:.9; }</style>" + rest))
 
 
 if __name__ == "__main__":
