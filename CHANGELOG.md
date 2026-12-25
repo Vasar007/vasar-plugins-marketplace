@@ -9,6 +9,18 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Fixed in dev-essentials
+
+- `subagent-orchestration` names `engineering-discipline` for each task that changes code, also in the brief of a worker. Before, a Codex lead with such a task edited code without that skill. ([#552](https://github.com/Vasar007/vasar-plugins-marketplace/issues/552))
+
+### Fixed in dotnet-backend-dev
+
+- `dotnet-conventions` names `engineering-discipline` for each task that changes code. ([#552](https://github.com/Vasar007/vasar-plugins-marketplace/issues/552))
+
+### Added in the tests
+
+- The eval cases `ed-lead-brief` and `ed-worker-brief` give a run the brief of a coordinator. `engineering-discipline` must start before the first edit. ([#552](https://github.com/Vasar007/vasar-plugins-marketplace/issues/552))
+
 ### Fixed in the tests
 
 - A test that compares the files of a git repository no longer fails by chance. Git started its maintenance in the background after a commit, and the lock file changed the folder. `ScratchCase` of `tests/testkit.py` turns this maintenance off. ([#548](https://github.com/Vasar007/vasar-plugins-marketplace/issues/548))
