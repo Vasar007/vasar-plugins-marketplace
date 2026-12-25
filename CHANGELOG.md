@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Changed in the docs and the tools
+
+- `tools/run_tests.py` has the option `--jobs`. It runs several test modules at the same time, each in its own process. CI uses it in both jobs, so a pull request waits less. ([#548](https://github.com/Vasar007/vasar-plugins-marketplace/issues/548))
+
 ## dev-essentials 8.6.2 in release [9.6.4] - 2026-12-24
 
 ### Fixed in dev-essentials
