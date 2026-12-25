@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 RUN_SECONDS = 60
 GIT_USER = (("user.name", "Test"), ("user.email", "test@example.com"))
@@ -40,6 +41,14 @@ class ScratchCase(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(remove_tree, self.tmp)
+        # After a commit, git starts its maintenance in the background. The lock file of it changes a folder that a test
+        # compares. The variables reach each repository of the test, also a clone.
+        count = int(os.environ.get("GIT_CONFIG_COUNT") or 0)
+        git = mock.patch.dict(os.environ, {
+            "GIT_CONFIG_COUNT": str(count + 1), f"GIT_CONFIG_KEY_{count}": "maintenance.auto",
+            f"GIT_CONFIG_VALUE_{count}": "false"})
+        git.start()
+        self.addCleanup(git.stop)
 
     def assertResult(self, result, code, *texts):
         """Fail unless the process exited with code, and its stdout and stderr together contain each text."""

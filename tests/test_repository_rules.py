@@ -187,7 +187,7 @@ LINUX_ONLY_MODULES = {
 def windows_modules(workflow):
     """The module names that the job test-windows runs, or None if the job has no unittest step."""
     job = re.search(r"^  test-windows:\n(.*?)(?=^  \S|\Z)", workflow, re.MULTILINE | re.DOTALL)
-    run = job and re.search(r"^\s*run: python \.\./tools/run_tests\.py (.+)$", job.group(1), re.MULTILINE)
+    run = job and re.search(r"^\s*run: python \.\./tools/run_tests\.py (?:--jobs \d+ )?(.+)$", job.group(1), re.MULTILINE)
     return set(run.group(1).split()) if run else None
 
 
