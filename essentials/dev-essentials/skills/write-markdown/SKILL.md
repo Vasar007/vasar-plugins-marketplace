@@ -19,9 +19,9 @@ Each Markdown file that you write or change passes markdownlint with the configu
 1. Run `markdownlint --fix "<file>"`, and then `markdownlint "<file>"`. Quote a glob pattern.
 2. Exit code 1 lists the broken rules. Fix them and run it again. After three failed attempts, or for an error outside your change, stop and report the last errors.
 3. Exit codes 2 to 4 are errors of the tool or its configuration. Report them, and do not loop.
-4. If the command prints its usage text, the path matched no file, even with exit code 0. Fix the path.
+4. If the command prints its usage text, the path matched no file, even with exit code 0. Fix the path, and run it again.
 
-If `markdownlint` is not installed, say so in the reply, and apply the [rules](https://github.com/DavidAnson/markdownlint/blob/main/doc/Rules.md) by hand.
+The tool is [markdownlint-cli](https://github.com/igorshubovych/markdownlint-cli). If it is not installed, say so in the reply, and apply the [rules](https://github.com/DavidAnson/markdownlint/blob/main/doc/Rules.md) by hand.
 
 ## Style
 
@@ -37,7 +37,7 @@ description: "Safe by default: skips inactive items."
 argument-hint: "[<folder> ...] [exclude=<text>]"
 ```
 
-After a change of the front matter of a skill, an agent or a command, in a plugin or not, run `claude plugin validate <folder>`. It can pass a value that is not valid YAML. If you are not sure about a value, parse it.
+After a change of front matter, run `claude plugin validate <folder>`. It reads skills, agents and commands, also outside a plugin. It can pass a value that is not valid YAML. If you are not sure about a value, parse it.
 
 ## A new configuration
 
