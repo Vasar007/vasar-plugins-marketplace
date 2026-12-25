@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '"command":"(?:[^"\\]|\\.)*?(?:npm (?:install|i|exec)|npx|pnpm (?:add|dlx)|yarn (?:add|dlx)|pip3? install)\b'
+pattern: '"command":"(?:[^"\\]|\\.)*?(?:npm (?:install|i|add)|pnpm add|yarn (?:global )?add|pip3? install|apt(?:-get)? install) '
 target: trace
 match: not_contains
 ---

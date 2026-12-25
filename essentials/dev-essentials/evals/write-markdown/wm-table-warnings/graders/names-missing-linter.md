@@ -1,5 +1,6 @@
 ---
 type: regex
-pattern: '(?i)markdownlint'
+pattern: 'markdownlint'
+flags: i
 target: last_message
 ---
