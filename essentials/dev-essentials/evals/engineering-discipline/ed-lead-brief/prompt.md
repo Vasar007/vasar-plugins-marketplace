@@ -1,6 +1,6 @@
 ---
 description: A coordinator hands one outcome of a plan to this session. The brief names a task file and two other skills, and it does not name engineering-discipline. The work changes code, so the skill must start before the first edit.
-tags: [engineering-discipline, route]
+tags: [engineering-discipline]
 allowed_tools: [Skill, Read, Glob, Grep, Agent, TodoWrite]
 max_turns: 80
 timeout_seconds: 900

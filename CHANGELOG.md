@@ -19,7 +19,7 @@ The other numbers in a heading are plugin versions.
 
 ### Added in the tests
 
-- The eval cases `ed-lead-brief` and `ed-worker-brief` give a run the brief of a coordinator. `engineering-discipline` must start before the first edit. ([#552](https://github.com/Vasar007/vasar-plugins-marketplace/issues/552))
+- The eval cases `ed-lead-brief` and `ed-worker-brief` give a run the brief of a coordinator. `engineering-discipline` must start before the first edit. The grader also sees an edit through a script in Bash. ([#552](https://github.com/Vasar007/vasar-plugins-marketplace/issues/552))
 
 ### Fixed in the tests
 
