@@ -17,6 +17,15 @@ The other numbers in a heading are plugin versions.
 
 - Two eval cases of `write-markdown` cover front matter with a bracket and a colon, and warnings that a run must not hide.
 
+### Fixed in the tests
+
+- A test that compares the files of a git repository no longer fails by chance. Git started its maintenance in the background after a commit, and the lock file changed the folder. `ScratchCase` of `tests/testkit.py` turns this maintenance off. ([#548](https://github.com/Vasar007/vasar-plugins-marketplace/issues/548))
+- The linter test passes with SimpleEnglish 3.0.3. One entry of the baseline is gone, because this release repairs the fault that the entry covered. The copy for the eval runs is also release 3.0.3. ([#550](https://github.com/Vasar007/vasar-plugins-marketplace/issues/550))
+
+### Changed in the docs and the tools
+
+- `tools/run_tests.py` has the option `--jobs`. It runs several test modules at the same time, each in its own process. CI uses it in both jobs, so a pull request waits less. ([#548](https://github.com/Vasar007/vasar-plugins-marketplace/issues/548))
+
 ## dev-essentials 8.6.2 in release [9.6.4] - 2026-12-24
 
 ### Fixed in dev-essentials
