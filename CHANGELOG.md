@@ -9,6 +9,14 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Changed in dev-essentials
+
+- `write-markdown` is about 60 percent shorter. It keeps the limits, the lint loop, the list style, the rule for front matter and the sample configuration. The list of suppression comments and the notes on the command line are gone. ([#547](https://github.com/Vasar007/vasar-plugins-marketplace/issues/547))
+
+### Added in the tests
+
+- Two eval cases of `write-markdown` cover front matter with a bracket and a colon, and warnings that a run must not hide.
+
 ## dev-essentials 8.6.2 in release [9.6.4] - 2026-12-24
 
 ### Fixed in dev-essentials
