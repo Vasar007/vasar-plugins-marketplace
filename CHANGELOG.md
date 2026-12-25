@@ -9,6 +9,16 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.6.5 in release [9.6.7] - 2026-12-25
+
+### Changed in dev-essentials
+
+- `write-markdown` is about 60 percent shorter. It keeps the limits, the lint loop, the list style, the sample configuration and the rule for front matter. That rule now names a real YAML list and a block text, which need no quotes. The list of suppression comments and the examples of the command line are gone. ([#547](https://github.com/Vasar007/vasar-plugins-marketplace/issues/547))
+
+### Added in the tests
+
+- Two eval cases of `write-markdown` cover front matter with a bracket and a colon, and warnings that a run must fix in the text.
+
 ## dev-essentials 8.6.4 and dotnet-backend-dev 1.8.9 in release [9.6.6] - 2026-12-25
 
 ### Fixed in dev-essentials
@@ -4023,7 +4033,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.6...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.7...HEAD
+[9.6.7]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.6...v9.6.7
 [9.6.6]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.5...v9.6.6
 [9.6.5]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.4...v9.6.5
 [9.6.4]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.3...v9.6.4
