@@ -1102,32 +1102,37 @@ def ended(pid):
 
 
 def stop(pid, out):
-    """Stop one process with taskkill /F on Windows or SIGTERM on POSIX. Then wait up to STOP_SECONDS for its end."""
+    """Stop one process with taskkill /F on Windows or SIGTERM on POSIX. Then wait up to STOP_SECONDS for its end.
+
+    Return True if the process ended after the signal.
+    """
     if os.name == "nt":
         try:
             done = subprocess.run(["taskkill", "/PID", str(pid), "/F"], stdin=subprocess.DEVNULL, capture_output=True,
                                   text=True, errors="replace", timeout=60)
         except (OSError, subprocess.SubprocessError) as error:
             out.add(f"NOT STOPPED: pid={pid}: {error}")
-            return
+            return False
         if done.returncode != 0:
             lines = (done.stdout + done.stderr).strip().splitlines()
             out.add(f"NOT STOPPED: pid={pid}: taskkill: {lines[-1] if lines else done.returncode}")
-            return
+            return False
     else:
         try:
             os.kill(pid, signal.SIGTERM)
         except ProcessLookupError:
             out.add(f"NOT RUNNING: pid={pid}")
-            return
+            return False
         except OSError as error:
             out.add(f"NOT STOPPED: pid={pid}: {error}")
-            return
+            return False
     deadline = time.monotonic() + STOP_SECONDS
     while not ended(pid) and time.monotonic() < deadline:
         time.sleep(0.1)
-    out.add(f"STOPPED: pid={pid}" if ended(pid) else
+    stopped = ended(pid)
+    out.add(f"STOPPED: pid={pid}" if stopped else
             f"NOT STOPPED: pid={pid}: it still runs {STOP_SECONDS} seconds after the stop signal")
+    return stopped
 
 
 def delete_tree(path, base=None):
@@ -1226,8 +1231,7 @@ def delete_targets(a, out):
         if not os.path.lexists(scratch):
             out.add(f"NOT FOUND: {show(scratch)}")
         return 0
-    for pid in stops:
-        stop(pid, out)
+    stopped = [pid for pid in stops if stop(pid, out)]
     failed = False
     if not os.path.lexists(scratch):
         out.add(f"NOT FOUND: {show(scratch)}")
@@ -1238,8 +1242,11 @@ def delete_targets(a, out):
         errors = delete_run_folder(target)
         deadline = time.monotonic() + STOP_SECONDS
         # Windows can hold a file or the working folder of a process for a moment after its end.
-        while errors and stops and os.name == "nt" and time.monotonic() < deadline:
+        while errors and stopped and os.name == "nt" and time.monotonic() < deadline:
             time.sleep(0.2)
+            # Another program can change the folder during the wait. So the guards of its path and its content run again.
+            if is_link(scratch) or os.path.realpath(str(scratch)) != target or content_reasons(scratch):
+                break
             errors = delete_run_folder(target)
         failed = os.path.lexists(scratch)
         if failed:
