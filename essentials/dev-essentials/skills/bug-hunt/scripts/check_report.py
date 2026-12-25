@@ -1236,6 +1236,11 @@ def delete_targets(a, out):
         out.add(f"FAILED: {show(scratch)}: the path changed after the guards, so the script deleted nothing in it")
     else:
         errors = delete_run_folder(target)
+        deadline = time.monotonic() + STOP_SECONDS
+        # Windows can hold a file or the working folder of a process for a moment after its end.
+        while errors and stops and os.name == "nt" and time.monotonic() < deadline:
+            time.sleep(0.2)
+            errors = delete_run_folder(target)
         failed = os.path.lexists(scratch)
         if failed:
             more = f" (and {len(errors) - 1} more errors)" if len(errors) > 1 else ""

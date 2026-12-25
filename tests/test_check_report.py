@@ -1645,6 +1645,32 @@ class DeleteTempTests(GitCase):
         self.assertIn(f"STOPPED: pid={child.pid}", result.stdout.splitlines())
         self.assertIsNotNone(child.wait(30))
 
+    @unittest.skipUnless(os.name == "nt", "only Windows holds the folder of a process after its end")
+    def test_delete_waits_for_a_folder_that_windows_still_holds_after_a_stop(self):
+        record = (4242, 1, "Sat Nov  1 09:00:00 2026", f"python3 serve.py {self.scratch / 'work'}")
+        real_delete_tree = cr.delete_tree
+        # A run without a stop makes no new try. A folder that another program holds still fails.
+        for pid, held, seconds, code in (("4242=Sat Nov 1 09:00:00 2026", 3, 5, 0), (None, 3, 5, 1),
+                                         ("4242=Sat Nov 1 09:00:00 2026", 1000, 1, 1)):
+            with self.subTest(pid=pid, held=held):
+                self.layout(self.scratch)
+                calls = []
+
+                def delete_tree(path, *args, **kwargs):
+                    if os.path.basename(path) == "work":
+                        calls.append(path)
+                        if len(calls) <= held:
+                            return ["work: [WinError 32] in use"]
+                    return real_delete_tree(path, *args, **kwargs)
+
+                with mock.patch.object(cr, "list_processes", return_value=[record]), mock.patch.object(cr, "stop"), \
+                        mock.patch.object(cr, "delete_tree", delete_tree), mock.patch.object(cr, "STOP_SECONDS", seconds):
+                    result, lines = self.delete("--apply", *(("--pid", pid) if pid else ()))
+                self.assertEqual(result, code, lines)
+                self.assertEqual(self.scratch.exists(), code == 1, lines)
+                failed = f"FAILED: {self.scratch}: work: [WinError 32] in use"
+                self.assertEqual(any(line.startswith(failed) for line in lines), code == 1, lines)
+
     def test_process_with_another_start_time_does_not_stop(self):
         record = (4242, 1, "Wed Oct 15 09:00:00 2026", f"python3 serve.py {self.scratch}")
         with mock.patch.object(cr, "list_processes", return_value=[record]), mock.patch.object(cr, "stop") as stop:

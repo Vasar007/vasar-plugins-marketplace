@@ -9,6 +9,12 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.6.3 in release [9.6.5] - 2026-12-25
+
+### Fixed in dev-essentials
+
+- On Windows, the cleanup of `bug-hunt` tries again for five seconds if it stopped a process and Windows still holds the scratch folder. Before, it tried one time, and the folder could stay. ([#555](https://github.com/Vasar007/vasar-plugins-marketplace/issues/555))
+
 ### Fixed in the tests
 
 - A test that compares the files of a git repository no longer fails by chance. Git started its maintenance in the background after a commit, and the lock file changed the folder. `ScratchCase` of `tests/testkit.py` turns this maintenance off. ([#548](https://github.com/Vasar007/vasar-plugins-marketplace/issues/548))
@@ -4003,7 +4009,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.4...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.5...HEAD
+[9.6.5]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.4...v9.6.5
 [9.6.4]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.3...v9.6.4
 [9.6.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.2...v9.6.3
 [9.6.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.1...v9.6.2
