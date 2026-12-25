@@ -15,7 +15,7 @@ IN_CI = os.environ.get("CI") == "true"
 
 # Folders with copies of third-party text. The lint tests skip them, because the upstream project owns the text.
 VENDORED = {
-    "tests/evals/stubs/simple-english/": "Byte copy of simple-english 3.0.2 (MIT) for the eval runs. "
+    "tests/evals/stubs/simple-english/": "Byte copy of simple-english 3.0.3 (MIT) for the eval runs. "
                                          "The upstream project owns the text.",
 }
 

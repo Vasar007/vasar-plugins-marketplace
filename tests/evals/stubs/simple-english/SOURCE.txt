@@ -1,7 +1,7 @@
 Source: https://github.com/AminBlg/SimpleEnglish
-Version: 3.0.2 (MIT, see LICENSE)
-Copied on: 2026-12-23
-Copied from: the archive of the release tag v3.0.2
+Version: 3.0.3 (MIT, see LICENSE)
+Copied on: 2026-12-25
+Copied from: the archive of the release tag v3.0.3
 
 This folder is a byte copy for the eval runs of the doc-styles plugin. Do not edit it.
 The upstream project owns the text.

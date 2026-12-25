@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Fixed in the tests
+
+- The linter test passes with SimpleEnglish 3.0.3. One entry of the baseline is gone, because this release repairs the fault that the entry covered. The copy for the eval runs is also release 3.0.3. ([#550](https://github.com/Vasar007/vasar-plugins-marketplace/issues/550))
+
 ## dev-essentials 8.6.2 in release [9.6.4] - 2026-12-24
 
 ### Fixed in dev-essentials
