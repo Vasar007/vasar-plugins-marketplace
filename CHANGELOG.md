@@ -13,7 +13,7 @@ The other numbers in a heading are plugin versions.
 
 ### Fixed in dev-essentials
 
-- On Windows, the cleanup of `bug-hunt` tries again for five seconds if it stopped a process and Windows still holds the scratch folder. Before, it tried one time, and the folder could stay. ([#555](https://github.com/Vasar007/vasar-plugins-marketplace/issues/555))
+- If Windows still holds the scratch folder after the stop of a process, the cleanup of `bug-hunt` tries again for five seconds. Before, it tried one time, and sometimes the folder stayed. ([#555](https://github.com/Vasar007/vasar-plugins-marketplace/issues/555))
 
 ### Fixed in the tests
 
