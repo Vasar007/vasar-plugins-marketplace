@@ -1645,6 +1645,56 @@ class DeleteTempTests(GitCase):
         self.assertIn(f"STOPPED: pid={child.pid}", result.stdout.splitlines())
         self.assertIsNotNone(child.wait(30))
 
+    def delete_while_work_is_held(self, tries, seconds, *extra, stopped=True):
+        """Run delete-temp, and let the delete of the folder work fail for the first tries. Return the code and the lines.
+
+        stopped is the result of the stop.
+        """
+        self.layout(self.scratch)
+        record = (4242, 1, "Sat Nov  1 09:00:00 2026", f"python3 serve.py {self.scratch / 'work'}")
+        real_delete_tree, calls = cr.delete_tree, []
+
+        def delete_tree(path, *args, **kwargs):
+            if os.path.basename(path) == "work":
+                calls.append(path)
+                if len(calls) <= tries:
+                    return ["work: [WinError 32] in use"]
+            return real_delete_tree(path, *args, **kwargs)
+
+        with mock.patch.object(cr, "list_processes", return_value=[record]), \
+                mock.patch.object(cr, "stop", return_value=stopped), \
+                mock.patch.object(cr, "delete_tree", delete_tree), mock.patch.object(cr, "STOP_SECONDS", seconds):
+            return self.delete("--apply", *extra)
+
+    @unittest.skipUnless(os.name == "nt", "only Windows holds the folder of a process after its end")
+    def test_delete_waits_for_a_folder_that_windows_still_holds_after_a_stop(self):
+        stop = ("--pid", "4242=Sat Nov 1 09:00:00 2026")
+        # One try of the script makes two deletes of the folder work, so five failed deletes need two new tries.
+        code, lines = self.delete_while_work_is_held(5, 5, *stop)
+        self.assertEqual(code, 0, lines)
+        self.assertFalse(self.scratch.exists())
+        # A run that stopped nothing makes no new try. A folder that another program holds still fails.
+        for tries, extra, stopped in ((3, (), True), (3, stop, False), (1000, stop, True)):
+            with self.subTest(tries=tries, extra=extra, stopped=stopped):
+                code, lines = self.delete_while_work_is_held(tries, 1, *extra, stopped=stopped)
+                self.assertEqual(code, 1, lines)
+                self.assertTrue(any(line.startswith(f"FAILED: {self.scratch}: work: [WinError 32]") for line in lines), lines)
+
+    @unittest.skipUnless(os.name == "nt", "only Windows holds the folder of a process after its end")
+    def test_a_new_try_keeps_a_file_that_another_program_wrote_during_the_wait(self):
+        notes = self.scratch / "notes.txt"
+        with mock.patch.object(cr.time, "sleep", side_effect=lambda seconds: notes.write_text("mine")):
+            code, lines = self.delete_while_work_is_held(2, 5, "--pid", "4242=Sat Nov 1 09:00:00 2026")
+        self.assertEqual(code, 1, lines)
+        self.assertEqual(notes.read_text(), "mine")
+
+    @unittest.skipUnless(os.name == "nt", "only Windows holds the folder of a process after its end")
+    def test_a_folder_that_goes_away_during_the_wait_is_no_failure(self):
+        with mock.patch.object(cr.time, "sleep", side_effect=lambda seconds: shutil.rmtree(self.scratch)):
+            code, lines = self.delete_while_work_is_held(1000, 5, "--pid", "4242=Sat Nov 1 09:00:00 2026")
+        self.assertEqual(code, 0, lines)
+        self.assertFalse(any((self.report_dir / name).exists() for name in self.PROGRESS), lines)
+
     def test_process_with_another_start_time_does_not_stop(self):
         record = (4242, 1, "Wed Oct 15 09:00:00 2026", f"python3 serve.py {self.scratch}")
         with mock.patch.object(cr, "list_processes", return_value=[record]), mock.patch.object(cr, "stop") as stop:
