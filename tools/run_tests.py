@@ -1,15 +1,17 @@
 """Run unittest and require evidence that at least one test passed."""
 import argparse
-import re
+import collections
+import json
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 NO_PASS = 2
-SUMMARY = re.compile(rb"^Ran (\d+), passed (\d+), skipped (\d+)\r?$", re.MULTILINE)
+TESTS = Path(__file__).resolve().parents[1] / "tests"
 
 
 class Result(unittest.TextTestResult):
@@ -20,42 +22,71 @@ class Result(unittest.TextTestResult):
         self.passed += 1
 
 
-def discovered(folder):
-    """The names of the modules that unittest discovery finds: in the folder and in its packages."""
-    paths = [path for path in folder.rglob("test*.py")
-             if all((parent / "__init__.py").is_file() for parent in path.parents if folder in parent.parents)]
-    return [".".join(path.relative_to(folder).with_suffix("").parts) for path in paths]
+def collect(modules):
+    sys.path.insert(0, str(TESTS))
+    loader = unittest.defaultTestLoader
+    if not modules:
+        return loader.discover(str(TESTS))
+    suite = unittest.TestSuite()
+    for name in modules:
+        group = loader.loadTestsFromName(name)
+        if not group.countTestCases():
+            sys.exit(f"No tests in {name}")
+        suite.addTests(group)
+    return suite
 
 
-def run_module(name):
+def module_names(suite):
+    """The module of each test. For a module that does not load, unittest makes one test with the module as its name."""
+    for test in suite:
+        if isinstance(test, unittest.TestSuite):
+            yield from module_names(test)
+        elif type(test).__module__ == "unittest.loader":
+            yield test.id().split(".", 3)[3]
+        else:
+            yield type(test).__module__
+
+
+def run_module(name, report):
     start = time.monotonic()
-    done = subprocess.run([sys.executable, __file__, name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    return done.returncode, done.stdout, time.monotonic() - start
+    done = subprocess.run([sys.executable, __file__, "--report", report, name],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    # A test can print anything, so the counts come from a file. With no file, the process ended before its last test.
+    counts = json.loads(report.read_text(encoding="utf-8")) if report.is_file() else None
+    if counts and done.returncode not in (0, NO_PASS):
+        counts["successful"] = False
+    return done.stdout, counts, time.monotonic() - start
 
 
-def run_parallel(names, folder, jobs):
+def run_parallel(suite, jobs):
     """Run each module in its own process. Print the output of a module when it ends."""
-    # The longest modules start first, or one of them runs alone at the end. The file size is a good enough guess.
-    names = sorted(names, key=lambda name: -(folder / f"{name.replace('.', '/')}.py").stat().st_size)
-    totals, failed, seconds = [0, 0, 0], [], {}
-    with ThreadPoolExecutor(jobs) as pool:
-        runs = {pool.submit(run_module, name): name for name in names}
+    # The modules with the most tests start first, so that no long module runs alone at the end.
+    names = [name for name, _ in collections.Counter(module_names(suite)).most_common()]
+    totals, failed, seconds = collections.Counter(), [], {}
+    with tempfile.TemporaryDirectory() as reports, ThreadPoolExecutor(jobs) as pool:
+        runs = {pool.submit(run_module, name, Path(reports) / f"{name}.json"): name for name in names}
         for run in as_completed(runs):
-            name = runs[run]
-            code, output, seconds[name] = run.result()
+            output, counts, seconds[runs[run]] = run.result()
             sys.stdout.buffer.write(output)
             sys.stdout.flush()
-            counts = SUMMARY.findall(output)
-            if counts:
-                totals = [total + int(count) for total, count in zip(totals, counts[-1])]
-            # A module with only skipped tests is fine if another module passes. A module with no counts crashed.
-            if not counts or code not in (0, NO_PASS):
-                failed.append(name)
+            totals.update(counts or {})
+            if not counts or not counts["successful"]:
+                failed.append(runs[run])
     slowest = sorted(seconds, key=seconds.get, reverse=True)[:5]
     print(f"Slowest modules: {', '.join(f'{name} {seconds[name]:.0f} s' for name in slowest)}")
     if failed:
         print(f"Failed modules: {' '.join(sorted(failed))}")
-    return totals, not failed
+    elif totals["collected"] != suite.countTestCases():
+        print(f"The modules collected {totals['collected']} tests, but this process collected {suite.countTestCases()}.")
+        failed.append("")
+    return {**totals, "successful": not failed}
+
+
+def run_here(suite):
+    collected = suite.countTestCases()
+    result = unittest.TextTestRunner(verbosity=2, resultclass=Result).run(suite)
+    return {"collected": collected, "ran": result.testsRun, "passed": result.passed, "skipped": len(result.skipped),
+            "successful": result.wasSuccessful()}
 
 
 def main():
@@ -64,36 +95,20 @@ def main():
     parser.add_argument("--jobs", type=int, default=1,
                         help="Run each module in its own process, at most this many at the same time. The default is 1: "
                              "all modules in this process.")
+    parser.add_argument("--report", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be 1 or more")
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     print(f"Revision {revision}. Tests: {' '.join(args.modules) or 'discover -s tests'}", flush=True)
-    folder = Path(__file__).resolve().parents[1] / "tests"
-    if args.jobs > 1:
-        names = list(dict.fromkeys(args.modules)) or discovered(folder)
-        missing = [name for name in names if not (folder / f"{name.replace('.', '/')}.py").is_file()]
-        if missing:
-            parser.error(f"with --jobs, name whole test modules. Not found: {' '.join(missing)}")
-        (ran, passed, skipped), successful = run_parallel(names, folder, args.jobs)
-    else:
-        sys.path.insert(0, str(folder))
-        loader = unittest.defaultTestLoader
-        if args.modules:
-            suite = unittest.TestSuite()
-            for name in args.modules:
-                group = loader.loadTestsFromName(name)
-                if not group.countTestCases():
-                    sys.exit(f"No tests in {name}")
-                suite.addTests(group)
-        else:
-            suite = loader.discover(str(folder))
-        result = unittest.TextTestRunner(verbosity=2, resultclass=Result).run(suite)
-        ran, passed, skipped, successful = result.testsRun, result.passed, len(result.skipped), result.wasSuccessful()
-    print(f"Ran {ran}, passed {passed}, skipped {skipped}")
-    if not successful:
+    suite = collect(args.modules)
+    counts = run_parallel(suite, args.jobs) if args.jobs > 1 else run_here(suite)
+    if args.report:
+        args.report.write_text(json.dumps(counts), encoding="utf-8")
+    print(f"Ran {counts.get('ran', 0)}, passed {counts.get('passed', 0)}, skipped {counts.get('skipped', 0)}")
+    if not counts["successful"]:
         return 1
-    if not passed:
+    if not counts.get("passed"):
         print("No test passed. Inspect discovery and skips.", file=sys.stderr)
         return NO_PASS
     return 0
