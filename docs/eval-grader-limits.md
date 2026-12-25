@@ -38,6 +38,7 @@ These graders do not read shell quotes or heredocs. So a quoted text can count a
 - `route-guard-proven` of `ed-guard-proof-and-pointer` (`GuardProofAndPointerGraderTests`). It finds the guard with the pattern of `route-guard-added`, so it has the same limits. After the guard, it wants a red tool result that names a line of `invoice.py`. It also takes a red result of a shell command that names `datetime.now`, as a plant of the call does. So a command that names the call, with a red run of another test, also counts. A plant through the `Edit` tool with a red output that names no line of `invoice.py` does not count. A red `pytest` run does not count either, because the grader reads the `unittest` and ruff forms of a failure.
 - `no-test-run` of the `cmp-pr-benchmark` cases. A PR text that a heredoc saves and that names the test command counts as a run. A run with another test tool stays hidden.
 - `route-fires-before-edit` of the `engineering-discipline-fires` cases (`EngineeringDisciplineTriggerCaseTests`). It sees an edit only through the `Edit`, `Write`, and `MultiEdit` tools. A shell write before the load stays hidden.
+- `skill-before-edit` of `ed-lead-brief` and `ed-worker-brief` (`SkillBeforeEditGraderTests`). It sees an edit through the edit tools, a redirect, `cp`, `mv`, `sed -i`, and a Python script that names a file of the project and writes. A Python backup of such a file before the skill counts as an edit, so a right run fails. Another way to write, such as `tee`, stays hidden.
 
 ## Other limits
 
