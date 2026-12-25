@@ -1669,7 +1669,8 @@ class DeleteTempTests(GitCase):
     @unittest.skipUnless(os.name == "nt", "only Windows holds the folder of a process after its end")
     def test_delete_waits_for_a_folder_that_windows_still_holds_after_a_stop(self):
         stop = ("--pid", "4242=Sat Nov 1 09:00:00 2026")
-        code, lines = self.delete_while_work_is_held(3, 5, *stop)
+        # One try of the script makes two deletes of the folder work, so five failed deletes need two new tries.
+        code, lines = self.delete_while_work_is_held(5, 5, *stop)
         self.assertEqual(code, 0, lines)
         self.assertFalse(self.scratch.exists())
         # A run that stopped nothing makes no new try. A folder that another program holds still fails.
@@ -1686,6 +1687,13 @@ class DeleteTempTests(GitCase):
             code, lines = self.delete_while_work_is_held(2, 5, "--pid", "4242=Sat Nov 1 09:00:00 2026")
         self.assertEqual(code, 1, lines)
         self.assertEqual(notes.read_text(), "mine")
+
+    @unittest.skipUnless(os.name == "nt", "only Windows holds the folder of a process after its end")
+    def test_a_folder_that_goes_away_during_the_wait_is_no_failure(self):
+        with mock.patch.object(cr.time, "sleep", side_effect=lambda seconds: shutil.rmtree(self.scratch)):
+            code, lines = self.delete_while_work_is_held(1000, 5, "--pid", "4242=Sat Nov 1 09:00:00 2026")
+        self.assertEqual(code, 0, lines)
+        self.assertFalse(any((self.report_dir / name).exists() for name in self.PROGRESS), lines)
 
     def test_process_with_another_start_time_does_not_stop(self):
         record = (4242, 1, "Wed Oct 15 09:00:00 2026", f"python3 serve.py {self.scratch}")

@@ -44,7 +44,9 @@ S must be an absolute path and hold the marker file of snapshot. An empty S
 with no marker also passes, because it holds nothing to lose. The delete
 removes the marker last, so a later run can finish a failed delete. First it
 stops each --pid process whose start time and command line match. Then it
-waits up to 5 seconds for the end of each process. Without --apply, it
+waits up to 5 seconds for the end of each process. If Windows still holds
+the folder after that, it tries the delete again for up to 5 seconds, with
+the guards of the path and the content before each try. Without --apply, it
 prints WOULD STOP and WOULD DELETE lines and changes nothing. Each guard
 refuses the whole run before any change: a REFUSED line names the reason.
 With --apply, it runs the cleanup check at the end. Exit codes: 0 = done or
