@@ -6,7 +6,7 @@ when_to_use: If you write or review .NET backend code, load it.
 
 # .NET Backend Conventions
 
-Reference set for .NET Clean Architecture backends. Each file covers one topic. The test standard is in the `create-tests` skill, and `testing.md` points at it. Load the file that matches your current task.
+Reference set for .NET Clean Architecture backends. Each file covers one topic. The test standard is in the `create-tests` skill, and `testing.md` points at it. Load the file that matches your current task. If the task changes code, load `dev-essentials:engineering-discipline` too, before the first edit.
 
 | Topic | File | Load when |
 |---|---|---|

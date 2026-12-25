@@ -8,6 +8,8 @@ when_to_use: "Use it for 'orchestrate this' or 'dispatch a subagent', and for ea
 
 Choose what goes to a subagent, its model, and its brief. Then check the result. A dispatch that a workflow skill names stays as that skill says.
 
+If the task changes code, load `dev-essentials:engineering-discipline` before the first edit, also for an edit in the main loop. Name it in the brief of each subagent that changes code.
+
 ## Model selection
 
 | Model | Use it for |

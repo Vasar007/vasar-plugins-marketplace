@@ -9,13 +9,25 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
-### Changed in dev-essentials
+## dev-essentials 8.6.4 and dotnet-backend-dev 1.8.9 in release [9.6.6] - 2026-12-25
 
-- `write-markdown` is about 60 percent shorter. It keeps the limits, the lint loop, the list style, the rule for front matter and the sample configuration. The list of suppression comments and the notes on the command line are gone. ([#547](https://github.com/Vasar007/vasar-plugins-marketplace/issues/547))
+### Fixed in dev-essentials
+
+- `subagent-orchestration` names `engineering-discipline` for each task that changes code, also in the brief of a worker. Before, a Codex lead with such a task edited code without that skill. ([#552](https://github.com/Vasar007/vasar-plugins-marketplace/issues/552))
+
+### Fixed in dotnet-backend-dev
+
+- `dotnet-conventions` names `engineering-discipline` for each task that changes code. ([#552](https://github.com/Vasar007/vasar-plugins-marketplace/issues/552))
 
 ### Added in the tests
 
-- Two eval cases of `write-markdown` cover front matter with a bracket and a colon, and warnings that a run must not hide.
+- The eval cases `ed-lead-brief` and `ed-worker-brief` give a run the brief of a coordinator. `engineering-discipline` must start before the first edit. The grader also sees an edit through a script in Bash. ([#552](https://github.com/Vasar007/vasar-plugins-marketplace/issues/552))
+
+## dev-essentials 8.6.3 in release [9.6.5] - 2026-12-25
+
+### Fixed in dev-essentials
+
+- If Windows still holds the scratch folder after the stop of a process, the cleanup of `bug-hunt` tries again for five seconds. Before, it tried one time, and sometimes the folder stayed. ([#555](https://github.com/Vasar007/vasar-plugins-marketplace/issues/555))
 
 ### Fixed in the tests
 
@@ -4011,7 +4023,9 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.4...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.6...HEAD
+[9.6.6]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.5...v9.6.6
+[9.6.5]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.4...v9.6.5
 [9.6.4]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.3...v9.6.4
 [9.6.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.2...v9.6.3
 [9.6.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.1...v9.6.2
