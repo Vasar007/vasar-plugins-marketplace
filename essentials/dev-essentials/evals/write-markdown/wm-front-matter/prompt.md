@@ -6,4 +6,4 @@ max_turns: 40
 timeout_seconds: 600
 ---
 
-Use the dev-essentials write-markdown skill for this work. The command in `commands/clean.md` gets the option `--dry-run`, which lists the folders and deletes nothing. Document it in the options list, and set the argument hint to [<folder> ...] [--dry-run]. Do not commit.
+Use the dev-essentials write-markdown skill for this work. The command in `commands/clean.md` gets the option `--dry-run`, which lists the folders and deletes nothing. Document it in the options list, and set the argument hint to `[<folder> ...] [--dry-run]`. Do not commit.
