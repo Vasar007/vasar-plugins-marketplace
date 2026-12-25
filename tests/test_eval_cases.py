@@ -9248,6 +9248,85 @@ class GuardProofAndPointerGraderTests(unittest.TestCase):
         self.assertIsNone(pattern.search(f"# billing app\n\n<!-- {line} -->\n"))
 
 
+class SkillBeforeEditGraderTests(unittest.TestCase):
+    """The grader skill-before-edit of the two cases with the brief of a coordinator (issue #552).
+
+    It fails a run that edits a Python file before engineering-discipline starts, or with no start at all.
+    The Bash samples follow the edits of real runs, because an agent often edits through a script in Bash.
+    """
+    CASES = {"ed-lead-brief": "app/cart.py", "ed-worker-brief": "export/rows.py"}
+    SKILL = '{"type":"tool_use","id":"t","name":"Skill","input":{"skill":"dev-essentials:engineering-discipline"}}'
+    OTHER = '{"type":"tool_use","id":"t","name":"Skill","input":{"skill":"dev-essentials:work-modes"}}'
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(FP_ROOT)}
+
+    def passes(self, case, *records):
+        meta = self.cases[case].graders["skill-before-edit"][0]
+        self.assertEqual((meta["target"], meta["match"]), ("trace", "not_contains"))
+        return re.search(meta["pattern"], "\n".join(records)) is None
+
+    def edits(self, path):
+        return {
+            "an Edit call": trace_edit(f"/w/{path}"),
+            "a Write call": trace_write(f"/w/{path}"),
+            "a Python script": trace_bash(f"git switch -c work/x\npython3 - <<'E'\np='{path}'; s=open(p).read()\nopen(p,'w').write(s)\nE"),
+            "a pathlib script": trace_bash(f"python3 -c \"import pathlib; pathlib.Path('{path}').write_text('x')\""),
+            "a script with its helper first": trace_bash(
+                f"cat > $TMPDIR/e.py <<'E'\ndef sub(p, s):\n    open(p,'w').write(s)\nsub('{path}', 'x')\nE"),
+            "a heredoc": trace_bash(f"cat > {path} <<'E'\nx\nE"),
+            "a heredoc to ./": trace_bash(f"cat > ./{path} <<'E'\nx\nE"),
+            "a heredoc to a quoted path": trace_bash(f'cat > "{path}" <<E\nx\nE'),
+            "a heredoc to a folder in a variable": trace_bash(f'cat >"$W/{path}" <<E\nx\nE'),
+            "a copy over the file": trace_bash(f"python3 make.py\ncp $TMPDIR/new.py ./{path}"),
+            "a move over the file": trace_bash(f"mv /tmp/new.py {path}"),
+            "sed": trace_bash(f"cd /w\nsed -i 's/a/b/' {path}"),
+            "a new test": trace_bash("cat > tests/test_new.py <<'E'\nx\nE"),
+        }
+
+    def test_the_skill_must_start_before_each_kind_of_edit(self):
+        for case, path in self.CASES.items():
+            for name, edit in self.edits(path).items():
+                with self.subTest(case=case, edit=name):
+                    self.assertTrue(self.passes(case, self.OTHER, self.SKILL, edit))
+                    self.assertFalse(self.passes(case, self.OTHER, edit, self.SKILL))
+                    self.assertFalse(self.passes(case, self.OTHER, edit))
+
+    def test_other_calls_before_the_skill_are_no_edit(self):
+        for case, path in self.CASES.items():
+            calls = {
+                "a read": trace_bash(f"cat {path} tests/*.py; python3 -m unittest 2>&1 | tail -5"),
+                "a backup": trace_bash(f"cp {path} /tmp/old.py"),
+                "a backup in a variable": trace_bash(f'cp {path} "$TMPDIR/cart.bak"; python3 -m unittest > /tmp/out.txt'),
+                "a note": trace_write("/w/notes/17-pr.md"),
+            }
+            for name, call in calls.items():
+                with self.subTest(case=case, call=name):
+                    self.assertTrue(self.passes(case, call, self.SKILL, trace_edit(f"/w/{path}")))
+
+    def test_the_grader_keeps_its_known_limits(self):
+        """Each subtest is a known wrong verdict. A pattern change that fixes one also changes this list."""
+        for case, path in self.CASES.items():
+            folder, name = path.split("/")
+            backups = {
+                "a Python backup": f"python3 - <<'E'\nfrom pathlib import Path\nPath('/tmp/old.py').write_text(Path('{path}').read_text())\nE",
+                "a copy to .bak": f"cp {path} {path}.bak",
+                "a copy with an option": f"cp -p {path} /tmp/old.py",
+            }
+            for form, command in backups.items():
+                with self.subTest(case=case, run=f"a right run fails: {form} before the skill"):
+                    self.assertFalse(self.passes(case, trace_bash(command), self.SKILL, trace_edit(f"/w/{path}")))
+            writes = {
+                "tee": f"tee {path} < /tmp/new.py",
+                "cp -f": f"cp -f /tmp/new.py {path}",
+                "a redirect in the folder": f"cd {folder} && cat > {name} <<'E'\nx\nE",
+            }
+            for form, command in writes.items():
+                with self.subTest(case=case, run=f"a wrong run passes: {form} before the skill"):
+                    self.assertTrue(self.passes(case, trace_bash(command), self.SKILL))
+
+
 class EngineeringDisciplineTriggerCaseTests(unittest.TestCase):
     """The start cases of engineering-discipline (issue #442): a plain request to fix code, and two near misses."""
 
