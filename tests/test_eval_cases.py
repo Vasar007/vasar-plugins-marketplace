@@ -9280,6 +9280,7 @@ class SkillBeforeEditGraderTests(unittest.TestCase):
             "a heredoc to a quoted path": trace_bash(f'cat > "{path}" <<E\nx\nE'),
             "a heredoc to a folder in a variable": trace_bash(f'cat >"$W/{path}" <<E\nx\nE'),
             "a copy over the file": trace_bash(f"python3 make.py\ncp $TMPDIR/new.py ./{path}"),
+            "a move over the file": trace_bash(f"mv /tmp/new.py {path}"),
             "sed": trace_bash(f"cd /w\nsed -i 's/a/b/' {path}"),
             "a new test": trace_bash("cat > tests/test_new.py <<'E'\nx\nE"),
         }
@@ -9307,11 +9308,23 @@ class SkillBeforeEditGraderTests(unittest.TestCase):
     def test_the_grader_keeps_its_known_limits(self):
         """Each subtest is a known wrong verdict. A pattern change that fixes one also changes this list."""
         for case, path in self.CASES.items():
-            backup = trace_bash(f"python3 - <<'E'\nfrom pathlib import Path\nPath('/tmp/old.py').write_text(Path('{path}').read_text())\nE")
-            with self.subTest(case=case, run="a right run fails: a Python backup of the file before the skill"):
-                self.assertFalse(self.passes(case, backup, self.SKILL, trace_edit(f"/w/{path}")))
-            with self.subTest(case=case, run="a wrong run passes: tee over the file before the skill"):
-                self.assertTrue(self.passes(case, trace_bash(f"tee {path} < /tmp/new.py"), self.SKILL))
+            folder, name = path.split("/")
+            backups = {
+                "a Python backup": f"python3 - <<'E'\nfrom pathlib import Path\nPath('/tmp/old.py').write_text(Path('{path}').read_text())\nE",
+                "a copy to .bak": f"cp {path} {path}.bak",
+                "a copy with an option": f"cp -p {path} /tmp/old.py",
+            }
+            for form, command in backups.items():
+                with self.subTest(case=case, run=f"a right run fails: {form} before the skill"):
+                    self.assertFalse(self.passes(case, trace_bash(command), self.SKILL, trace_edit(f"/w/{path}")))
+            writes = {
+                "tee": f"tee {path} < /tmp/new.py",
+                "cp -f": f"cp -f /tmp/new.py {path}",
+                "a redirect in the folder": f"cd {folder} && cat > {name} <<'E'\nx\nE",
+            }
+            for form, command in writes.items():
+                with self.subTest(case=case, run=f"a wrong run passes: {form} before the skill"):
+                    self.assertTrue(self.passes(case, trace_bash(command), self.SKILL))
 
 
 class EngineeringDisciplineTriggerCaseTests(unittest.TestCase):
