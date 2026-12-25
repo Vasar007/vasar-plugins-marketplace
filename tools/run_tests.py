@@ -36,15 +36,18 @@ def collect(modules):
     return suite
 
 
-def module_names(suite):
-    """The module of each test. For a module that does not load, unittest makes one test with the module as its name."""
+def tests_of(suite):
     for test in suite:
         if isinstance(test, unittest.TestSuite):
-            yield from module_names(test)
-        elif type(test).__module__ == "unittest.loader":
-            yield test.id().split(".", 3)[3]
+            yield from tests_of(test)
         else:
-            yield type(test).__module__
+            yield test
+
+
+def module_of(test):
+    """The module of a test. For a module that does not load, unittest makes one test with the module as its name."""
+    module = type(test).__module__
+    return test.id().split(".", 3)[3] if module == "unittest.loader" else module
 
 
 def run_module(name, report):
@@ -54,7 +57,7 @@ def run_module(name, report):
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     # A test can print anything, so the counts come from a file. With no file, the process ended before its last test.
     counts = json.loads(report.read_text(encoding="utf-8")) if report.is_file() else None
-    if counts and done.returncode not in (0, NO_PASS):
+    if counts and done.returncode != (0 if counts["passed"] else NO_PASS):
         counts["successful"] = False
     return done.stdout, counts, time.monotonic() - start
 
@@ -62,31 +65,37 @@ def run_module(name, report):
 def run_parallel(suite, jobs):
     """Run each module in its own process. Print the output of a module when it ends."""
     # The modules with the most tests start first, so that no long module runs alone at the end.
-    names = [name for name, _ in collections.Counter(module_names(suite)).most_common()]
-    totals, failed, seconds = collections.Counter(), [], {}
+    names = [name for name, _ in collections.Counter(map(module_of, tests_of(suite))).most_common()]
+    totals, failed, seconds, ids = collections.Counter(), [], {}, []
     with tempfile.TemporaryDirectory() as reports, ThreadPoolExecutor(jobs) as pool:
         runs = {pool.submit(run_module, name, Path(reports) / f"{name}.json"): name for name in names}
         for run in as_completed(runs):
             output, counts, seconds[runs[run]] = run.result()
             sys.stdout.buffer.write(output)
             sys.stdout.flush()
-            totals.update(counts or {})
+            if counts:
+                ids += counts.pop("ids")
+                totals.update(counts)
             if not counts or not counts["successful"]:
                 failed.append(runs[run])
     slowest = sorted(seconds, key=seconds.get, reverse=True)[:5]
     print(f"Slowest modules: {', '.join(f'{name} {seconds[name]:.0f} s' for name in slowest)}")
     if failed:
         print(f"Failed modules: {' '.join(sorted(failed))}")
-    elif totals["collected"] != suite.countTestCases():
-        print(f"The modules collected {totals['collected']} tests, but this process collected {suite.countTestCases()}.")
-        failed.append("")
+    # A module can give other tests in its own process than in the discovery.
+    different = collections.Counter(ids)
+    different.subtract(test.id() for test in tests_of(suite))
+    different = sorted(name for name, count in different.items() if count)
+    if different and not failed:
+        print(f"The processes and the discovery have different tests: {' '.join(different)}")
+        failed = different
     return {**totals, "successful": not failed}
 
 
 def run_here(suite):
-    collected = suite.countTestCases()
+    ids = [test.id() for test in tests_of(suite)]
     result = unittest.TextTestRunner(verbosity=2, resultclass=Result).run(suite)
-    return {"collected": collected, "ran": result.testsRun, "passed": result.passed, "skipped": len(result.skipped),
+    return {"ids": ids, "ran": result.testsRun, "passed": result.passed, "skipped": len(result.skipped),
             "successful": result.wasSuccessful()}
 
 

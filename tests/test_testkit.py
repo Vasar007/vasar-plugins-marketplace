@@ -198,6 +198,15 @@ class LoadModuleTests(ScratchCase):
 
 
 class GitMaintenanceTests(ScratchCase):
+    def test_the_configuration_of_the_caller_stays(self):
+        caller = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "init.defaultBranch", "GIT_CONFIG_VALUE_0": "probe"}
+        with mock.patch.dict(os.environ, caller):
+            case = ScratchCase()
+            case.setUp()
+            self.addCleanup(case.doCleanups)
+            for key, value in (("init.defaultBranch", "probe"), ("maintenance.auto", "false")):
+                self.assertEqual(run(["git", "config", key], check=True).stdout.strip(), value)
+
     def test_a_commit_starts_no_maintenance_in_the_background(self):
         repo = git_init(self.tmp / "repo")
         env = clean_env(GIT_TRACE="1")

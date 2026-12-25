@@ -43,8 +43,10 @@ class ScratchCase(unittest.TestCase):
         self.addCleanup(remove_tree, self.tmp)
         # After a commit, git starts its maintenance in the background. The lock file of it changes a folder that a test
         # compares. The variables reach each repository of the test, also a clone.
-        git = mock.patch.dict(os.environ, GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="maintenance.auto",
-                              GIT_CONFIG_VALUE_0="false")
+        count = int(os.environ.get("GIT_CONFIG_COUNT") or 0)
+        git = mock.patch.dict(os.environ, {
+            "GIT_CONFIG_COUNT": str(count + 1), f"GIT_CONFIG_KEY_{count}": "maintenance.auto",
+            f"GIT_CONFIG_VALUE_{count}": "false"})
         git.start()
         self.addCleanup(git.stop)
 

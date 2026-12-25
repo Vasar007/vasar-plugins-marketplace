@@ -78,20 +78,23 @@ class RunnerTests(ScratchCase):
         self.write("good", "self.assertTrue(True)")
         self.write("bad", "self.fail('defect')")
         self.write("crash", "print('Ran 1, passed 1, skipped 0', flush=True); __import__('os')._exit(0)")
-        self.write("exit", "__import__('atexit').register(__import__('os')._exit, 3)")
+        # Exit code 2 stands for "no test passed", so it is wrong after a pass.
+        self.write("exit", "__import__('atexit').register(__import__('os')._exit, 2)")
         (self.tests / "test_broken.py").write_text("import no_such_module\n", encoding="utf-8")
         done = self.invoke("--jobs", "2")
         self.assertEqual(done.returncode, 1)
         self.assertIn("Failed modules: test_bad test_broken test_crash test_exit\n", done.stdout)
         self.assertIn("defect", done.stdout)
 
-    def test_jobs_fail_if_a_process_collects_fewer_tests(self):
+    def test_jobs_fail_if_a_process_has_other_tests(self):
+        # The number of tests is the same: test_two in the discovery and test_three in the process of the module.
         self.write("good", "self.assertTrue(True)")
         with (self.tests / "test_good.py").open("a", encoding="utf-8") as module:
-            module.write("    if '--jobs' in __import__('sys').argv:\n        def test_two(self): pass\n")
+            module.write("    if '--jobs' in __import__('sys').argv:\n        def test_two(self): pass\n"
+                         "    else:\n        def test_three(self): pass\n")
         done = self.invoke("--jobs", "2")
         self.assertEqual(done.returncode, 1)
-        self.assertIn("The modules collected 1 tests, but this process collected 2.", done.stdout)
+        self.assertIn("different tests: test_good.Test.test_three test_good.Test.test_two\n", done.stdout)
 
     def test_jobs_need_a_pass_and_a_known_module(self):
         self.write("skip", "self.skipTest('unsupported')")
