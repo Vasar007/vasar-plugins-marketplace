@@ -30,14 +30,14 @@ If `markdownlint` is not installed, say so in the reply, and apply the [rules](h
 
 ## Front matter
 
-A value needs double quotes in two cases: it starts with one of ``[ { * & ! | > % @ ` ``, or it holds a colon and a space. Without the quotes, the parser drops the whole front matter and shows no error, and a command or a skill loads with no description. Look at the old values of the file too.
+A text value needs double quotes in two cases: it starts with one of ``[ { * & ! | > % @ ` ``, or it holds a colon and a space. Without the quotes, the YAML can break. Then the parser drops the whole front matter and shows no error, and a command or a skill loads with no description. Look at the old text values of the file too. Leave a real YAML list, such as `allowed-tools: [Read, Grep]`, and a block text (`>` or `|`) as they are.
 
 ```yaml
 description: "Safe by default: skips inactive items."
 argument-hint: "[<folder> ...] [exclude=<text>]"
 ```
 
-After a change of the front matter of a plugin file, run `claude plugin validate`. It can pass a value that is not valid YAML. If you are not sure about a value, parse it.
+After a change of the front matter of a skill, an agent or a command, in a plugin or not, run `claude plugin validate <folder>`. It can pass a value that is not valid YAML. If you are not sure about a value, parse it.
 
 ## A new configuration
 
