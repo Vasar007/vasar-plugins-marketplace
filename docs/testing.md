@@ -20,7 +20,7 @@ The runner prints the revision and the test counts. If no test passes, the runne
 python3 tools/run_tests.py test_worktree
 ```
 
-To run several modules at the same time, add `--jobs` with a number. Each module then runs in its own process. The runner prints the output of a module after the module ends. CI uses `--jobs 4`.
+To run several modules at the same time, add `--jobs` with a number. Each module then runs in its own process. The runner prints the output of a module after the module ends. The jobs of CI use this option too.
 
 ```bash
 python3 tools/run_tests.py --jobs 4

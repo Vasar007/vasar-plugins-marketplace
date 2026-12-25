@@ -88,7 +88,7 @@ jobs:
       - name: Run the tests and the linters
         env:
           SIMPLE_ENGLISH_DIR: ${{ github.workspace }}/.simple-english
-        run: python3 tools/run_tests.py --jobs 4
+        run: python3 tools/run_tests.py --jobs 2
 
   # The tests of the plugin scripts and the maintainer tools on Windows: Git Bash, PowerShell, and Windows paths (issue #182).
   test-windows:

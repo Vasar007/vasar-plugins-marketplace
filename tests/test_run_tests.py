@@ -56,6 +56,24 @@ class RunnerTests(ScratchCase):
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertEqual(done.stdout.splitlines()[-1], "Ran 4, passed 3, skipped 1")
 
+    def test_jobs_run_the_named_modules_at_the_same_time(self):
+        # Each module waits for a file of the other one, so the run passes only if both run together.
+        for name, other in (("one", "two"), ("two", "one"), ("extra", "extra")):
+            (self.tests / f"test_{name}.py").write_text(
+                "import pathlib, time, unittest\n"
+                "class Test(unittest.TestCase):\n"
+                "    def test_one(self):\n"
+                f"        pathlib.Path('{name}.started').touch()\n"
+                "        end = time.monotonic() + 20\n"
+                f"        while not pathlib.Path('{other}.started').exists():\n"
+                "            self.assertLess(time.monotonic(), end)\n"
+                "            time.sleep(0.05)\n", encoding="utf-8")
+        # CI calls the runner in this way: from tests/, with a relative path and a list of modules.
+        done = run([sys.executable, "../tools/run_tests.py", "--jobs", "2", "test_one", "test_two"], cwd=self.tests)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout.splitlines()[-1], "Ran 2, passed 2, skipped 0")
+        self.assertIn("Started test_two\n", done.stdout)
+
     def test_jobs_report_each_bad_module(self):
         self.write("good", "self.assertTrue(True)")
         self.write("bad", "self.fail('defect')")
@@ -77,7 +95,9 @@ class RunnerTests(ScratchCase):
 
     def test_jobs_need_a_pass_and_a_known_module(self):
         self.write("skip", "self.skipTest('unsupported')")
-        self.assertEqual(self.invoke("--jobs", "2").returncode, 2)
+        skipped = self.invoke("--jobs", "2")
+        self.assertEqual(skipped.returncode, 2)
+        self.assertIn("No test passed", skipped.stderr)
         unknown = self.invoke("--jobs", "2", "test_skip", "test_typo")
         self.assertEqual(unknown.returncode, 1)
         self.assertIn("Failed modules: test_typo", unknown.stdout)

@@ -197,5 +197,14 @@ class LoadModuleTests(ScratchCase):
         self.assertEqual((module.__name__, module.VALUE), ("sample_module", 42))
 
 
+class GitMaintenanceTests(ScratchCase):
+    def test_a_commit_starts_no_maintenance_in_the_background(self):
+        repo = git_init(self.tmp / "repo")
+        env = clean_env(GIT_TRACE="1")
+        done = run(["git", "commit", "--allow-empty", "-qm", "base"], cwd=repo, env=env, check=True)
+        self.assertIn("git commit", done.stderr)
+        self.assertNotIn("maintenance run", done.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

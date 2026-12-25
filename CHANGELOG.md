@@ -13,6 +13,10 @@ The other numbers in a heading are plugin versions.
 
 - `tools/run_tests.py` has the option `--jobs`. It runs several test modules at the same time, each in its own process. CI uses it in both jobs, so a pull request waits less. ([#548](https://github.com/Vasar007/vasar-plugins-marketplace/issues/548))
 
+### Fixed in the tests
+
+- A test that compares the files of a git repository no longer fails by chance. Git started its maintenance in the background after a commit, and the lock file changed the folder. `ScratchCase` of `tests/testkit.py` turns this maintenance off. ([#548](https://github.com/Vasar007/vasar-plugins-marketplace/issues/548))
+
 ## dev-essentials 8.6.2 in release [9.6.4] - 2026-12-24
 
 ### Fixed in dev-essentials

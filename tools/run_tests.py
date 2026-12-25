@@ -48,6 +48,7 @@ def module_names(suite):
 
 
 def run_module(name, report):
+    print(f"Started {name}", flush=True)
     start = time.monotonic()
     done = subprocess.run([sys.executable, __file__, "--report", report, name],
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
