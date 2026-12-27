@@ -171,7 +171,8 @@ class VerdictTests(FailureCheckCase):
         result = run(args, env=self.env, timeout=120)
         self.assertResult(result, 0, "VERDICT: REGRESSION")
         paths = [Path(p) for p in re.findall(r"^MADE (.+)$", result.stdout, re.M)]
-        self.assertEqual([p.parent.parent for p in paths], [folder, folder])
+        # Windows can give TEMP an 8.3 name while Git reports the full path.
+        self.assertEqual([p.parent.parent.resolve() for p in paths], [folder.resolve()] * 2)
         self.assertEqual(list(folder.iterdir()), [linked])
         self.assertFalse((linked / ".worktrees").exists())
         self.assertEqual(self.git("worktree", "list", "--porcelain"), before)
