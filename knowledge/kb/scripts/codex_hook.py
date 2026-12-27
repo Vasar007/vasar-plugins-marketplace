@@ -24,7 +24,7 @@ def root_path():
             return None
         value = pointer.read_text(encoding="utf-8-sig").strip()
     root = Path(value)
-    if not root.is_absolute() or not (root / "_claude/RULES.md").is_file():
+    if not root.is_absolute() or not (root / "_agents/RULES.md").is_file():
         raise Blocked("Check the absolute KB_DIR or ~/.codex/kb-root path.")
     return root.resolve()
 
@@ -104,7 +104,7 @@ def launch(root, cmd, payload, cwd, budget):
 
 
 def start_warnings(root, cwd, transcript):
-    script = root / "_claude/hooks/session-start.sh"
+    script = root / "_agents/hooks/session-start.sh"
     try:
         if not script.is_file():
             return ""
@@ -122,7 +122,7 @@ def start_warnings(root, cwd, transcript):
 
 
 def run_guard(root, name, payload, cwd, deadline=None):
-    hooks = root / "_claude/hooks"
+    hooks = root / "_agents/hooks"
     if name == "git":
         shell = "powershell" if os.name == "nt" else "bash"
         cmd = [sys.executable, "-I", "-B", str(hooks / "guard_checks.py"), "git", root.as_posix(), "--shell", shell]
@@ -202,7 +202,7 @@ def handle(data):
     if not cwd.is_absolute():
         raise Blocked("Missing absolute working directory.")
     if event in ("SessionStart", "SubagentStart"):
-        message = f"KB root: {root.as_posix()}. Read _claude/RULES.md and follow the search and write rules."
+        message = f"KB root: {root.as_posix()}. Read _agents/RULES.md and follow the search and write rules."
         if event == "SessionStart":
             warnings = start_warnings(root, cwd, transcript)
             if warnings:

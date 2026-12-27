@@ -9,6 +9,16 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.6.6 and kb 1.0.0 in release [9.7.0] - 2026-12-27
+
+### Changed in kb
+
+- The personal plugin now requires the shared `_agents` folder. Update the clone and the plugin together. Both hook launchers, the setup check and the skills use the new layout only. ([#557](https://github.com/Vasar007/vasar-plugins-marketplace/issues/557))
+
+### Changed in dev-essentials
+
+- The notes folder rule, the implementation command and the audit of personal conventions find the rules in the same folder as the hooks.
+
 ## dev-essentials 8.6.5 in release [9.6.7] - 2026-12-25
 
 ### Changed in dev-essentials
@@ -4033,7 +4043,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.7...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.7.0...HEAD
+[9.7.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.7...v9.7.0
 [9.6.7]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.6...v9.6.7
 [9.6.6]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.5...v9.6.6
 [9.6.5]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.4...v9.6.5

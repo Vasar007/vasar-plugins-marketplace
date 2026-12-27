@@ -17,13 +17,13 @@ count=0
 settings_kb_dir="$(grep -o '"KB_DIR" *: *"[^"]*"' "$settings" 2>/dev/null | sed 's/^[^:]*: *"//; s/"$//; s#\\\\#/#g')"
 kb=""
 for d in "$settings_kb_dir" "$KB_DIR" "$HOME/projects/KB" "$HOME/Documents/GitHub/KB" "${CLAUDE_PROJECT_DIR:-$PWD}" "${CLAUDE_PROJECT_DIR:-$PWD}/KB"; do
-  if [ -n "$d" ] && [ -f "$d/_claude/RULES.md" ]; then kb="$d"; break; fi
+  if [ -n "$d" ] && [ -f "$d/_agents/RULES.md" ]; then kb="$d"; break; fi
 done
 # A path rule names only the clone that a full KB_DIR names. The project folder, the default places, and a relative KB_DIR never give a path rule.
 kb_named=""
 for d in "$settings_kb_dir" "$KB_DIR"; do
   case "$d" in
-    /*|[A-Za-z]:[\\/]*) if [ -f "$d/_claude/RULES.md" ]; then kb_named="$d"; break; fi ;;
+    /*|[A-Za-z]:[\\/]*) if [ -f "$d/_agents/RULES.md" ]; then kb_named="$d"; break; fi ;;
   esac
 done
 [ -n "$kb_named" ] && kb="$kb_named"
@@ -32,12 +32,12 @@ kb_fwd=""
 kb_fwd="${kb_fwd//\\//}"
 
 if [ -z "$kb" ]; then
-  missing "KB clone: no folder with _claude/RULES.md found. Clone the KB repository."
+  missing "KB clone: no folder with _agents/RULES.md found. Clone the KB repository."
 fi
 if [ -z "$settings_kb_dir" ]; then
   missing "KB_DIR: not set in the env block of $settings."
-elif [ ! -f "$settings_kb_dir/_claude/RULES.md" ]; then
-  missing "KB_DIR: $settings_kb_dir has no _claude/RULES.md. Set it to the KB clone."
+elif [ ! -f "$settings_kb_dir/_agents/RULES.md" ]; then
+  missing "KB_DIR: $settings_kb_dir has no _agents/RULES.md. Set it to the KB clone."
 fi
 rule_lists="$(tr -d '\r\n' 2>/dev/null < "$settings")"
 entries='\[[[:space:]]*("([^"\\]|\\.)*"[[:space:]]*,?[[:space:]]*)*\]'
@@ -53,7 +53,7 @@ has_path_rule() {
 # Only these files of the clone tell a session which command to run.
 first_relative_call() {
   [ -n "$kb_named" ] || return 0
-  for file in _claude/RULES.md _claude/capture.md _claude/close-task.md _claude/hooks/session-start.sh _claude/hooks/subagent-start.sh; do
+  for file in _agents/RULES.md _agents/capture.md _agents/close-task.md _agents/hooks/session-start.sh _agents/hooks/subagent-start.sh; do
     if [ -f "$kb_named/$file" ] && grep -qF -- "$1" "$kb_named/$file" 2>/dev/null; then
       echo "$file"
       return 0
@@ -61,7 +61,7 @@ first_relative_call() {
   done
 }
 # Older versions printed these rules with a relative path, which matches the script of that path in every project.
-for rule in 'Bash(bash _claude/tools/kb-search.sh *)' 'Bash(python3 -B _claude/tools/ste-check.py *)' 'Bash(python3 -B _claude/tools/md-check.py *)'; do
+for rule in 'Bash(bash _agents/tools/kb-search.sh *)' 'Bash(python3 -B _agents/tools/ste-check.py *)' 'Bash(python3 -B _agents/tools/md-check.py *)'; do
   if has_rule "$allow" "$rule"; then
     call="${rule#Bash(}"
     call="${call% \*)}"
@@ -79,12 +79,12 @@ if [ -n "$kb_named" ]; then
       ;;
     *)
       script_rules=(
-        "Bash(bash $kb_fwd/_claude/tools/kb-search.sh *)"
-        "Bash(python3 -B $kb_fwd/_claude/tools/ste-check.py *)"
-        "Bash(python3 -B $kb_fwd/_claude/tools/md-check.py *)"
+        "Bash(bash $kb_fwd/_agents/tools/kb-search.sh *)"
+        "Bash(python3 -B $kb_fwd/_agents/tools/ste-check.py *)"
+        "Bash(python3 -B $kb_fwd/_agents/tools/md-check.py *)"
       )
-      if [ -n "$kb_fwd" ] && [ -f "$kb_named/_claude/tools/text-check.py" ]; then
-        script_rules+=("Bash(python3 -B $kb_fwd/_claude/tools/text-check.py *)")
+      if [ -n "$kb_fwd" ] && [ -f "$kb_named/_agents/tools/text-check.py" ]; then
+        script_rules+=("Bash(python3 -B $kb_fwd/_agents/tools/text-check.py *)")
       fi
       for rule in "${script_rules[@]}"; do
         if ! has_path_rule "$allow" "$rule"; then
@@ -110,16 +110,11 @@ dirs="$(tr -d '\r\n' 2>/dev/null < "$settings" | grep -o '"additionalDirectories
 if [ "$os" = windows ] && [ -n "$kb" ] && ! printf '%s' "$dirs" | grep -qiF "\"$kb_fwd\""; then
   missing "additionalDirectories: $kb_fwd is not in permissions.additionalDirectories in $settings."
 fi
-global_rules=AGENTS.global.md
-# An older clone holds the same rules under the name of one client.
-if [ -n "$kb" ] && [ ! -f "$kb/_claude/$global_rules" ] && [ -f "$kb/_claude/CLAUDE.global.md" ]; then
-  global_rules=CLAUDE.global.md
+if ! grep -qsE '^@.*/_agents/AGENTS\.global\.md' "$global_md"; then
+  missing "import line: @.../_agents/AGENTS.global.md is not in $global_md."
 fi
-if ! grep -qsE "^@.*/_claude/${global_rules//./\\.}" "$global_md"; then
-  missing "import line: @.../_claude/$global_rules is not in $global_md."
-fi
-if ! grep -qsE '^@.*/_claude/RULES\.md' "$global_md"; then
-  missing "import line: @.../_claude/RULES.md is not in $global_md."
+if ! grep -qsE '^@.*/_agents/RULES\.md' "$global_md"; then
+  missing "import line: @.../_agents/RULES.md is not in $global_md."
 fi
 if ! grep -qs '^KB root:' "$global_md"; then
   missing "KB root line: a line starting with 'KB root:' is not in $global_md."
@@ -135,8 +130,8 @@ else
   fi
 fi
 
-if [ -n "$kb" ] && [ "$(git -C "$kb" config core.hooksPath 2>/dev/null)" != "_claude/git-hooks" ]; then
-  missing "core.hooksPath: not _claude/git-hooks in the KB clone."
+if [ -n "$kb" ] && [ "$(git -C "$kb" config core.hooksPath 2>/dev/null)" != "_agents/git-hooks" ]; then
+  missing "core.hooksPath: not _agents/git-hooks in the KB clone."
 fi
 if [ "$os" = windows ] && [ "$(git config --global core.longpaths 2>/dev/null)" != "true" ]; then
   missing "core.longpaths: not true in the global git configuration."

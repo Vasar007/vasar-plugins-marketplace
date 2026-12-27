@@ -36,9 +36,9 @@ class CodexNotes(ScratchCase):
         # Windows runners can supply an 8.3 alias for TEMP. The guard returns the full path.
         clone = git_init(self.tmp / "notes with spaces")
         self.root = clone.resolve()
-        self.hooks = self.root / "_claude/hooks"
+        self.hooks = self.root / "_agents/hooks"
         self.hooks.mkdir(parents=True)
-        (self.root / "_claude/RULES.md").touch()
+        (self.root / "_agents/RULES.md").touch()
         self.log = self.tmp / "events"
         for name in ("guard", "check-note", "session-end"):
             (self.hooks / (name + ".sh")).write_bytes(b"""#!/bin/bash
@@ -122,6 +122,11 @@ case "$input" in *refuse.md*) echo "Refused by $0" >&2; exit 2 ;; esac
         self.assertEqual(self.events()[0]["args"], ["git", self.root.as_posix(), "--shell",
                                                     "powershell" if os.name == "nt" else "bash"])
 
+    def test_a_retired_layout_cannot_authorize_an_edit(self):
+        (self.root / "_agents").rename(self.root / "_claude")
+        self.assertIn("KB_DIR", self.denied(self.patch("*** Add File: ok.md\n+x")))
+        self.assertFalse(self.log.exists())
+
     def test_bad_input_and_missing_guard_cannot_silently_allow_edits(self):
         self.denied(self.patch("*** Add File: ok.md\n+x\n *** Add File: _private/z.md\n+y"))
         self.denied(self.call("unrecognized"))
@@ -183,7 +188,7 @@ case "$input" in *"/_projects/KB/tools/kb-fts/"*) echo blocked >&2; exit 2 ;; es
         (self.hooks / "session-start.sh").write_bytes(b"""# KB_CODEX_START_V1
 cat > "$EVENT_LOG"
 [[ $# = 1 && $1 = --codex && $KB_DIR = "$KB_EXTRA_ROOT" ]] || exit 1
-[[ -z $KB_GARDENER && -z $GIT_DIR && -d "$KB_DIR/_claude" && -e ./local ]] || exit 1
+[[ -z $KB_GARDENER && -z $GIT_DIR && -d "$KB_DIR/_agents" && -e ./local ]] || exit 1
 echo "Review the report."
 """)
         (project / "local").touch()

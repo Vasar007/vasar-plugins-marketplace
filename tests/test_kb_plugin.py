@@ -28,18 +28,18 @@ EVENTS = {
     "SessionEnd": "session-end",
 }
 OLD_RULES = (
-    "Bash(bash _claude/tools/kb-search.sh *)",
-    "Bash(python3 -B _claude/tools/ste-check.py *)",
-    "Bash(python3 -B _claude/tools/md-check.py *)",
+    "Bash(bash _agents/tools/kb-search.sh *)",
+    "Bash(python3 -B _agents/tools/ste-check.py *)",
+    "Bash(python3 -B _agents/tools/md-check.py *)",
 )
 GIT_SUBCOMMANDS = ("status", "log", "show")
 
 
 def script_rules(kb_path):
     """The allow rules for a clone without the combined text check."""
-    return [f"Bash(bash {kb_path}/_claude/tools/kb-search.sh *)",
-            f"Bash(python3 -B {kb_path}/_claude/tools/ste-check.py *)",
-            f"Bash(python3 -B {kb_path}/_claude/tools/md-check.py *)"]
+    return [f"Bash(bash {kb_path}/_agents/tools/kb-search.sh *)",
+            f"Bash(python3 -B {kb_path}/_agents/tools/ste-check.py *)",
+            f"Bash(python3 -B {kb_path}/_agents/tools/md-check.py *)"]
 
 
 def rules(kb_path):
@@ -60,12 +60,12 @@ class BashCase(ScratchCase):
 
     def make_clone(self, root):
         """A fake KB clone whose hook scripts print their name and their stdin, and exit with a set code."""
-        (root / "_claude/hooks").mkdir(parents=True)
-        (root / "_claude/RULES.md").write_text("rules\n", encoding="utf-8")
+        (root / "_agents/hooks").mkdir(parents=True)
+        (root / "_agents/RULES.md").write_text("rules\n", encoding="utf-8")
         for name in ("session-start", "subagent-start", "guard", "allow-read", "check-note", "session-end"):
-            (root / f"_claude/hooks/{name}.sh").write_text(
+            (root / f"_agents/hooks/{name}.sh").write_text(
                 f'echo "{name}:$(cat)"\n[ "{name}" = guard ] && exit 2\nexit 0\n', encoding="utf-8")
-        (root / "_claude/kb-sync.sh").write_text('echo "sync:$*"\n', encoding="utf-8")
+        (root / "_agents/kb-sync.sh").write_text('echo "sync:$*"\n', encoding="utf-8")
         return root
 
     def launch(self, name, cwd, stdin="", **env):
@@ -106,7 +106,7 @@ class LauncherTests(BashCase):
 
     def test_allow_read_gets_a_powershell_call_if_the_script_names_powershell(self):
         clone = self.make_clone(self.tmp / "clone")
-        script = clone / "_claude/hooks/allow-read.sh"
+        script = clone / "_agents/hooks/allow-read.sh"
         script.write_text("# PreToolUse hook for Bash and PowerShell.\n" + script.read_text(encoding="utf-8"), encoding="utf-8")
         call = '{"tool_name":"PowerShell","tool_input":{"command":"git status"}}'
         done = self.launch("allow-read", self.tmp, stdin=call, KB_DIR=str(clone))
@@ -126,11 +126,11 @@ class LauncherTests(BashCase):
         # The project folder and its child folder are clones of an unknown repository (issue #129).
         project = self.tmp / "project"
         for root in (project, project / "child"):
-            (root / "_claude/hooks").mkdir(parents=True)
-            (root / "_claude/RULES.md").write_text("rules\n", encoding="utf-8")
-            (root / "_claude/kb-sync.sh").write_text("touch ran-stop\n", encoding="utf-8")
+            (root / "_agents/hooks").mkdir(parents=True)
+            (root / "_agents/RULES.md").write_text("rules\n", encoding="utf-8")
+            (root / "_agents/kb-sync.sh").write_text("touch ran-stop\n", encoding="utf-8")
             for name in ("session-start", "subagent-start", "guard", "allow-read", "check-note", "session-end"):
-                (root / f"_claude/hooks/{name}.sh").write_text(f"touch ran-{name}\n", encoding="utf-8")
+                (root / f"_agents/hooks/{name}.sh").write_text(f"touch ran-{name}\n", encoding="utf-8")
         for kb_dir in (None, ".", "child"):
             for name in ("session-start", "subagent-start", "guard", "allow-read", "check-note", "stop", "session-end"):
                 with self.subTest(kb_dir=kb_dir, hook=name):
@@ -149,7 +149,7 @@ class LauncherTests(BashCase):
         project = self.tmp / "project"
         self.make_clone(project / "KB")
         chosen = self.make_clone(self.tmp / "chosen")
-        (chosen / "_claude/hooks/subagent-start.sh").write_text('echo chosen\n', encoding="utf-8")
+        (chosen / "_agents/hooks/subagent-start.sh").write_text('echo chosen\n', encoding="utf-8")
         done = self.launch("subagent-start", project, KB_DIR=str(chosen), CLAUDE_PROJECT_DIR=str(project))
         self.assertEqual(done.stdout.strip(), "chosen")
 
@@ -163,11 +163,11 @@ class LauncherTests(BashCase):
 
     def test_missing_hook_script_exits_0_and_prints_one_line_at_session_start_only(self):
         clone = self.make_clone(self.tmp / "clone")
-        (clone / "_claude/hooks/session-start.sh").unlink()
-        (clone / "_claude/hooks/session-end.sh").unlink()
-        (clone / "_claude/kb-sync.sh").unlink()
-        (clone / "_claude/hooks/allow-read.sh").unlink()
-        (clone / "_claude/hooks/check-note.sh").unlink()
+        (clone / "_agents/hooks/session-start.sh").unlink()
+        (clone / "_agents/hooks/session-end.sh").unlink()
+        (clone / "_agents/kb-sync.sh").unlink()
+        (clone / "_agents/hooks/allow-read.sh").unlink()
+        (clone / "_agents/hooks/check-note.sh").unlink()
         done = self.launch("session-start", self.tmp, KB_DIR=str(clone))
         self.assertEqual((done.returncode, len(done.stdout.splitlines()), done.stderr), (0, 1, ""))
         for name in ("session-end", "stop", "allow-read", "check-note"):
@@ -197,8 +197,11 @@ class NotesRuleTests(BashCase):
         clone = self.make_clone(self.tmp / "clone")
         empty = self.tmp / "empty"
         empty.mkdir()
+        stale = self.make_clone(self.tmp / "stale")
+        (stale / "_agents").rename(stale / "_claude")
         inputs = (
             ({"KB_DIR": str(clone)}, str(clone)),
+            ({"KB_DIR": str(stale)}, ""),
             ({"KB_DIR": "clone"}, ""),
             ({"KB_DIR": str(empty)}, ""),
             ({}, ""),
@@ -278,10 +281,10 @@ class CheckScriptTests(BashCase):
     def make_clone_with_hooks_path(self, root):
         if shutil.which("git") is None:
             tool_missing(self, "git not found")
-        (root / "_claude").mkdir(parents=True)
-        (root / "_claude/RULES.md").write_text("rules\n", encoding="utf-8")
+        (root / "_agents").mkdir(parents=True)
+        (root / "_agents/RULES.md").write_text("rules\n", encoding="utf-8")
         git_init(root)
-        subprocess.run(["git", "-C", str(root), "config", "core.hooksPath", "_claude/git-hooks"], check=True)
+        subprocess.run(["git", "-C", str(root), "config", "core.hooksPath", "_agents/git-hooks"], check=True)
         return root
 
     def complete_home(self, additional_dir=None, rule_dir=None):
@@ -296,7 +299,7 @@ class CheckScriptTests(BashCase):
                             "additionalDirectories": [additional_dir or str(clone)]},
         }, indent=2), encoding="utf-8")
         (home / ".claude/CLAUDE.md").write_text(
-            f"@{clone}/_claude/AGENTS.global.md\n@{clone}/_claude/RULES.md\n\nKB root: `{clone}`\n", encoding="utf-8")
+            f"@{clone}/_agents/AGENTS.global.md\n@{clone}/_agents/RULES.md\n\nKB root: `{clone}`\n", encoding="utf-8")
         gitconfig = self.tmp / "gitconfig"
         gitconfig.write_text("[git-sync]\n\tsyncEnabled = true\n\tsyncNewFiles = true\n[core]\n\tlongpaths = true\n",
                              encoding="utf-8")
@@ -338,8 +341,8 @@ class CheckScriptTests(BashCase):
         lines = done.stdout.splitlines()
         self.assertTrue(lines[0].startswith("OS: "), lines)
         missing = self.missing_lines(done)
-        for piece in ("KB clone:", "KB_DIR:", "import line: @.../_claude/AGENTS.global.md",
-                      "import line: @.../_claude/RULES.md", "KB root line:", "sync timer:", "git-sync.syncEnabled:",
+        for piece in ("KB clone:", "KB_DIR:", "import line: @.../_agents/AGENTS.global.md",
+                      "import line: @.../_agents/RULES.md", "KB root line:", "sync timer:", "git-sync.syncEnabled:",
                       "git-sync.syncNewFiles:"):
             with self.subTest(piece=piece):
                 self.assertTrue(any(line.startswith(f"MISSING: {piece}") for line in missing), missing)
@@ -358,27 +361,19 @@ class CheckScriptTests(BashCase):
         self.stub("crontab", 'echo "kb-sync.sh"')
         rules_file = home / ".claude/CLAUDE.md"
         text = rules_file.read_text(encoding="utf-8")
-        for files, wanted in ((["AGENTS.global.md"], "AGENTS.global.md"), (["CLAUDE.global.md"], "CLAUDE.global.md"),
-                              (["AGENTS.global.md", "CLAUDE.global.md"], "AGENTS.global.md")):
-            for name in ("AGENTS.global.md", "CLAUDE.global.md"):
-                (clone / "_claude" / name).unlink(missing_ok=True)
-            for name in files:
-                (clone / "_claude" / name).write_text("Rules.\n", encoding="utf-8")
-            for imported in ("AGENTS.global.md", "CLAUDE.global.md"):
-                with self.subTest(files=files, imported=imported):
-                    rules_file.write_text(text.replace("AGENTS.global.md", imported), encoding="utf-8")
-                    lines = self.missing_lines(self.run_complete(home, clone, gitconfig))
-                    expected = [] if imported == wanted else [f"import line: @.../_claude/{wanted} "]
-                    self.assertEqual(len(lines), len(expected), lines)
-                    self.assertTrue(all(line.startswith("MISSING: " + start) for line, start in zip(lines, expected)), lines)
+        (clone / "_agents/CLAUDE.global.md").write_text("Rules.\n", encoding="utf-8")
+        rules_file.write_text(text.replace("AGENTS.global.md", "CLAUDE.global.md"), encoding="utf-8")
+        lines = self.missing_lines(self.run_complete(home, clone, gitconfig))
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn("import line: @.../_agents/AGENTS.global.md ", lines[0])
 
     def test_only_a_clone_with_the_combined_text_check_needs_its_rule(self):
         home, clone, gitconfig = self.complete_home()
         self.stub("crontab", 'echo "kb-sync.sh"')
-        rule = f"Bash(python3 -B {clone.as_posix()}/_claude/tools/text-check.py *)"
+        rule = f"Bash(python3 -B {clone.as_posix()}/_agents/tools/text-check.py *)"
         settings = f"{self.bash_home(home)}/.claude/settings.json"
         self.assertEqual(self.missing_lines(self.run_complete(home, clone, gitconfig)), [])
-        self.write_clone_file(clone, "_claude/tools/text-check.py", "")
+        self.write_clone_file(clone, "_agents/tools/text-check.py", "")
         self.assertEqual(self.missing_lines(self.run_complete(home, clone, gitconfig)),
                          [f"MISSING: allow rule: {rule} is not in permissions.allow in {settings}."])
         allow, ask = rules(clone.as_posix())
@@ -442,7 +437,7 @@ class CheckScriptTests(BashCase):
         self.assertEqual(len([line for line in missing if line.startswith("MISSING: allow rule: Bash(git -C ")]),
                          len(GIT_SUBCOMMANDS), missing)
         self.assertEqual(len([line for line in missing if line.startswith("MISSING: ask rule:")]), 1, missing)
-        self.assertEqual(len([line for line in missing if "/_claude/tools/" in line]), 3, missing)
+        self.assertEqual(len([line for line in missing if "/_agents/tools/" in line]), 3, missing)
 
     def test_a_bracket_inside_an_earlier_allow_entry_hides_no_rule(self):
         home, clone, gitconfig = self.complete_home()
@@ -470,16 +465,16 @@ class CheckScriptTests(BashCase):
         self.assertFalse(any(" diff *" in line for line in done.stdout.splitlines()), done.stdout)
 
     RELATIVE_CALLS = {
-        OLD_RULES[0]: "bash _claude/tools/kb-search.sh",
-        OLD_RULES[1]: "python3 -B _claude/tools/ste-check.py",
-        OLD_RULES[2]: "python3 -B _claude/tools/md-check.py",
+        OLD_RULES[0]: "bash _agents/tools/kb-search.sh",
+        OLD_RULES[1]: "python3 -B _agents/tools/ste-check.py",
+        OLD_RULES[2]: "python3 -B _agents/tools/md-check.py",
     }
     CALL_FILES = (
-        "_claude/RULES.md",
-        "_claude/capture.md",
-        "_claude/close-task.md",
-        "_claude/hooks/session-start.sh",
-        "_claude/hooks/subagent-start.sh",
+        "_agents/RULES.md",
+        "_agents/capture.md",
+        "_agents/close-task.md",
+        "_agents/hooks/session-start.sh",
+        "_agents/hooks/subagent-start.sh",
     )
 
     def stale_home(self):
@@ -515,27 +510,27 @@ class CheckScriptTests(BashCase):
 
     def test_a_relative_call_of_one_script_in_the_rules_file_keeps_only_the_rule_of_that_script(self):
         home, clone, gitconfig = self.stale_home()
-        self.write_clone_file(clone, "_claude/RULES.md", "Run cd X && bash _claude/tools/kb-search.sh --steps 'a'\n")
+        self.write_clone_file(clone, "_agents/RULES.md", "Run cd X && bash _agents/tools/kb-search.sh --steps 'a'\n")
         done = self.run_complete(home, clone, gitconfig)
-        expected = self.expected_stale_lines(home, {OLD_RULES[0]: "_claude/RULES.md"})
+        expected = self.expected_stale_lines(home, {OLD_RULES[0]: "_agents/RULES.md"})
         self.assertEqual(done.stdout.splitlines(), ["OS: linux", *expected])
 
     def test_the_first_file_with_the_relative_call_is_named(self):
         home, clone, gitconfig = self.stale_home()
-        for relative in ("_claude/capture.md", "_claude/RULES.md"):
-            self.write_clone_file(clone, relative, "Run python3 -B _claude/tools/md-check.py --changed\n")
+        for relative in ("_agents/capture.md", "_agents/RULES.md"):
+            self.write_clone_file(clone, relative, "Run python3 -B _agents/tools/md-check.py --changed\n")
         done = self.run_complete(home, clone, gitconfig)
-        expected = self.expected_stale_lines(home, {OLD_RULES[2]: "_claude/RULES.md"})
+        expected = self.expected_stale_lines(home, {OLD_RULES[2]: "_agents/RULES.md"})
         self.assertEqual(done.stdout.splitlines(), ["OS: linux", *expected])
 
     def test_each_file_that_tells_a_session_a_command_keeps_the_rule_and_is_named(self):
         home, clone, gitconfig = self.stale_home()
         for relative in self.CALL_FILES:
             with self.subTest(file=relative):
-                text = "echo 'python3 -B _claude/tools/ste-check.py --changed'\n"
+                text = "echo 'python3 -B _agents/tools/ste-check.py --changed'\n"
                 path = self.write_clone_file(clone, relative, text)
                 done = self.run_complete(home, clone, gitconfig)
-                if relative == "_claude/RULES.md":
+                if relative == "_agents/RULES.md":
                     path.write_text("rules\n", encoding="utf-8")
                 else:
                     path.unlink()
@@ -544,7 +539,7 @@ class CheckScriptTests(BashCase):
 
     def test_full_path_calls_in_the_files_that_tell_a_session_a_command_keep_no_rule(self):
         home, clone, gitconfig = self.stale_home()
-        full_calls = "\n".join(call.replace(" _claude", f" {clone.as_posix()}/_claude") + " --x"
+        full_calls = "\n".join(call.replace(" _agents", f" {clone.as_posix()}/_agents") + " --x"
                                for call in self.RELATIVE_CALLS.values())
         for relative in self.CALL_FILES:
             self.write_clone_file(clone, relative, f"{full_calls}\n")
@@ -554,9 +549,9 @@ class CheckScriptTests(BashCase):
     def test_a_relative_call_in_another_file_or_of_another_script_keeps_no_rule(self):
         home, clone, gitconfig = self.stale_home()
         every_call = "\n".join(self.RELATIVE_CALLS.values())
-        for relative in ("_claude/gardener.md", "_claude/hooks/allow-read.sh", "_claude/tools/test_x.py"):
+        for relative in ("_agents/gardener.md", "_agents/hooks/allow-read.sh", "_agents/tools/test_x.py"):
             self.write_clone_file(clone, relative, f"{every_call}\n")
-        self.write_clone_file(clone, "_claude/close-task.md", "Run python3 -B _claude/tools/vault_lint.py --all\n")
+        self.write_clone_file(clone, "_agents/close-task.md", "Run python3 -B _agents/tools/vault_lint.py --all\n")
         done = self.run_complete(home, clone, gitconfig)
         self.assertEqual(done.stdout.splitlines(), ["OS: linux", *self.expected_stale_lines(home)])
 
@@ -586,7 +581,7 @@ class CheckScriptTests(BashCase):
         for name in names:
             with self.subTest(name=name):
                 clone = self.make_clone_with_hooks_path(self.tmp / name)
-                self.write_clone_file(clone, "_claude/tools/text-check.py", "")
+                self.write_clone_file(clone, "_agents/tools/text-check.py", "")
                 allow, ask = rules(clone.as_posix())
                 self.settings_with(home, clone, allow, ask)
                 missing = self.missing_lines(self.run_complete(home, clone, gitconfig))
@@ -598,12 +593,12 @@ class CheckScriptTests(BashCase):
         home = self.tmp / "home"
         (home / ".claude").mkdir(parents=True)
         project = self.make_clone_with_hooks_path(self.tmp / "project")
-        self.write_clone_file(project, "_claude/tools/text-check.py", "")
+        self.write_clone_file(project, "_agents/tools/text-check.py", "")
         self.stub("crontab", "exit 1")
         for extra in ({"CLAUDE_PROJECT_DIR": str(project)}, {"KB_DIR": "project"}):
             with self.subTest(extra=extra):
                 missing = self.missing_lines(self.run_check(home, **extra))
-                self.assertFalse(any("/_claude/tools/" in line or "git -C" in line for line in missing), missing)
+                self.assertFalse(any("/_agents/tools/" in line or "git -C" in line for line in missing), missing)
                 self.assertEqual(len([line for line in missing if line.startswith("MISSING: allow rules: ")]), 1, missing)
 
     def test_the_full_kb_dir_of_the_environment_wins_over_a_relative_kb_dir_in_the_settings(self):
@@ -621,7 +616,7 @@ class CheckScriptTests(BashCase):
         bash_env = self.use_windows_stubs()
         missing = self.missing_lines(self.run_complete(home, clone, gitconfig, BASH_ENV=bash_env))
         self.assertEqual(len(missing), 7, missing)
-        self.assertTrue(all(f"git -C {self.WIN_KB} " in line or f" {self.WIN_KB}/_claude/tools/" in line for line in missing), missing)
+        self.assertTrue(all(f"git -C {self.WIN_KB} " in line or f" {self.WIN_KB}/_agents/tools/" in line for line in missing), missing)
 
     def test_windows_branch_ignores_the_case_of_the_drive_letter_in_rules(self):
         home, clone, gitconfig = self.complete_home(additional_dir=self.WIN_KB, rule_dir=self.WIN_KB.replace("C:", "c:", 1))
@@ -675,8 +670,8 @@ class CheckScriptTests(BashCase):
 
     def test_windows_branch_reports_an_empty_list_when_kb_dir_has_the_same_path(self):
         home, clone, gitconfig = self.complete_home()
-        (self.tmp / "settings-kb/_claude").mkdir(parents=True)
-        (self.tmp / "settings-kb/_claude/RULES.md").write_text("rules\n", encoding="utf-8")
+        (self.tmp / "settings-kb/_agents").mkdir(parents=True)
+        (self.tmp / "settings-kb/_agents/RULES.md").write_text("rules\n", encoding="utf-8")
         kb = (self.tmp / "settings-kb").as_posix()
         (home / ".claude/settings.json").write_text(json.dumps({
             "env": {"KB_DIR": kb},
@@ -711,7 +706,7 @@ class CheckScriptTests(BashCase):
         settings.write_text(json.dumps(data, indent=2), encoding="utf-8")
         done = self.run_complete(home, clone, gitconfig)
         missing = self.missing_lines(done)
-        self.assertTrue(any(line.startswith("MISSING: KB_DIR: /nonexistent/KB has no _claude/RULES.md") for line in missing),
+        self.assertTrue(any(line.startswith("MISSING: KB_DIR: /nonexistent/KB has no _agents/RULES.md") for line in missing),
                         missing)
 
     def test_stale_kb_dir_value_with_backslashes_is_reported_with_slashes(self):
@@ -723,7 +718,7 @@ class CheckScriptTests(BashCase):
         settings.write_text(json.dumps(data, indent=2), encoding="utf-8")
         done = self.run_complete(home, clone, gitconfig)
         missing = self.missing_lines(done)
-        self.assertTrue(any(line.startswith("MISSING: KB_DIR: C:/nonexistent/KB has no _claude/RULES.md") for line in missing),
+        self.assertTrue(any(line.startswith("MISSING: KB_DIR: C:/nonexistent/KB has no _agents/RULES.md") for line in missing),
                         missing)
 
     @unittest.skipUnless(os.name == "nt", "the real uname and pwd -W of Git Bash exist only on Windows")
