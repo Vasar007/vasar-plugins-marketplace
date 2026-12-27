@@ -1,6 +1,6 @@
 # kb
 
-This plugin connects Claude Code and Codex to a personal knowledge base (KB): a private Git repository of Markdown notes. The clone holds the rules and the scripts in `_claude/`. The plugin holds no notes. It runs the scripts of the clone at the right moment.
+This plugin connects Claude Code and Codex to a personal knowledge base (KB): a private Git repository of Markdown notes. The clone holds the rules and the scripts in `_agents/`. The plugin holds no notes. It runs the scripts of the clone at the right moment.
 
 - [Set up Claude Code](#claude-code)
 - [Set up Codex](#codex)
@@ -10,7 +10,7 @@ This plugin connects Claude Code and Codex to a personal knowledge base (KB): a 
 ## Requirements
 
 - Bash. On Windows, use Git Bash.
-- A local clone of the KB that you trust. It must hold the file `_claude/RULES.md`.
+- A local clone of the KB that you trust. It must hold the file `_agents/RULES.md`.
 - The full path of that clone. Claude Code reads it from `KB_DIR`. Codex reads it from `KB_DIR` or from the file `~/.codex/kb-root`.
 
 The plugin runs scripts only from that clone, and never from the project folder of a session. With no path, the hooks do nothing. In Claude Code, a wrong path also turns them off. In Codex, a wrong path blocks the edits and the shell commands until you correct it.

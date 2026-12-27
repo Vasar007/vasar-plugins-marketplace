@@ -56,7 +56,7 @@ Before the first step, load `dev-essentials:work-modes` with the `Skill` tool. I
    Check for prior context in this order:
    1. If `--context <path>` was specified, read that file.
    2. Otherwise, derive a research file name from the plan file (for example, `my-plan.md` → `Results/my-plan-research.md` in the notes folder). If it exists, read it.
-   3. As the last fallback, run the command of item 3 of `${CLAUDE_PLUGIN_ROOT}/references/notes-root.md`. It finds a KB clone. If it prints a folder, read `_claude/RULES.md` in that folder. Then read each rules index that it loads, and the index that it names for the project of this repository. If it prints nothing, skip this item.
+   3. As the last fallback, run the command of item 3 of `${CLAUDE_PLUGIN_ROOT}/references/notes-root.md`. It finds a KB clone. If it prints a folder, read `_agents/RULES.md` in that folder. Then read each rules index that it loads, and the index that it names for the project of this repository. If it prints nothing, skip this item.
 
 3. **Determine which tasks to implement**
 

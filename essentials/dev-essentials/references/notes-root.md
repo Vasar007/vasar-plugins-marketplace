@@ -10,13 +10,13 @@ Take the first item of this list that gives a folder:
 
 1. The request. The user can name a folder for the notes, the plans, or the reports of the task. The user names it in words or with an option, for example `--notes-dir` of `implement-task`. A folder for one kind of file only, for example `--plan-dir` of `implement-batch`, holds that kind only.
 2. The instructions file of the repository: `AGENTS.md`, `CLAUDE.md`, or `.claude/CLAUDE.md`. It can name a folder for notes. A folder that it names for one kind of file only, for example plans or reports, holds that kind only. The other files take the next items of this list.
-3. A KB clone. A knowledge base (KB) clone is a local git clone of a set of notes about many repositories. The test for a KB clone has two parts: the variable `KB_DIR` holds a full path, and that folder holds `_claude/RULES.md`. This command prints the folder of the clone, or nothing:
+3. A KB clone. A knowledge base (KB) clone is a local git clone of a set of notes about many repositories. The test for a KB clone has two parts: the variable `KB_DIR` holds a full path, and that folder holds `_agents/RULES.md`. This command prints the folder of the clone, or nothing:
 
    ```bash
-   case "${KB_DIR-}" in /*|[A-Za-z]:[\\/]*) [ -f "$KB_DIR/_claude/RULES.md" ] && printf '%s\n' "$KB_DIR" ;; esac
+   case "${KB_DIR-}" in /*|[A-Za-z]:[\\/]*) [ -f "$KB_DIR/_agents/RULES.md" ] && printf '%s\n' "$KB_DIR" ;; esac
    ```
 
-   If the command prints a folder, read the section "Where notes go" of `_claude/RULES.md` in that folder, and do what it says. It gives the task folder of the branch, and it says how to make a task folder that does not exist. The task folder is the notes folder. In that section, a path `Notes/<X>` means `<X>` in the task folder.
+   If the command prints a folder, read the section "Where notes go" of `_agents/RULES.md` in that folder, and do what it says. It gives the task folder of the branch, and it says how to make a task folder that does not exist. The task folder is the notes folder. In that section, a path `Notes/<X>` means `<X>` in the task folder.
 4. The fallback: `~/claude-notes/<repo>/<branch>/` in the home folder of the user.
    - `<repo>` is the last part of the URL of the `origin` remote, without `.git`. The command `git remote get-url origin` prints the URL. With no `origin` remote, `<repo>` is the name of the folder of the main worktree. That folder is the first path that `git worktree list` prints.
    - `<branch>` is the name of the branch, with each `/` replaced by `-`. In a detached HEAD, it is the short ID of the commit.

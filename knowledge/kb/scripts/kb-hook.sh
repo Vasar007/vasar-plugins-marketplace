@@ -5,7 +5,7 @@ name="$1"
 kb="${KB_DIR-}"
 # A relative path resolves from the project folder, so it names no clone.
 case "$kb" in
-  /*|[A-Za-z]:[\\/]*) [ -f "$kb/_claude/RULES.md" ] || kb="" ;;
+  /*|[A-Za-z]:[\\/]*) [ -f "$kb/_agents/RULES.md" ] || kb="" ;;
   *) kb="" ;;
 esac
 if [ -z "$kb" ]; then
@@ -13,8 +13,8 @@ if [ -z "$kb" ]; then
   exit 0
 fi
 case "$name" in
-  stop) script="$kb/_claude/kb-sync.sh" ;;
-  *) script="$kb/_claude/hooks/$name.sh" ;;
+  stop) script="$kb/_agents/kb-sync.sh" ;;
+  *) script="$kb/_agents/hooks/$name.sh" ;;
 esac
 if [ ! -f "$script" ]; then
   [ "$name" = session-start ] && echo "KB plugin: the KB clone has no script for $name. Sync the clone."

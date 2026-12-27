@@ -24,6 +24,8 @@ Each plugin sets an explicit `version` field in its `plugin.json`, and **only** 
 
 **Validator note**: `claude plugin validate` accepts `version`. If a plugin manifest sets `version`, the validator gives no warning for it. So expect no warnings on the plugin manifests.
 
+The owner is the only user of the personal `kb` plugin. This plugin needs no backward compatibility. When the knowledge base layout changes, remove obsolete paths. The version rules still apply. This exception applies only to `kb`.
+
 ## Repo conventions
 
 - This is a **personal** Claude Code marketplace in a public repository. Keep all artifacts (skills, agents, commands, READMEs) generic and stack-neutral. No company or product names of a workplace, no internal hostnames, no internal URLs.
