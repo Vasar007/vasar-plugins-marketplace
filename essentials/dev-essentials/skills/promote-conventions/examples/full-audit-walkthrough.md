@@ -423,7 +423,7 @@ ready for other repos to reference it? (yes / not yet)
 - B: `RepoAlpha/.claude/settings.json` lists `<target-marketplace-name>` and `dev-essentials` as enabled.
 - C: the `SKILL.md` of the published skill contains the term "exponential backoff" of `Load-bearing terms`. The run quotes the matching line for the push gate.
 
-Worktree created at `RepoAlpha/.claude/worktrees/devuser/chores/claude-md-promotion-20260820/`
+Worktree created at `RepoAlpha/.worktrees/devuser/chores/claude-md-promotion-20260820/`
 (`devuser` is this run's `--branch-prefix`). Surgical edit removes the old retry-policy section from
 `RepoAlpha/CLAUDE.md`, replaces it with:
 

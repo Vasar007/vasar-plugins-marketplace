@@ -14,7 +14,7 @@ For each project in `$ARGUMENTS`, `merge_projects.py` merges these sessions and 
 ## What this touches
 
 - Only folders in the `projects/` folder under the Claude config root (resolved as described above). These folders hold the session transcripts and the memory of Claude Code. Nothing else.
-- It never reads or writes anything inside a git repository, its `.git` folder, or a `.claude/worktrees/` checkout. These are in a different place on disk than the `projects/` folder, and this command does not walk them.
+- It never reads or writes anything inside a git repository, its `.git` folder, or a `.worktrees/` checkout. These are in a different place on disk than the `projects/` folder, and this command does not walk them.
 
 ## The script
 

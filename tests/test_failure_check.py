@@ -113,6 +113,7 @@ class FailureCheckCase(ScratchCase):
         self.temp.mkdir()
         self.env = clean_env(TMPDIR=str(self.temp), TEMP=str(self.temp), TMP=str(self.temp))
         self.repo = git_init(self.tmp / "repo")
+        self.write(".gitignore", "/.worktrees/\n")
         self.write("sub/value.txt", "good\n")
         self.base = self.commit("base")
 
@@ -158,6 +159,25 @@ class FailureCheckCase(ScratchCase):
 
 
 class VerdictTests(FailureCheckCase):
+    def test_from_linked_checkout_uses_only_the_primary_ignored_folder(self):
+        self.write("sub/value.txt", "bad\n")
+        fix = self.commit("fix")
+        folder = self.repo / ".worktrees"
+        linked = folder / "existing"
+        self.git("worktree", "add", "-q", "--detach", linked, fix)
+        (linked / ".gitignore").unlink()
+        before = self.git("worktree", "list", "--porcelain")
+        args = [sys.executable, "-I", SCRIPT, "--fix-commit", fix, "--command", CHECK, "--cwd", linked / "sub"]
+        result = run(args, env=self.env, timeout=120)
+        self.assertResult(result, 0, "VERDICT: REGRESSION")
+        paths = [Path(p) for p in re.findall(r"^MADE (.+)$", result.stdout, re.M)]
+        # Windows can give TEMP an 8.3 name while Git reports the full path.
+        self.assertEqual([p.parent.parent.resolve() for p in paths], [folder.resolve()] * 2)
+        self.assertEqual(list(folder.iterdir()), [linked])
+        self.assertFalse((linked / ".worktrees").exists())
+        self.assertEqual(self.git("worktree", "list", "--porcelain"), before)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
     def test_failure_that_the_fix_brings_is_a_regression(self):
         self.write("sub/value.txt", "bad\n")
         fix = self.commit("fix")
@@ -325,7 +345,7 @@ class VerdictTests(FailureCheckCase):
         self.assertIn("REASON: the command did not run to an end at the commit before the fix commit.", out)
 
     def test_tool_in_an_ignored_folder_is_other_only_from_a_clean_main_worktree(self):
-        self.write(".gitignore", "tool/\n")
+        self.write(".gitignore", "/.worktrees/\ntool/\n")
         self.commit("parent")
         self.write("sub/value.txt", "bad\n")
         fix = self.commit("fix")
@@ -507,6 +527,33 @@ class ExportTests(FailureCheckCase):
              ("run.sh", b"#!/bin/sh\necho run\n"), ("my dir/a file.txt", b"one\ntwo\n"),
              ("link.txt", b"target.txt"), ("dir/up.txt", b"../target.txt"))
     MODES = {"run.sh": "100755", "link.txt": "120000", "dir/up.txt": "120000"}
+
+    def test_without_a_root_ignore_rule_exports_without_changing_the_repository(self):
+        self.write("sub/value.txt", "bad\n")
+        (self.repo / ".gitignore").unlink()
+        fix = self.commit("fix")
+        self.write(".git/info/exclude", "/.worktrees/\n")
+        out = self.check(fix)
+        self.assertIn("NO WORKTREE:", out)
+        self.assertIn("EXPORTED ", out)
+        self.assertNotIn("MADE ", out)
+        self.assertFalse((self.repo / ".worktrees").exists())
+        self.assertFalse((self.repo / ".gitignore").exists())
+        self.assertEqual((self.repo / ".git/info/exclude").read_bytes(), b"/.worktrees/\n")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_redirected_worktrees_folder_uses_an_export(self):
+        if not can_make_links(self.tmp):
+            self.skipTest("cannot make symbolic links")
+        self.write("sub/value.txt", "bad\n")
+        fix = self.commit("fix")
+        outside = self.tmp / "outside"
+        outside.mkdir()
+        (self.repo / ".worktrees").symlink_to(outside, target_is_directory=True)
+        out = self.check(fix)
+        self.assertIn("EXPORTED ", out)
+        self.assertNotIn("MADE ", out)
+        self.assertEqual(list(outside.iterdir()), [])
 
     def test_blocked_worktree_gives_a_verdict_from_two_exports(self):
         self.write("sub/value.txt", "bad\n")

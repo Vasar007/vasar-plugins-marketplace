@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make, remove, and prune the git worktrees of a repository below its folder .claude/worktrees/.
+"""Make, remove, and prune the git worktrees of a repository below its folder .worktrees/.
 
 The skill git-worktree-management runs this script. It needs Python 3.8 or later and git 2.31 or later,
 and it uses only the standard library. It asks for no input: git gets no terminal prompt, so a fetch that
@@ -7,14 +7,14 @@ needs a password fails. The repository root is the main worktree, the first entr
 In a repository with a separate git folder, that entry is the git folder or the folder above it. Then the
 root is the folder whose .git file names the git folder: the folder of the work tree, or the nearest one
 above it.
-The folder of a branch is <root>/.claude/worktrees/<branch>, with the slashes of the branch name. The
+The folder of a branch is <root>/.worktrees/<branch>, with the slashes of the branch name. The
 script refuses each path outside that folder.
 
 Subcommands:
   create <branch> [--base <branch>] [--add-exclude] [--plan]
-      1. Check the branch name, the path, and the ignore rule for .claude/worktrees/. If no rule ignores
-         the folder, refuse, or with --add-exclude add the line ".claude/worktrees/" to the local file
-         info/exclude of git. Git does not track that file. It also refuses a rule of a .gitignore file
+      1. Check the branch name, the path, and the ignore rule for .worktrees/. If no rule ignores
+         the folder, refuse, or with --add-exclude add the line "/.worktrees/" to the root
+         .gitignore file. It also refuses a rule of a .gitignore file
          that starts with "!", a name with a part that differs from a part of a local branch only in
          case on a file system with no case, and a path inside another worktree.
       2. Pick the case. B: the local branch exists. C: only origin has the branch. A: a new branch from
@@ -49,7 +49,7 @@ Subcommands:
       line names each one first. The branch and its commits stay.
   prune [--apply]
       Without --apply, print the entries that "git worktree prune" removes and change nothing. With
-      --apply, run it. It refuses if an entry is outside .claude/worktrees/, or if the detached HEAD of an
+      --apply, run it. It refuses if an entry is outside .worktrees/, or if the detached HEAD of an
       entry has commits that no branch, tag, or remote branch holds. A prune deletes no folder. It removes
       only the git data of a worktree whose folder is gone.
 
@@ -87,8 +87,8 @@ import tempfile
 from pathlib import Path
 
 REMOTE = "origin"
-FOLDER = (".claude", "worktrees")
-EXCLUDE_LINE = ".claude/worktrees/"
+FOLDER = (".worktrees",)
+EXCLUDE_LINE = ".worktrees/"
 SETTINGS = (".claude", "settings.local.json")
 INCLUDE_FILE = ".worktreeinclude"
 MIN_GIT = (2, 31)
@@ -248,7 +248,7 @@ class Repo:
         self.common = Path(out.rstrip("\n"))
         self.root = main_root(folder, entries[0].path, str(self.common))
         self.folder = self.root.joinpath(*FOLDER)
-        if not inside(self.folder, self.root):
+        if not inside(self.folder, self.root) or self.folder.resolve() != self.root.resolve() / self.folder.name:
             raise Stop(f"the folder {show(str(self.folder))} is not inside the repository")
 
     def entries(self):
@@ -319,20 +319,53 @@ def find_base(repo, base):
 
 def ignore_rule(repo):
     """The git rule that ignores the worktree folder, or None. check-ignore needs no real file."""
-    target = "/".join(FOLDER) + "/placeholder"
+    target = EXCLUDE_LINE + "placeholder"
     code, out, _ = git_result(repo.root, "check-ignore", "-v", target)
-    if code != 0:
+    if code != 0 or not out.startswith(".gitignore:"):
         return None
     rule = out.split("\t", 1)[0].strip()
-    # With -v, git also names a rule that starts with "!". Such a rule keeps the folder not ignored.
     if git_result(repo.root, "check-ignore", "-q", target)[0] != 0:
-        source = re.match(r"(.*?):\d+:", rule)
-        # A rule of info/exclude or of core.excludesFile loses to the line that --add-exclude adds.
-        if source is not None and (os.path.isabs(source.group(1)) or source.group(1).startswith(".git/")):
-            return None
-        raise Refused(f"the rule {show(rule)} keeps {EXCLUDE_LINE} not ignored, and the local exclude file cannot "
-                      "change that. Change the rule first")
+        raise Refused(f"the rule {show(rule)} keeps {EXCLUDE_LINE} not ignored. Change the rule first")
+    pattern = rule.split(":", 2)[-1]
+    if pattern not in (EXCLUDE_LINE, "/" + EXCLUDE_LINE, "**/" + EXCLUDE_LINE):
+        return None
     return rule
+
+
+class TemporaryWorktrees:
+    """
+    Create detached checkouts in one private folder. The caller removes the paths in made,
+    including any checkout left by a failed post-checkout hook.
+    """
+
+    def __init__(self, top):
+        self.top = top
+        self.checkout = None
+        self.made = []
+
+    def add(self, name, sha):
+        try:
+            if self.checkout is None:
+                repo = Repo(self.top)
+                if ignore_rule(repo) is None:
+                    return None, f"the root .gitignore must ignore {EXCLUDE_LINE}"
+                repo.folder.mkdir(exist_ok=True)
+                folder = repo.folder.resolve(strict=True)
+                if folder != repo.root.resolve() / repo.folder.name:
+                    return None, "the worktree folder is a link"
+                self.checkout = Path(tempfile.mkdtemp(dir=folder, prefix="review-loop-fc-"))
+            path = self.checkout / name
+            if (path.parent != self.checkout or self.checkout.resolve(strict=True) != self.checkout
+                    or os.path.lexists(path)):
+                return None, f"cannot reserve {show(str(path))}"
+            try:
+                code, _, err = git_result(self.top, "worktree", "add", "--detach", str(path), sha)
+            finally:
+                if path.exists():
+                    self.made.append(path)
+            return (path, None) if code == 0 else (None, err)
+        except (Stop, Refused, Failed, OSError, RuntimeError) as error:
+            return None, str(error)
 
 
 def fetch(repo, branch):
@@ -375,7 +408,7 @@ def plan_create(repo, args):
         raise Refused(f"the branch is checked out in the worktree {show(str(holder.path))}")
     rule = ignore_rule(repo)
     if rule is None and not args.add_exclude and not args.plan:
-        raise Refused(f"no git rule ignores {EXCLUDE_LINE}. Add it to .gitignore, or run again with --add-exclude")
+        raise Refused(f"no root .gitignore rule ignores {EXCLUDE_LINE}. Add it to .gitignore, or run again with --add-exclude")
     if has_ref(repo, f"refs/heads/{ref}"):
         case, start = "B", None
         emit("CASE B: the local branch")
@@ -394,22 +427,27 @@ def plan_create(repo, args):
     if rule is not None:
         emit(f"IGNORE {EXCLUDE_LINE} is ignored by {show(rule)}")
     else:
-        emit(f"IGNORE none. No git rule ignores {EXCLUDE_LINE}")
+        emit(f"IGNORE none. No root .gitignore rule ignores {EXCLUDE_LINE}")
     return case, start, path, rule
 
 
 def add_exclude(repo):
-    """Add the ignore line to the local exclude file of the common git folder."""
-    common = Path(git(repo.root, "rev-parse", "--path-format=absolute", "--git-common-dir").strip())
-    exclude = common / "info" / "exclude"
+    """Keep local excludes from masking a missing shared rule."""
+    exclude = repo.root / ".gitignore"
     try:
-        exclude.parent.mkdir(parents=True, exist_ok=True)
-        text = exclude.read_bytes() if exclude.is_file() else b""
-        with open(str(exclude), "ab") as out:
-            out.write((b"" if not text or text.endswith(b"\n") else b"\n") + EXCLUDE_LINE.encode("ascii") + b"\n")
+        if exclude.is_symlink() or (exclude.exists() and not exclude.is_file()):
+            raise Failed(f"the write of the exclude file {show(str(exclude))}: expected a regular file")
+        text = exclude.read_bytes() if exclude.exists() else b""
+        if b"\0" in text or b"/.worktrees/" in text.splitlines():
+            raise Failed("check the encoding and the rules of .gitignore")
+        newline = b"\r\n" if b"\r\n" in text else b"\n"
+        with exclude.open("ab") as out:
+            out.write((b"" if not text or text.endswith(b"\n") else newline) + b"/.worktrees/" + newline)
     except OSError as error:
         raise Failed(f"the write of the exclude file {show(str(exclude))}: {error.strerror or error}") from error
-    emit(f"EXCLUDE added {EXCLUDE_LINE} to {show(str(exclude))}")
+    emit(f"EXCLUDE added /{EXCLUDE_LINE} to {show(str(exclude))}")
+    if ignore_rule(repo) is None:
+        raise Failed("git does not ignore .worktrees/ after the change to .gitignore")
 
 
 def report_left(repo, path):
@@ -558,7 +596,7 @@ def create(repo, args):
         command = ["worktree", "add", "--no-track", "-b", ref, str(path), f"refs/remotes/{REMOTE}/{start}"]
     if args.plan:
         if rule is None and args.add_exclude:
-            emit(f"STEP add {EXCLUDE_LINE} to the local exclude file of git")
+            emit(f"STEP add /{EXCLUDE_LINE} to the root .gitignore")
         if case != "B":
             emit(f"STEP git fetch {REMOTE} {show(start)}")
         emit(f"STEP git {show(' '.join(command))}")
@@ -902,7 +940,7 @@ def parse_args(argv):
     make.add_argument("--base", metavar="BRANCH",
                       help="the base branch of a new branch (default: the branch of origin/HEAD)")
     make.add_argument("--add-exclude", action="store_true",
-                      help="if no git rule ignores .claude/worktrees/, add it to the local exclude file of git")
+                      help="if no root .gitignore rule ignores .worktrees/, add it to the root .gitignore")
     make.add_argument("--plan", action="store_true", help="print the plan only, and change nothing")
     proof = commands.add_parser("prove", parents=[common], allow_abbrev=False,
                                 help="prove a merge for a branch outside all worktrees. Delete nothing")

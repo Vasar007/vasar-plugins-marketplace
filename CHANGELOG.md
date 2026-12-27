@@ -9,6 +9,13 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.7.0 in release [9.8.0] - 2026-12-28
+
+### Changed in dev-essentials
+
+- Create worktrees under `.worktrees/` in the main checkout, even from a linked checkout. Existing worktrees stay in place. The `--add-exclude` option now adds `/.worktrees/` to the root `.gitignore` so other clones share the rule (issue #559).
+- Use the same helper for temporary review worktrees. If the root ignore rule is missing, the review uses a file export and leaves the repository unchanged (issue #559).
+
 ## dev-essentials 8.6.6 and kb 1.0.0 in release [9.7.0] - 2026-12-27
 
 ### Changed in kb
@@ -4043,7 +4050,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.7.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.8.0...HEAD
+[9.8.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.7.0...v9.8.0
 [9.7.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.7...v9.7.0
 [9.6.7]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.6...v9.6.7
 [9.6.6]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.5...v9.6.6

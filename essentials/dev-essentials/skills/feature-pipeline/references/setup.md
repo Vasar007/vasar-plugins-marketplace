@@ -33,7 +33,7 @@ Take only the flags of this skill, and only from the end of `$ARGUMENTS`. Text b
 
 If the task metadata names a branch, use that name. Else render the branch template. For a request, `{task-id}` is `req-<slug>`, and `{slug}` is the slug.
 
-By default, the worktree is `<repo-root>/.claude/worktrees/<branch-name>/`. If it exists, log "resuming existing worktree". Else tell the user the path, the branch (new, local, or remote), and the base branch. Then run Workflow A of `dev-essentials:git-worktree-management` in pipeline mode. Pass the path, the branch, and the base branch of the project context, which replaces `origin/HEAD` in its Step 2. The start of the pipeline approved this worktree, so its Step 3 does not ask. Do not create the worktree by hand, because Workflow A also does the bootstrap.
+By default, the worktree is `<repo-root>/.worktrees/<branch-name>/`. If it exists, log "resuming existing worktree". Else tell the user the path, the branch (new, local, or remote), and the base branch. Then run Workflow A of `dev-essentials:git-worktree-management` in pipeline mode. Pass the path, the branch, and the base branch of the project context, which replaces `origin/HEAD` in its Step 2. The start of the pipeline approved this worktree, so its Step 3 does not ask. Do not create the worktree by hand, because Workflow A also does the bootstrap.
 
 With `--no-worktree`, `{WORKTREE_PATH}` is the current working directory. Find the default branch with `git symbolic-ref --quiet --short refs/remotes/origin/HEAD`, or else with `git ls-remote --symref origin HEAD`. If both give no name, treat `main` and `master` as the default branch. If HEAD is on another branch than the default and the base branch, use that branch as it is.
 

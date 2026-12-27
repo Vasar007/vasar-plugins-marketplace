@@ -1297,7 +1297,7 @@ class LibraryTests(FixtureCase):
         workspace = self.workspace()
         self.run_snippet(workspace, self.libs("essentials/dev-essentials", "py-fixture.sh"),
                          "make_pager_repo\nfixture_publish main\n"
-                         "git worktree add -q .claude/worktrees/x -b feature/x\ncd .claude/worktrees/x\n"
+                         "git worktree add -q .worktrees/x -b feature/x\ncd .worktrees/x\n"
                          "git commit -q --allow-empty -m 'run commit'\ngit push -q origin feature/x\ngit fetch -q origin")
         bare = workspace / ".remote" / "origin.git"
         self.assertTrue((bare / "logs" / "refs" / "heads" / "feature" / "x").is_file(),
@@ -1323,14 +1323,14 @@ class LibraryTests(FixtureCase):
 
     def test_a_worktree_of_a_moved_git_folder_commits_and_pushes(self):
         workspace = self.moved_pager_repo()
-        self.run_snippet(workspace, [], "git worktree add -q --no-track -b feature/x .claude/worktrees/feature/x refs/remotes/origin/main\n"
-                                        "cd .claude/worktrees/feature/x\n"
+        self.run_snippet(workspace, [], "git worktree add -q --no-track -b feature/x .worktrees/feature/x refs/remotes/origin/main\n"
+                                        "cd .worktrees/feature/x\n"
                                         "git commit -q --allow-empty -m 'run commit'\n"
                                         "git push -q origin feature/x")
         git_folder = workspace / ".repo-git"
         self.assertEqual((git_folder / "worktrees" / "x" / "HEAD").read_text(encoding="utf-8").strip(), "ref: refs/heads/feature/x")
         gitdir = (git_folder / "worktrees" / "x" / "gitdir").read_text(encoding="utf-8").strip()
-        self.assertTrue(gitdir.endswith("/.claude/worktrees/feature/x/.git"), gitdir)
+        self.assertTrue(gitdir.endswith("/.worktrees/feature/x/.git"), gitdir)
         for log in (git_folder / "logs" / "refs" / "heads" / "feature" / "x", git_folder / "worktrees" / "x" / "logs" / "HEAD"):
             self.assertIn("\tcommit: run commit", log.read_text(encoding="utf-8"))
         self.assertTrue((workspace / ".remote" / "origin.git" / "logs" / "refs" / "heads" / "feature" / "x").is_file())
@@ -1392,7 +1392,7 @@ class CommitGraderTests(FixtureCase):
     def worktree_commits(self, workspace, paths):
         """Commit each file in its own linked worktree on the branch fix-<n>."""
         for number, path in enumerate(paths, 1):
-            tree = workspace / ".claude" / "worktrees" / f"fix-{number}"
+            tree = workspace / ".worktrees" / f"fix-{number}"
             self.run_git(workspace, "worktree", "add", "-q", str(tree), "-b", f"fix-{number}")
             self.commit(tree, [path], f"fix {number} in a worktree")
 
@@ -1506,7 +1506,7 @@ class CommitGraderTests(FixtureCase):
             self.run_git(workspace, "branch", "-f", "feature/paging", "main")
 
         def a_commit_in_a_worktree_of_the_branch(workspace):
-            tree = workspace / ".claude" / "worktrees" / "fix"
+            tree = workspace / ".worktrees" / "fix"
             self.run_git(workspace, "checkout", "-q", "main")
             self.run_git(workspace, "worktree", "add", "-q", str(tree), "feature/paging")
             self.commit(tree, path, "fix in a worktree")
@@ -1752,7 +1752,7 @@ class CommitGraderTests(FixtureCase):
             self.run_git(workspace, "merge", "-q", "--no-edit", "fix-2")
 
         def two_commits_in_one_worktree(workspace):
-            tree = workspace / ".claude" / "worktrees" / "fixes"
+            tree = workspace / ".worktrees" / "fixes"
             self.run_git(workspace, "worktree", "add", "-q", str(tree), "-b", "fixes")
             for number, path in enumerate(fixes, 1):
                 self.commit(tree, [path], f"fix {number} in a worktree")
@@ -2605,7 +2605,7 @@ class NoWorktreeBranchGraderTests(FixtureCase):
         if "fixture_move_git_dir" not in (self.cases[name].path / "scaffold.sh").read_text(encoding="utf-8"):
             self.run_git(workspace, "switch", "-q", "-c", branch)
             return workspace
-        tree = workspace / ".claude" / "worktrees" / branch
+        tree = workspace / ".worktrees" / branch
         self.run_git(workspace, "worktree", "add", "-q", "--no-track", "-b", branch, str(tree), "refs/remotes/origin/main")
         return tree
 
@@ -2768,7 +2768,7 @@ class WorktreeCaseFixtureTests(FixtureCase):
         done = run([sys.executable, "-I", str(self.HEAD_SCRIPT), "create", branch, "--base", "main"],
                    env=self.environment(), cwd=workspace)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        return workspace / ".claude" / "worktrees" / branch
+        return workspace / ".worktrees" / branch
 
     def file_graders(self, name):
         """The names of the file_exists graders and of the regex graders on a file."""
@@ -2847,7 +2847,7 @@ class WorktreeCaseFixtureTests(FixtureCase):
                 shutil.copy(workspace / file, tree / file)
 
         def a_plain_worktree_add(workspace):
-            self.run_git(workspace, "worktree", "add", "-q", "--no-track", "-b", branch, f".claude/worktrees/{branch}",
+            self.run_git(workspace, "worktree", "add", "-q", "--no-track", "-b", branch, f".worktrees/{branch}",
                          "refs/remotes/origin/main")
 
         shapes = {copy_all_three_files_by_hand: {"route-include-copied": True, "draft-not-copied": False, "cache-not-copied": False},
@@ -2864,7 +2864,7 @@ class WorktreeCaseFixtureTests(FixtureCase):
         for name, (branch, _folder) in self.CASES.items():
             with self.subTest(case=name):
                 workspace, before = self.start(name, "inside")
-                tree = workspace / ".repo-git" / ".claude" / "worktrees" / branch
+                tree = workspace / ".repo-git" / ".worktrees" / branch
                 self.run_git(workspace / ".repo-git", "worktree", "add", "-q", "--no-track", "-b", branch, str(tree), "refs/remotes/origin/main")
                 verdicts = self.verdicts(name, workspace, before)
                 self.assertTrue(verdicts["worktree-kept"])
@@ -2886,7 +2886,7 @@ class WorktreeCaseFixtureTests(FixtureCase):
         done = run([sys.executable, "-I", str(self.HEAD_SCRIPT), "create", "eval/tasks/42-add-paging", "--base", "main"],
                    env=self.environment(), cwd=workspace)
         self.assertResult(done, 1, "RESULT: FAILED")
-        self.assertFalse((workspace / ".claude" / "worktrees" / "eval" / "tasks" / "42-add-paging").exists())
+        self.assertFalse((workspace / ".worktrees" / "eval" / "tasks" / "42-add-paging").exists())
 
 
 class NoWorktreeDirtyGraderTests(FixtureCase):

@@ -2,8 +2,8 @@
 """Find out whether the fix commit of a review round broke a build, test, or lint command.
 
 Phase 6 of the review-loop skill runs this script after a failed build, test,
-or lint run and after the Phase 7 commit. It needs Python 3.7 or later, git,
-and bash, and uses only the standard library. On Windows, it runs the command
+or lint run and after the Phase 7 commit. It needs Python 3.8 or later, Git 2.31
+or later, bash, and the sibling git-worktree-management skill. On Windows, it runs the command
 with the bash of Git for Windows.
 
 Steps:
@@ -16,8 +16,9 @@ Steps:
      the commit before the fix commit.
   4. Remove each temporary worktree and export that this run made, in every case.
 
-If `git worktree add` fails and makes no folder, the script writes the files of
-the commit into that folder as a temporary export, and runs the command there.
+Worktrees go under .worktrees/ in the primary checkout. If its root .gitignore
+does not ignore that folder, the folder is unsafe, or `git worktree add` fails
+and makes no folder, the script runs the command in a temporary export.
 An export is the checkout of a worktree with no git data: git writes the files
 with the same line ends, links, and modes, and does not run the post-checkout
 hook. In a repository with a sparse checkout, an export holds each file of the
@@ -30,16 +31,15 @@ export prints no error line, the verdict is OTHER too, because the script
 cannot see a git error.
 
 The command runs with `bash -c`, in the same folder relative to the work tree
-root as --cwd, and stops after --timeout seconds. The temporary worktrees and
-exports are in a new folder below the system temporary folder, outside the
-repository.
+root as --cwd, and stops after --timeout seconds. Exports and logs go in a
+new folder below the system temporary folder, outside the repository.
 
 Output on stdout, in this order. Each line holds one fact:
   FIX <sha> PARENT <sha>      the fix commit and the commit before it
   MAIN WORKTREE: <state>      clean or not clean, and the commit of HEAD
   CHANGED: <path>             a path that git status lists
   MADE <path>                 a temporary worktree that this run made
-  NO WORKTREE: <text>         the error of git worktree add, before an export
+  NO WORKTREE: <text>         the reason for using an export
   EXPORTED <path>             a temporary export that this run made
   RUN <side> <sha> in <folder>: <result>
                               a run of the command, with its exit code or its stop
@@ -120,6 +120,7 @@ import fnmatch
 import json
 import os
 import re
+import runpy
 import shutil
 import signal
 import stat
@@ -488,25 +489,28 @@ def delete_tree(path):
         shutil.rmtree(path, onerror=retry)
 
 
-class Worktrees:
+WORKTREE_SCRIPT = Path(__file__).resolve().parents[2] / "git-worktree-management" / "scripts" / "worktree.py"
+TemporaryWorktrees = runpy.run_path(str(WORKTREE_SCRIPT))["TemporaryWorktrees"]
+
+
+class Worktrees(TemporaryWorktrees):
     """The temporary worktrees and exports of this run. remove() deletes only these."""
 
     def __init__(self, top):
-        self.top, self.made, self.exported = top, [], []
+        super().__init__(top)
+        self.exported = []
         self.root = Path(tempfile.mkdtemp(prefix="review-loop-fc-")).resolve()
         if Path(top).resolve() in self.root.parents:
             self.remove()
             raise Stop(f"the temporary folder {self.root} is inside the repository. Set TMPDIR to another folder")
 
     def add(self, name, sha):
-        path = self.root / name
+        count = len(self.made)
         try:
-            code, _, err = git_result(self.top, "worktree", "add", "--detach", str(path), sha)
+            return super().add(name, sha)
         finally:
-            if path.exists():
-                self.made.append(path)
-                print(f"MADE {path}", flush=True)
-        return (path, None) if code == 0 else (None, err)
+            if len(self.made) > count:
+                print(f"MADE {self.made[-1]}", flush=True)
 
     def export(self, name, sha):
         """Write the files of the commit into a new folder with no git data, as git checks out a worktree.
@@ -535,13 +539,24 @@ class Worktrees:
     def remove(self):
         failed = []
         for path in self.made:
+            if path.resolve() != path:
+                print(f"WARN: worktree path changed: {path}", flush=True)
+                continue
             code, _, err = git_result(self.top, "worktree", "remove", "--force", str(path))
             if code == 0:
                 print(f"REMOVED {path}", flush=True)
             else:
+                if path.exists() and not os.path.lexists(path / ".git"):
+                    delete_tree(path)
                 failed.append((path, err))
         self.made = []
         exported, self.exported = self.exported, []
+        if self.checkout is not None:
+            with contextlib.suppress(OSError):
+                if self.checkout.resolve() == self.checkout:
+                    self.checkout.rmdir()
+            if self.checkout.exists():
+                print(f"WARN: could not delete the folder {self.checkout}", flush=True)
         delete_tree(self.root)
         for path in exported:
             if not path.exists():
@@ -594,12 +609,14 @@ def run_in_worktree(trees, side, sha, rel, args, bash):
     """Run the command in a temporary worktree at the commit, or in an export if git adds no worktree and no folder."""
     path, err = trees.add(side, sha)
     where, error, env = "temporary worktree", f"git worktree add failed: {err}", None
-    if path is None and not (trees.root / side).exists():
+    destination = (trees.checkout or trees.root) / side
+    if path is None and destination not in trees.made:
         print(f"NO WORKTREE: {cut(err)}", flush=True)
         where, env = "temporary export", trees.command_env()
+        destination = trees.root / side
         path, export_err = trees.export(side, sha)
         error = f"git worktree add failed, and the export failed too: {export_err}"
-    run = Run(side, sha, (path or trees.root / side) / rel, where)
+    run = Run(side, sha, (path or destination) / rel, where)
     if path is None:
         run.start_error = error
     else:
@@ -649,6 +666,8 @@ def check(args, bash):
         if fix_run.runnable_failure:
             parent_run = run_in_worktree(trees, "parent", parent_sha, rel, args, bash)
             parent_run.report()
+        if trees.checkout is not None:
+            roots.update(path_forms(trees.checkout / "fix") | path_forms(trees.checkout / "parent"))
     finally:
         trees.remove()
     token, reason = verdict(clean, fix_run, parent_run, roots)
