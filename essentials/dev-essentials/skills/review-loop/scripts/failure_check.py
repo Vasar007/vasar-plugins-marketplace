@@ -539,16 +539,22 @@ class Worktrees(TemporaryWorktrees):
     def remove(self):
         failed = []
         for path in self.made:
+            if path.resolve() != path:
+                print(f"WARN: worktree path changed: {path}", flush=True)
+                continue
             code, _, err = git_result(self.top, "worktree", "remove", "--force", str(path))
             if code == 0:
                 print(f"REMOVED {path}", flush=True)
             else:
+                if path.exists() and not os.path.lexists(path / ".git"):
+                    delete_tree(path)
                 failed.append((path, err))
         self.made = []
         exported, self.exported = self.exported, []
         if self.checkout is not None:
-            if self.checkout.resolve() == self.checkout:
-                delete_tree(self.checkout)
+            with contextlib.suppress(OSError):
+                if self.checkout.resolve() == self.checkout:
+                    self.checkout.rmdir()
             if self.checkout.exists():
                 print(f"WARN: could not delete the folder {self.checkout}", flush=True)
         delete_tree(self.root)
@@ -603,12 +609,14 @@ def run_in_worktree(trees, side, sha, rel, args, bash):
     """Run the command in a temporary worktree at the commit, or in an export if git adds no worktree and no folder."""
     path, err = trees.add(side, sha)
     where, error, env = "temporary worktree", f"git worktree add failed: {err}", None
-    if path is None and not (trees.checkout and trees.checkout / side in trees.made):
+    destination = (trees.checkout or trees.root) / side
+    if path is None and destination not in trees.made:
         print(f"NO WORKTREE: {cut(err)}", flush=True)
         where, env = "temporary export", trees.command_env()
+        destination = trees.root / side
         path, export_err = trees.export(side, sha)
         error = f"git worktree add failed, and the export failed too: {export_err}"
-    run = Run(side, sha, (path or (trees.checkout or trees.root) / side) / rel, where)
+    run = Run(side, sha, (path or destination) / rel, where)
     if path is None:
         run.start_error = error
     else:

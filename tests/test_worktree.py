@@ -240,6 +240,11 @@ class CreateTests(WorktreeCase):
         self.assertTrue(self.is_listed(old))
         self.assertTrue(self.is_listed(self.path()))
 
+    def test_ignore_rule_for_only_one_child_does_not_cover_the_directory(self):
+        self.write(".gitignore", ".worktrees/placeholder\n")
+        self.script("create", REF, "--add-exclude")
+        self.assertEqual(self.git("check-ignore", ".worktrees/other"), ".worktrees/other")
+
     def test_existing_rule_names_its_source(self):
         out = self.script("create", REF, "--add-exclude")
         self.assertIn("IGNORE .worktrees/ is ignored by .gitignore:1:.worktrees/", out)

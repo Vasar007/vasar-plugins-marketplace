@@ -344,7 +344,7 @@ class VerdictTests(FailureCheckCase):
         self.assertIn("REASON: the command did not run to an end at the commit before the fix commit.", out)
 
     def test_tool_in_an_ignored_folder_is_other_only_from_a_clean_main_worktree(self):
-        self.write(".gitignore", "tool/\n")
+        self.write(".gitignore", "/.worktrees/\ntool/\n")
         self.commit("parent")
         self.write("sub/value.txt", "bad\n")
         fix = self.commit("fix")

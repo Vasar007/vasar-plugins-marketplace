@@ -326,6 +326,9 @@ def ignore_rule(repo):
     rule = out.split("\t", 1)[0].strip()
     if git_result(repo.root, "check-ignore", "-q", target)[0] != 0:
         raise Refused(f"the rule {show(rule)} keeps {EXCLUDE_LINE} not ignored. Change the rule first")
+    pattern = rule.split(":", 2)[-1]
+    if pattern not in (EXCLUDE_LINE, "/" + EXCLUDE_LINE, "**/" + EXCLUDE_LINE):
+        return None
     return rule
 
 
@@ -347,9 +350,10 @@ class TemporaryWorktrees:
                 if ignore_rule(repo) is None:
                     return None, f"the root .gitignore must ignore {EXCLUDE_LINE}"
                 repo.folder.mkdir(exist_ok=True)
-                if repo.folder.resolve(strict=True) != repo.root.resolve() / repo.folder.name:
+                folder = repo.folder.resolve(strict=True)
+                if folder != repo.root.resolve() / repo.folder.name:
                     return None, "the worktree folder is a link"
-                self.checkout = Path(tempfile.mkdtemp(dir=repo.folder.resolve(), prefix="review-loop-fc-"))
+                self.checkout = Path(tempfile.mkdtemp(dir=folder, prefix="review-loop-fc-"))
             path = self.checkout / name
             if (path.parent != self.checkout or self.checkout.resolve(strict=True) != self.checkout
                     or os.path.lexists(path)):
