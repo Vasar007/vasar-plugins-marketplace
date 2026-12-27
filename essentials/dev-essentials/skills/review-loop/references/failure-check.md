@@ -22,7 +22,7 @@ Act on the `VERDICT:` line. The `RUN`, `ERROR`, `TAIL`, `CHANGED`, and `MAIN WOR
 | `UNCOMMITTED` | The command passes at the fix commit, so the state of the main work tree causes the failure. | Do not fix it. End with `stop-blocked`, and list the changed files. |
 | `OTHER`, no verdict, exit code 2, or no `python3` | The check gives no answer. | End with `stop-blocked`, and list the evidence. |
 
-Temporary worktrees go under `.worktrees/` in the primary checkout, even when the check starts in a linked worktree. The script uses an export if it cannot verify that location or the root `.gitignore` does not ignore the folder. It leaves ignore rules unchanged.
+The worktree helper puts temporary worktrees under `.worktrees/` in the main checkout. If the path is unsafe or the root `.gitignore` lacks the rule, the script uses an export. It leaves ignore rules unchanged.
 
 A run "in temporary export" has no git data. If its error shows that, for example `fatal: not a git repository`, treat `SAME-AT-PARENT` as `OTHER`.
 

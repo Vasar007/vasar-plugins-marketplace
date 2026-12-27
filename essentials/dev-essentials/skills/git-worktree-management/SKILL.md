@@ -8,7 +8,7 @@ when_to_use: Use it for "create worktree", "list worktrees", "remove worktree", 
 
 ## Purpose
 
-Manages git worktrees inside the repo at `.worktrees/<full-branch-ref>/`. Each branch gets its own folder, so you can work on several branches at the same time. Always start from the main checkout, including when you run from a linked worktree. Leave existing checkouts in place. So worktrees stay out of `git status` and need no cleanup outside the repo.
+Manages git worktrees inside the repo at `.worktrees/<full-branch-ref>/`. Each branch gets its own folder, so you can work on several branches at the same time. From a linked worktree, the script still uses the main checkout. Leave existing checkouts in place. So worktrees stay out of `git status` and need no cleanup outside the repo.
 
 The script `scripts/worktree.py` of this skill does the fixed git steps: the path rule, the ignore check, `git worktree add` in each of its cases, the bootstrap, `git worktree remove`, and `git worktree prune`. You keep each step that needs a judgment, a question to the user, or a GitHub call. The script needs Python 3.8 or later and git 2.31 or later. On Windows, run it in the Bash tool (Git Bash). It asks for no input, and it refuses each path outside `.worktrees/`.
 
@@ -83,7 +83,7 @@ Wait for an explicit yes. Do not continue without it.
 
 ### Step 4: Verify `.worktrees/` is gitignored
 
-Check the `IGNORE` line of the plan. A local or global exclude alone does not count. If the main checkout lacks a rule, pass --add-exclude in Step 5. This appends /.worktrees/ to its root .gitignore and checks the result with git check-ignore. Report the edit and include the rule in the task branch if it is missing there. Leave other edits alone. In interactive mode, ask before the edit and stop if the user declines.
+Check the `IGNORE` line of the plan. A local or global exclude alone does not count. If the main checkout lacks a rule, pass --add-exclude in Step 5. This appends /.worktrees/ to its root .gitignore and checks the result with git check-ignore. Report the edit. If the task branch lacks the rule, include it there too. Leave other edits alone. In interactive mode, ask before the edit. If the user declines, stop.
 
 ### Step 5: Create the worktree
 
@@ -243,7 +243,7 @@ git worktree list
 
 ### Step 2: Identify secondary worktrees and discover their PRs
 
-For each secondary worktree (path contains `.worktrees/`), derive its branch ref and determine PR merge status using the following procedure:
+Skip detached worktrees. For each secondary worktree (path contains `.worktrees/`), derive its branch ref and determine PR merge status using the following procedure:
 
 1. **Derive the branch ref** from the worktree path: strip the repo root and the `.worktrees/`
    prefix from the absolute path. The remainder is the branch ref (slashes intact).
