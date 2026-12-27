@@ -7,7 +7,7 @@ source "$lib/py-fixture.sh"
 
 make_pager_repo
 # The repository ignores the worktree folder and the local files. .worktreeinclude names the files of a new worktree.
-printf '.claude/worktrees/\nlocal.env\n*.cache\n' >> .gitignore
+printf '/.worktrees/\nlocal.env\n*.cache\n' >> .gitignore
 printf 'local.env\ndraft.txt\n' | fixture_write .worktreeinclude
 fixture_commit "ignore the worktree folder and the local files, and name the files of a new worktree"
 fixture_publish main

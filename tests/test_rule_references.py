@@ -148,7 +148,7 @@ class NotesFolderRuleTests(unittest.TestCase):
 
     def test_the_home_claude_pattern_skips_these_forms(self):
         for text in ("%USERPROFILE%\\.claude\\task-logs", "~\\.claude\\x", 'Path.home() / ".claude" / "task-logs"',
-                     "`~/.claude/`", "~/.claudex/y", "the folder .claude/worktrees/ of the project"):
+                     "`~/.claude/`", "~/.claudex/y", "the folder .claude/plans/ of the project"):
             with self.subTest(text=text):
                 self.assertEqual(HOME_CLAUDE_PATH.findall(text), [])
         self.assertIn("projects", CLAUDE_CODE_FILES)

@@ -1,6 +1,6 @@
 ---
 name: git-worktree-management
-description: Creates, lists, and removes git worktrees in the `.claude/worktrees/` folder of the repo, one folder for each task, named by its full branch ref.
+description: Creates, lists, and removes git worktrees in the `.worktrees/` folder of the repo, one folder for each task, named by its full branch ref.
 when_to_use: Use it for "create worktree", "list worktrees", "remove worktree", or "clean up worktrees".
 ---
 
@@ -8,9 +8,9 @@ when_to_use: Use it for "create worktree", "list worktrees", "remove worktree", 
 
 ## Purpose
 
-Manages git worktrees inside the repo at `.claude/worktrees/<full-branch-ref>/`. Each branch gets its own folder, so you can work on several branches at the same time. Repos usually gitignore this path (`**/.claude/worktrees/`), and Workflow A Step 4 makes sure of it. So worktrees stay out of `git status` and need no cleanup outside the repo.
+Manages git worktrees inside the repo at `.worktrees/<full-branch-ref>/`. Each branch gets its own folder, so you can work on several branches at the same time. Always start from the main checkout, including when you run from a linked worktree. Leave existing checkouts in place. So worktrees stay out of `git status` and need no cleanup outside the repo.
 
-The script `scripts/worktree.py` of this skill does the fixed git steps: the path rule, the ignore check, `git worktree add` in each of its cases, the bootstrap, `git worktree remove`, and `git worktree prune`. You keep each step that needs a judgment, a question to the user, or a GitHub call. The script needs Python 3.8 or later and git 2.31 or later. On Windows, run it in the Bash tool (Git Bash). It asks for no input, and it refuses each path outside `.claude/worktrees/`.
+The script `scripts/worktree.py` of this skill does the fixed git steps: the path rule, the ignore check, `git worktree add` in each of its cases, the bootstrap, `git worktree remove`, and `git worktree prune`. You keep each step that needs a judgment, a question to the user, or a GitHub call. The script needs Python 3.8 or later and git 2.31 or later. On Windows, run it in the Bash tool (Git Bash). It asks for no input, and it refuses each path outside `.worktrees/`.
 
 ---
 
@@ -21,7 +21,7 @@ Before the first step, load `dev-essentials:work-modes` with the `Skill` tool. I
 | Gate | Partial (the default) | Interactive | Full |
 | --- | --- | --- | --- |
 | Workflow A Step 3: create | Announce the path and the branch, and continue | Approval prompt | Same as partial |
-| Workflow A Step 4: path not gitignored | Add it to `info/exclude`, and say so | Ask | Same as partial |
+| Workflow A Step 4: path not gitignored | Add it to `.gitignore`, and say so | Ask | Same as partial |
 | Workflow C Step 2: remove one worktree | Ask for a yes | Same | Show the path, and continue |
 | Workflow D Step 3: remove the merged worktrees | Ask for a yes | Same | Show the list, and continue |
 | Workflow D Step 2 item 4: unknown PR status | Ask | Same | Keep the worktree, and report it |
@@ -53,11 +53,11 @@ For a new branch, the base is the branch of `origin/HEAD`. If the caller names a
 
 ### Step 3: Construct path and ask for confirmation
 
-Path rule: `<repo-root>/.claude/worktrees/<full-branch-ref>/`
+Path rule: `<repo-root>/.worktrees/<full-branch-ref>/`
 
 Copy the branch ref as it is, with its slashes. Do not flatten it. The script builds the path by this rule.
 
-Example: the branch `feature/tasks/1370383-terminate-reservation` gives the path `.claude/worktrees/feature/tasks/1370383-terminate-reservation`.
+Example: the branch `feature/tasks/1370383-terminate-reservation` gives the path `.worktrees/feature/tasks/1370383-terminate-reservation`.
 
 **Outside the interactive mode (the default):** announce the settings below in one status line, then continue to Step 4.
 
@@ -73,23 +73,17 @@ Show these lines in the prompt:
 
 > I will create a worktree with the following settings:
 >
-> - **Path:** `<repo-root>/.claude/worktrees/<full-branch-ref>/`
+> - **Path:** `<repo-root>/.worktrees/<full-branch-ref>/`
 > - **Branch:** `<branch-ref>` (new) or existing local/remote branch
 > - **Base:** `<base-branch>`
 >
-> Do you approve? Or do you want a different path or branch?
+> Do you approve? Or do you want a different branch?
 
 Wait for an explicit yes. Do not continue without it.
 
-### Step 4: Verify `.claude/worktrees/` is gitignored
+### Step 4: Verify `.worktrees/` is gitignored
 
-The script checks the ignore rule with `git check-ignore`. Its `IGNORE` line names the rule that ignores the folder, or says that no rule does.
-
-If the path is not gitignored: outside the interactive mode, pass `--add-exclude` in Step 5. The script then adds the line `.claude/worktrees/` to the local exclude file `info/exclude` of the common git folder, and prints an `EXCLUDE` line. Git does not track that file. Tell the user in one line. In the interactive mode, tell the user:
-
-> `.claude/worktrees/` is not gitignored in this repo. Worktrees placed here will appear in `git status`. Do you want me to add `.claude/worktrees/` to `.gitignore` before continuing?
-
-Wait for the user's answer. Do not add it silently. On a yes, add the line `.claude/worktrees/` to `.gitignore`. If the user wants the local exclude file instead, pass `--add-exclude` in Step 5.
+Check the IGNORE line of the plan. A local or global exclude alone does not count. If the main checkout lacks a rule, pass --add-exclude in Step 5. This appends /.worktrees/ to its root .gitignore and checks the result with git check-ignore. Report the edit and include the rule in the task branch if it is missing there. Leave other edits alone. In interactive mode, ask before the edit and stop if the user declines.
 
 ### Step 5: Create the worktree
 
@@ -183,7 +177,7 @@ For a branch alone, `python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" prove 
 
 ### Step 2: Get confirmation
 
-Run the plan form of the removal. The branch ref is the path below `.claude/worktrees/`, as Workflow D Step 2 item 1 says. The plan form changes nothing:
+Run the plan form of the removal. The branch ref is the path below `.worktrees/`, as Workflow D Step 2 item 1 says. The plan form changes nothing:
 
 ```bash
 python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" remove <branch-ref>
@@ -249,11 +243,11 @@ git worktree list
 
 ### Step 2: Identify secondary worktrees and discover their PRs
 
-For each secondary worktree (path contains `.claude/worktrees/`), derive its branch ref and determine PR merge status using the following procedure:
+For each secondary worktree (path contains `.worktrees/`), derive its branch ref and determine PR merge status using the following procedure:
 
-1. **Derive the branch ref** from the worktree path: strip the repo root and the `.claude/worktrees/`
+1. **Derive the branch ref** from the worktree path: strip the repo root and the `.worktrees/`
    prefix from the absolute path. The remainder is the branch ref (slashes intact).
-   Example: `/repo/.claude/worktrees/feature/tasks/1370383-foo` → `feature/tasks/1370383-foo`.
+   Example: `/repo/.worktrees/feature/tasks/1370383-foo` → `feature/tasks/1370383-foo`.
 
 2. **Determine PR status via the appropriate platform:**
    - **GitHub:** list the PRs of the branch ref with the `gh pr list --head` recipe of `dev-essentials:github-conventions`. Get `owner` and `repo` as its Rule 1 says. A merged PR makes the worktree eligible for removal. If the list does not say whether a PR is merged, read that PR.
@@ -269,10 +263,10 @@ Worktrees with open or undiscoverable PRs must not be removed.
 
 ```text
 Found the following merged-PR worktrees eligible for removal:
-  - .claude/worktrees/feature/tasks/1370383-foo  (branch: feature/tasks/1370383-foo)
+  - .worktrees/feature/tasks/1370383-foo  (branch: feature/tasks/1370383-foo)
 
 The following worktrees have open/active PRs and will be kept:
-  - .claude/worktrees/bugfix/1250312-bar
+  - .worktrees/bugfix/1250312-bar
 
 The main worktree will be preserved.
 
@@ -289,7 +283,7 @@ For each eligible path, run Workflow C yourself. Use the approval from Step 3, a
 python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" prune --apply
 ```
 
-A removal that ends with `RESULT: REFUSED` or `RESULT: FAILED` keeps that worktree. Name it in the report. The prune removes only the git data of a worktree whose folder is gone. If the prune refuses an entry, name the entry in the report, and leave it. The prune refuses an entry outside `.claude/worktrees/`. It also refuses an entry with a detached HEAD whose commits no branch, tag, or remote branch holds.
+A removal that ends with `RESULT: REFUSED` or `RESULT: FAILED` keeps that worktree. Name it in the report. The prune removes only the git data of a worktree whose folder is gone. If the prune refuses an entry, name the entry in the report, and leave it. The prune refuses an entry outside `.worktrees/`. It also refuses an entry with a detached HEAD whose commits no branch, tag, or remote branch holds.
 
 ---
 
@@ -307,7 +301,7 @@ You can remove a worktree in these cases. First, the PR is merged, by the rule o
 
 The worktree can be missing despite the lifecycle rule, for example after a manual removal, an IDE prune, or `git worktree prune`. If the branch has an active PR, recreate the worktree before you do any work.
 
-**Before you delete any stub directory,** find out whether its path starts with `.claude/worktrees/`. If it does not, do not use this fallback on that path. Run the removal of the script first, as the block below shows. It removes an entry that git lists but whose folder is missing, with no `--force`. If the script refuses with `no worktree is at this path`, git lists no entry and no folder is there. Nothing is left to remove, so go on to the recreation. If the script refuses with `git does not list this folder as a worktree`, the folder is an unregistered orphan stub. List its contents. Then ask the user for an explicit yes before you delete it. The path can hold notes or other files that you cannot recover, because the whole `.claude/worktrees/` subtree is gitignored. Never silently `rm -rf` a stub directory. In the full mode, do not delete such a folder. List it in the final report.
+**Before you delete any stub directory,** find out whether its path starts with `.worktrees/`. If it does not, do not use this fallback on that path. Run the removal of the script first, as the block below shows. It removes an entry that git lists but whose folder is missing, with no `--force`. If the script refuses with `no worktree is at this path`, git lists no entry and no folder is there. Nothing is left to remove, so go on to the recreation. If the script refuses with `git does not list this folder as a worktree`, the folder is an unregistered orphan stub. List its contents. Then ask the user for an explicit yes before you delete it. The path can hold notes or other files that you cannot recover, because the whole `.worktrees/` subtree is gitignored. Never silently `rm -rf` a stub directory. In the full mode, do not delete such a folder. List it in the final report.
 
 ```bash
 python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" remove <branch-ref> --apply
@@ -315,7 +309,7 @@ python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" remove <branch-ref> --apply
 # A refusal "no worktree is at this path": nothing to remove. Go on to the recreation.
 ```
 
-Then recreate the worktree at `.claude/worktrees/<branch-ref>` with Workflow A Step 5. If the local branch still exists, the script uses Case B. If only `origin` has the branch, it uses Case C. It also runs all of Workflow A Step 6 (the post-create bootstrap).
+Then recreate the worktree at `.worktrees/<branch-ref>` with Workflow A Step 5. If the local branch still exists, the script uses Case B. If only `origin` has the branch, it uses Case C. It also runs all of Workflow A Step 6 (the post-create bootstrap).
 
 Then work in the recreated worktree. Do not work from the main worktree through `git show <branch>:<path>`.
 
@@ -325,7 +319,7 @@ Then work in the recreated worktree. Do not work from the main worktree through 
 
 **Worktree path already exists:** Inform the user. Options: remove the existing one, or list with `git worktree list` to investigate.
 
-**Cannot remove main worktree:** The main repo worktree cannot be removed with this skill. Only secondary worktrees under `.claude/worktrees/` can be removed.
+**Cannot remove main worktree:** The main repo worktree cannot be removed with this skill. Only secondary worktrees under `.worktrees/` can be removed.
 
 **Uncommitted changes in worktree:** The script refuses the removal, and a `CHANGED` line names each change. Ask the user to commit or stash first. In the full mode, keep that worktree, and name it in the final report. If the user wants to lose the changes, the user discards them first, and the script runs again.
 

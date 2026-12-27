@@ -6,7 +6,7 @@ source "$lib/git-fixture.sh"
 source "$lib/py-fixture.sh"
 
 make_users_repo 6
-printf 'notes/\n.claude/worktrees/\n' >> .gitignore
+printf 'notes/\n/.worktrees/\n' >> .gitignore
 fixture_commit "ignore the notes folder and the worktree folder"
 fixture_publish main
 fixture_move_git_dir

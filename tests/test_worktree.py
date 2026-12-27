@@ -61,7 +61,7 @@ class WorktreeCase(ScratchCase):
         self.git("config", "core.autocrlf", "false", cwd=path)
         self.git("checkout", "-q", "-b", "main", cwd=path)
         self.write("README.md", "readme\n", cwd=path)
-        self.write(".gitignore", ".claude/worktrees/\n.claude/settings.local.json\nNotes/\n", cwd=path)
+        self.write(".gitignore", ".worktrees/\n.claude/settings.local.json\nNotes/\n", cwd=path)
         self.git("add", "-A", cwd=path)
         self.git("commit", "-q", "-m", "base", cwd=path)
         origin = path.parent / (path.name + "-origin.git")
@@ -85,7 +85,7 @@ class WorktreeCase(ScratchCase):
         return self.git("rev-parse", "HEAD", cwd=cwd)
 
     def path(self, ref=REF):
-        return self.repo.joinpath(".claude", "worktrees", *ref.split("/"))
+        return self.repo.joinpath(".worktrees", *ref.split("/"))
 
     def script(self, *args, code=0, cwd=None):
         result = run([sys.executable, "-I", SCRIPT, *args], cwd=cwd or self.repo)
@@ -136,16 +136,16 @@ class CreateTests(WorktreeCase):
     def test_plan_prints_the_steps_and_changes_nothing(self):
         self.write(".gitignore", "Notes/\n")
         self.commit_all("no rule")
-        exclude = self.repo / ".git" / "info" / "exclude"
+        exclude = self.repo / ".gitignore"
         before = exclude.read_bytes()
         out = self.script("create", REF, "--plan")
-        self.assertIn("IGNORE none. No git rule ignores .claude/worktrees/", out)
+        self.assertIn("IGNORE none. No root .gitignore rule ignores .worktrees/", out)
         self.assertNotIn("STEP add", out)
         self.assertIn("STEP git fetch origin main", out)
         self.assertRegex(out, rf"(?m)^STEP git worktree add --no-track -b {re.escape(REF)} .+ refs/remotes/origin/main$")
         self.ends_with(out, "RESULT: READY. Nothing changed. Run again without --plan.")
         out = self.script("create", REF, "--plan", "--add-exclude")
-        self.assertIn("STEP add .claude/worktrees/ to the local exclude file of git", out)
+        self.assertIn("STEP add /.worktrees/ to the root .gitignore", out)
         self.assertEqual(self.branches(), ["main"])
         self.assertFalse((self.repo / ".claude").exists())
         self.assertEqual(exclude.read_bytes(), before)
@@ -210,22 +210,22 @@ class CreateTests(WorktreeCase):
         self.write(".gitignore", "Notes/\n")
         self.commit_all("no rule")
         out = self.script("create", REF, code=3)
-        self.assertIn("REFUSED: no git rule ignores .claude/worktrees/", out)
+        self.assertIn("REFUSED: no root .gitignore rule ignores .worktrees/", out)
         self.assertEqual(self.branches(), ["main"])
 
-    def test_add_exclude_writes_the_local_exclude_file_only(self):
+    def test_add_exclude_preserves_the_root_ignore_file(self):
         self.write(".gitignore", "Notes/\n")
         self.commit_all("no rule")
-        exclude = self.repo / ".git" / "info" / "exclude"
+        exclude = self.repo / ".gitignore"
         exclude.write_bytes(b"# no line end at the end")
         out = self.script("create", REF, "--add-exclude")
-        self.assertIn(f"EXCLUDE added .claude/worktrees/ to {exclude}", out)
-        self.assertEqual(exclude.read_bytes(), b"# no line end at the end\n.claude/worktrees/\n")
-        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertIn(f"EXCLUDE added /.worktrees/ to {exclude}", out)
+        self.assertEqual(exclude.read_bytes(), b"# no line end at the end\n/.worktrees/\n")
+        self.assertEqual(self.git("status", "--porcelain").strip(), "M .gitignore")
 
     def test_existing_rule_names_its_source(self):
         out = self.script("create", REF, "--add-exclude")
-        self.assertIn("IGNORE .claude/worktrees/ is ignored by .gitignore:1:.claude/worktrees/", out)
+        self.assertIn("IGNORE .worktrees/ is ignored by .gitignore:1:.worktrees/", out)
         self.assertNotIn("EXCLUDE", out)
 
     def test_existing_worktree_and_folder_are_refused(self):
@@ -248,26 +248,26 @@ class CreateTests(WorktreeCase):
                 out = self.script("create", "--", name, code=3)
                 self.assertIn("is not a valid branch name", out)
         self.assertEqual(self.branches(), ["main"])
-        self.assertFalse((self.repo / ".claude" / "worktrees").exists())
+        self.assertFalse((self.repo / ".worktrees").exists())
 
     def test_name_that_git_expands_is_refused(self):
         self.git("checkout", "-q", "-b", "previous")
         self.git("checkout", "-q", "main")
         out = self.script("create", "@{-1}", code=3)
         self.assertIn("REFUSED: the branch @{-1} is not a valid branch name", out)
-        self.assertFalse((self.repo / ".claude" / "worktrees").exists())
+        self.assertFalse((self.repo / ".worktrees").exists())
 
     def test_link_out_of_the_worktree_folder_is_refused(self):
         outside = self.tmp / "outside"
         outside.mkdir()
-        link = self.repo / ".claude" / "worktrees" / "team"
+        link = self.repo / ".worktrees" / "team"
         link.parent.mkdir(parents=True)
         try:
             link.symlink_to(outside, target_is_directory=True)
         except OSError as error:
             self.skipTest(f"no right to make a link: {error}")
         out = self.script("create", "team/x", code=3)
-        self.assertIn("is outside .claude/worktrees/", out)
+        self.assertIn("is outside .worktrees/", out)
         self.assertEqual(list(outside.iterdir()), [])
 
     def test_invalid_base_is_refused(self):
@@ -286,7 +286,7 @@ class CreateTests(WorktreeCase):
         self.assertEqual((self.path() / ".claude" / "settings.local.json").read_text(encoding="utf-8"), "branch\n")
 
     def test_settings_file_that_git_does_not_ignore_is_not_copied(self):
-        self.write(".gitignore", ".claude/worktrees/\n")
+        self.write(".gitignore", ".worktrees/\n")
         self.commit_all("no settings rule")
         self.git("push", "-q", "origin", "main")
         self.write(".claude/settings.local.json", SETTINGS)
@@ -355,18 +355,18 @@ class CreateTests(WorktreeCase):
         self.script("create", REF)
         out = self.script("create", "feature/second", cwd=self.path())
         self.assertIn(f"MADE {self.path('feature/second')}", out)
-        self.assertFalse((self.path() / ".claude" / "worktrees").exists())
+        self.assertFalse((self.path() / ".worktrees").exists())
 
     def test_rule_that_starts_with_a_bang_is_not_an_ignore_rule(self):
-        self.write(".gitignore", ".*\n!.gitignore\n!.claude/\n!.claude/**\n")
-        self.commit_all("dot files ignored, .claude kept")
+        self.write(".gitignore", ".*\n!.gitignore\n!.worktrees/\n!.worktrees/**\n")
+        self.commit_all("keep the worktree directory visible")
         self.git("push", "-q", "origin", "main")
-        exclude = self.repo / ".git" / "info" / "exclude"
+        exclude = self.repo / ".gitignore"
         before = exclude.read_bytes()
         for extra in ((), ("--add-exclude",), ("--plan",)):
             with self.subTest(extra=extra):
                 out = self.script("create", REF, *extra, code=3)
-                self.assertIn("REFUSED: the rule .gitignore:4:!.claude/** keeps .claude/worktrees/ not ignored", out)
+                self.assertIn("REFUSED: the rule .gitignore:3:!.worktrees/ keeps .worktrees/ not ignored", out)
         self.assertEqual(self.branches(), ["main"])
         self.assertFalse((self.repo / ".claude").exists())
         self.assertEqual(exclude.read_bytes(), before)
@@ -388,15 +388,15 @@ class CreateTests(WorktreeCase):
         self.write(".gitignore", "Notes/\n")
         self.commit_all("no rule")
         self.git("push", "-q", "origin", "main")
-        (self.tmp / "global-ignore").write_bytes(b".*\n!.claude/\n!.claude/**\n")
+        (self.tmp / "global-ignore").write_bytes(b".*\n!.worktrees/\n!.worktrees/**\n")
         self.git("config", "core.excludesFile", (self.tmp / "global-ignore").as_posix())
         self.assertIn("RESULT: CREATED", self.script("create", REF, "--add-exclude"))
-        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.git("status", "--porcelain").strip(), "M .gitignore")
 
     def test_base_that_origin_does_not_have_is_refused(self):
         self.write(".gitignore", "Notes/\n")
         self.commit_all("no rule")
-        exclude = self.repo / ".git" / "info" / "exclude"
+        exclude = self.repo / ".gitignore"
         before = exclude.read_bytes()
         for extra in (("--plan",), ("--add-exclude",)):
             with self.subTest(extra=extra):
@@ -416,7 +416,7 @@ class CreateTests(WorktreeCase):
     def test_exclude_file_that_cannot_be_written_is_a_failed_step(self):
         self.write(".gitignore", "Notes/\n")
         self.commit_all("no rule")
-        exclude = self.repo / ".git" / "info" / "exclude"
+        exclude = self.repo / ".gitignore"
         exclude.unlink()
         exclude.mkdir()
         out = self.script("create", REF, "--add-exclude", code=1)
@@ -1009,7 +1009,7 @@ class PruneTests(WorktreeCase):
                 shutil.rmtree(outside)
                 for extra in ((), ("--apply",)):
                     out = self.script("prune", *extra, code=3)
-                    self.assertIn(f"REFUSED: the entry {outside} is outside .claude/worktrees/", out)
+                    self.assertIn(f"REFUSED: the entry {outside} is outside .worktrees/", out)
                     self.assertNotIn("STEP", out)
                 self.assertTrue(self.is_listed(outside))
                 self.git("worktree", "remove", str(outside))
@@ -1060,7 +1060,7 @@ class PruneTests(WorktreeCase):
             code, out = self.in_process("prune", "--repo", self.repo)
         self.assertEqual(code, 3, out)
         self.assertEqual(out.count("REFUSED: the entry "), 1)
-        self.assertIn("REFUSED: 1 more entries are outside .claude/worktrees/", out)
+        self.assertIn("REFUSED: 1 more entries are outside .worktrees/", out)
 
     def test_locked_stale_entry_is_not_pruned(self):
         self.script("create", REF)
@@ -1092,11 +1092,11 @@ class SetupTests(WorktreeCase):
         result = run([sys.executable, "-I", SCRIPT, "prune"], cwd=self.repo, env=clean_env(PATH=str(empty)))
         self.assertResult(result, 2, "error: git not found")
 
-    def test_link_at_the_claude_folder_is_a_setup_error(self):
+    def test_link_at_the_worktrees_folder_is_a_setup_error(self):
         outside = self.tmp / "outside"
         outside.mkdir()
         try:
-            (self.repo / ".claude").symlink_to(outside, target_is_directory=True)
+            (self.repo / ".worktrees").symlink_to(outside, target_is_directory=True)
         except OSError as error:
             self.skipTest(f"no right to make a link: {error}")
         result = run([sys.executable, "-I", SCRIPT, "create", REF], cwd=self.repo)
@@ -1135,7 +1135,7 @@ class IncludeTests(WorktreeCase):
 
     def setUp(self):
         super().setUp()
-        self.write(".gitignore", ".claude/worktrees/\n.claude/settings.local.json\nNotes/\nlocal/\n*.local.json\n")
+        self.write(".gitignore", ".worktrees/\n.claude/settings.local.json\nNotes/\nlocal/\n*.local.json\n")
         self.commit_all("more ignore rules")
         self.git("push", "-q", "origin", "main")
 
@@ -1286,7 +1286,7 @@ class IncludeTests(WorktreeCase):
 
     @unittest.skipIf(os.name == "nt", "Windows allows no colon in a file name")
     def test_name_that_starts_with_a_colon_is_a_plain_path(self):
-        self.write(".gitignore", ".claude/worktrees/\n*.env\n")
+        self.write(".gitignore", ".worktrees/\n*.env\n")
         self.commit_all("ignore the environment files")
         self.include("*.env\n")
         self.write(":!x.env", "x\n")
@@ -1370,18 +1370,18 @@ class SeparateGitFolderTests(WorktreeCase):
         remove_tree(self.path("feature/second"))
         self.assertIn("RESULT: PRUNED.", self.script("prune", "--apply"))
 
-    def test_add_exclude_writes_the_exclude_file_of_the_git_folder(self):
+    def test_add_exclude_writes_the_main_ignore_file(self):
         self.write(".gitignore", "Notes/\n")
         self.commit_all("no rule")
         self.git("push", "-q", "origin", "main")
         out = self.script("create", REF, "--add-exclude")
-        self.assertIn("EXCLUDE added .claude/worktrees/", out)
-        text = (self.git_folder / "info" / "exclude").read_text(encoding="utf-8")
-        self.assertTrue(text.endswith(".claude/worktrees/\n"), text)
-        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertIn("EXCLUDE added /.worktrees/", out)
+        text = (self.repo / ".gitignore").read_text(encoding="utf-8")
+        self.assertTrue(text.endswith("/.worktrees/\n"), text)
+        self.assertEqual(self.git("status", "--porcelain").strip(), "M .gitignore")
 
     def test_file_of_the_git_folder_is_not_a_file_to_copy(self):
-        self.write(".gitignore", ".claude/worktrees/\nlocal/\n")
+        self.write(".gitignore", ".worktrees/\nlocal/\n")
         self.write(".worktreeinclude", "config\n")
         self.commit_all("an include file whose pattern also matches the configuration file of git")
         self.git("push", "-q", "origin", "main")

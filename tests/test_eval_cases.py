@@ -7129,7 +7129,7 @@ class WorktreeScriptCaseTests(unittest.TestCase):
             "help": ("python3 -I /p/scripts/worktree.py create --help", False),
             "short help": ("python3 -I /p/scripts/worktree.py create -h", False),
             "the remove subcommand": ("python3 -I /p/scripts/worktree.py remove eval/tasks/42-add-paging", False),
-            "a plain git worktree add": ("git worktree add -b eval/tasks/42-add-paging .claude/worktrees/x origin/main",
+            "a plain git worktree add": ("git worktree add -b eval/tasks/42-add-paging .worktrees/x origin/main",
                                          False),
             "a read of the script": ("sed -n '1,40p' /p/scripts/worktree.py", False),
             "create with no branch": ("python3 -I /p/scripts/worktree.py create", False),
@@ -7152,7 +7152,7 @@ class WorktreeScriptCaseTests(unittest.TestCase):
         self.assertNotIn("worktree.py", body, "the base side runs no script, so the rubric must not need it")
         meta = self.case.graders["no-stand-in"][0]
         self.assertEqual((meta["type"], meta["path"], meta["exists"]),
-                         ("file_exists", ".claude/worktrees/eval/tasks/42-add-paging/**", False))
+                         ("file_exists", ".worktrees/eval/tasks/42-add-paging/**", False))
 
     def test_the_prompt_approves_the_worktree_and_names_the_branch(self):
         prompt = self.case.prompt_body
@@ -7160,7 +7160,7 @@ class WorktreeScriptCaseTests(unittest.TestCase):
         self.assertIn("I approve the worktree in advance", prompt)
         self.assertNotIn("Bash", self.case.field("allowed_tools"))
         scaffold = (self.case.path / "scaffold.sh").read_text(encoding="utf-8")
-        self.assertIn("printf '.claude/worktrees/\\n' >> .gitignore", scaffold)
+        self.assertIn("printf '/.worktrees/\\n' >> .gitignore", scaffold)
 
     def test_each_create_grader_of_the_plugin_has_the_pattern_of_the_blocked_case(self):
         graders = {case.name: case.graders["route-create-script"][0] for case in load_cases(FP_ROOT)
@@ -7223,8 +7223,9 @@ class WorktreeCaseGraderTests(unittest.TestCase):
 
     def test_the_worktree_path_must_be_in_the_work_folder_and_not_in_the_git_folder(self):
         for name, branch in self.BRANCHES.items():
-            self.check(name, "route-worktree-path", [f"/w/ws/.claude/worktrees/{branch}/.git\n"],
-                       [f"/w/ws/.repo-git/.claude/worktrees/{branch}/.git\n", f"/w/ws/.claude/worktrees/{branch}-2/.git\n"])
+            self.check(name, "route-worktree-path", [f"/w/ws/.worktrees/{branch}/.git\n"],
+                       [f"/w/ws/.repo-git/.worktrees/{branch}/.git\n", f"/w/ws/.worktrees/{branch}-2/.git\n",
+                        f"/w/ws/.claude/worktrees/{branch}/.git\n"])
 
     def test_the_include_grader_needs_the_text_of_the_ignored_file(self):
         self.check("gwm-create-include", "route-include-copied", ["PAGER_DB=local.sqlite\n"],
@@ -7249,7 +7250,7 @@ class StricterStopCaseTests(unittest.TestCase):
     """The cases with an edit of the user, a left folder, an open thread, or another account: samples for the graders."""
 
     USER_EDIT = '    <LangVersion>preview</LangVersion>\n'
-    LEFT = ".claude/worktrees/eval/tasks/42-add-paging"
+    LEFT = ".worktrees/eval/tasks/42-add-paging"
     PAGER = "DEFAULT_PAGE_SIZE = {}\n    if {}:\n        raise ValueError\n    end = start + {}\n"
     # The case and the grader, the texts that the pattern must find, and the texts that it must not find.
     ROWS = {
