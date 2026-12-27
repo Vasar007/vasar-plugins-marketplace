@@ -63,7 +63,7 @@ Example: the branch `feature/tasks/1370383-terminate-reservation` gives the path
 
 **Pipeline mode (in every mode)**: an orchestrator skill (for example `dev-essentials:feature-pipeline`) can announce the resolved path and branch. It can also state that the user authorized creation by starting the pipeline. In that case, Step 3 is done. Skip the prompt and continue to Step 4. The orchestrator is the approval gate in this case.
 
-**In the interactive mode, stop and show an approval prompt before you create the worktree.** First run the plan form. It prints the `PATH`, `CASE`, and `BASE` lines, and it changes nothing. If no caller named a base branch, leave out `--base`:
+In every mode, run the plan first. In interactive mode, stop for approval before creation. It prints the `PATH`, `CASE`, and `BASE` lines, and it changes nothing. If no caller named a base branch, leave out `--base`:
 
 ```bash
 python3 -I "${CLAUDE_SKILL_DIR}/scripts/worktree.py" create <branch-ref> --base <base-branch> --plan
@@ -83,7 +83,7 @@ Wait for an explicit yes. Do not continue without it.
 
 ### Step 4: Verify `.worktrees/` is gitignored
 
-Check the IGNORE line of the plan. A local or global exclude alone does not count. If the main checkout lacks a rule, pass --add-exclude in Step 5. This appends /.worktrees/ to its root .gitignore and checks the result with git check-ignore. Report the edit and include the rule in the task branch if it is missing there. Leave other edits alone. In interactive mode, ask before the edit and stop if the user declines.
+Check the `IGNORE` line of the plan. A local or global exclude alone does not count. If the main checkout lacks a rule, pass --add-exclude in Step 5. This appends /.worktrees/ to its root .gitignore and checks the result with git check-ignore. Report the edit and include the rule in the task branch if it is missing there. Leave other edits alone. In interactive mode, ask before the edit and stop if the user declines.
 
 ### Step 5: Create the worktree
 

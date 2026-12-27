@@ -216,6 +216,6 @@ By default, the report goes to chat. Do not assume that the calling repo has a c
 | `dev-essentials:audit-personal-conventions` | Phases 0 to 4. It produces the triage that this skill continues. |
 | `dev-essentials:review-loop` | If the target marketplace is this one, Phase 7 uses it. It is not a hard dependency. If the target marketplace has no equivalent, Phase 7 does a single-pass self-review and says so. |
 | `dev-essentials:subagent-orchestration` | The dispatch rules for each multi-step task that this skill delegates. Without it in the target marketplace, decide each dispatch case by case. |
-| `dev-essentials:git-worktree-management` | If the target marketplace ships it, Phase 9c uses it to create worktrees. Else, Phase 9c runs `git worktree add` and notes the degraded path. |
+| `dev-essentials:git-worktree-management` | If the target marketplace ships it, Phase 9c uses it to create worktrees. Otherwise stop that step and report the missing skill. |
 | `dev-essentials:github-conventions` | If a cross-repo target is on GitHub, Phase 9c.4 step 7 opens the PR by this skill: `gh` first, then a GitHub MCP server. If no route works, it reports the PR text for a manual PR creation. The skill governs the owner and repo values of the PR call. |
 | `dev-essentials:write-markdown` | Each Markdown file that this skill writes or edits: new entities in Phase 6 and pointer edits in Phase 9. |

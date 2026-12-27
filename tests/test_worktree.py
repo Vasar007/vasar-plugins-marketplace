@@ -147,7 +147,7 @@ class CreateTests(WorktreeCase):
         out = self.script("create", REF, "--plan", "--add-exclude")
         self.assertIn("STEP add /.worktrees/ to the root .gitignore", out)
         self.assertEqual(self.branches(), ["main"])
-        self.assertFalse((self.repo / ".claude").exists())
+        self.assertFalse((self.repo / ".worktrees").exists())
         self.assertEqual(exclude.read_bytes(), before)
 
     def test_base_comes_from_origin_head(self):
@@ -222,6 +222,23 @@ class CreateTests(WorktreeCase):
         self.assertIn(f"EXCLUDE added /.worktrees/ to {exclude}", out)
         self.assertEqual(exclude.read_bytes(), b"# no line end at the end\n/.worktrees/\n")
         self.assertEqual(self.git("status", "--porcelain").strip(), "M .gitignore")
+
+    def test_local_exclude_does_not_replace_a_shared_rule(self):
+        self.write(".gitignore", "Notes/\r\n")
+        self.write(".git/info/exclude", ".worktrees/\n")
+        self.script("create", REF, "--add-exclude")
+        self.script("create", "feature/second", "--add-exclude", cwd=self.path())
+        self.assertEqual((self.repo / ".gitignore").read_bytes(), b"Notes/\r\n/.worktrees/\r\n")
+        self.assertEqual(self.git("status", "--porcelain"), "M .gitignore")
+
+    def test_missing_ignore_file_and_legacy_checkout(self):
+        (self.repo / ".gitignore").unlink()
+        old = self.repo / ".claude" / "worktrees" / "old"
+        self.git("worktree", "add", "-b", "old", str(old))
+        self.script("create", REF, "--add-exclude", cwd=old)
+        self.assertEqual((self.repo / ".gitignore").read_bytes(), b"/.worktrees/\n")
+        self.assertTrue(self.is_listed(old))
+        self.assertTrue(self.is_listed(self.path()))
 
     def test_existing_rule_names_its_source(self):
         out = self.script("create", REF, "--add-exclude")
@@ -366,9 +383,9 @@ class CreateTests(WorktreeCase):
         for extra in ((), ("--add-exclude",), ("--plan",)):
             with self.subTest(extra=extra):
                 out = self.script("create", REF, *extra, code=3)
-                self.assertIn("REFUSED: the rule .gitignore:3:!.worktrees/ keeps .worktrees/ not ignored", out)
+                self.assertIn("REFUSED: the rule .gitignore:4:!.worktrees/** keeps .worktrees/ not ignored", out)
         self.assertEqual(self.branches(), ["main"])
-        self.assertFalse((self.repo / ".claude").exists())
+        self.assertFalse((self.repo / ".worktrees").exists())
         self.assertEqual(exclude.read_bytes(), before)
 
     def test_name_that_differs_only_in_case_is_refused_on_a_file_system_with_no_case(self):
@@ -1203,12 +1220,12 @@ class IncludeTests(WorktreeCase):
                          ["INCLUDE none: .worktreeinclude names no untracked file of the main worktree"])
 
     def test_linked_worktree_is_not_a_file_to_copy(self):
-        self.include(".claude/\nlocal/\n")
+        self.include(".worktrees/\nlocal/\n")
         self.write("local/config.json", "secret\n")
         self.script("create", REF)
         out = self.script("create", "feature/second")
         self.assertEqual(self.include_lines(out), ["INCLUDE copied local/config.json"])
-        self.assertFalse((self.path("feature/second") / ".claude").exists())
+        self.assertFalse((self.path("feature/second") / ".worktrees").exists())
 
     def test_link_is_not_copied(self):
         self.include("local/\n")
@@ -1323,7 +1340,7 @@ class IncludeTests(WorktreeCase):
         self.write("local/b.txt", "b\n")
         out = self.script("create", REF, "--plan")
         self.assertIn("STEP copy the files that .worktreeinclude names: 2", out.splitlines())
-        self.assertFalse((self.repo / ".claude").exists())
+        self.assertFalse((self.repo / ".worktrees").exists())
 
 
 class SeparateGitFolderTests(WorktreeCase):
@@ -1349,7 +1366,7 @@ class SeparateGitFolderTests(WorktreeCase):
         self.assertIn(f"MADE {self.path()}", out.splitlines())
         self.assertIn("SETTINGS copied .claude/settings.local.json", out)
         self.assertTrue(self.is_listed(self.path()))
-        self.assertFalse((self.git_folder / ".claude").exists())
+        self.assertFalse((self.git_folder / ".worktrees").exists())
         self.assertEqual(self.git("status", "--porcelain"), "")
 
     def test_run_from_a_linked_worktree_uses_the_main_worktree(self):
@@ -1407,7 +1424,7 @@ class SeparateGitFolderTests(WorktreeCase):
         out = self.script("create", REF)
         self.assertIn(f"REPO {self.repo}", out.splitlines())
         self.assertIn(f"MADE {self.path()}", out)
-        self.assertFalse((store / ".claude").exists())
+        self.assertFalse((store / ".worktrees").exists())
 
     def test_run_from_the_git_folder_is_a_setup_error(self):
         result = run([sys.executable, "-I", SCRIPT, "prune", "--repo", self.git_folder])

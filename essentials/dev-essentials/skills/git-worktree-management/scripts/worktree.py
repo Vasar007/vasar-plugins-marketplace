@@ -248,7 +248,7 @@ class Repo:
         self.common = Path(out.rstrip("\n"))
         self.root = main_root(folder, entries[0].path, str(self.common))
         self.folder = self.root.joinpath(*FOLDER)
-        if not inside(self.folder, self.root):
+        if not inside(self.folder, self.root) or self.folder.resolve() != self.root.resolve() / self.folder.name:
             raise Stop(f"the folder {show(str(self.folder))} is not inside the repository")
 
     def entries(self):
@@ -319,7 +319,7 @@ def find_base(repo, base):
 
 def ignore_rule(repo):
     """The git rule that ignores the worktree folder, or None. check-ignore needs no real file."""
-    target = ".worktrees/"
+    target = EXCLUDE_LINE + "placeholder"
     code, out, _ = git_result(repo.root, "check-ignore", "-v", target)
     if code != 0 or not out.startswith(".gitignore:"):
         return None
@@ -327,6 +327,41 @@ def ignore_rule(repo):
     if git_result(repo.root, "check-ignore", "-q", target)[0] != 0:
         raise Refused(f"the rule {show(rule)} keeps {EXCLUDE_LINE} not ignored. Change the rule first")
     return rule
+
+
+class TemporaryWorktrees:
+    """
+    Create detached checkouts in one private folder. The caller removes the paths in made,
+    including any checkout left by a failed post-checkout hook.
+    """
+
+    def __init__(self, top):
+        self.top = top
+        self.checkout = None
+        self.made = []
+
+    def add(self, name, sha):
+        try:
+            if self.checkout is None:
+                repo = Repo(self.top)
+                if ignore_rule(repo) is None:
+                    return None, f"the root .gitignore must ignore {EXCLUDE_LINE}"
+                repo.folder.mkdir(exist_ok=True)
+                if repo.folder.resolve(strict=True) != repo.root.resolve() / repo.folder.name:
+                    return None, "the worktree folder is a link"
+                self.checkout = Path(tempfile.mkdtemp(dir=repo.folder.resolve(), prefix="review-loop-fc-"))
+            path = self.checkout / name
+            if (path.parent != self.checkout or self.checkout.resolve(strict=True) != self.checkout
+                    or os.path.lexists(path)):
+                return None, f"cannot reserve {show(str(path))}"
+            try:
+                code, _, err = git_result(self.top, "worktree", "add", "--detach", str(path), sha)
+            finally:
+                if path.exists():
+                    self.made.append(path)
+            return (path, None) if code == 0 else (None, err)
+        except (Stop, Refused, Failed, OSError, RuntimeError) as error:
+            return None, str(error)
 
 
 def fetch(repo, branch):

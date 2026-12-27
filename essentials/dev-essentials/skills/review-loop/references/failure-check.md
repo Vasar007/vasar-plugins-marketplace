@@ -2,7 +2,7 @@
 
 Phase 6 of `SKILL.md` uses this file after a failed build, test, or lint command and the Phase 7 commit of the review fixes. Do the check one time in each cycle. The result only picks the next step. It never excuses a failure.
 
-Run the script in the folder where the command failed. It needs Python 3, git, and bash. On Windows, use the Bash tool.
+Run the script in the folder where the command failed. It needs Python 3.8 or later, Git 2.31 or later, and Bash. Keep the sibling skill `git-worktree-management` in the same plugin. On Windows, use the Bash tool.
 
 ```bash
 python3 -I "${CLAUDE_SKILL_DIR}/scripts/failure_check.py" --fix-commit <fix-commit> --command "<failed command>" --ignore "<glob>"
@@ -21,6 +21,8 @@ Act on the `VERDICT:` line. The `RUN`, `ERROR`, `TAIL`, `CHANGED`, and `MAIN WOR
 | `SAME-AT-PARENT` | The failure is also in the code before the fixes. | Do not fix it. End with `stop-blocked`. List the command, the error, and the parent SHA. The user decides. |
 | `UNCOMMITTED` | The command passes at the fix commit, so the state of the main work tree causes the failure. | Do not fix it. End with `stop-blocked`, and list the changed files. |
 | `OTHER`, no verdict, exit code 2, or no `python3` | The check gives no answer. | End with `stop-blocked`, and list the evidence. |
+
+Temporary worktrees go under `.worktrees/` in the primary checkout, even when the check starts in a linked worktree. The script uses an export if it cannot verify that location or the root `.gitignore` does not ignore the folder. It leaves ignore rules unchanged.
 
 A run "in temporary export" has no git data. If its error shows that, for example `fatal: not a git repository`, treat `SAME-AT-PARENT` as `OTHER`.
 
