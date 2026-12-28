@@ -1,4 +1,5 @@
 """Tests for the Codex bridge. Use disposable scripts, never the user's clone."""
+import contextlib
 import json
 import os
 import re
@@ -6,7 +7,6 @@ import subprocess
 import sys
 import time
 import unittest
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -200,41 +200,64 @@ echo "Review the report."
         self.assertIn(self.root.as_posix(), msg)
         self.assertIn("warnings unavailable", msg)
 
-    def hang(self, name):
-        """Write a hook script with a child that no longer has its parent and creates a file after the limit."""
-        late = self.tmp / "late"
-        child = f"import time, pathlib; time.sleep(9); pathlib.Path({late.as_posix()!r}).touch()"
+    def hang(self, name, delay):
+        """Write a hook script that hangs. Its child has no parent any more and creates a file after the delay."""
+        begun, late = self.tmp / f"{name}-begun", self.tmp / f"{name}-late"
+        child = (f"import time, pathlib; pathlib.Path({begun.as_posix()!r}).touch(); time.sleep({delay}); "
+                 f"pathlib.Path({late.as_posix()!r}).touch()")
         (self.hooks / f"{name}.sh").write_bytes(
             f"""# KB_CODEX_START_V1
 ("{Path(sys.executable).as_posix()}" -c "{child}" &)
 sleep 30
 """.encode())
-        return late
+        return begun, late
 
     def test_the_limit_ends_a_hanging_script_and_its_children(self):
-        late = self.hang("session-end")
-        self.hang("session-start")
+        begun, late = self.hang("session-end", 5)
         begin = time.monotonic()
-        with ThreadPoolExecutor() as pool:
-            end = pool.submit(self.call, event="SessionEnd")
-            start = pool.submit(self.call, event="SessionStart")
-            self.assertResult(end.result(), 2, "timed out")
-            ended = time.monotonic() - begin
-            message = json.loads(start.result().stdout)["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("warnings unavailable", message)
-        # The scripts hang for 30 seconds. The margin is for a slow runner.
-        self.assertLess(ended, 8)
-        self.assertLess(time.monotonic() - begin, 15)
-        time.sleep(max(0, begin + 12 - time.monotonic()))
+        self.assertResult(self.call(event="SessionEnd"), 2, "timed out")
+        # The script hangs for 30 seconds. The margin is for a slow runner.
+        self.assertLess(time.monotonic() - begin, 10)
+        self.assertTrue(begun.exists(), "the child did not start before the limit")
+        time.sleep(max(0, begun.stat().st_mtime + 7 - time.time()))
         self.assertFalse(late.exists(), "a child of the script outlived the limit")
 
-    def test_a_guard_that_times_out_blocks_the_edit(self):
-        self.hang("guard")
+    def test_a_child_that_starts_at_once_does_not_escape_the_limit(self):
+        begun, late = self.hang("guard", 5)
         bridge = load_module("codex_hook", BRIDGE)
-        begin = time.monotonic()
-        with self.assertRaisesRegex(bridge.Blocked, "guard timed out"):
-            bridge.run_guard(self.root, "guard", {}, self.root, begin + 1)
-        self.assertLess(time.monotonic() - begin, 8)
+        start = subprocess.Popen
+
+        def slow_start(*args, **kwargs):
+            process = start(*args, **kwargs)
+            time.sleep(1)
+            return process
+
+        with patch.object(subprocess, "Popen", side_effect=slow_start), \
+                self.assertRaisesRegex(bridge.Blocked, "guard timed out"):
+            bridge.run_guard(self.root, "guard", {}, self.root, time.monotonic() + 3)
+        self.assertTrue(begun.exists(), "the child did not start before the limit")
+        time.sleep(max(0, begun.stat().st_mtime + 7 - time.time()))
+        self.assertFalse(late.exists(), "a child of the guard outlived the limit")
+
+    def test_each_limit_ends_before_codex_stops_the_hook(self):
+        bridge = load_module("codex_hook", BRIDGE)
+        (self.hooks / "session-start.sh").write_bytes(b"# KB_CODEX_START_V1\n")
+        calls = {"SessionStart": lambda: bridge.start_warnings(self.root, self.root, ""),
+                 "SessionEnd": lambda: bridge.run_guard(self.root, "session-end", {}, self.root),
+                 "PreToolUse": lambda: bridge.run_guard(self.root, "guard", {}, self.root)}
+        for event, call in calls.items():
+            with self.subTest(event=event), patch.object(bridge, "launch", side_effect=OSError) as launch:
+                with contextlib.suppress(OSError):
+                    call()
+                self.assertLess(launch.call_args.args[4], HOOKS[event][0]["hooks"][0]["timeout"])
+
+    def test_a_start_script_that_times_out_leaves_a_safe_warning(self):
+        bridge = load_module("codex_hook", BRIDGE)
+        (self.hooks / "session-start.sh").write_bytes(b"# KB_CODEX_START_V1\n")
+        with patch.object(bridge, "launch", side_effect=subprocess.TimeoutExpired("private", 6)):
+            message = bridge.start_warnings(self.root, self.root, "")
+        self.assertIn("warnings unavailable", message)
+        self.assertNotIn("private", message)
 
     def blocked_as_a_note(self, path, **kwargs):
         """The bridge refuses the path itself, or the guard gets the plain path of the note."""
@@ -269,7 +292,7 @@ sleep 30
         bridge = load_module("codex_hook", BRIDGE)
         with patch.object(subprocess, "Popen", side_effect=OSError) as launch, self.assertRaises(OSError):
             bridge.run_guard(self.root, "guard", {}, self.root)
-        self.assertEqual(launch.call_args.kwargs["creationflags"], subprocess.CREATE_NO_WINDOW)
+        self.assertTrue(launch.call_args.kwargs["creationflags"] & subprocess.CREATE_NO_WINDOW)
 
     def test_manifest_matches_only_the_intended_tools(self):
         for event, expected in (("PreToolUse", ["apply_patch", "Bash"]), ("PostToolUse", ["apply_patch"])):

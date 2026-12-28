@@ -14,7 +14,7 @@ The other numbers in a heading are plugin versions.
 ### Fixed in kb
 
 - On Windows, the Codex hook now blocks each device path that it cannot map. Before, such a path to a note passed as a file outside the KB. ([#532](https://github.com/Vasar007/vasar-plugins-marketplace/issues/532))
-- At the time limit, the Codex hook ends a check script and every process that the script started. Before, it waited for a child that hung. ([#532](https://github.com/Vasar007/vasar-plugins-marketplace/issues/532))
+- At the time limit, the Codex hook ends a check script and its child processes. Before, it waited for a child that hung. ([#532](https://github.com/Vasar007/vasar-plugins-marketplace/issues/532))
 
 ## dev-essentials 8.7.0 in release [9.8.0] - 2026-12-28
 

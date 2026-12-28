@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Translate Codex events for the note guards in a trusted clone. Never approve a tool."""
 import argparse
+import contextlib
 import ctypes
 import json
 import os
@@ -12,6 +13,9 @@ import subprocess
 import sys
 import tempfile
 import time
+
+# No child can start before the guard is in its job, so the guard starts suspended (CREATE_SUSPENDED).
+START_FLAGS = subprocess.CREATE_NO_WINDOW | 0x4 if os.name == "nt" else 0
 
 
 class Blocked(Exception):
@@ -100,19 +104,27 @@ def bash():
     raise Blocked("Install Git for Windows to run the note guards.")
 
 
-def process_group(proc):
-    """Return a function that ends the guard and every process that it started."""
+@contextlib.contextmanager
+def process_tree(proc):
+    """Let a suspended guard run, and yield a function that ends it with its children."""
     if os.name != "nt":
-        return lambda: os.killpg(proc.pid, signal.SIGKILL)
+        yield lambda: os.killpg(proc.pid, signal.SIGKILL)
+        return
     # Git Bash starts children that taskkill /T does not find. A job object holds all of them.
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.CreateJobObjectW.restype = kernel.OpenProcess.restype = ctypes.c_void_p
     job = ctypes.c_void_p(kernel.CreateJobObjectW(None, None))
-    # PROCESS_SET_QUOTA and PROCESS_TERMINATE.
-    handle = ctypes.c_void_p(kernel.OpenProcess(0x0101, False, proc.pid))
-    assigned = kernel.AssignProcessToJobObject(job, handle)
-    kernel.CloseHandle(handle)
-    return lambda: kernel.TerminateJobObject(job, 1) if assigned else proc.kill()
+    # PROCESS_TERMINATE, PROCESS_SET_QUOTA and PROCESS_SUSPEND_RESUME.
+    handle = ctypes.c_void_p(kernel.OpenProcess(0x0901, False, proc.pid))
+    try:
+        assigned = kernel.AssignProcessToJobObject(job, handle)
+        if ctypes.WinDLL("ntdll").NtResumeProcess(handle):
+            proc.kill()
+            raise Blocked("Cannot start the note guard.")
+        yield lambda: assigned and kernel.TerminateJobObject(job, 1) or proc.kill()
+    finally:
+        kernel.CloseHandle(handle)
+        kernel.CloseHandle(job)
 
 
 def launch(root, cmd, payload, cwd, budget):
@@ -125,14 +137,14 @@ def launch(root, cmd, payload, cwd, budget):
         source.seek(0)
         proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=source, stdout=out, stderr=err,
                                 start_new_session=os.name != "nt",
-                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        end_group = process_group(proc)
-        try:
-            proc.wait(budget)
-        except subprocess.TimeoutExpired:
-            end_group()
-            proc.wait()
-            raise
+                                creationflags=START_FLAGS)
+        with process_tree(proc) as end:
+            try:
+                proc.wait(budget)
+            except subprocess.TimeoutExpired:
+                end()
+                proc.wait(1)
+                raise
         out.seek(0)
         err.seek(0)
         return subprocess.CompletedProcess(cmd, proc.returncode, out.read(), err.read())
