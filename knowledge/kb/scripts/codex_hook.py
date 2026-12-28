@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Translate Codex events for the note guards in a trusted clone. Never approve a tool."""
 import argparse
+import ctypes
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 
@@ -23,7 +26,7 @@ def root_path():
         if not pointer.is_file():
             return None
         value = pointer.read_text(encoding="utf-8-sig").strip()
-    root = Path(value)
+    root = canonical(value)
     if not root.is_absolute() or not (root / "_agents/RULES.md").is_file():
         raise Blocked("Check the absolute KB_DIR or ~/.codex/kb-root path.")
     return root.resolve()
@@ -33,7 +36,10 @@ def canonical(path):
     if any(c in path for c in ('"', "\r", "\n", "\0")):
         raise Blocked("The note guard cannot represent this path.")
     if os.name == "nt":
-        if path.startswith("\\\\?\\"):
+        # Windows accepts both slashes in a device path. Only a long drive path has a plain form.
+        if re.match(r"[\\/]{2}[?.][\\/]", path):
+            if path[2] != "?" or not re.match(r"[A-Za-z]:[\\/]", path[4:]):
+                raise Blocked("The note guard cannot map this device path.")
             path = path[4:]
         if ":" in path[len(Path(path).drive):] or any(
                 s.endswith((" ", ".")) for s in Path(path).parts if s not in (".", "..")):
@@ -94,13 +100,42 @@ def bash():
     raise Blocked("Install Git for Windows to run the note guards.")
 
 
+def process_group(proc):
+    """Return a function that ends the guard and every process that it started."""
+    if os.name != "nt":
+        return lambda: os.killpg(proc.pid, signal.SIGKILL)
+    # Git Bash starts children that taskkill /T does not find. A job object holds all of them.
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateJobObjectW.restype = kernel.OpenProcess.restype = ctypes.c_void_p
+    job = ctypes.c_void_p(kernel.CreateJobObjectW(None, None))
+    # PROCESS_SET_QUOTA and PROCESS_TERMINATE.
+    handle = ctypes.c_void_p(kernel.OpenProcess(0x0101, False, proc.pid))
+    assigned = kernel.AssignProcessToJobObject(job, handle)
+    kernel.CloseHandle(handle)
+    return lambda: kernel.TerminateJobObject(job, 1) if assigned else proc.kill()
+
+
 def launch(root, cmd, payload, cwd, budget):
     env = dict(os.environ, KB_DIR=root.as_posix(), KB_EXTRA_ROOT=root.as_posix(), PYTHONUTF8="1")
     for key in ("BASH_ENV", "ENV", "CLAUDE_CODE_REMOTE", "KB_GARDENER", "GIT_DIR", "GIT_WORK_TREE"):
         env.pop(key, None)
-    return subprocess.run(cmd, input=json.dumps(payload, ensure_ascii=False).encode(), cwd=cwd,
-                          env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=budget,
-                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    # A child of the guard can keep a pipe open after the limit. A file never blocks the hook.
+    with tempfile.TemporaryFile() as source, tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        source.write(json.dumps(payload, ensure_ascii=False).encode())
+        source.seek(0)
+        proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=source, stdout=out, stderr=err,
+                                start_new_session=os.name != "nt",
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        end_group = process_group(proc)
+        try:
+            proc.wait(budget)
+        except subprocess.TimeoutExpired:
+            end_group()
+            proc.wait()
+            raise
+        out.seek(0)
+        err.seek(0)
+        return subprocess.CompletedProcess(cmd, proc.returncode, out.read(), err.read())
 
 
 def start_warnings(root, cwd, transcript):

@@ -4,7 +4,9 @@ import os
 import re
 import subprocess
 import sys
+import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -14,20 +16,6 @@ from testkit import ScratchCase, clean_env, git_init, load_module, run
 PLUGIN = REPO / "knowledge/kb"
 BRIDGE = PLUGIN / "scripts/codex_hook.py"
 HOOKS = json.loads((PLUGIN / "hooks/codex-hooks.json").read_text(encoding="utf-8"))["hooks"]
-
-
-class GuardLaunch(unittest.TestCase):
-    def test_creation_flags_and_timeouts(self):
-        bridge = load_module("codex_hook", BRIDGE)
-        flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-        for name, budget in (("guard", 15), ("git", 15), ("session-end", 2)):
-            with self.subTest(name=name), patch.object(subprocess, "run") as launch:
-                launch.side_effect = subprocess.TimeoutExpired(name, budget)
-                with self.assertRaisesRegex(bridge.Blocked, f"{name} timed out"):
-                    bridge.run_guard(REPO, name, {}, REPO)
-                launch.assert_called_once()
-                self.assertEqual(launch.call_args.kwargs["timeout"], budget)
-                self.assertEqual(launch.call_args.kwargs.get("creationflags", 0), flags)
 
 
 class CodexNotes(ScratchCase):
@@ -212,17 +200,76 @@ echo "Review the report."
         self.assertIn(self.root.as_posix(), msg)
         self.assertIn("warnings unavailable", msg)
 
-    def test_timeout_keeps_a_safe_warning_within_the_hook_budget(self):
+    def hang(self, name):
+        """Write a hook script with a child that no longer has its parent and creates a file after the limit."""
+        late = self.tmp / "late"
+        child = f"import time, pathlib; time.sleep(9); pathlib.Path({late.as_posix()!r}).touch()"
+        (self.hooks / f"{name}.sh").write_bytes(
+            f"""# KB_CODEX_START_V1
+("{Path(sys.executable).as_posix()}" -c "{child}" &)
+sleep 30
+""".encode())
+        return late
+
+    def test_the_limit_ends_a_hanging_script_and_its_children(self):
+        late = self.hang("session-end")
+        self.hang("session-start")
+        begin = time.monotonic()
+        with ThreadPoolExecutor() as pool:
+            end = pool.submit(self.call, event="SessionEnd")
+            start = pool.submit(self.call, event="SessionStart")
+            self.assertResult(end.result(), 2, "timed out")
+            ended = time.monotonic() - begin
+            message = json.loads(start.result().stdout)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("warnings unavailable", message)
+        # The scripts hang for 30 seconds. The margin is for a slow runner.
+        self.assertLess(ended, 8)
+        self.assertLess(time.monotonic() - begin, 15)
+        time.sleep(max(0, begin + 12 - time.monotonic()))
+        self.assertFalse(late.exists(), "a child of the script outlived the limit")
+
+    def test_a_guard_that_times_out_blocks_the_edit(self):
+        self.hang("guard")
         bridge = load_module("codex_hook", BRIDGE)
-        (self.hooks / "session-start.sh").write_bytes(b"# KB_CODEX_START_V1\n")
-        with patch.object(subprocess, "run", side_effect=subprocess.TimeoutExpired("private", 6)) as launch:
-            msg = bridge.start_warnings(self.root, self.root, "")
-        self.assertIn("warnings unavailable", msg)
-        self.assertNotIn("private", msg)
-        launch.assert_called_once()
-        options = launch.call_args.kwargs
-        self.assertLess(options["timeout"], HOOKS["SessionStart"][0]["hooks"][0]["timeout"])
-        self.assertEqual(options["creationflags"], getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        begin = time.monotonic()
+        with self.assertRaisesRegex(bridge.Blocked, "guard timed out"):
+            bridge.run_guard(self.root, "guard", {}, self.root, begin + 1)
+        self.assertLess(time.monotonic() - begin, 8)
+
+    def blocked_as_a_note(self, path, **kwargs):
+        """The bridge refuses the path itself, or the guard gets the plain path of the note."""
+        self.log.write_bytes(b"")
+        reason = self.denied(self.patch(f"*** Add File: {path}\n+x", **kwargs))
+        if "device path" not in reason and "Ambiguous" not in reason:
+            self.assertEqual([row["tool_input"]["file_path"] for row in self.events()],
+                             [(self.root / "refuse.md").as_posix()])
+
+    @unittest.skipUnless(os.name == "nt", "device paths exist only on Windows")
+    def test_a_device_path_cannot_skip_the_guard(self):
+        note = str(self.root / "refuse.md")
+        slashed = note.replace("\\", "/")
+        share = note.replace(":", "$", 1)
+        for path in ("\\\\?\\" + note, "//?/" + slashed, "\\\\.\\" + note, "//./" + slashed, "/\\?/" + slashed,
+                     "\\\\?\\UNC\\localhost\\" + share, "//?/UNC/localhost/" + share.replace("\\", "/"),
+                     "\\\\?\\GLOBALROOT\\DosDevices\\" + note, "\\??\\" + note):
+            with self.subTest(path=path):
+                self.blocked_as_a_note(path)
+
+    @unittest.skipUnless(os.name == "nt", "device paths exist only on Windows")
+    def test_a_long_form_of_the_root_or_the_working_directory_keeps_the_guard(self):
+        long = "\\\\?\\" + str(self.root)
+        (self.root / "owner-decisions.md").touch()
+        delete = "*** Delete File: owner-decisions.md"
+        self.assertIn("owner decisions", self.denied(self.patch(delete, cwd=long)))
+        self.env["KB_DIR"] = long
+        self.assertIn("owner decisions", self.denied(self.patch(delete)))
+
+    @unittest.skipUnless(os.name == "nt", "only Windows opens a console window")
+    def test_a_script_opens_no_console_window(self):
+        bridge = load_module("codex_hook", BRIDGE)
+        with patch.object(subprocess, "Popen", side_effect=OSError) as launch, self.assertRaises(OSError):
+            bridge.run_guard(self.root, "guard", {}, self.root)
+        self.assertEqual(launch.call_args.kwargs["creationflags"], subprocess.CREATE_NO_WINDOW)
 
     def test_manifest_matches_only_the_intended_tools(self):
         for event, expected in (("PreToolUse", ["apply_patch", "Bash"]), ("PostToolUse", ["apply_patch"])):

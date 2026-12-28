@@ -9,6 +9,13 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## kb 1.0.1 in release [9.8.1] - 2026-12-29
+
+### Fixed in kb
+
+- On Windows, the Codex hook now blocks each device path that it cannot map. Before, such a path to a note passed as a file outside the KB. ([#532](https://github.com/Vasar007/vasar-plugins-marketplace/issues/532))
+- At the time limit, the Codex hook ends a check script and every process that the script started. Before, it waited for a child that hung. ([#532](https://github.com/Vasar007/vasar-plugins-marketplace/issues/532))
+
 ## dev-essentials 8.7.0 in release [9.8.0] - 2026-12-28
 
 ### Changed in dev-essentials
@@ -4050,7 +4057,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.8.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.8.1...HEAD
+[9.8.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.8.0...v9.8.1
 [9.8.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.7.0...v9.8.0
 [9.7.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.7...v9.7.0
 [9.6.7]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.6.6...v9.6.7
