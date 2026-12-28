@@ -1,7 +1,7 @@
 ---
 name: setup
-description: Check the KB wiring of this machine, and repair what is missing.
-when_to_use: Use it on a new machine, after an update of the kb plugin, or on request.
+description: Repair the KB wiring of this machine.
+when_to_use: Use it on a new machine or after a kb plugin update.
 ---
 
 This skill needs Bash (Git Bash on Windows) and git.
