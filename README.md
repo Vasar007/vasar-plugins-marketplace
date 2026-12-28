@@ -41,7 +41,7 @@ To install another plugin, use its name from the table. [Installing and updating
 
 ## Try it
 
-None of these examples pushes or deletes.
+None of these examples pushes or deletes. Only `/kb:setup` changes your configuration.
 
 | Plugin | First step in Claude Code | Result |
 |---|---|---|
@@ -49,7 +49,7 @@ None of these examples pushes or deletes.
 | `dev-essentials` | `/dev-essentials:prove-algorithm Does this loop terminate for every unsigned byte?`, with the code | An argument, a counterexample, or the reason why the claim stays open. |
 | `doc-styles` | "Review this document against the OpenBSD style." | A list of the differences from the style. |
 | `dotnet-backend-dev` | "Review this controller against the .NET backend conventions." | A comparison with the conventions. |
-| `kb` | `/kb:setup` | A list of the missing pieces. Each change waits for your yes. |
+| `kb` | `/kb:setup` | The missing pieces are added. Each change is in the report. |
 | `meetings` | "Prepare the design review of the cache change on Thursday. I organize it." | The formats to pick from, and then one prep file. |
 | `desktop-sounds` | [Preview the local setup](./essentials/desktop-sounds/references/windows.md) | The events that can play a sound. The preview writes no files. |
 

@@ -18,10 +18,10 @@ The plugin runs scripts only from that clone, and never from the project folder 
 ## Claude Code
 
 1. [Add the marketplace](../../docs/installing.md#install-one-plugin), and run `/plugin install kb@vasar-plugins-marketplace`.
-2. Run `/kb:setup` once on each machine. It finds each missing piece, shows the change, and makes it after your yes. The pieces are the clone itself, the sync timer, the git configuration and your Claude Code configuration.
+2. Run `/kb:setup` once on each machine. It finds each missing piece, adds it, and reports each change. If a step fails, the old file stays beside the new one with `.bak-kb-setup` in its name. The pieces are the clone itself, the sync timer, the git configuration and your Claude Code configuration.
 3. Run `/kb:setup` again. If it prints no `MISSING:` line and no `STALE:` line, the setup is done.
 
-A `STALE:` line names an old allow rule with a relative path. If the line says "Remove it", remove the rule. If it says "Keep it for now", keep the rule until the KB clone no longer needs it.
+A `STALE:` line names an old allow rule with a relative path. The setup removes such a rule, or keeps it until the KB clone no longer needs it.
 
 ## Codex
 
@@ -48,7 +48,7 @@ The [skills](skills/) add these steps:
 
 - `capture` writes a solved problem, a lesson or an owner rule into the KB.
 - `close-task` closes the task folder of a merged pull request.
-- `setup` needs your command `/kb:setup`. It never starts on its own.
+- `setup` repairs the wiring of the machine. An agent can also start it, for example after an update of the plugin.
 
 ## Limits
 
