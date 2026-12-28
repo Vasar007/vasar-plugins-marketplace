@@ -1,9 +1,11 @@
 """Tests for the Codex bridge. Use disposable scripts, never the user's clone."""
+import contextlib
 import json
 import os
 import re
 import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -14,20 +16,6 @@ from testkit import ScratchCase, clean_env, git_init, load_module, run
 PLUGIN = REPO / "knowledge/kb"
 BRIDGE = PLUGIN / "scripts/codex_hook.py"
 HOOKS = json.loads((PLUGIN / "hooks/codex-hooks.json").read_text(encoding="utf-8"))["hooks"]
-
-
-class GuardLaunch(unittest.TestCase):
-    def test_creation_flags_and_timeouts(self):
-        bridge = load_module("codex_hook", BRIDGE)
-        flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-        for name, budget in (("guard", 15), ("git", 15), ("session-end", 2)):
-            with self.subTest(name=name), patch.object(subprocess, "run") as launch:
-                launch.side_effect = subprocess.TimeoutExpired(name, budget)
-                with self.assertRaisesRegex(bridge.Blocked, f"{name} timed out"):
-                    bridge.run_guard(REPO, name, {}, REPO)
-                launch.assert_called_once()
-                self.assertEqual(launch.call_args.kwargs["timeout"], budget)
-                self.assertEqual(launch.call_args.kwargs.get("creationflags", 0), flags)
 
 
 class CodexNotes(ScratchCase):
@@ -212,17 +200,99 @@ echo "Review the report."
         self.assertIn(self.root.as_posix(), msg)
         self.assertIn("warnings unavailable", msg)
 
-    def test_timeout_keeps_a_safe_warning_within_the_hook_budget(self):
+    def hang(self, name, delay):
+        """Write a hook script that hangs. Its child has no parent any more and creates a file after the delay."""
+        begun, late = self.tmp / f"{name}-begun", self.tmp / f"{name}-late"
+        child = (f"import time, pathlib; pathlib.Path({begun.as_posix()!r}).touch(); time.sleep({delay}); "
+                 f"pathlib.Path({late.as_posix()!r}).touch()")
+        (self.hooks / f"{name}.sh").write_bytes(
+            f"""# KB_CODEX_START_V1
+("{Path(sys.executable).as_posix()}" -c "{child}" &)
+sleep 30
+""".encode())
+        return begun, late
+
+    def test_the_limit_ends_a_hanging_script_and_its_children(self):
+        begun, late = self.hang("session-end", 5)
+        begin = time.monotonic()
+        self.assertResult(self.call(event="SessionEnd"), 2, "timed out")
+        # The script hangs for 30 seconds. The margin is for a slow runner.
+        self.assertLess(time.monotonic() - begin, 10)
+        self.assertTrue(begun.exists(), "the child did not start before the limit")
+        time.sleep(max(0, begun.stat().st_mtime + 7 - time.time()))
+        self.assertFalse(late.exists(), "a child of the script outlived the limit")
+
+    def test_a_child_that_starts_at_once_does_not_escape_the_limit(self):
+        begun, late = self.hang("guard", 5)
+        bridge = load_module("codex_hook", BRIDGE)
+        start = subprocess.Popen
+
+        def slow_start(*args, **kwargs):
+            process = start(*args, **kwargs)
+            time.sleep(1)
+            return process
+
+        with patch.object(subprocess, "Popen", side_effect=slow_start), \
+                self.assertRaisesRegex(bridge.Blocked, "guard timed out"):
+            bridge.run_guard(self.root, "guard", {}, self.root, time.monotonic() + 3)
+        self.assertTrue(begun.exists(), "the child did not start before the limit")
+        time.sleep(max(0, begun.stat().st_mtime + 7 - time.time()))
+        self.assertFalse(late.exists(), "a child of the guard outlived the limit")
+
+    def test_each_limit_ends_before_codex_stops_the_hook(self):
         bridge = load_module("codex_hook", BRIDGE)
         (self.hooks / "session-start.sh").write_bytes(b"# KB_CODEX_START_V1\n")
-        with patch.object(subprocess, "run", side_effect=subprocess.TimeoutExpired("private", 6)) as launch:
-            msg = bridge.start_warnings(self.root, self.root, "")
-        self.assertIn("warnings unavailable", msg)
-        self.assertNotIn("private", msg)
-        launch.assert_called_once()
-        options = launch.call_args.kwargs
-        self.assertLess(options["timeout"], HOOKS["SessionStart"][0]["hooks"][0]["timeout"])
-        self.assertEqual(options["creationflags"], getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        calls = {"SessionStart": lambda: bridge.start_warnings(self.root, self.root, ""),
+                 "SessionEnd": lambda: bridge.run_guard(self.root, "session-end", {}, self.root),
+                 "PreToolUse": lambda: bridge.run_guard(self.root, "guard", {}, self.root)}
+        for event, call in calls.items():
+            with self.subTest(event=event), patch.object(bridge, "launch", side_effect=OSError) as launch:
+                with contextlib.suppress(OSError):
+                    call()
+                self.assertLess(launch.call_args.args[4], HOOKS[event][0]["hooks"][0]["timeout"])
+
+    def test_a_start_script_that_times_out_leaves_a_safe_warning(self):
+        bridge = load_module("codex_hook", BRIDGE)
+        (self.hooks / "session-start.sh").write_bytes(b"# KB_CODEX_START_V1\n")
+        with patch.object(bridge, "launch", side_effect=subprocess.TimeoutExpired("private", 6)):
+            message = bridge.start_warnings(self.root, self.root, "")
+        self.assertIn("warnings unavailable", message)
+        self.assertNotIn("private", message)
+
+    def blocked_as_a_note(self, path, **kwargs):
+        """The bridge refuses the path itself, or the guard gets the plain path of the note."""
+        self.log.write_bytes(b"")
+        reason = self.denied(self.patch(f"*** Add File: {path}\n+x", **kwargs))
+        if "device path" not in reason and "Ambiguous" not in reason:
+            self.assertEqual([row["tool_input"]["file_path"] for row in self.events()],
+                             [(self.root / "refuse.md").as_posix()])
+
+    @unittest.skipUnless(os.name == "nt", "device paths exist only on Windows")
+    def test_a_device_path_cannot_skip_the_guard(self):
+        note = str(self.root / "refuse.md")
+        slashed = note.replace("\\", "/")
+        share = note.replace(":", "$", 1)
+        for path in ("\\\\?\\" + note, "//?/" + slashed, "\\\\.\\" + note, "//./" + slashed, "/\\?/" + slashed,
+                     "\\\\?\\UNC\\localhost\\" + share, "//?/UNC/localhost/" + share.replace("\\", "/"),
+                     "\\\\?\\GLOBALROOT\\DosDevices\\" + note, "\\??\\" + note):
+            with self.subTest(path=path):
+                self.blocked_as_a_note(path)
+
+    @unittest.skipUnless(os.name == "nt", "device paths exist only on Windows")
+    def test_a_long_form_of_the_root_or_the_working_directory_keeps_the_guard(self):
+        long = "\\\\?\\" + str(self.root)
+        (self.root / "owner-decisions.md").touch()
+        delete = "*** Delete File: owner-decisions.md"
+        self.assertIn("owner decisions", self.denied(self.patch(delete, cwd=long)))
+        self.env["KB_DIR"] = long
+        self.assertIn("owner decisions", self.denied(self.patch(delete)))
+
+    @unittest.skipUnless(os.name == "nt", "only Windows opens a console window")
+    def test_a_script_opens_no_console_window(self):
+        bridge = load_module("codex_hook", BRIDGE)
+        with patch.object(subprocess, "Popen", side_effect=OSError) as launch, self.assertRaises(OSError):
+            bridge.run_guard(self.root, "guard", {}, self.root)
+        self.assertTrue(launch.call_args.kwargs["creationflags"] & subprocess.CREATE_NO_WINDOW)
 
     def test_manifest_matches_only_the_intended_tools(self):
         for event, expected in (("PreToolUse", ["apply_patch", "Bash"]), ("PostToolUse", ["apply_patch"])):
