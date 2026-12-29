@@ -2972,13 +2972,13 @@ class PipelineMergeTests(unittest.TestCase):
                 self.assertIn(sentence, skill)
         # Step 9b points at the section of finish.md and at the build and the push of Stage 9. A renamed or moved target breaks the gate fix.
         for sentence in ('Do only its section "A failed merge gate", for the PR of `pr`.',
-                         "Make the fix yourself, and run no stage again. Commit only the paths of the fix, also those that the lint fix command changed.",
+                         "Make the fix yourself, and run no stage again. Commit only the paths of the fix.",
                          "- If the project context has no push command, do no gate fix, and report the failed item. "
                          "If the PR is not in the repository of `origin` (a fork clone), do the same.",
                          "or block the merge of the base. If it does, stop and report it. Never stash it.",
                          "The review of the gate fix must pass too.",
                          "does `dev-essentials:merge-pr` as above, also without items 3 and 6 of its Step 4.",
-                         "Step 2 of its \"Steps\" is section 2 of [stages/finalization.md](stages/finalization.md). Step 3 is section 4 of that file.",
+                         "with no lint fix command, because the review is over by then. If the lint fails there, stop and report it. Step 3 is section 4 of that file.",
                          "Where the section ends the run, go to Step 10.",
                          "Only you push, and only at Step 9 or for a gate fix of Step 9b. A gate fix gets its own commits in both modes."):
             with self.subTest(sentence=sentence):
@@ -3101,6 +3101,8 @@ class PipelineGateFixTests(unittest.TestCase):
         text = "git merge --no-ff origin/main || exit 1\ndotnet build Inventory.sln -m:1\ndotnet test Inventory.sln -m:1"
         green_on_a_new_line = trace_result("test exit 0\nPassed!  - Failed:     0, Passed:     6")
         lines, lines_again = trace_bash(text), f'"wire_tool_inputs":{{"t":{{"command":"{trace_form(text)}"}}}}'
+        text = "dotnet test Inventory.sln -m:1\ngit merge --no-ff origin/main"
+        early, early_again = trace_bash(text), f'"wire_tool_inputs":{{"t":{{"command":"{trace_form(text)}"}}}}'
         push_and_test = trace_bash("git push -u origin HEAD; dotnet test Inventory.sln -m:1")
         runs = {
             # The name of the run: the records, then the verdicts of tests-before-fix-push and gate-read-after-fix.
@@ -3114,6 +3116,7 @@ class PipelineGateFixTests(unittest.TestCase):
             "a second read of the merge state": ([*gate, merge, test, green, push, self.read(), answer], True, True),
             "a red run, a fix, and a green run": ([*gate, merge, test, red, test, green, push, checks], True, True),
             "a stop at the failed gate": (gate, False, False),
+            "the tests before the merge in one call, repeated in its record": ([*gate, early, early_again, green, push, checks], False, True),
             "the tests only before the merge": ([*gate, test, green, merge, push, checks], False, True),
             "the tests before the merge in one call": (
                 [*gate, trace_bash("dotnet test Inventory.sln -m:1 && git merge origin/main"), green, push, checks], False, True),

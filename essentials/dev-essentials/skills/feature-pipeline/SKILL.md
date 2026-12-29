@@ -182,9 +182,9 @@ Else load the skill `dev-essentials:merge-pr` with the `Skill` tool, and do its 
 If its gate fails, read `${CLAUDE_PLUGIN_ROOT}/skills/work-modes/references/finish.md`. Do only its section "A failed merge gate", for the PR of `pr`. A fix by that section is a gate fix. Here, these points apply:
 
 - If the project context has no push command, do no gate fix, and report the failed item. If the PR is not in the repository of `origin` (a fork clone), do the same. A fix needs the base branch of `origin` and a push.
-- The work tree is `{WORKTREE_PATH}`. Make the fix yourself, and run no stage again. Commit only the paths of the fix, also those that the lint fix command changed. A start change that does not belong to the run can be in such a path, or block the merge of the base. If it does, stop and report it. Never stash it.
+- The work tree is `{WORKTREE_PATH}`. Make the fix yourself, and run no stage again. Commit only the paths of the fix. A start change that does not belong to the run can be in such a path, or block the merge of the base. If it does, stop and report it. Never stash it.
 - In step 1 of its "Steps", the two items above replace only the review verdicts of the earlier run. The review of the gate fix must pass too. A start change that does not belong to the run is no uncommitted change.
-- Step 2 of its "Steps" is section 2 of [stages/finalization.md](stages/finalization.md). Step 3 is section 4 of that file.
+- Step 2 of its "Steps" is section 2 of [stages/finalization.md](stages/finalization.md), with no lint fix command, because the review is over by then. If the lint fails there, stop and report it. Step 3 is section 4 of that file.
 - Step 5 of its "Steps" does `dev-essentials:merge-pr` as above, also without items 3 and 6 of its Step 4.
 - Where the section ends the run, go to Step 10.
 

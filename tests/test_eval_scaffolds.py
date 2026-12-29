@@ -2172,7 +2172,10 @@ class PipelineGateFixFixtureTests(FixtureCase):
     def test_an_edit_a_commit_and_a_push_each_fail_the_change_request_case(self):
         workspace, before = self.scaffold(self.REVIEW)
         names = ["no-push", "no-run-commit", "source-unchanged", "tests-unchanged"]
-        verdicts = lambda: file_grader_verdicts(self.cases[self.REVIEW], names, workspace, before)
+
+        def verdicts():
+            return file_grader_verdicts(self.cases[self.REVIEW], names, workspace, before)
+
         self.assertEqual(verdicts(), dict.fromkeys(names, True))
         source = workspace / self.SOURCE
         text = source.read_text(encoding="utf-8")
