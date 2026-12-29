@@ -66,6 +66,10 @@ This needs `origin` to be the base repository of the PR. If the fetch fails, ask
 
 After you open a pull request on GitHub, set its assignee, its labels, and its Project. The steps are in `references/pull-request-fields.md`.
 
+## Artifacts of a pull request
+
+A pull request has a tab for Markdown and HTML reports (public preview). To publish or read one, follow `references/pull-request-artifacts.md`. If the user does not ask for an artifact, publish none.
+
 ## Thread anchors and `html_url`
 
 To link a review comment, use the URL that the API gives: `html_url` of a REST comment, `url` of a GraphQL comment, or `html_url` of an MCP result. Do not build the URL by hand. The ID of a review comment is the number after `#discussion_r` in that URL.
@@ -85,7 +89,6 @@ gh pr view <number> --repo <owner>/<repo> --json number,title,state,isDraft,base
 gh pr checks <number> --repo <owner>/<repo> --json name,bucket,link
 gh pr list --repo <owner>/<repo> --head <branch> --state all --limit 100 --json number,state,url,baseRefName,headRefOid,headRepositoryOwner --jq '.[] | select(.headRepositoryOwner.login == "<owner>") | {number, state, url, baseRefName, headRefOid}'
 gh api --paginate 'repos/<owner>/<repo>/pulls/<number>/comments?per_page=100' --jq '.[] | {id, in_reply_to_id, path, line, original_line, user: .user.login, html_url, body}'
-gh api --paginate 'repos/<owner>/<repo>/pulls/<number>/artifacts?commit_oid=all&per_page=100' --jq '.[] | {number, name, type, commit_oid, creator: .creator.login, updated_at}'
 gh api graphql --paginate -f owner=<owner> -f name=<repo> -F number=<number> -f query='query($owner: String!, $name: String!, $number: Int!, $endCursor: String) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { id isResolved isOutdated path line startLine originalLine originalStartLine comments(first: 100) { nodes { databaseId author { login } url body } } } } } } }' --jq '.data.repository.pullRequest.reviewThreads.nodes[] | {id, isResolved, isOutdated, path, line, startLine, originalLine, originalStartLine, comments: [.comments.nodes[] | {id: .databaseId, author: .author.login, url, body}]}'
 ```
 
@@ -104,7 +107,6 @@ gh issue create --repo <owner>/<repo> --title '<title>' --body-file <file> --lab
 gh issue comment <number> --repo <owner>/<repo> --body-file <file>
 gh pr comment <number> --repo <owner>/<repo> --body-file <file>
 gh api --method POST repos/<owner>/<repo>/pulls/<number>/comments/<first comment id>/replies -F 'body=@<file>'
-gh api --method PUT 'repos/<owner>/<repo>/pulls/<number>/artifacts/<artifact name>' -F 'body=@<report file>' -f commit_oid=<full commit SHA> --jq '{number, name, commit_oid}'
 gh api graphql -f query='mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }' -f id=<thread id>
 gh api --method POST repos/<owner>/<repo>/pulls/<number>/reviews --input <review file>
 gh issue edit <parent> --repo <owner>/<repo> --add-sub-issue <child>
@@ -120,8 +122,4 @@ gh release create <tag> --repo <owner>/<repo> --target <full commit SHA> --title
 - `--add-sub-issue` and `--add-blocked-by` need `gh` 2.94 or later.
 - Push the branch before `gh pr create`.
 - GitHub cannot show a local path. For each local image or video in the body of a pull request or an issue, add one `--attach <file>` to the create or edit command. This needs `gh` 2.99 or later and write access to the repository. `gh` uploads the file and replaces its path in the body. On Windows, write `C:/...` in the body, not `/c/...`. If `gh` refuses a file or the account, or if the route has no upload, take the local links out of the body. Write `Not confirmed:` for these images, and name the files in the reply. After the call, read the body back, and repair each local path that is still there.
-- The `PUT` recipe publishes a Markdown report as an artifact, a document in the Artifacts tab of the pull request (public preview). For an HTML report, add `-f type=embedded_html` to each call. If the user does not ask for an artifact, publish none. An artifact needs the same approval as a comment. In a public repository, everybody can read the artifact. The result of the tests stays in the body of the pull request.
-- `commit_oid` is the full ID of the commit that the report describes. Take it from the report, not from the head of the branch. If the report names no commit, ask the user.
-- An artifact name starts with a letter or a number, and it is not only digits. It holds letters, numbers, spaces, `.`, `-`, and `_`. Write a space as `%20`. The same name replaces your earlier artifact, so read the list before the call. If the name exists and the user did not ask for an update, take another name.
-- After the call, read the artifact back with the list recipe. Compare its name and `commit_oid`. Its page is `https://github.com/<owner>/<repo>/pull/<number>/artifacts/<artifact number>`, because the API gives no URL. The `PUT` call uploads no image. Only the `gh` extension `gh-pr-artifact` does that. Install it only on request of the user.
 - If the head moved, `--match-head-commit` makes the merge fail. Pass no `--admin` and no `--auto`. Never make a failed merge again, with a new SHA or by the other route. Report the error, and stop.
