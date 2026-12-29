@@ -27,6 +27,10 @@ Codex reads the same skills. It does not run the commands, the agents and the ho
 
 > Read `CODEX.md` beside the `skills` folder of the active `dev-essentials` plugin. Do not save a versioned cache path.
 
+By default, Codex shows the model only the name of a skill and not its description. So a skill whose name does not repeat your words seldom starts on its own. Name the skill in your request. Or add a line for it to your Codex instructions, for example:
+
+> Before an email, a report, an announcement or another text for people, load `doc-styles:write-for-readers`. Before a screen, a dashboard, a form or an alert script, load `interface-design:design-interface`.
+
 Two plugins need a local setup after the install: [`kb`](../knowledge/kb/README.md#codex) and [`desktop-sounds`](../essentials/desktop-sounds/README.md).
 
 In a managed workspace, an administrator can [sync a GitHub marketplace](https://learn.chatgpt.com/docs/enterprise/plugin-management).
