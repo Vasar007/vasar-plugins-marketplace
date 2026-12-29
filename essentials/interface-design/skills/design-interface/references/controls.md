@@ -19,5 +19,4 @@ These are the choices that often go wrong. The design system of the product wins
 - For each question of a form, find the code that uses the answer. No code: no question.
 - An empty field for a coupon sends people away to look for one. Use a small link.
 - A default counts as advice. For money, a dose, a limit or consent with no given value, leave the field empty and say what the value does.
-- If a new entry can clash with an old one, show both, and ask to replace the old one or to keep both.
 - A calculator shows a result at once, from marked example values, with its assumptions beside it.

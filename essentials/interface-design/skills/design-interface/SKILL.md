@@ -53,6 +53,7 @@ These moments get forgotten:
 | A message to many people was wrong | A correction to the same recipients. It starts empty at the wrong fact and cannot go out with the old text |
 | A long answer comes in | The view stays at its first line. Following the end is a choice |
 | A job ends while people are away | A report that stays: done, skipped, failed, with a way to the failed ones |
+| A new entry clashes with an old one | Both entries side by side, and two ways on: replace the old one, or keep both. A warning alone is not enough |
 | A saved thing is gone | It stays in its place, marked, until people remove it |
 
 For waiting, alerts, mass actions, shared things and AI features, read [references/time-and-automation.md](references/time-and-automation.md). If you hesitate between two controls, read [references/controls.md](references/controls.md).
