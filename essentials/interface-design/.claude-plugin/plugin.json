@@ -1,6 +1,6 @@
 {
   "name": "interface-design",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Build and review interfaces that answer the question of the person. One skill decides what comes first, what waits on a second level, what a number may claim, and what people see when something changes, ends or goes wrong.",
   "author": {
     "name": "Vasily Vasilyev",

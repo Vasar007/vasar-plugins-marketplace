@@ -56,7 +56,7 @@ These moments get forgotten:
 | A new entry clashes with an old one | Both entries side by side, and a choice: replace the old one or keep both. If only one can exist, as with a room or a user name: replace the old one or change the new one. A warning alone is not enough |
 | Something that people saved is no longer there, and they did not remove it | It stays in its place, marked, until they remove it |
 
-For waiting, alerts, mass actions, shared things and AI features, read [references/time-and-automation.md](references/time-and-automation.md). If you hesitate between two controls, read [references/controls.md](references/controls.md). For a widget or a page that must feel special, read [references/idea.md](references/idea.md) before you draw.
+For waiting, alerts, mass actions, shared things and AI features, read [references/time-and-automation.md](references/time-and-automation.md). If you hesitate between two controls, read [references/controls.md](references/controls.md).
 
 ## 5. Test the result
 
