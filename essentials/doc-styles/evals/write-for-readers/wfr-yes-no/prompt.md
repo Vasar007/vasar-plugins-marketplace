@@ -13,6 +13,7 @@ Answer this customer. Reply with only the answer.
 "Hi, can I use your CR-2 bike rack on my car with a glass roof? It is a Volta E4 from 2025. We have two e-bikes."
 
 Product sheet of the CR-2:
+
 - Hangs on the tailgate with six straps. It does not touch the roof.
 - Load: up to 40 kg, two bikes. Frame tubes up to 70 mm.
 - Not for cars with a glass tailgate edge or a rear spoiler made of plastic. Known models: Volta E4 Sport, Kona Air.
