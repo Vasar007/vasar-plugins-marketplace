@@ -1,0 +1,11 @@
+{
+  "name": "interface-design",
+  "version": "0.1.0",
+  "description": "Design, build and review interfaces: which features belong on a screen, which control fits, what each state shows, and what the words say. For web, desktop, phone, command line and AI features.",
+  "author": {
+    "name": "Vasily Vasilyev",
+    "email": "vasar007@gmail.com"
+  },
+  "repository": "https://github.com/Vasar007/vasar-plugins-marketplace",
+  "keywords": ["interface", "usability", "ux", "design", "microcopy"]
+}
