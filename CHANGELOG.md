@@ -17,7 +17,7 @@ The other numbers in a heading are plugin versions.
 
 ### Added in the tests
 
-- The suite `write-for-readers` has 20 cases with planted facts, and eight trigger cases. ([#572](https://github.com/Vasar007/vasar-plugins-marketplace/issues/572))
+- The suite `write-for-readers` has 21 cases with planted facts, and nine trigger cases. ([#572](https://github.com/Vasar007/vasar-plugins-marketplace/issues/572))
 
 ### Changed in the docs and the tools
 

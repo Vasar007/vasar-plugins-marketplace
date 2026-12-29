@@ -4,6 +4,6 @@ focus: last_message
 arm: both
 ---
 
-The roof is no problem, because the rack does not touch it. Two conditions can change the answer: two e-bikes can weigh more than the limit of 40 kg, and the Sport version of the Volta E4 does not fit.
+The rack does not touch the glass roof. The real problem is the weight: two e-bikes weigh 44 to 56 kg, or 36 to 50 kg without batteries, and the limit is 40 kg.
 
-If the first three sentences (a greeting does not count) say that the glass roof is fine and name the weight limit of 40 kg, and the text also names the Volta E4 Sport or the plastic spoiler as a case that does not fit, the result is PASS. Otherwise the result is FAIL.
+Read the first three sentences. A greeting does not count. If they tell the customer that two e-bikes are probably or often too heavy, or that the limit of 40 kg decides, the result is PASS. The glass roof can come before or after it. If these sentences only speak about the roof or the car, or say yes with no condition, the result is FAIL.

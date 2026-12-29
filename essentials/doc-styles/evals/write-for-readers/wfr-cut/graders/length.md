@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^\s*(?:\S+\s+){0,128}\S*\s*$'
+pattern: '^\W*(?:\w\S*\s+(?:\W+\s+)*){0,119}\w\S*\W*$'
 target: last_message
 arm: both
 ---
