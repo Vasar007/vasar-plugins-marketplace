@@ -9,6 +9,15 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Changed in dev-essentials
+
+- For long work, `subagent-orchestration` asks for a progress file in the brief of the subagent. The file says what is done and what comes next, so a new session can continue after a usage limit. A short task gets no such file. ([#574](https://github.com/Vasar007/vasar-plugins-marketplace/issues/574))
+- The rules of a progress file are in one place, `references/progress-file.md`. `bug-hunt`, `trim-artifacts`, `optimize-skill` and `research-sources` link there. Before, each one had its own copy. ([#574](https://github.com/Vasar007/vasar-plugins-marketplace/issues/574))
+
+### Added in the tests
+
+- The eval case `so-long-job` reads the brief of a long job. If a short task gets a progress file, a new grader of `so-ladder-start` fails. ([#574](https://github.com/Vasar007/vasar-plugins-marketplace/issues/574))
+
 ## dev-essentials 8.9.0 in release [9.11.0] - 2026-12-29
 
 ### Changed in dev-essentials
