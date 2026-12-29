@@ -21,7 +21,7 @@ Answer these for yourself, and keep the answers out of the text:
 
 ## 2. Choose
 
-**These always stay, in full:** a safety instruction, a duty, a deadline, a price, a condition and its exception. "At most 12 kg" does not become "light". If you must cut a rule that the reader can break, say that it is missing and where it is.
+**These always stay, in full:** a safety instruction, a duty, a deadline, a price, a condition and its exception. "At most 12 kg" does not become "light". So does the fact that shows what is at stake: "Many people pay a fine for this" does not become "you can get a fine". If you must cut a rule that the reader can break, say that it is missing and where it is.
 
 A note that answers none of the questions and does not change the decision goes out, even a true one. These almost always go out:
 
@@ -31,7 +31,7 @@ A note that answers none of the questions and does not change the decision goes 
 - facts about the thing that nobody asked for, such as its history
 - a second telling of a fact, and an offer of more help at the end
 
-If the user asked for one of these, it stays. In a letter of thanks, an apology or a condolence, the feeling is the content.
+If the user asked for one of these, it stays. A thank-you to the reader in the notes stays too, in one line. In a letter of thanks, an apology or a condolence, the feeling is the content.
 
 A status, a record or minutes keep each new fact, but in few words. "Two joined, one left" is enough.
 
@@ -39,7 +39,7 @@ If nobody gave a length, take the shortest text that answers the questions. For 
 
 ## 3. Order
 
-1. The first two sentences hold the answer and the limit. If the limit makes the answer a probable no for this reader, open with that. An introduction of a thing opens the same way: what it is, then what surprises people, and only then what else it can do.
+1. The first two sentences hold the answer and the limit. If the limit makes the answer a probable no for this reader, open with that. If the text explains why something happened, the first cause stands there too. An introduction of a thing opens the same way: what it is, then what surprises people, and only then what else it can do.
 2. Then the questions, the most useful one first. The order of the notes and of the work does not count.
 3. A result against your advice stands next to the advice, not in a later section.
 4. The part with the problem gets the space. Parts with no problem share a line or two.
