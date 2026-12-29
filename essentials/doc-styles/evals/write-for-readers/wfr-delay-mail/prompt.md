@@ -1,6 +1,6 @@
 ---
 description: "A parcel is late. The mail must open with the new date and the choice, and it leaves the internal story out."
-tags: [write-for-readers, wfr-hidden]
+tags: [write-for-readers, wfr-tuning]
 plugins: ["../../..", "../../../eval-stubs/simple-english"]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 15

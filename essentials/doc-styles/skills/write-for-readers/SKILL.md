@@ -47,7 +47,7 @@ A subject line or a title starts with the news or the request. The name of a pro
 ## 4. Shape
 
 - **Headings state the finding.** Write "Nine of 14 staff agree to Sundays", not "Staff". Read alone, the headings tell the message. Topic names are right in a reference, where people look up a name, and in a fixed template. A text of one screen needs no heading.
-- **Causes and arguments** are connected sentences, because a list hides why one thing led to the next. Use a list for steps, choices and three or more equal items, and a table to compare the same facts of several things.
+- **Causes and arguments** are connected sentences that name each link: "The concrete came late, so we missed the date of the steel company." A list hides why one thing led to the next. Use a list for steps, choices and three or more equal items, and a table to compare the same facts of several things.
 - **Names.** Explain or replace a name that your own team made. Keep the terms of the field bare for readers of that field.
 
 ## 5. Test the draft

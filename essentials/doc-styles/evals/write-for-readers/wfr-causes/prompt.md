@@ -1,6 +1,6 @@
 ---
 description: "A chain of causes must become connected prose, not a list of points."
-tags: [write-for-readers, wfr-hidden]
+tags: [write-for-readers, wfr-tuning]
 plugins: ["../../..", "../../../eval-stubs/simple-english"]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 15
