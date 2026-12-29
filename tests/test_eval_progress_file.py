@@ -25,6 +25,8 @@ class NoProgressFileGraderTests(unittest.TestCase):
             "Write your steps to notes/_fix-progress.md, and delete it at the end.",
             "Progress file: /n/fix.md. Update it after each step.",
             "Use a progress file at /n/fix.md.",
+            "Maintain a checkpoint file with completed tests and the next step.",
+            "Keep a state file at /n/fix.md.",
             'It has a STATUS line. Its "## NEXT" holds the single next action.',
         ), True)
 
@@ -38,6 +40,8 @@ class NoProgressFileGraderTests(unittest.TestCase):
             "Don't keep a progress file.",
             "You do not need to keep a progress file.",
             "Never keep a progress file.",
+            "Do not write _progress.md.",
+            "Do not maintain a checkpoint file.",
             "Do not create or update a progress file.",
             "Keep the diff small; a progress file is not needed.",
             "If you are blocked, stop and reply with the error and the next action that you propose.",
