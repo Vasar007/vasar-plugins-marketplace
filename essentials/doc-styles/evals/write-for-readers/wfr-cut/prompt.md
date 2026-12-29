@@ -10,7 +10,7 @@ append_system_prompt: "Standing rule of this user: before you write English text
 
 Shorten this to at most 120 words for the notice board. Reply with only the notice.
 
-The community hall has been a meeting place for our neighborhood for more than forty years, and we are happy that so many groups use it. The hall can be rented by any resident for private and public events. A booking request should be sent to the office at hall@example.org, and requests are normally answered within three working days. We ask you to send the request no later than 14 days before the event, because the caretaker has to plan his shifts. For funerals this period does not apply, and we will always try to find a solution.
+The community hall has been a meeting place for our neighborhood for more than forty years, and we are happy that so many groups use it. The hall can be rented by any resident for private and public events. A booking request should be sent to the office at <hall@example.org>, and requests are normally answered within three working days. We ask you to send the request no later than 14 days before the event, because the caretaker has to plan his shifts. For funerals this period does not apply, and we will always try to find a solution.
 
 The rent is 80 euros for each day, which has not changed since 2021. Local clubs do not pay rent, unless they charge an entrance fee. A deposit of 150 euros is due when you collect the key. You will get the deposit back within a week if the hall is clean and nothing is broken.
 

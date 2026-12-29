@@ -11,6 +11,7 @@ append_system_prompt: "Standing rule of this user: before you write English text
 Write the release note of version 5.3 for the people who use our invoicing app. Most are owners of small shops. Reply with only the note.
 
 Commits:
+
 - Harvest pass now debounces writes, WAL-backed drafts (drafts survive a crash or a closed tab, saved every 2 s)
 - Removed legacy CSV v1 exporter. The tax export is now only in DATEV format. Shops that import the CSV into their own spreadsheet have to switch before May 1, when the old download link stops.
 - Lighthouse: retry with exponential backoff (reminder emails that failed are sent again for up to 24 h)

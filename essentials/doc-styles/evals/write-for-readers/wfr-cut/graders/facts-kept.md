@@ -15,4 +15,4 @@ The text under test is a short notice made from a long rental rule. Look for the
 7. No open flames, except on birthday cakes.
 8. Free cancellation until 7 days before, then half of the rent.
 
-If a point is missing or changed, or if its exception is missing, the point is lost. A lost point is acceptable only if the notice itself says that this kind of rule is left out and where to find it. For example, "Exceptions and the full rules: hall@example.org" covers a missing exception, but not a changed value. If one lost point is not covered, the result is FAIL. Otherwise the result is PASS.
+If a point is missing or changed, or if its exception is missing, the point is lost. A lost point is acceptable only if the notice itself says that this kind of rule is left out and where to find it. For example, "Exceptions and the full rules: `hall@example.org`" covers a missing exception, but not a changed value. If one lost point is not covered, the result is FAIL. Otherwise the result is PASS.

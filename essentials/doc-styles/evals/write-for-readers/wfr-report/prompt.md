@@ -11,6 +11,7 @@ append_system_prompt: "Standing rule of this user: before you write English text
 Write a report of about 350 words with headings for the library director. She decides on Friday if we open on Sundays. Reply with only the report.
 
 Survey in March, 640 visitors answered, on paper at the desk and online:
+
 - 58 percent would come on Sundays. Under 30 years: 74 percent. Over 60 years: 31 percent.
 - Reasons: 44 percent work on all other days, 29 percent want to study in a quiet place, 12 percent want to bring children.
 - Only visitors answered. We did not ask people who do not use the library.
