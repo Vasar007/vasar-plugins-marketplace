@@ -66,6 +66,10 @@ This needs `origin` to be the base repository of the PR. If the fetch fails, ask
 
 After you open a pull request on GitHub, set its assignee, its labels, and its Project. The steps are in `references/pull-request-fields.md`.
 
+## Artifacts of a pull request
+
+A pull request has a tab for Markdown and HTML reports (public preview). To publish or read one, follow `references/pull-request-artifacts.md`. If the user does not ask for an artifact, publish none.
+
 ## Thread anchors and `html_url`
 
 To link a review comment, use the URL that the API gives: `html_url` of a REST comment, `url` of a GraphQL comment, or `html_url` of an MCP result. Do not build the URL by hand. The ID of a review comment is the number after `#discussion_r` in that URL.
