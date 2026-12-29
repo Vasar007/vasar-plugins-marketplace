@@ -9,6 +9,16 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## interface-design 0.1.0 in release [9.14.0] - 2026-12-29
+
+### Added in interface-design
+
+- The new plugin `interface-design` 0.1.0 has the skill `design-interface`. It decides what a screen holds and in which order. The question of the person comes first, and nothing on the screen pretends to work. A number claims no more than the data, and a change gets a word. It works for web, desktop and phone apps, dashboards and alert scripts. ([#573](https://github.com/Vasar007/vasar-plugins-marketplace/issues/573))
+
+### Added in the tests
+
+- The suite `design-interface` has 16 cases that build a screen or a script, and eight trigger cases. ([#573](https://github.com/Vasar007/vasar-plugins-marketplace/issues/573))
+
 ## doc-styles 1.2.0 in release [9.13.0] - 2026-12-29
 
 ### Added in doc-styles
@@ -4113,7 +4123,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.13.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.0...HEAD
+[9.14.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.13.0...v9.14.0
 [9.13.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.12.0...v9.13.0
 [9.12.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.11.0...v9.12.0
 [9.11.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.10.0...v9.11.0

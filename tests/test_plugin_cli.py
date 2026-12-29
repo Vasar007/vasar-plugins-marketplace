@@ -24,6 +24,7 @@ LISTING_BUDGET = {
     "dev-essentials": 5010,
     "doc-styles": 400,
     "dotnet-backend-dev": 1875,
+    "interface-design": 240,
     "kb": 180,
     "meetings": 200,
 }

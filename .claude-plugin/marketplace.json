@@ -1,6 +1,6 @@
 {
   "name": "vasar-plugins-marketplace",
-  "description": "Personal plugins for development workflows, technical writing, .NET backends, knowledge management, meeting preparation and local desktop sounds.",
+  "description": "Personal plugins for development workflows, technical writing, interface design, .NET backends, knowledge management, meeting preparation and local desktop sounds.",
   "owner": {
     "name": "Vasily Vasilyev",
     "email": "vasar007@gmail.com"
@@ -25,6 +25,11 @@
       "name": "dotnet-backend-dev",
       "source": "./dotnet/dotnet-backend-dev",
       "description": "Skills, a command, and an agent for .NET backend services that use Clean Architecture, DDD, and EF Core. They create the usual parts of such a service and its tests, and follow one hub of backend conventions. Most templates assume a private shared framework of guard and wrapper types."
+    },
+    {
+      "name": "interface-design",
+      "source": "./essentials/interface-design",
+      "description": "Build and review interfaces for web, desktop and phone apps, dashboards, settings, alert scripts and AI features. One skill decides whose question comes first, what waits on a second level, what a number may claim, and what people see when something changes, ends or goes wrong."
     },
     {
       "name": "kb",

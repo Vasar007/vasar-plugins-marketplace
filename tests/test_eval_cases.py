@@ -70,7 +70,7 @@ REFUSED_REGEX_FLAGS = {
 
 # Plugins whose eval runs load a .deps copy of a plugin that plugin.json does not declare.
 # compare_versions.py makes the copy with --extra-dep. The key is the plugin folder name.
-EVAL_ONLY_DEPS = {"doc-styles": {"dev-essentials"}}
+EVAL_ONLY_DEPS = {"doc-styles": {"dev-essentials"}, "interface-design": {"dev-essentials", "doc-styles"}}
 
 # compare_versions.py copies each folder here into <plugin>/eval-stubs/ of its plugin copy.
 STUBS = REPO / "tests" / "evals" / "stubs"
