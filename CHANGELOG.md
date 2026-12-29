@@ -9,6 +9,8 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.8.0 in release [9.10.0] - 2026-12-29
+
 ### Added in dev-essentials
 
 - `github-conventions` has a recipe that publishes a Markdown or HTML report as an artifact of a pull request. The artifact names the tested commit. The recipe uses plain `gh` and needs no extension. ([#567](https://github.com/Vasar007/vasar-plugins-marketplace/issues/567))
@@ -4076,7 +4078,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.9.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.10.0...HEAD
+[9.10.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.9.0...v9.10.0
 [9.9.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.8.1...v9.9.0
 [9.8.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.8.0...v9.8.1
 [9.8.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.7.0...v9.8.0
