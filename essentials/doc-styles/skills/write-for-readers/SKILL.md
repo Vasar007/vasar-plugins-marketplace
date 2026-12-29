@@ -21,7 +21,7 @@ Answer these for yourself, and keep the answers out of the text:
 
 ## 2. Choose
 
-**These always stay, in full:** a safety instruction, a duty, a deadline, a price, a condition and its exception. "At most 12 kg" does not become "light". So does the fact that shows what is at stake: "Many people pay a fine for this" does not become "you can get a fine". If you must cut a rule that the reader can break, say that it is missing and where it is.
+**These always stay, in full:** a safety instruction, a duty, a deadline, a price, a condition and its exception. "At most 12 kg" does not become "light". So does the fact that shows what is at stake: "Three walkers fell here last winter" does not become "be careful". If you must cut a rule that the reader can break, say that it is missing and where it is.
 
 A note that answers none of the questions and does not change the decision goes out, even a true one. These almost always go out:
 
