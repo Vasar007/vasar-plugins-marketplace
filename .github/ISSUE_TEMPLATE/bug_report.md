@@ -7,7 +7,7 @@ labels: bug
 
 ## What happens
 
-<!-- What you see. Add an image or a short video if it helps. -->
+<!-- What you see. If it helps, add an image or a short video. -->
 
 ## Steps to reproduce
 
@@ -19,7 +19,7 @@ labels: bug
 
 ## Version or commit
 
-<!-- The release or the commit where it happens. Write "unknown" if you do not know it. -->
+<!-- The release or the commit where it happens. If you do not know it, write "unknown". -->
 
 ## Environment
 
