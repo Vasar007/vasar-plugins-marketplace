@@ -40,14 +40,19 @@ class SizeTests(ScratchCase):
         self.assertIn(f"| All agent text | {size} | {size} | +0 |", output)
         self.assertIn(f"| a/plugin/skills/one | {size} | {len(head.encode())} |", output)
 
-    def test_all_text_counts_hook_and_stage_files(self):
+    def test_all_text_counts_each_text_folder_of_a_plugin(self):
         self.save("a/plugin/hooks/note.txt", "12345")
         self.commit()
         self.save("a/plugin/hooks/note.txt", "1234567")
         self.save("a/plugin/skills/one/stages/first.md", "123")
+        self.save("a/plugin/references/shared.md", "1" * 10)
+        for folder, size in (("agents", 100), ("commands", 1000)):
+            head = "---\ndescription: a\n---\n"
+            self.save(f"a/plugin/{folder}/a.md", head + "1" * (size - len(head)))
         self.save("a/plugin/skills/one/scripts/tool.py", "print()")
+        self.save("a/plugin/evals/skills/decoy/notes.md", "Not loaded.")
         self.commit()
-        self.assertIn("| All agent text | 5 | 10 | +5 |", self.compare())
+        self.assertIn("| All agent text | 5 | 1120 | +1115 |", self.compare())
 
     def test_listing_and_changed_files(self):
         text = "---\ndescription: abc\nwhen_to_use: é\n---\n"
