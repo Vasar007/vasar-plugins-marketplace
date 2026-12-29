@@ -16,12 +16,12 @@ Answer these for yourself, and keep the answers out of the text:
 
 - **Reader and next step.** Who reads this, and what will this person do or decide next?
 - **Answer.** The one sentence that the reader came for: the result, the request, the decision, the yes or no.
-- **Limit.** The one fact that changes the answer for this reader: a condition that this reader probably does not meet, a risk, a deadline, a gap in the evidence, a thing that works differently from its name.
+- **Limit.** The one fact that changes the answer for this reader. Examples are a condition that this reader probably does not meet, a risk, a deadline and a gap in the evidence. Another one is a thing that works differently from its name.
 - **Questions.** The two to five questions that the reader has after the answer.
 
 ## 2. Choose
 
-A note goes in only if it answers one of the questions or changes the decision. The rest goes out, also if it is true and somebody wrote it down. These notes almost always go out:
+A note that answers none of the questions and does not change the decision goes out, even a true one. These notes almost always go out:
 
 - how the work went, who did it, how long it took, and how the writer feels about it
 - options that lost: all of them together get one line, for example "The other three are too small or cost more"

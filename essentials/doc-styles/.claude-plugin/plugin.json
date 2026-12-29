@@ -1,11 +1,11 @@
 {
   "name": "doc-styles",
-  "version": "1.1.12",
-  "description": "A writing style for technical documents. Its skill writes docs in the style of the OpenBSD manual pages, and a hook lints them.",
+  "version": "1.2.0",
+  "description": "Two skills for text. One decides what an email, a report or an announcement says to its reader. The other writes docs in the style of the OpenBSD manual pages, and a hook lints them.",
   "author": {
     "name": "Vasily Vasilyev",
     "email": "vasar007@gmail.com"
   },
   "repository": "https://github.com/Vasar007/vasar-plugins-marketplace",
-  "keywords": ["documentation", "technical-writing", "man-page", "openbsd", "readme"]
+  "keywords": ["documentation", "technical-writing", "plain-language", "man-page", "openbsd", "readme"]
 }

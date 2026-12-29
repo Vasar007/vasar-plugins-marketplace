@@ -9,6 +9,20 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## doc-styles 1.2.0 in release [9.12.0] - 2026-12-29
+
+### Added in doc-styles
+
+- The skill `write-for-readers` decides what an email, a report, a status mail, an announcement or an answer says to its reader. The request or the result and its limit come first. Facts that answer no question go out, and headings state the finding. It works together with a sentence style such as `simple-english`. ([#572](https://github.com/Vasar007/vasar-plugins-marketplace/issues/572))
+
+### Added in the tests
+
+- The suite `write-for-readers` has 20 cases with planted facts, and eight trigger cases. ([#572](https://github.com/Vasar007/vasar-plugins-marketplace/issues/572))
+
+### Changed in the docs and the tools
+
+- `AGENTS.md`: the credit for the sources of a unit goes to the wiki. A notice that a license asks for stays with the copied text. ([#572](https://github.com/Vasar007/vasar-plugins-marketplace/issues/572))
+
 ## dev-essentials 8.9.0 in release [9.11.0] - 2026-12-29
 
 ### Changed in dev-essentials
@@ -4088,7 +4102,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.11.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.12.0...HEAD
+[9.12.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.11.0...v9.12.0
 [9.11.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.10.0...v9.11.0
 [9.10.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.9.0...v9.10.0
 [9.9.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.8.1...v9.9.0
