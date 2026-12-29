@@ -13,7 +13,7 @@ The other numbers in a heading are plugin versions.
 
 ### Added in interface-design
 
-- The new plugin `interface-design` 0.1.0 has the skill `design-interface`. It decides what a screen holds and in which order. The question of the person comes first, and nothing on the screen pretends to work. A number claims no more than the data, and a change gets a word. It works for web, desktop and phone apps, dashboards, settings and alert scripts. ([#573](https://github.com/Vasar007/vasar-plugins-marketplace/issues/573))
+- The new plugin `interface-design` 0.1.0 has the skill `design-interface`. It decides what a screen holds and in which order. The question of the person comes first, and nothing on the screen pretends to work. A number claims no more than the data, and a change gets a word. It works for web, desktop and phone apps, dashboards and alert scripts. ([#573](https://github.com/Vasar007/vasar-plugins-marketplace/issues/573))
 
 ### Added in the tests
 
