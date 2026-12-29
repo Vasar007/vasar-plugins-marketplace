@@ -25,7 +25,8 @@ Read the part that fits the screen.
 
 ## Alerts
 
-- An ongoing problem gives one alert after it lasts for some time, then rare reminders, then one message when it is over. Use a lower limit for the end than for the start, so that a value at the limit does not flap.
+- An ongoing problem gives one alert, then rare reminders, then one message when it is over. A danger to people or goods alerts at once. Something that can wait alerts after it lasts for some time.
+- Set the end apart from the start, on the safe side of the limit, so that a value at the limit does not flap. For a low alarm, the end is above the start.
 - One event gives one message in one channel, and only if the person can act on it.
 - The first words name the thing and the change, in the words of the person: "Your blue bike is ready". A number or the app name comes last.
 - The link opens the exact item.
@@ -34,14 +35,14 @@ Read the part that fits the screen.
 
 - The test is the default. The real run is a separate step.
 - Before the final click, show the content, the number of people and a way to see who they are.
-- If a message cannot be called back, prepare the correction for the same people.
+- If a message cannot be called back, prepare the correction for the recorded recipients of that message. The list of subscribers can change after the send.
 
 ## AI features and agents
 
 - First name the search, the filter or the button that already does the job. A chat fits a personal case or a dense text, not a choice among many items.
 - Give the feature one job, a plain verb as its name, and a result that people can edit.
 - Show the plan, the recipients, the text and the cost before an act that sends, pays or deletes. People can change each one. Do not ask for harmless reads.
-- Put a doubt at the sentence that it concerns, with the source of the others. One general warning goes unread.
+- Put a doubt at the sentence that it concerns, with the source of the others.
 - "Not found" names the places that were searched and the places that were not.
 - While an answer streams, its first line stays in view. A draft and a thread survive Back and a reload.
 - Say why something is suggested, with the exact fact behind it.
