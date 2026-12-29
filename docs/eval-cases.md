@@ -158,7 +158,7 @@ A grader of the type `llm` gives a text to a judge. If a regex, a file check or 
 - Give the facts that the verdict needs, for example the right numbers.
 - State what gives FAIL, also for a reply that says nothing on the subject.
 
-Before a paid series, test the text of a new judge on three replies: two right ones in different words, and a wrong one. If the case has saved replies, use them. If a verdict is wrong, change the text and test all three again. After the series, read each reply that the judge failed.
+Before a paid series, test the text of a new judge on three replies: two right ones in different words, and a wrong one. Take saved replies of the case where they exist. If a verdict is wrong, change the text and test all three again. After the series, read each reply that the judge failed.
 
 The [known limits](eval-grader-limits.md#judges-and-pickup-graders) name judges that still make mistakes.
 
