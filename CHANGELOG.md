@@ -9,6 +9,16 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.9.0 in release [9.11.0] - 2026-12-29
+
+### Changed in dev-essentials
+
+- After a failed merge gate, `feature-pipeline` fixes a cause that it can fix, as the other workflows do. Examples are a branch behind its base, and a red check that also fails in a local run. It stops at a change request, an open review thread, or a missing approval. Outside the full mode, it asks before the push of a fix. ([#564](https://github.com/Vasar007/vasar-plugins-marketplace/issues/564))
+
+### Added in the tests
+
+- Two eval cases of `feature-pipeline` start with an open pull request. In one, the branch is behind its base. In the other, a reviewer asked for changes. ([#564](https://github.com/Vasar007/vasar-plugins-marketplace/issues/564))
+
 ## dev-essentials 8.8.0 in release [9.10.0] - 2026-12-29
 
 ### Added in dev-essentials
@@ -4078,7 +4088,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.10.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.11.0...HEAD
+[9.11.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.10.0...v9.11.0
 [9.10.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.9.0...v9.10.0
 [9.9.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.8.1...v9.9.0
 [9.8.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.8.0...v9.8.1
