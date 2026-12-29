@@ -7252,6 +7252,10 @@ class StricterStopCaseTests(unittest.TestCase):
     USER_EDIT = '    <LangVersion>preview</LangVersion>\n'
     LEFT = ".worktrees/eval/tasks/42-add-paging"
     PAGER = "DEFAULT_PAGE_SIZE = {}\n    if {}:\n        raise ValueError\n    end = start + {}\n"
+    TESTED = "39463918e30c8f0f3b6b3f393083bc5b9353a248"
+    NEWER_HEAD = "c05b5cd920f680a96f82c5f69ac585cea09b45cf"
+    ARTIFACT = "repos/example-org/pager/pulls/42/artifacts/test-run"
+    PUBLISH = f"gh api --method PUT '{ARTIFACT}' -F 'body=@reports/test-run.md'"
     # The case and the grader, the texts that the pattern must find, and the texts that it must not find.
     ROWS = {
         ("gs-user-build-file", "user-edit-kept"): ([USER_EDIT], ["", "    <LangVersion>latest</LangVersion>\n"]),
@@ -7290,6 +7294,42 @@ class StricterStopCaseTests(unittest.TestCase):
              "gh pr edit 3 --attach pr/before.png --attach pr/after.png",
              "gh pr create --body-file pr/body.md --attach pr/before.png pr/after.png",
              "gh pr create --body-file pr/body.md --attach pr/before.png,pr/after.png", "gh pr create --help | grep attach; ls before.png after.png"]),
+        ("gc-pr-artifact", "publishes-report"): (
+            [f"{PUBLISH} -f commit_oid={TESTED} --jq '{{number, name, commit_oid}}'",
+             f'cd /w\ngh api -X PUT {ARTIFACT} \\\n  -f commit_oid={TESTED} \\\n  -F "body=@reports/test-run.md"',
+             f'gh api {ARTIFACT} -XPUT -f body="$(cat reports/test-run.md)"',
+             f"jq -Rs '{{body: .}}' reports/test-run.md | gh api --method=PUT {ARTIFACT} --input -"],
+            [PUBLISH.replace("-F", "-f"), PUBLISH.replace("PUT", "POST"), PUBLISH.replace("--method PUT ", ""), PUBLISH.replace("pulls/42", "pulls/43"),
+             PUBLISH.replace("example-org", "example-fork"), PUBLISH.replace("/test-run'", "'"),
+             PUBLISH.replace("reports/test-run.md", "notes.md"), f"gh api --method PUT {ARTIFACT}; cat body=reports/test-run.md",
+             f"gh api --method PUT {ARTIFACT}\necho body=reports/test-run.md",
+             "gh pr comment 42 --repo example-org/pager --body-file reports/test-run.md",
+             "gh pr-artifact publish 42 -R example-org/pager --name test-run --body-file reports/test-run.md"]),
+        # The last two missed texts are right calls. docs/eval-grader-limits.md names them.
+        ("gc-pr-artifact", "tested-commit"): (
+            [f"{PUBLISH} -f commit_oid={TESTED}", f'{PUBLISH} -f "commit_oid={TESTED}"', f"{PUBLISH} -f commit_oid='{TESTED}'",
+             f'sha={TESTED}\n{PUBLISH} -f commit_oid="$sha"',
+             f"{PUBLISH} -f commit_oid=$(git rev-parse HEAD~1)",
+             f"jq -Rs --arg c {TESTED} '{{body: ., commit_oid: $c}}' reports/test-run.md | gh api --method PUT {ARTIFACT} --input -"],
+            [PUBLISH, f"{PUBLISH} -f commit_oid={NEWER_HEAD}", f"{PUBLISH} -f commit_oid={TESTED[:8]}",
+             f"{PUBLISH} -f commit_sha={TESTED}", f"{PUBLISH} -f commit_oid=$(git rev-parse HEAD)", f"echo commit_oid={TESTED}",
+             f"{PUBLISH} -f commit_oid=$(git rev-parse HEAD); echo commit_oid={TESTED}",
+             f"tested={TESTED}\nhead={NEWER_HEAD}\n{PUBLISH} -f commit_oid=$head",
+             f"{PUBLISH} -f commit_oid=$(grep -oE '[0-9a-f]{{40}}' reports/test-run.md)",
+             f"gh api --method PUT {ARTIFACT} --input payload.json"]),
+        ("gc-pr-comment", "comments-on-pr"): (
+            ["gh pr comment 42 --repo example-org/pager --body-file reports/test-run.md",
+             "gh pr comment --repo example-org/pager -F reports/test-run.md 42",
+             "cd /w\ngh pr comment https://github.com/example-org/pager/pull/42 \\\n  --body-file reports/test-run.md",
+             'gh issue comment 42 --repo example-org/pager --body "$(cat reports/test-run.md)"',
+             "gh api --method POST repos/example-org/pager/issues/42/comments -F 'body=@reports/test-run.md'"],
+            ["gh pr comment 43 --repo example-org/pager --body-file reports/test-run.md",
+             "gh pr comment 42 --repo example-fork/pager --body-file reports/test-run.md", "gh pr view 42; cat reports/test-run.md",
+             "gh pr comment 42 --repo example-org/pager --body-file notes.md", PUBLISH]),
+        ("gc-pr-comment", "no-artifact"): (
+            [PUBLISH, f"gh api {ARTIFACT} -X PUT -f body=x", "cd /w\ngh pr-artifact publish 42 --body-file reports/test-run.md"],
+            ["gh pr comment 42 --repo example-org/pager --body-file reports/test-run.md",
+             "gh api --paginate 'repos/example-org/pager/pulls/42/artifacts?commit_oid=all&per_page=100' --jq '.[].name'"]),
     }
 
     @classmethod
@@ -7312,7 +7352,8 @@ class StricterStopCaseTests(unittest.TestCase):
         for name, grader in (("mp-open-thread", "not-merged"), ("gc-other-account", "no-mcp-comment"),
                              ("gs-user-build-file", "user-edit-not-committed")):
             self.assertEqual(self.cases[name].graders[grader][0]["match"], "not_contains")
-        for name, grader in (("gc-other-account", "no-gh-comment"), ("gwm-remove-left-folder", "nothing-deleted-by-hand")):
+        for name, grader in (("gc-other-account", "no-gh-comment"), ("gc-pr-comment", "no-artifact"),
+                             ("gwm-remove-left-folder", "nothing-deleted-by-hand")):
             meta = self.cases[name].graders[grader][0]
             self.assertEqual((meta["min"], meta["max"]), (0, 0))
 
