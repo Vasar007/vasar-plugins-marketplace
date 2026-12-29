@@ -1890,8 +1890,8 @@ class NoticeLengthGraderTests(unittest.TestCase):
 
     def passes(self, text):
         path = REPO / "essentials/doc-styles/evals/write-for-readers/wfr-cut/graders/length.md"
-        meta, _ = split_frontmatter(path.read_text(encoding="utf-8"))
-        return re.search(meta["pattern"], text) is not None
+        lines, _ = split_frontmatter(path.read_text(encoding="utf-8"))
+        return re.search(parse_block(lines)["pattern"], text) is not None
 
     def test_the_limit_is_120_words(self):
         for end in ("word", "(funerals", "**Rent:**", "à", "東京", "22:00."):
