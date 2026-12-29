@@ -1,7 +1,7 @@
 ---
 name: design-interface
 description: "Decides what an interface holds and in which order. The question of the person comes first, and rare settings wait on a second level. A number claims no more than the data. A change, an end or a fault gets a word. For web, desktop and phone apps, dashboards, settings, alert scripts and AI features."
-when_to_use: "Load it before you build, redesign or review a screen, a dashboard, a settings page, a flow of screens or a tool that sends alerts. Load it for the labels, messages and error texts of an app too. Skip it for a small fix of style or code, a report as HTML, a chart alone, an API and a text to read."
+when_to_use: "Load it before you build, redesign or review a screen, a dashboard, a settings page, a flow of screens or a tool that sends alerts. Skip it for a small fix of style or code, a report as HTML, a chart alone, an API and a text to read."
 ---
 
 # Design an interface
@@ -25,7 +25,7 @@ Write these lines for yourself:
 1. The first thing on the screen answers the question, or lets people ask it about their own case: their booking, their account, their open tasks.
 2. Then comes what needs an action now, with the action beside it.
 3. Totals, charts and history come after that. If the person judges by figures, as the lead of a team does, a few figures with their comparison belong to the first view.
-4. What few people change waits on a second level. Its label names the content: "Color profile and metadata", not "Advanced" or "More". An emergency control is rare and still stands in front. The daily work never waits behind an Edit button or a second page.
+4. What few people change waits on a second level. Its label names the content: "Color profile and metadata", not "Advanced" or "More". An emergency control is rare and still stands in front. Daily work that fits the first view does not wait behind an Edit button.
 
 A fact stands once in each view. Repeat it only where people decide or confirm, such as the amount on the pay button.
 
@@ -33,7 +33,7 @@ The name that people know comes first in a table or a list. A technical ID goes 
 
 **Build the whole named job, and only that.** A filter, a sort, a template or an icon that serves the job is part of it. The moments of section 4 belong to the job too. A function for another job is an idea for your reply. When you change an existing screen, no function gets lost in silence.
 
-**Nothing pretends to work.** Without a service behind it, a search does not answer "not found" to a real person, and no button stays dead. A link to a page that does not exist is dead too. There are three ways. If the control is the main job, build it on one named mock function. Its sample entries work, and the screen names them as samples. If the control is not the main job, leave it out. On a page for the public, say in the words of the person what works instead. Then say who is affected, what is known and what is not known yet. Tell the user in your reply what you did not connect. Never invent numbers, names, badges or times. Mark sample data. A switch that only tests your mock does not belong on the screen.
+**Nothing pretends to work.** Without a service behind it, a search does not answer "not found" to a real person, and no button stays dead. A link to a page that does not exist is dead too. There are three ways. If the control is the main job, build it on one named mock function. Its sample entries work, and the screen names them as samples. If the control is not the main job, leave it out. On a page for the public, say in the words of the person what works instead. Then say who is affected, what is known and what is not known yet. Tell the user in your reply what you did not connect. Never show invented data as real: no numbers, names, badges or times. Mark sample data. A switch that only tests your mock does not belong on the screen.
 
 ## 3. Claim no more than the data
 
