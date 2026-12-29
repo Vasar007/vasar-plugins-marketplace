@@ -18,7 +18,7 @@ Read the part that fits the screen.
 ## Shared things and remote things
 
 - Before a move, share or delete, name the people who gain or lose access.
-- After a command to a remote device or service, "sent", "confirmed" and "failed" are three states. Do not show the new value before the confirmation.
+- After a command to a remote device or service, "sent", "confirmed" and "failed" are three states. Do not show the new value before the confirmation. Keep the last confirmed state with its time, also after a reload.
 - If a schedule or a rule will undo a manual change, say when, and offer to keep the change.
 - History shows the old and the new value.
 - Rows never move under the pointer. Hold new rows behind "3 new".

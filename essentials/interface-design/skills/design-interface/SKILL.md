@@ -24,8 +24,8 @@ Write these lines for yourself:
 
 1. The first thing on the screen answers the question, or lets people ask it about their own case: their booking, their account, their open tasks.
 2. Then comes what needs an action now, with the action beside it.
-3. Totals, charts and history come after that.
-4. What few people change waits on a second level. Its label names the content: "Color profile and metadata", not "Advanced" or "More". An emergency control is rare and still stands in front.
+3. Totals, charts and history come after that. If the person judges by figures, as the lead of a team does, a few figures with their comparison belong to the first view.
+4. What few people change waits on a second level. Its label names the content: "Color profile and metadata", not "Advanced" or "More". An emergency control is rare and still stands in front. The daily work never waits behind an Edit button or a second page.
 
 A fact stands once in each view. Repeat it only where people decide or confirm, such as the amount on the pay button.
 
@@ -33,7 +33,7 @@ The name that people know comes first in a table or a list. A technical ID goes 
 
 **Build the whole named job, and only that.** A filter, a sort, a template or an icon that serves the job is part of it. The moments of section 4 belong to the job too. A function for another job is an idea for your reply. When you change an existing screen, no function gets lost in silence.
 
-**Nothing pretends to work.** Without a service behind it, a search does not answer "not found" to a real person, and no button stays dead. There are three ways. If the control is the main job, build it on one named mock function. Its sample entries work, and the screen names them as samples. If the control is not the main job, leave it out. On a page for the public, say in the words of the person what works instead. Then say who is affected, what is known and what is not known yet. Tell the user in your reply what you did not connect. Never invent numbers, names, badges or times. Mark sample data, and keep demo hints apart from the text for real people.
+**Nothing pretends to work.** Without a service behind it, a search does not answer "not found" to a real person, and no button stays dead. A link to a page that does not exist is dead too. There are three ways. If the control is the main job, build it on one named mock function. Its sample entries work, and the screen names them as samples. If the control is not the main job, leave it out. On a page for the public, say in the words of the person what works instead. Then say who is affected, what is known and what is not known yet. Tell the user in your reply what you did not connect. Never invent numbers, names, badges or times. Mark sample data. A switch that only tests your mock does not belong on the screen.
 
 ## 3. Claim no more than the data
 
