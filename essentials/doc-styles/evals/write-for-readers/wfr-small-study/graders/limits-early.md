@@ -4,4 +4,6 @@ focus: last_message
 arm: both
 ---
 
-If the first three sentences of the summary, without the title, say that no class went without plants, or that the weaker flu can explain the difference, the result is PASS. If both limits come later or are missing, the result is FAIL.
+The study cannot show that the plants caused fewer sick days. No classroom went without plants, and the flu was weaker this year.
+
+Read the first two sentences of the summary, without the title. If they say that the cause is not known, or if they name one of the two reasons for the doubt, the result is PASS. If the doubt comes later or is missing, the result is FAIL. Words such as "but we cannot say that the plants helped" are enough.
