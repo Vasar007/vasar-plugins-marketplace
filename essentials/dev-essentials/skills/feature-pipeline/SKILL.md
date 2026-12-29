@@ -54,7 +54,7 @@ Before Step 0, load `dev-essentials:work-modes` with the `Skill` tool. It define
 | Task Comment #1 | Post it at Human Approve #2 | Post it now | Post it now |
 | Fix round for blocking issues | Run one round with no stop | Ask before each round | Same as partial |
 | Human Approve #2 (posts, push, PR) | Stop | Stop | No stop. If blocking issues remain after the fix round, write the gate into the final report, and end the run with no push |
-| Step 9b: the merge | Only with the approval that `dev-essentials:merge-pr` needs. If the merge gate fails, report it, and go to Step 10 | Same as partial | No stop. If the merge gate fails, report it, and go to Step 10 |
+| Step 9b: the merge | Only with the approval that `dev-essentials:merge-pr` needs. Ask before the push of a gate fix | Only with that approval. Ask before each gate fix, and before its push | No stop, also not for a gate fix |
 | `--no-worktree` on the default branch, the base branch, or a detached HEAD | Ask | Ask | Create the branch that `references/setup.md` resolves |
 | Step 10: worktree removal | Only after the PR merges, or on a request of the user | Same | Same |
 | Step 10: the PR lookup fails | Stop and ask | Same | Skip the archive and the worktree removal, and report the lookup |
@@ -67,7 +67,7 @@ Only `implementation`, `test-coverage`, `simplifier`, `docs`, and `finalization`
 - `finalization` mode (default): each stage stages its own changes and does not commit. You make the one commit of the run at Step 9.
 - `per-step` mode: each stage commits its own changes as soon as they are green. Step 9 creates no commit. If source changes of the run are uncommitted at Step 9, stop and report. Do not commit them.
 
-Only you push, and only at Step 9. Never commit anything under `{ARTIFACTS_DIR}/`.
+Only you push, and only at Step 9 or for a gate fix of Step 9b. A gate fix gets its own commits in both modes. Never commit anything under `{ARTIFACTS_DIR}/`.
 
 ## Orchestration
 
@@ -177,7 +177,16 @@ In the full mode, or with that approval, these items must hold:
 
 If an item does not hold, do not merge. Report the item, and go to Step 10.
 
-Else load the skill `dev-essentials:merge-pr` with the `Skill` tool, and do its steps for the PR of `pr`. Leave items 3 and 6 of its Step 4, the merged local branch and the KB task folder, to Step 10. Step 10 archives the task logs first. If the skill does not merge, the PR stays open. In both cases, put its report into the final report, and go to Step 10.
+Else load the skill `dev-essentials:merge-pr` with the `Skill` tool, and do its steps for the PR of `pr`. Leave items 3 and 6 of its Step 4, the merged local branch and the KB task folder, to Step 10. Step 10 archives the task logs first.
+
+If its gate fails, read `${CLAUDE_PLUGIN_ROOT}/skills/work-modes/references/finish.md`. Do only its section "A failed merge gate", for the PR of `pr`. A fix by that section is a gate fix. Here, these points apply:
+
+- The work tree is `{WORKTREE_PATH}`. Make the fix yourself, and run no stage again.
+- In step 1 of its "Steps", the two items above replace the review verdicts. A start change that does not belong to the run is no uncommitted change.
+- Step 2 of its "Steps" is section 2 of [stages/finalization.md](stages/finalization.md). Step 3 is section 4 of that file.
+- Where the section ends the run, go to Step 10.
+
+Put each report of `merge-pr` and each gate fix into the final report, and go to Step 10.
 
 On a resume in the full mode, or with the approval of `dev-essentials:merge-pr`, run this step before Step 10. This holds also for a run that ended earlier with an open PR in another mode.
 

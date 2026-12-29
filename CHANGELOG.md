@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Changed in dev-essentials
+
+- After a failed merge gate, `feature-pipeline` fixes a cause that it can fix, as the other workflows do. Examples are a branch behind its base, and a red check that also fails in a local run. It stops at a change request, an open review thread, or a missing approval. Outside the full mode, it asks before the push of a fix. ([#564](https://github.com/Vasar007/vasar-plugins-marketplace/issues/564))
+
 ## kb 1.1.0 in release [9.9.0] - 2026-12-29
 
 ### Changed in kb

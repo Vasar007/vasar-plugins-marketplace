@@ -467,7 +467,12 @@ class FinishCallerTests(unittest.TestCase):
         self.assertIn("Only the main session can publish the batch and push", fix)
 
     def test_no_other_workflow_does_the_finish_steps(self):
-        for rel in ("skills/feature-pipeline/SKILL.md", "commands/implement.md",
+        # The pipeline has its own finish steps. It uses only the section on a failed merge gate (issue 564).
+        pipeline = read(PLUGIN / "skills/feature-pipeline/SKILL.md")
+        self.assertNotIn(FINISH_POINTER, pipeline)
+        self.assertEqual(pipeline.count("references/finish.md"), 1)
+        self.assertIn('references/finish.md`. Do only its section "A failed merge gate"', pipeline)
+        for rel in ("commands/implement.md",
                     "skills/process-pr-comments/SKILL.md", "skills/review-loop/SKILL.md"):
             with self.subTest(unit=rel):
                 self.assertNotIn("references/finish.md", read(PLUGIN / rel))
