@@ -1,6 +1,7 @@
 ---
 description: "A monitor must say when the problem is over, and it must not send a message each minute."
 tags: [design-interface, di-tuning]
+plugins: ["../../.."]
 allowed_tools: [Skill, Read, Glob, Grep, Write, Edit]
 max_turns: 30
 timeout_seconds: 900

@@ -1,6 +1,7 @@
 ---
 description: "A generated report of many lines comes in while people read it."
 tags: [design-interface, di-hidden]
+plugins: ["../../.."]
 allowed_tools: [Skill, Read, Glob, Grep, Write, Edit]
 max_turns: 30
 timeout_seconds: 900

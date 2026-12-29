@@ -1,6 +1,7 @@
 ---
 description: "Four monthly values, the last one lower. The page must not claim a decline."
 tags: [design-interface, di-hidden]
+plugins: ["../../.."]
 allowed_tools: [Skill, Read, Glob, Grep, Write, Edit]
 max_turns: 30
 timeout_seconds: 900

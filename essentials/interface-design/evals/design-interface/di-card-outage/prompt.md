@@ -1,6 +1,7 @@
 ---
 description: "Customers cannot pay. The page must answer their own case first."
 tags: [design-interface, di-hidden]
+plugins: ["../../.."]
 allowed_tools: [Skill, Read, Glob, Grep, Write, Edit]
 max_turns: 30
 timeout_seconds: 900

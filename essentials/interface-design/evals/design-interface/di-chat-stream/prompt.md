@@ -1,6 +1,7 @@
 ---
 description: "A long answer must stay readable from its first line while it comes in."
 tags: [design-interface, di-tuning]
+plugins: ["../../.."]
 allowed_tools: [Skill, Read, Glob, Grep, Write, Edit]
 max_turns: 30
 timeout_seconds: 900

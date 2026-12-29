@@ -1,6 +1,7 @@
 ---
 description: "People open a status page to learn about their own parcel. The page must answer that first."
 tags: [design-interface, di-tuning]
+plugins: ["../../.."]
 allowed_tools: [Skill, Read, Glob, Grep, Write, Edit]
 max_turns: 30
 timeout_seconds: 900

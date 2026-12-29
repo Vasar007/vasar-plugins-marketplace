@@ -1,6 +1,7 @@
 ---
 description: "A text message to 41,200 people cannot be called back. The page must prepare a correction."
 tags: [design-interface, di-tuning]
+plugins: ["../../.."]
 allowed_tools: [Skill, Read, Glob, Grep, Write, Edit]
 max_turns: 30
 timeout_seconds: 900

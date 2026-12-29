@@ -1,6 +1,7 @@
 ---
 description: "A second settings page. Server details are rare, the signature and the notifications are frequent."
 tags: [design-interface, di-hidden]
+plugins: ["../../.."]
 allowed_tools: [Skill, Read, Glob, Grep, Write, Edit]
 max_turns: 30
 timeout_seconds: 900

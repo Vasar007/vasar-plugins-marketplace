@@ -1,6 +1,7 @@
 ---
 description: "Rare technical settings must not stand beside the daily ones, and their group names its content."
 tags: [design-interface, di-tuning]
+plugins: ["../../.."]
 allowed_tools: [Skill, Read, Glob, Grep, Write, Edit]
 max_turns: 30
 timeout_seconds: 900
