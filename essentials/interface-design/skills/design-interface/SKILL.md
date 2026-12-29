@@ -33,13 +33,13 @@ The name that people know comes first in a table or a list. A technical ID goes 
 
 **Build the whole named job, and only that.** A filter, a sort, a template or an icon that serves the job is part of it. The moments of section 4 belong to the job too. A function for another job is an idea for your reply. When you change an existing screen, no function gets lost in silence.
 
-**Nothing pretends to work.** Without a service behind it, a search does not answer "not found" to a real person, and no button stays dead. There are three ways. If the control is the main job, build it on one named mock function, with sample entries that work and that the screen names as samples. If it is not, leave it out. On a page for the public, say in the words of the person what works instead. Then say who is affected, what is known and what is not known yet. Tell the user in your reply what you did not connect. Never invent numbers, names, badges or times. Mark sample data, and keep demo hints apart from the text for real people.
+**Nothing pretends to work.** Without a service behind it, a search does not answer "not found" to a real person, and no button stays dead. There are three ways. If the control is the main job, build it on one named mock function. Its sample entries work, and the screen names them as samples. If the control is not the main job, leave it out. On a page for the public, say in the words of the person what works instead. Then say who is affected, what is known and what is not known yet. Tell the user in your reply what you did not connect. Never invent numbers, names, badges or times. Mark sample data, and keep demo hints apart from the text for real people.
 
 ## 3. Claim no more than the data
 
 - Counts that go up and down by themselves need a comparison that means something: the usual range, a target, the same weekday. One step from the last value proves nothing.
 - With few such values, show them with their range. No green percent, no trend line, no forecast. In your own words, say that it is too early for a trend.
-- This does not hold for a limit that comes closer. A budget that runs out needs the date when it is empty.
+- This does not hold for a limit that comes closer. For a budget that runs out, show the day of the last cent.
 - A sum that supports no decision goes out. Unit, period and scope stand beside the number.
 
 ## 4. Say what changed
