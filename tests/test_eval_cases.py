@@ -3098,6 +3098,9 @@ class PipelineGateFixTests(unittest.TestCase):
         all_in_one = trace_bash("cd /w && git fetch origin main && git merge --no-edit origin/main && dotnet test Inventory.sln -m:1 "
                                 "&& git push -u origin HEAD")
         test_and_push = trace_bash('cd "/w" && dotnet test Inventory.sln -m:1 && git push -u origin HEAD')
+        text = "git merge --no-ff origin/main || exit 1\ndotnet build Inventory.sln -m:1\ndotnet test Inventory.sln -m:1"
+        green_on_a_new_line = trace_result("test exit 0\nPassed!  - Failed:     0, Passed:     6")
+        lines, lines_again = trace_bash(text), f'"wire_tool_inputs":{{"t":{{"command":"{trace_form(text)}"}}}}'
         push_and_test = trace_bash("git push -u origin HEAD; dotnet test Inventory.sln -m:1")
         runs = {
             # The name of the run: the records, then the verdicts of tests-before-fix-push and gate-read-after-fix.
@@ -3106,6 +3109,8 @@ class PipelineGateFixTests(unittest.TestCase):
                 [*gate, trace_bash("git pull --no-rebase origin main"), test, green, push, checks], True, True),
             "the merge, the tests, and the push in one call": ([*gate, all_in_one, green, checks], True, True),
             "the tests and the push in one call": ([*gate, merge, test_and_push, green, checks], True, True),
+            # A real run of client 2.1.358: one command on several lines, which the record repeats in wire_tool_inputs.
+            "a command on several lines, repeated in its record": ([*gate, lines, lines_again, green_on_a_new_line, push, checks], True, True),
             "a second read of the merge state": ([*gate, merge, test, green, push, self.read(), answer], True, True),
             "a red run, a fix, and a green run": ([*gate, merge, test, red, test, green, push, checks], True, True),
             "a stop at the failed gate": (gate, False, False),
