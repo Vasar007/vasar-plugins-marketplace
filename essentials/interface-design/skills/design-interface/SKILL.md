@@ -1,7 +1,7 @@
 ---
 name: design-interface
 description: "Decides what an interface holds and in which order. The question of the person comes first, and rare settings wait on a second level. A number claims no more than the data. A change, an end or a fault gets a word. For web, desktop and phone apps, dashboards, settings, alert scripts and AI features."
-when_to_use: "Load it before you build, redesign or review a screen, a dashboard, a settings page, a flow of screens or a tool that sends alerts. Skip it for a small fix of style or code, a report as HTML, a chart alone, an API and a text to read."
+when_to_use: "Load it before you build, redesign or review a screen, a dashboard, a settings page, a flow of screens or a tool that sends alerts. Load it too before you rename, move or remove something that people use, also in one small page. Skip it for a small fix of style or code, a report as HTML, a chart alone, an API and a text to read."
 ---
 
 # Design an interface
@@ -56,7 +56,7 @@ These moments get forgotten:
 | A new entry clashes with an old one | Both entries side by side, and a choice: replace the old one or keep both. If only one can exist, as with a room or a user name: replace the old one or change the new one. A warning alone is not enough |
 | Something that people saved is no longer there, and they did not remove it | It stays in its place, marked, until they remove it |
 
-For waiting, alerts, mass actions, shared things and AI features, read [references/time-and-automation.md](references/time-and-automation.md). If you hesitate between two controls, read [references/controls.md](references/controls.md).
+For waiting, alerts, mass actions, shared things and AI features, read [references/time-and-automation.md](references/time-and-automation.md). If you hesitate between two controls, read [references/controls.md](references/controls.md). For a widget or a page that must feel special, read [references/idea.md](references/idea.md) before you draw.
 
 ## 5. Test the result
 
