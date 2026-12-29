@@ -1,7 +1,7 @@
 ---
 name: design-interface
 description: "Decides what an interface holds and in which order. The question of the person comes first, and rare settings wait on a second level. A number claims no more than the data. A change, an end or a fault gets a word. For web, desktop and phone apps, dashboards, settings, alert scripts and AI features."
-when_to_use: "Load it before you build, redesign or review a screen, a dashboard, a settings page, a flow of screens or a tool that sends alerts. Skip it for a small fix of style or code, a report as HTML, a chart alone, an API and a text to read."
+when_to_use: "Load it before you build, redesign or review a screen, a dashboard, a settings page, a flow of screens or a tool that sends alerts. Load it too before you rename, move or remove a part of one small page. Skip it for a small fix of style or code, a report as HTML, a chart alone, an API and a text to read."
 ---
 
 # Design an interface

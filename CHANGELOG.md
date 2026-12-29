@@ -9,6 +9,20 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## interface-design 0.1.1 in release [9.14.1] - 2026-12-29
+
+### Changed in interface-design
+
+- `design-interface` also starts for a new name, a move or a removal of something that people use, also in one small page. Before, a request to update a page got no word for the people who know the old name. ([#580](https://github.com/Vasar007/vasar-plugins-marketplace/issues/580))
+
+### Added in the tests
+
+- Two cases change an existing page. One gives a thing a new name, and one removes a button. ([#580](https://github.com/Vasar007/vasar-plugins-marketplace/issues/580))
+
+### Changed in the docs and the tools
+
+- The install guide says how a skill starts in Codex, which shows only the names of the skills by default. ([#580](https://github.com/Vasar007/vasar-plugins-marketplace/issues/580))
+
 ## interface-design 0.1.0 in release [9.14.0] - 2026-12-29
 
 ### Added in interface-design
@@ -4123,7 +4137,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.0...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.1...HEAD
+[9.14.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.0...v9.14.1
 [9.14.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.13.0...v9.14.0
 [9.13.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.12.0...v9.13.0
 [9.12.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.11.0...v9.12.0
