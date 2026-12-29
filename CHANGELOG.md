@@ -9,6 +9,14 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Added in dev-essentials
+
+- `github-conventions` has a recipe that publishes a Markdown or HTML report as an artifact of a pull request. The artifact names the tested commit. The recipe uses plain `gh` and needs no extension. ([#567](https://github.com/Vasar007/vasar-plugins-marketplace/issues/567))
+
+### Added in the tests
+
+- The eval case `gc-pr-artifact` asks for a report in its own tab of a pull request. The case `gc-pr-comment` asks for the same report as a normal comment. ([#567](https://github.com/Vasar007/vasar-plugins-marketplace/issues/567))
+
 ## kb 1.1.0 in release [9.9.0] - 2026-12-29
 
 ### Changed in kb
