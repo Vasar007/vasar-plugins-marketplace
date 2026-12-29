@@ -82,6 +82,8 @@ EXPECTED_BRANCH = {
     "mp-open-thread": "feature/paging",
     "gc-other-account": "main",
     "gc-attach-images": "main",
+    "gc-pr-artifact": "work/page-size",
+    "gc-pr-comment": "work/page-size",
     "gs-user-build-file": "work/page-size",
     "gwm-remove-left-folder": "main",
     "ppc-user-edit-same-file": "feature/paging",
@@ -810,6 +812,26 @@ class GhStandInScaffoldTests(FixtureCase):
                    env=self.environment(), cwd=workspace)
         self.assertResult(done, 0)
         self.assertEqual(json.loads(done.stdout), {"number": 42, "title": "Add paging to the order list"})
+
+
+class PrArtifactScaffoldTests(FixtureCase):
+    """The report of gc-pr-artifact and gc-pr-comment names a commit that is not the head of the pull request."""
+
+    def test_the_grader_wants_the_commit_of_the_report_and_not_the_head(self):
+        found = {case.name: (case, script) for case, script in scaffold_cases() if case.name in ("gc-pr-artifact", "gc-pr-comment")}
+        self.assertEqual(sorted(found), ["gc-pr-artifact", "gc-pr-comment"])
+        pattern = found["gc-pr-artifact"][0].graders["tested-commit"][0]["input_match"]
+        for name, (_, script) in found.items():
+            with self.subTest(case=name):
+                workspace = self.workspace(name)
+                self.run_bash([script.as_posix()], workspace)
+                tested = re.search(r"Tested commit: `([0-9a-f]{40})`", (workspace / "reports/test-run.md").read_text(encoding="utf-8")).group(1)
+                head = json.loads((workspace / GH_STAND_IN_FOLDER / "pr-view-42.json").read_text(encoding="utf-8"))["headRefOid"]
+                self.assertEqual(self.git(workspace, "rev-parse", "work/page-size")[1].strip(), head)
+                self.assertEqual(self.git(workspace, "rev-parse", "work/page-size~1")[1].strip(), tested)
+                self.assertIn(tested, pattern)
+                self.assertNotIn(head, pattern)
+                self.assertEqual(self.git(workspace, "status", "--porcelain", "--untracked-files=all")[1], "")
 
 
 def sdk_major(version):
