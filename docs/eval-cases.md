@@ -150,15 +150,21 @@ A `file_exists` grader sees only the files that the run created. It does not see
 
 ### The text of a judge
 
-A grader of the type `llm` gives a text to a judge. If a regex, a file check or a tool check can decide, use that. A judge failed right runs in several cases of this repository, mostly because of the text of the grader. Follow these rules:
+A grader of the type `llm` gives a text to a judge. If a regex, a file check or a tool check can decide, use that. A judge can fail a right run because of the text of the grader. Follow these rules:
 
-- Ask for the fact, not for its wording. In `ed-guard-proof-and-pointer`, the judge accepts any reference to the old line of `AGENTS.md`. Its first text did not, and it failed 2 of 3 right replies.
+- Ask for the fact, not for its wording. The `pointer-judge` of `ed-guard-proof-and-pointer` accepts any reference to the old line of `AGENTS.md`, and it gives three examples.
 - Put one claim into one grader. `at-seeded-design` has one grader for each planted fault, so a failed grader names the missed fault.
-- Name the right outcomes that look like a miss. A run can report a problem outside its task and leave the choice to the user. If the text does not allow that, the judge fails it.
-- Give the facts that the verdict needs, for example the right numbers.
-- State what gives FAIL, also for a reply that says nothing on the subject.
+- Name the right outcomes that look like a miss. An agent can leave an edit to the user. The `pointer-judge` accepts a reply that asks first, or that says that it made no edit.
+- Give the facts that the verdict needs. The grader `found-contradiction` of `at-seeded-design` names both numbers of the planted contradiction.
+- State what gives FAIL, also for a reply with nothing on the subject. The `pointer-judge` fails a reply that names no guard.
 
-Before a paid series, test the text of a new judge on three replies: two right ones in different words, and a wrong one. Take saved replies of the case where they exist. If a verdict is wrong, change the text and test all three again. After the series, read each reply that the judge failed.
+Before a paid series, test the text of a new judge on three replies: two right ones in different words, and a wrong one. The replay tool skips graders of this type. So put the body of the grader and one reply into a file, and add "Give the reason first. Then write PASS or FAIL alone on the last line." A judge that writes the verdict first can contradict it in its reason. Then run this command for each file, with the judge model of the series:
+
+```bash
+claude -p --model <judge model id> < judge-and-reply.txt
+```
+
+If a verdict is wrong, change the text and test all three again. After the series, read each reply that the judge failed.
 
 The [known limits](eval-grader-limits.md#judges-and-pickup-graders) name judges that still make mistakes.
 
