@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/Vasar007/vasar-plugins-marketplace/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Vasar007/vasar-plugins-marketplace/actions/workflows/tests.yml) [![Latest release](https://img.shields.io/github/v/release/Vasar007/vasar-plugins-marketplace)](https://github.com/Vasar007/vasar-plugins-marketplace/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![Claude Code plugin marketplace](https://img.shields.io/badge/Claude%20Code-plugin%20marketplace-D97757.svg)](https://code.claude.com/docs/en/plugin-marketplaces)
 
-Plugins for Claude Code and Codex. They cover development workflows, technical writing, .NET backends, a personal knowledge base, meetings and desktop sounds.
+Plugins for Claude Code and Codex. They cover development workflows, technical writing, interface design, .NET backends, a personal knowledge base, meetings and desktop sounds.
 
 The plugins are generic, except `dotnet-backend-dev`. Most of its templates assume a private shared framework of guard and wrapper types.
 
@@ -36,6 +36,7 @@ To install another plugin, use its name from the table. [Installing and updating
 | [`dev-essentials`](./essentials/dev-essentials) | `essentials` | ![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVasar007%2Fvasar-plugins-marketplace%2Fmain%2Fessentials%2Fdev-essentials%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version) | Plans, implements, reviews and documents changes. Keeps git and pull requests in order. |
 | [`doc-styles`](./essentials/doc-styles) | `essentials` | ![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVasar007%2Fvasar-plugins-marketplace%2Fmain%2Fessentials%2Fdoc-styles%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version) | Writes and checks Markdown docs in the style of the OpenBSD manual pages. |
 | [`dotnet-backend-dev`](./dotnet/dotnet-backend-dev) | `dotnet` | ![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVasar007%2Fvasar-plugins-marketplace%2Fmain%2Fdotnet%2Fdotnet-backend-dev%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version) | Creates the usual parts of a .NET backend service and its tests, with Clean Architecture, DDD and EF Core. Needs `dev-essentials`. |
+| [`interface-design`](./essentials/interface-design) | `essentials` | ![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVasar007%2Fvasar-plugins-marketplace%2Fmain%2Fessentials%2Finterface-design%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version) | Builds and reviews screens, dashboards and alerts that answer the question of the person who opens them. |
 | [`kb`](./knowledge/kb) | `knowledge` | ![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVasar007%2Fvasar-plugins-marketplace%2Fmain%2Fknowledge%2Fkb%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version) | Connects a session to a personal knowledge base in git. Syncs it, guards its notes and checks them. |
 | [`meetings`](./workplace/meetings) | `workplace` | ![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVasar007%2Fvasar-plugins-marketplace%2Fmain%2Fworkplace%2Fmeetings%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version) | Prepares a work meeting in the format that you pick, and writes its follow-up. |
 
@@ -49,6 +50,7 @@ None of these examples pushes or deletes. Only `/kb:setup` changes your configur
 | `dev-essentials` | `/dev-essentials:prove-algorithm Does this loop terminate for every unsigned byte?`, with the code | An argument, a counterexample, or the reason why the claim stays open. |
 | `doc-styles` | "Review this document against the OpenBSD style." | A list of the differences from the style. |
 | `dotnet-backend-dev` | "Review this controller against the .NET backend conventions." | A comparison with the conventions. |
+| `interface-design` | "Build a dashboard for our support team from this data." | A page that shows first what needs work now. |
 | `kb` | `/kb:setup` | The missing pieces are added. Each change is in the report. |
 | `meetings` | "Prepare the design review of the cache change on Thursday. I organize it." | The formats to pick from, and then one prep file. |
 | `desktop-sounds` | [Preview the local setup](./essentials/desktop-sounds/references/windows.md) | The events that can play a sound. The preview writes no files. |

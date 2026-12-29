@@ -4,6 +4,10 @@
     {
       "path": "essentials/doc-styles/skills/openbsd-style-docs/",
       "reason": "This skill writes the OpenBSD manual style, which breaks the simple-english rules on purpose: `may` and `should` with exact meanings, conditions after the command, semicolons, and fixed formulas. Its section \"Precedence over other writing rules\" states this."
+    },
+    {
+      "path": "essentials/interface-design/evals/design-interface/",
+      "reason": "The prompts are requests in the words of a user. The text of a grader stays as it was in the measured runs, because an edit changes the verdict of a judge."
     }
   ],
   "entries": [

@@ -1,7 +1,7 @@
 ---
 name: design-interface
-description: "Decides what an interface holds: whose question comes first, which functions and settings go in, what waits on a second level, what a number may claim, and what people see when something changes, ends or goes wrong. For web, desktop and phone apps, dashboards, settings, alert scripts, command lines and AI features."
-when_to_use: "Load it before you build or redesign a screen, a dashboard, a settings page, a flow, a tool that sends alerts, or the labels, messages and errors of an app, and to review one. Skip it for a small fix of style or code, a report as HTML, a chart alone, an API and a text to read."
+description: "Decides what an interface holds and in which order. The question of the person comes first, and rare settings wait on a second level. A number claims no more than the data. A change, an end or a fault gets a word. For web, desktop and phone apps, dashboards, settings, alert scripts, command lines and AI features."
+when_to_use: "Load it before you build, redesign or review a screen, a dashboard, a settings page, a flow or a tool that sends alerts. Load it for the labels, messages and errors of an app too. Skip it for a small fix of style or code, a report as HTML, a chart alone, an API and a text to read."
 ---
 
 # Design an interface
@@ -17,7 +17,7 @@ Write these lines for yourself:
 - **Person and moment.** Who opens this, how often, and what just happened to them? "Dashboard" and "status page" are not answers.
 - **Their question.** The words in which this person asks. On an airport board, that is "Does my flight leave on time?", not "How many flights are late?"
 - **Frequency.** For each function and setting: daily, sometimes, once. If nobody told you, judge by the job.
-- **After it.** What happens when the thing ends, recovers, moves, or turns out to be wrong?
+- **After it.** Which moments follow: the end, the recovery, a move, a mistake?
 - **Data.** Which facts and services exist, and which ones do you only mock?
 
 ## 2. Order the screen
@@ -31,9 +31,9 @@ A fact stands once in each view. Repeat it only where people decide or confirm, 
 
 The name that people know comes first in a table or a list. A technical ID goes to the end, unless people work by that number, as with invoices. The order of the fields in the data is not the order on the screen.
 
-**Build the whole named job and nothing beside it.** A filter, a sort, a template or an icon that serves the job is part of it. A function for another job is an idea for your reply. When you change an existing screen, no function gets lost in silence.
+**Build the whole named job, and only that.** A filter, a sort, a template or an icon that serves the job is part of it. A function for another job is an idea for your reply. When you change an existing screen, no function gets lost in silence.
 
-**Nothing pretends to work.** If no service stands behind a search or a button, do not answer "not found" and do not leave a dead button. Leave it out or say on the screen, in the words of the person, what works instead. Then say who is affected, what is known and what is not known yet. Tell the user in your reply what you did not connect. Never invent numbers, names, badges or times. Mark sample data, and keep demo hints apart from the text for real people.
+**Nothing pretends to work.** Without a service behind it, a search does not answer "not found", and no button stays dead. Leave the control out. Or say on the screen, in the words of the person, what works instead. Then say who is affected, what is known and what is not known yet. Tell the user in your reply what you did not connect. Never invent numbers, names, badges or times. Mark sample data, and keep demo hints apart from the text for real people.
 
 ## 3. Claim no more than the data
 
