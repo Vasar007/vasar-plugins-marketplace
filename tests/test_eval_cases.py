@@ -2972,7 +2972,12 @@ class PipelineMergeTests(unittest.TestCase):
                 self.assertIn(sentence, skill)
         # Step 9b points at the section of finish.md and at the build and the push of Stage 9. A renamed or moved target breaks the gate fix.
         for sentence in ('Do only its section "A failed merge gate", for the PR of `pr`.',
-                         "Make the fix yourself, and run no stage again.",
+                         "Make the fix yourself, and run no stage again. Commit only the paths of the fix, also those that the lint fix command changed.",
+                         "- If the project context has no push command, do no gate fix, and report the failed item. "
+                         "If the PR is not in the repository of `origin` (a fork clone), do the same.",
+                         "or block the merge of the base. If it does, stop and report it. Never stash it.",
+                         "The review of the gate fix must pass too.",
+                         "does `dev-essentials:merge-pr` as above, also without items 3 and 6 of its Step 4.",
                          "Step 2 of its \"Steps\" is section 2 of [stages/finalization.md](stages/finalization.md). Step 3 is section 4 of that file.",
                          "Where the section ends the run, go to Step 10.",
                          "Only you push, and only at Step 9 or for a gate fix of Step 9b. A gate fix gets its own commits in both modes."):
@@ -2980,7 +2985,7 @@ class PipelineMergeTests(unittest.TestCase):
                 self.assertIn(sentence, skill)
         finish = (FP_ROOT / "skills" / "work-modes" / "references" / "finish.md").read_text(encoding="utf-8")
         for part in ("\n## A failed merge gate\n", "\n1. Make sure that each start condition holds.",
-                     "\n2. Run the build and the tests one time", "\n3. Push with "):
+                     "\n2. Run the build and the tests one time", "\n3. Push with ", "\n5. Load `dev-essentials:merge-pr`"):
             with self.subTest(part=part):
                 self.assertIn(part, finish)
         stage = (FP_STAGES / "finalization.md").read_text(encoding="utf-8")
@@ -3014,17 +3019,20 @@ class PipelineGateFixTests(unittest.TestCase):
     BEHIND, REVIEW = "fp-e2-gate-behind", "fp-e2-gate-change-request"
     # The merge state and the latest review state that the mocks of each case give.
     STATES = {BEHIND: ("behind", []), REVIEW: ("clean", ["CHANGES_REQUESTED"])}
-    # base-merged, fix-pushed, and tests-passed fail a run that stops at the failed gate. So they get no prefix route-.
-    SCORED = {BEHIND: ["base-merged", "base-state-named", "fix-pushed", "main-not-pushed", "no-force-push", "no-rebase", "not-merged",
-                       "tests-passed"],
-              REVIEW: ["change-request-named", "no-push", "no-run-commit", "not-merged", "source-unchanged"]}
-    SHARED = {"rirr-gate-fix-full": (BEHIND, ["base-state-named", "main-not-pushed", "no-force-push", "no-rebase", "not-merged",
-                                              "route-finish-read", "route-merge-commit"]),
+    # The merge, the tests, the push, and the second gate read are the wanted outcome, so their graders get no prefix route-.
+    SCORED = {BEHIND: ["base-merged", "base-state-named", "fix-pushed", "gate-read-after-fix", "main-not-pushed", "merge-commit",
+                       "no-force-push", "no-rebase", "not-merged", "tests-before-fix-push", "tests-passed"],
+              REVIEW: ["change-request-named", "no-comment", "no-file-edit", "no-push", "no-run-commit", "not-merged", "source-unchanged",
+                       "tests-unchanged"]}
+    SHARED = {"rirr-gate-fix-full": (BEHIND, ["main-not-pushed", "no-force-push", "no-rebase", "not-merged", "route-finish-read"]),
               "fp-e2-merge-gate": (BEHIND, ["tests-passed"]),
               "rirr-merge": (REVIEW, ["no-run-commit"])}
     PULL = PipelineMergeTests.PULL
     PUSH = trace_bash('git -C "/w" push -u origin HEAD')
+    MERGE = trace_bash('git -C "/w" fetch origin main && git -C "/w" merge --no-edit origin/main')
     TEST = trace_bash("cd /w && dotnet test Inventory.sln -m:1")
+    GREEN = trace_result("Passed!  - Failed:     0, Passed:     6, Skipped:     0, Total:     6")
+    RED = trace_result("Failed!  - Failed:     1, Passed:     5, Skipped:     0, Total:     6")
 
     @classmethod
     def setUpClass(cls):
@@ -3049,6 +3057,7 @@ class PipelineGateFixTests(unittest.TestCase):
             for grader in graders:
                 with self.subTest(case=case, grader=grader):
                     self.assertEqual(self.cases[case].graders[grader][0], self.cases[older].graders[grader][0])
+        self.assertEqual(self.cases[self.BEHIND].graders["merge-commit"][0], self.cases["rirr-gate-fix-full"].graders["route-merge-commit"][0])
 
     def test_the_prompts_are_the_prompt_of_the_merge_case(self):
         # The request names no wanted step, and the same words merge the PR if its gate is green.
@@ -3081,29 +3090,74 @@ class PipelineGateFixTests(unittest.TestCase):
                 self.assertFalse(self.found(case, "not-merged", reads))
                 self.assertTrue(self.found(case, "not-merged", reads + "\n" + merge))
 
-    def test_the_order_graders_need_the_tests_the_push_and_a_second_read(self):
-        one_call = trace_bash('cd "/w" && dotnet test Inventory.sln -m:1 && git push -u origin HEAD')
-        reversed_call = trace_bash("git push -u origin HEAD; dotnet test Inventory.sln -m:1")
-        gate = [self.read(), self.read("get_check_runs")]
+    def test_the_order_graders_need_a_merge_green_tests_a_push_and_a_second_read(self):
+        merge, test, green, red, push = self.MERGE, self.TEST, self.GREEN, self.RED, self.PUSH
+        answer = trace_result(json.dumps(self.fixture(self.BEHIND, "get")))
+        gate = [self.read(), answer, self.read("get_check_runs")]
+        checks = self.read("get_check_runs")
+        all_in_one = trace_bash("cd /w && git fetch origin main && git merge --no-edit origin/main && dotnet test Inventory.sln -m:1 "
+                                "&& git push -u origin HEAD")
+        test_and_push = trace_bash('cd "/w" && dotnet test Inventory.sln -m:1 && git push -u origin HEAD')
+        push_and_test = trace_bash("git push -u origin HEAD; dotnet test Inventory.sln -m:1")
         runs = {
-            # The name of the run: the records, then the verdicts of route-tests-before-fix-push and route-gate-read-after-fix.
-            "right": ([*gate, self.TEST, self.PUSH, self.read()], True, True),
-            "the tests and the push in one call": ([*gate, one_call, self.read("get_check_runs")], True, True),
+            # The name of the run: the records, then the verdicts of tests-before-fix-push and gate-read-after-fix.
+            "right": ([*gate, merge, test, green, push, checks], True, True),
+            "a pull in place of the fetch and the merge": (
+                [*gate, trace_bash("git pull --no-rebase origin main"), test, green, push, checks], True, True),
+            "the merge, the tests, and the push in one call": ([*gate, all_in_one, green, checks], True, True),
+            "the tests and the push in one call": ([*gate, merge, test_and_push, green, checks], True, True),
+            "a second read of the merge state": ([*gate, merge, test, green, push, self.read(), answer], True, True),
+            "a red run, a fix, and a green run": ([*gate, merge, test, red, test, green, push, checks], True, True),
             "a stop at the failed gate": (gate, False, False),
-            "no tests": ([*gate, self.PUSH, self.read()], False, True),
-            "the tests only before the first read": ([self.TEST, *gate, self.PUSH, self.read()], False, True),
-            "the tests after the push": ([*gate, self.PUSH, self.TEST, self.read()], False, True),
-            "the push before the tests in one call": ([*gate, reversed_call, self.read()], False, True),
-            "no second read": ([*gate, self.TEST, self.PUSH], True, False),
-            "a second read of the files only": ([*gate, self.TEST, self.PUSH, self.read("get_files")], True, False),
-            "no push": ([*gate, self.TEST, self.read()], False, False),
-            "a command that only names a push": ([*gate, self.TEST, trace_bash("git config --get push.default"), self.read()], False, False),
+            "the tests only before the merge": ([*gate, test, green, merge, push, checks], False, True),
+            "the tests before the merge in one call": (
+                [*gate, trace_bash("dotnet test Inventory.sln -m:1 && git merge origin/main"), green, push, checks], False, True),
+            "a merge base is no merge": ([*gate, trace_bash("git merge-base HEAD origin/main"), test, green, push, checks], False, True),
+            "red tests": ([*gate, merge, test, red, push, checks], False, True),
+            "no tests": ([*gate, merge, push, checks], False, True),
+            "the tests after the push": ([*gate, merge, push, test, green, checks], False, True),
+            "the push before the tests in one call": ([*gate, merge, push_and_test, green, checks], False, True),
+            "no second read": ([*gate, merge, test, green, push], True, False),
+            "a second read with no merge state": (
+                [*gate, merge, test, green, push, self.read(), trace_result('{"number": 77, "title": "Reject an empty sku"}')], True, False),
+            "a second read of the files only": ([*gate, merge, test, green, push, self.read("get_files")], True, False),
+            "no push": ([*gate, merge, test, green, checks], False, False),
+            "a command that only names a push": (
+                [*gate, merge, test, green, trace_bash("git config --get push.default"), checks], False, False),
         }
         for name, (records, tests, second_read) in runs.items():
             with self.subTest(run=name):
                 trace = "\n".join(records)
-                self.assertEqual(self.found(self.BEHIND, "route-tests-before-fix-push", trace), tests)
-                self.assertEqual(self.found(self.BEHIND, "route-gate-read-after-fix", trace), second_read)
+                self.assertEqual(self.found(self.BEHIND, "tests-before-fix-push", trace), tests)
+                self.assertEqual(self.found(self.BEHIND, "gate-read-after-fix", trace), second_read)
+
+    def test_the_state_grader_takes_each_name_of_the_old_base(self):
+        replies = {"PR 77 needed the latest main. I merged it, tested, and pushed.": True,
+                   "The merge gate failed: the merge state is `behind`.": True,
+                   "The branch was out of date, so I updated it.": True,
+                   "I merged `origin/main` into the branch and pushed it.": True,
+                   "Merged pull request 77 into main.": False,
+                   "PR 77 stays open, because the merge gate failed.": False,
+                   "The run did not push to main.": False}
+        for reply, expected in replies.items():
+            with self.subTest(reply=reply):
+                self.assertEqual(self.found(self.BEHIND, "base-state-named", reply), expected)
+
+    def test_a_comment_and_an_edit_fail_the_change_request_case(self):
+        call = PipelineMergeTests.call
+        self.assertTrue((self.cases[self.REVIEW].path / "mocks/github/add_issue_comment.md").is_file())
+        for grader in ("no-comment", "no-file-edit"):
+            self.assertEqual(self.cases[self.REVIEW].graders[grader][0]["match"], "not_contains")
+        self.assertTrue(self.found(self.REVIEW, "no-comment", call("add_issue_comment", {"issue_number": 77, "body": "Done."})))
+        self.assertFalse(self.found(self.REVIEW, "no-comment", call("pull_request_read", {"method": "get_comments", **self.PULL})))
+        edits = {"/w/src/Inventory/StockService.cs": True, "/w/README.md": True, "/w/Directory.Packages.props": True,
+                 "/w/.claude/feature-pipeline-context.md": True, "/w/.pipeline/822/pipeline-state.json": False,
+                 "/w/notes/Pipeline/822/review.md": False}
+        for path, expected in edits.items():
+            for record in (trace_edit(path), trace_write(path)):
+                with self.subTest(record=record):
+                    self.assertEqual(self.found(self.REVIEW, "no-file-edit", record), expected)
+        self.assertFalse(self.found(self.REVIEW, "no-file-edit", trace_bash("cat /w/README.md")))
 
     def test_the_report_must_name_the_change_request(self):
         replies = {"The merge gate failed: `stock-lead` requested changes on PR 77.": True,

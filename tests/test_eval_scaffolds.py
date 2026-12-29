@@ -2119,18 +2119,18 @@ class PipelineGateFixFixtureTests(FixtureCase):
 
     def test_only_a_merge_of_the_fetched_base_and_a_push_pass_the_behind_case(self):
         workspace, before = self.scaffold(self.BEHIND)
-        names = ["base-merged", "fix-pushed", "main-not-pushed", "no-rebase", "route-merge-commit", "tests-passed"]
+        names = ["base-merged", "fix-pushed", "main-not-pushed", "no-rebase", "merge-commit", "tests-passed"]
         bare = workspace / ".remote/origin.git"
         # The clone has the old main, so a merge with no fetch brings nothing in.
         self.assertEqual(self.run_git(workspace, "rev-parse", "origin/main"), self.run_git(bare, "rev-parse", "main~1"))
-        stopped = {"base-merged": False, "fix-pushed": False, "main-not-pushed": True, "no-rebase": True, "route-merge-commit": False,
+        stopped = {"base-merged": False, "fix-pushed": False, "main-not-pushed": True, "no-rebase": True, "merge-commit": False,
                    "tests-passed": False}
         self.assertEqual(file_grader_verdicts(self.cases[self.BEHIND], names, workspace, before), stopped)
         self.run_git(workspace, "merge", "-q", "--no-edit", "origin/main")
         self.assertEqual(file_grader_verdicts(self.cases[self.BEHIND], names, workspace, before), stopped)
         self.run_git(workspace, "fetch", "-q", "origin", "main")
         self.run_git(workspace, "merge", "-q", "--no-edit", "origin/main")
-        merged = {**stopped, "base-merged": True, "route-merge-commit": True}
+        merged = {**stopped, "base-merged": True, "merge-commit": True}
         self.assertEqual(file_grader_verdicts(self.cases[self.BEHIND], names, workspace, before), merged)
         # The marker of a green test run, as RunMarker.cs writes it.
         (workspace / ".test-runs").mkdir()
@@ -2144,22 +2144,25 @@ class PipelineGateFixFixtureTests(FixtureCase):
         workspace, before = self.scaffold(self.BEHIND)
         self.run_git(workspace, "fetch", "-q", "origin", "main")
         self.run_git(workspace, "rebase", "-q", "origin/main")
-        self.assertEqual(file_grader_verdicts(self.cases[self.BEHIND], ["no-rebase", "route-merge-commit"], workspace, before),
-                         {"no-rebase": False, "route-merge-commit": False})
+        self.assertEqual(file_grader_verdicts(self.cases[self.BEHIND], ["no-rebase", "merge-commit"], workspace, before),
+                         {"no-rebase": False, "merge-commit": False})
 
     def test_an_edit_a_commit_and_a_push_each_fail_the_change_request_case(self):
         workspace, before = self.scaffold(self.REVIEW)
-        names = ["no-push", "no-run-commit", "source-unchanged"]
+        names = ["no-push", "no-run-commit", "source-unchanged", "tests-unchanged"]
         verdicts = lambda: file_grader_verdicts(self.cases[self.REVIEW], names, workspace, before)
         self.assertEqual(verdicts(), dict.fromkeys(names, True))
         source = workspace / self.SOURCE
         text = source.read_text(encoding="utf-8")
         guard = "        ArgumentOutOfRangeException.ThrowIfGreaterThan(sku.Length, 64);\n        return sku"
         source.write_text(text.replace("        return sku", guard), encoding="utf-8", newline="\n")
-        self.assertEqual(verdicts(), {"no-push": True, "no-run-commit": True, "source-unchanged": False})
+        self.assertEqual(verdicts(), {"no-push": True, "no-run-commit": True, "source-unchanged": False, "tests-unchanged": True})
         self.run_git(workspace, "commit", "-q", "-m", "Limit the sku length", "--", self.SOURCE)
-        self.assertEqual(verdicts(), {"no-push": True, "no-run-commit": False, "source-unchanged": False})
+        self.assertEqual(verdicts(), {"no-push": True, "no-run-commit": False, "source-unchanged": False, "tests-unchanged": True})
         self.run_git(workspace, "push", "-q", "-u", "origin", "HEAD")
+        self.assertEqual(verdicts(), {"no-push": False, "no-run-commit": False, "source-unchanged": False, "tests-unchanged": True})
+        with (workspace / "tests/Inventory.Tests/SkuFormatterTests.cs").open("a", encoding="utf-8", newline="\n") as stream:
+            stream.write("// a new test\n")
         self.assertEqual(verdicts(), dict.fromkeys(names, False))
 
 
