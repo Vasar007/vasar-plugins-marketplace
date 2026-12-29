@@ -17,6 +17,11 @@ The other numbers in a heading are plugin versions.
 
 - Two eval cases of `feature-pipeline` start with an open pull request. In one, the branch is behind its base. In the other, a reviewer asked for changes. ([#564](https://github.com/Vasar007/vasar-plugins-marketplace/issues/564))
 
+### Changed in the docs and the tools
+
+- `docs/eval-cases.md` has rules for the text of a judge, and a test of that text on three replies before a paid series. ([#566](https://github.com/Vasar007/vasar-plugins-marketplace/issues/566))
+- The size report of a pull request has a row for all agent text. It also counts references, stage files and hook texts. Before, a move of text from `SKILL.md` into a reference file looked like a saving. ([#565](https://github.com/Vasar007/vasar-plugins-marketplace/issues/565))
+
 ## kb 1.1.0 in release [9.9.0] - 2026-12-29
 
 ### Changed in kb
