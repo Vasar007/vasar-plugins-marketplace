@@ -1,6 +1,6 @@
 # Progress file
 
-A long run can stop at a session limit or a usage limit. A progress file lets a new session or a new agent go on from there with no lost work. A special rule of the skill that names this page wins.
+A progress file lets a new session or a new agent continue a run that stopped at a session limit or a usage limit. A special rule of the skill, the agent file or the brief wins over this page.
 
 ## When and where
 

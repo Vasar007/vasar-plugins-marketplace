@@ -10,7 +10,7 @@ Give each reader agent one source and a self-contained brief. Fill each part bel
 4. The earlier decisions of the project, and the pages that already exist.
 5. The ID prefix for the points of this source. Pick a prefix that no other ID of the project uses.
 6. The path of the page, the full text of `page-format.md`, and the verdict list of step 4 of the skill, word for word.
-7. The progress file: its absolute path in the notes folder, `Research/_<ID prefix>-progress.md`. So two readers never share one file. The skill names the notes folder. For a video, also name the media folder `Research/_<ID prefix>-media/` next to it. Copy the block of `../../references/progress-file.md` (from the base folder of this skill) into the brief. The file holds point IDs and no text of the source.
+7. The progress file: its absolute path in the notes folder, `Research/_<ID prefix>-progress.md`. So two readers never share one file. The skill names the notes folder. For a video, also name the media folder `Research/_<ID prefix>-media/` next to it. Copy the block of `../../references/progress-file.md` (from the base folder of this skill) into the brief. Add this line: "The file holds point IDs, and no text of the source."
 
 ## Rules for the reader
 
