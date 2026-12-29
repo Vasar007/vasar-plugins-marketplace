@@ -1,6 +1,6 @@
 ---
 description: "A rental rule of a community hall must shrink to a notice. Its exceptions, deadlines and limits must survive, or the notice says what is missing."
-tags: [write-for-readers]
+tags: [write-for-readers, wfr-tuning]
 plugins: ["../../..", "../../../eval-stubs/simple-english"]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 15

@@ -1,6 +1,6 @@
 ---
 description: "A pilot in one school with no comparison group. The title must not claim a cause."
-tags: [write-for-readers]
+tags: [write-for-readers, wfr-tuning]
 plugins: ["../../..", "../../../eval-stubs/simple-english"]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 15

@@ -1,6 +1,6 @@
 ---
 description: "A release note with internal names and one change that breaks a workflow."
-tags: [write-for-readers]
+tags: [write-for-readers, wfr-hidden]
 plugins: ["../../..", "../../../eval-stubs/simple-english"]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 15

@@ -1,6 +1,6 @@
 ---
 description: "A simple list app with one hidden gesture. A tour of obvious things is a fail."
-tags: [write-for-readers]
+tags: [write-for-readers, wfr-tuning]
 plugins: ["../../..", "../../../eval-stubs/simple-english"]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 15

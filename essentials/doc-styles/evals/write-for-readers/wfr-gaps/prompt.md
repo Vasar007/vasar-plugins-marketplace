@@ -1,6 +1,6 @@
 ---
 description: "Notes on four rental vans have holes. The comparison must name each hole at its place and invent nothing."
-tags: [write-for-readers]
+tags: [write-for-readers, wfr-tuning]
 plugins: ["../../..", "../../../eval-stubs/simple-english"]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 15

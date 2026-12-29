@@ -1,6 +1,6 @@
 ---
 description: "Survey results in four themes. Headings must state results, and a result against the advice must stand beside it."
-tags: [write-for-readers]
+tags: [write-for-readers, wfr-tuning]
 plugins: ["../../..", "../../../eval-stubs/simple-english"]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 15

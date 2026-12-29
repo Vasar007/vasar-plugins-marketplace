@@ -1,6 +1,6 @@
 ---
 description: "Five topics, one with a real problem. The report must give the problem the space and the others a line."
-tags: [write-for-readers]
+tags: [write-for-readers, wfr-hidden]
 plugins: ["../../..", "../../../eval-stubs/simple-english"]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 15

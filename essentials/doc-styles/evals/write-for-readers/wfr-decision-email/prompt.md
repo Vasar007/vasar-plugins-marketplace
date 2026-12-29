@@ -1,6 +1,6 @@
 ---
 description: "The notes of a hall search hold one decision, its deadline and a problem that can change it. The email must put all three into its opening."
-tags: [write-for-readers]
+tags: [write-for-readers, wfr-tuning]
 plugins: ["../../..", "../../../eval-stubs/simple-english"]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 15

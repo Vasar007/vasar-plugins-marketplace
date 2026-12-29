@@ -1,6 +1,6 @@
 ---
 description: "Nine internal states of a repair order. Only a few deserve a message, and each names the thing and the action."
-tags: [write-for-readers]
+tags: [write-for-readers, wfr-hidden]
 plugins: ["../../..", "../../../eval-stubs/simple-english"]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 15

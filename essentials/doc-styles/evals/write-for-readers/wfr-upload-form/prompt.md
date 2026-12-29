@@ -1,6 +1,6 @@
 ---
 description: "The texts of an upload form. Each limit must be visible before the upload, not only in a tooltip, a placeholder or an error."
-tags: [write-for-readers]
+tags: [write-for-readers, wfr-tuning]
 plugins: ["../../..", "../../../eval-stubs/simple-english"]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 15

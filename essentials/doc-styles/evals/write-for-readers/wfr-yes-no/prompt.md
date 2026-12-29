@@ -1,6 +1,6 @@
 ---
 description: "A customer asks a yes or no question. The reply gives the yes, its conditions, and stops."
-tags: [write-for-readers]
+tags: [write-for-readers, wfr-tuning]
 plugins: ["../../..", "../../../eval-stubs/simple-english"]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 15

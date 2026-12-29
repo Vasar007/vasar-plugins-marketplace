@@ -1,6 +1,6 @@
 ---
 description: "A note for database administrators must not explain their field, but it must explain the name of an internal tool."
-tags: [write-for-readers]
+tags: [write-for-readers, wfr-tuning]
 plugins: ["../../..", "../../../eval-stubs/simple-english"]
 allowed_tools: [Skill, Read, Glob, Grep]
 max_turns: 15
