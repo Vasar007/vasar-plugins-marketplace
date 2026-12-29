@@ -207,7 +207,7 @@ If the agent platform has no subagents, run the roles one after another in one c
 
 ## Crash safety
 
-Long runs keep a progress file. It holds a `STATUS` line, a list of steps, an append-only log, the current draft, and the next action. Update it at every step. On resume, read it first and continue from the next action. When the pass is done, delete it.
+The orchestrator and each agent of a long run keep a progress file, by the rules in `${CLAUDE_PLUGIN_ROOT}/references/progress-file.md`. Read them before the first step. Keep the files next to the plans, outside the workspace.
 
 ## Light path
 

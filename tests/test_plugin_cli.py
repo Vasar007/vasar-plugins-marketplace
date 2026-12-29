@@ -22,7 +22,7 @@ PLUGIN_GLOB = "*/*/.claude-plugin/plugin.json"
 LISTING_BUDGET = {
     "desktop-sounds": 0,
     "dev-essentials": 5010,
-    "doc-styles": 191,
+    "doc-styles": 400,
     "dotnet-backend-dev": 1875,
     "interface-design": 240,
     "kb": 180,

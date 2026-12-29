@@ -134,6 +134,7 @@ A behavior suite is a set of eval cases that runs a workflow skill on a small pl
 | `dotnet-backend-dev` | `write-tests` | WSL2 or Linux |
 | `interface-design` | `design-interface`. The tag `di-tuning` selects the cases for an edit of the text, and `di-hidden` the cases for the last comparison | WSL2 or Linux. Run them with `--allow-tools Write Edit`, because each case writes a file. The trigger cases also need `--extra-dep dev-essentials --extra-dep doc-styles` |
 | `meetings` | `prepare-meeting` | WSL2 or Linux, because the cases grant `Bash`. Run them with `--scaffold` and `--allow-tools Bash Write Edit` |
+| `doc-styles` | `write-for-readers`. The tag `wfr-tuning` selects the cases for an edit of the text, and `wfr-hidden` the cases for the last comparison | WSL2 or Linux. The cases grant no shell tool and write no file |
 | `doc-styles` | `style-compare-openbsd`, `style-compare-se`, `style-compare-both`, or `style-compare` for all three | WSL2 or Linux, because the hooks need `python3`. Run them with `--allow-tools Write Edit`, because most cases write a file |
 
 A suite tag also selects the trigger cases of its skill. The tag `composers` selects only the behavior cases. The trigger cases of its skills carry the name of each skill as the tag.

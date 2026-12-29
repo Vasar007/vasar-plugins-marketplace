@@ -19,7 +19,7 @@
     {
       "name": "doc-styles",
       "source": "./essentials/doc-styles",
-      "description": "A writing style for technical documents. Its skill writes and rewrites docs as Markdown in the style of the OpenBSD manual pages. It starts only when you name that style, and it sets no style for chat replies. A hook checks each document in that style after a write."
+      "description": "Two skills for text. One turns notes into an email, a report, an announcement or an answer that a reader can use: what goes in, what comes first, what a heading says. The other writes Markdown in the style of the OpenBSD manual pages when you name that style, and a hook checks each such document after a write."
     },
     {
       "name": "dotnet-backend-dev",

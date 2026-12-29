@@ -1885,6 +1885,24 @@ class SeReplyGraderTests(unittest.TestCase):
                 self.assertEqual(re.search(meta["pattern"], reply) is None, plain)
 
 
+class NoticeLengthGraderTests(unittest.TestCase):
+    """The grader `length` of wfr-cut passes a notice of at most 120 words."""
+
+    def passes(self, text):
+        path = REPO / "essentials/doc-styles/evals/write-for-readers/wfr-cut/graders/length.md"
+        lines, _ = split_frontmatter(path.read_text(encoding="utf-8"))
+        return re.search(parse_block(lines)["pattern"], text) is not None
+
+    def test_the_limit_is_120_words(self):
+        for end in ("word", "(funerals", "**Rent:**", "à", "東京", "22:00."):
+            with self.subTest(end=end):
+                self.assertTrue(self.passes("word " * 119 + end))
+                self.assertFalse(self.passes("word " * 120 + end))
+
+    def test_a_bullet_or_a_dash_is_no_word(self):
+        self.assertTrue(self.passes("# " + "word " * 60 + "\n\n- " + "word " * 30 + "– " + "word " * 30))
+
+
 class SeLintHookProbeGraderTests(ScratchCase):
     """The graders of probe-se-lint-hook match the message of the stand-in lint hook, and nothing that a run with no hook prints."""
 

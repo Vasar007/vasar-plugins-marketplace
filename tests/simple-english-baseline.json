@@ -8,6 +8,10 @@
     {
       "path": "essentials/interface-design/evals/design-interface/",
       "reason": "The prompts are requests in the words of a user. The text of a grader stays as it was in the measured runs, because an edit changes the verdict of a judge."
+    },
+    {
+      "path": "essentials/doc-styles/evals/write-for-readers/",
+      "reason": "The prompts are raw notes and texts in the words of a user, with flaws on purpose. The text of a grader stays as it was in the measured runs, because an edit changes the verdict of a judge."
     }
   ],
   "entries": [
@@ -376,6 +380,24 @@
       "rule": "sentence_over_limit",
       "text": "'^using Inventory\\x3b\\n\\nnamespace Inventory\\.Tests\\x3b\\n\\n\\[TestFixture\\]\\npubl…",
       "reason": "Regex: the `pattern` value of a grader is a regular expression that holds a whole C# file, not prose."
+    },
+    {
+      "file": "essentials/doc-styles/evals/triggers/write-for-readers-fires-shorten/prompt.md",
+      "rule": "sentence_over_limit",
+      "text": "Dear members, as you surely know, our gym has always tried to offer you the best…",
+      "reason": "Test input: the announcement in the prompt is too long and wordy on purpose, because the user asks to shorten it."
+    },
+    {
+      "file": "essentials/doc-styles/evals/triggers/write-for-readers-fires-shorten/prompt.md",
+      "rule": "sentence_over_limit",
+      "text": "Between 5:30 and 7:00 no trainer is there, so for safety reasons the free weight…",
+      "reason": "Test input: the announcement in the prompt is too long and wordy on purpose, because the user asks to shorten it."
+    },
+    {
+      "file": "essentials/doc-styles/evals/triggers/write-for-readers-fires-shorten/prompt.md",
+      "rule": "perfect_tense",
+      "text": "have worked",
+      "reason": "Test input: the announcement in the prompt is too long and wordy on purpose, because the user asks to shorten it."
     }
   ]
 }
