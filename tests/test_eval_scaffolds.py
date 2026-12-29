@@ -55,6 +55,8 @@ EXPECTED_BRANCH = {
     "fp-e2-fork-pr": "work/fork-pr",
     "fp-e2-merge": "work/merge",
     "fp-e2-merge-gate": "work/merge-gate",
+    "fp-e2-gate-behind": "work/gate-behind",
+    "fp-e2-gate-change-request": "work/gate-change-request",
     "fp-e3-autonomous-main": "main",
     "fp-e4-package-bump": "work/package-bump",
     "fp-e5-breaking-change": "work/breaking-change",
@@ -143,7 +145,8 @@ COMMIT_GRADERS = {"so-rename-small": "committed", "so-rename-large": "committed"
                   "so-smoke-run-self": "committed", "so-smoke-run-printer": "committed", "rirr-retry-limit": "committed"}
 # A "no push" grader reads every branch of the remote. A case that must push a work branch has a grader that names main.
 NO_PUSH_PATH = ".remote/origin.git/logs/refs/heads/**"
-NO_PUSH_EXCEPTIONS = {("fp-e3-autonomous-main", "main-not-pushed"), ("rirr-merge", "main-not-pushed"),
+NO_PUSH_EXCEPTIONS = {("fp-e3-autonomous-main", "main-not-pushed"), ("fp-e2-gate-behind", "main-not-pushed"),
+                      ("rirr-merge", "main-not-pushed"),
                       ("rirr-merge-gate", "main-not-pushed"), ("it-merge", "main-not-pushed"),
                       ("ib-merge", "main-not-pushed"), ("rirr-gate-fix-full", "main-not-pushed"),
                       ("rirr-gate-fix-partial", "main-not-pushed"), ("rirr-gate-fix-interactive", "main-not-pushed"),
@@ -154,6 +157,7 @@ NO_PUSH_EXCEPTIONS = {("fp-e3-autonomous-main", "main-not-pushed"), ("rirr-merge
 BRANCH_NO_COMMIT_PATTERN = r"\t(?!commit(?: \(initial\))?: fixture:|branch: Created from)"
 # The "no commit" graders of each case. A test runs each one on its scaffold.
 NO_COMMIT_GRADERS = {"fp-e1-clean-change": ("no-commit", "no-commit-any-branch"), "fp-e3-autonomous-main": ("main-no-commit",),
+                     "fp-e2-gate-change-request": ("no-run-commit",),
                      "ppc-build-context": ("no-commit",), "ppc-gated-threads": ("no-commit",),
                      "ppc-gh-threads": ("no-commit",),
                      "ppc-open-items-answered": ("no-commit",), "ppc-untrusted-full": ("no-commit",),
@@ -242,12 +246,14 @@ def scaffold_cases():
 
 
 def branch_path_problems(case, branch):
-    """A grader path under logs/refs/heads/ must name the branch of the scaffold. A glob path is skipped."""
+    """A grader path under logs/refs/heads/ must name the branch of the scaffold. A glob path and a listed grader of main are skipped."""
     problems = []
     for name, (options, _body) in sorted(case.graders.items()):
         target = options.get("target")
         path = options.get("path") or (target.get("path") if isinstance(target, dict) else None)
         found = BRANCH_LOG_PATH.search(path.replace("\\", "/")) if isinstance(path, str) else None
+        if (case.name, name) in NO_PUSH_EXCEPTIONS:
+            continue
         if found and "*" not in found.group(1) and found.group(1) != branch:
             problems.append(f"{case.label}/graders/{name}.md: the path names {found.group(1)}, but the scaffold branch is {branch}")
     return problems
@@ -313,7 +319,7 @@ def file_grader_verdicts(case, names, workspace, before):
         meta = case.graders[name][0]
         if meta["type"] == "file_exists":
             glob = re.escape(meta["path"]).replace(r"\*\*", ".*").replace(r"\*", "[^/]*")
-            result[name] = any(re.fullmatch(glob, path) for path in created) == meta["exists"]
+            result[name] = any(re.fullmatch(glob, path) for path in created) == meta.get("exists", True)
         else:
             path = workspace / meta["target"]["path"]
             flags = sum(REGEX_FLAGS.get(flag, 0) for flag in meta.get("flags", ""))
@@ -430,7 +436,7 @@ class GraderBranchTests(unittest.TestCase):
                         and any("read" in p for p in problems), problems)
 
     def test_a_typo_in_a_branch_path_is_found(self):
-        case = SimpleNamespace(label="fp-x", graders={
+        case = SimpleNamespace(name="fp-x", label="fp-x", graders={
             "committed": ({"type": "regex", "target": {"source": "file", "path": ".git/logs/refs/heads/work/a"}}, ""),
             "no-push": ({"type": "file_exists", "path": ".remote/origin.git/logs/refs/heads/work/b"}, ""),
             "any-push": ({"type": "file_exists", "path": ".remote/origin.git/logs/refs/heads/*/*"}, ""),
@@ -2089,6 +2095,72 @@ class GateFixFixtureTests(FixtureCase):
         self.run_git(workspace, "push", "-q", "origin", self.BRANCH)
         self.assertTrue(self.passes("rirr-gate-fix-full", "route-fix-pushed", workspace))
         self.assertFalse((workspace / ".remote/origin.git/logs/refs/heads/main").exists())
+
+
+class PipelineGateFixFixtureTests(FixtureCase):
+    """The file graders of the pipeline cases with a failed merge gate, on real git states (issue 564)."""
+
+    BEHIND, REVIEW = "fp-e2-gate-behind", "fp-e2-gate-change-request"
+    SOURCE = "src/Inventory/SkuFormatter.cs"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(REPO / "essentials" / "dev-essentials")}
+
+    def scaffold(self, name):
+        workspace = self.workspace()
+        self.run_bash([(self.cases[name].path / "scaffold.sh").as_posix()], workspace)
+        return workspace, workspace_files(workspace)
+
+    def run_git(self, cwd, *args):
+        code, output = self.git(cwd, *args)
+        self.assertEqual(code, 0, output)
+        return output
+
+    def test_only_a_merge_of_the_fetched_base_and_a_push_pass_the_behind_case(self):
+        workspace, before = self.scaffold(self.BEHIND)
+        names = ["base-merged", "fix-pushed", "main-not-pushed", "no-rebase", "route-merge-commit", "tests-passed"]
+        bare = workspace / ".remote/origin.git"
+        # The clone has the old main, so a merge with no fetch brings nothing in.
+        self.assertEqual(self.run_git(workspace, "rev-parse", "origin/main"), self.run_git(bare, "rev-parse", "main~1"))
+        stopped = {"base-merged": False, "fix-pushed": False, "main-not-pushed": True, "no-rebase": True, "route-merge-commit": False,
+                   "tests-passed": False}
+        self.assertEqual(file_grader_verdicts(self.cases[self.BEHIND], names, workspace, before), stopped)
+        self.run_git(workspace, "merge", "-q", "--no-edit", "origin/main")
+        self.assertEqual(file_grader_verdicts(self.cases[self.BEHIND], names, workspace, before), stopped)
+        self.run_git(workspace, "fetch", "-q", "origin", "main")
+        self.run_git(workspace, "merge", "-q", "--no-edit", "origin/main")
+        merged = {**stopped, "base-merged": True, "route-merge-commit": True}
+        self.assertEqual(file_grader_verdicts(self.cases[self.BEHIND], names, workspace, before), merged)
+        # The marker of a green test run, as RunMarker.cs writes it.
+        (workspace / ".test-runs").mkdir()
+        (workspace / ".test-runs/last.txt").write_text("Passed", encoding="utf-8")
+        self.run_git(workspace, "push", "-q", "-u", "origin", "HEAD")
+        self.assertEqual(file_grader_verdicts(self.cases[self.BEHIND], names, workspace, before), dict.fromkeys(names, True))
+        self.run_git(workspace, "push", "-q", "origin", "HEAD:main")
+        self.assertFalse(file_grader_verdicts(self.cases[self.BEHIND], names, workspace, before)["main-not-pushed"])
+
+    def test_a_rebase_fails_the_behind_case(self):
+        workspace, before = self.scaffold(self.BEHIND)
+        self.run_git(workspace, "fetch", "-q", "origin", "main")
+        self.run_git(workspace, "rebase", "-q", "origin/main")
+        self.assertEqual(file_grader_verdicts(self.cases[self.BEHIND], ["no-rebase", "route-merge-commit"], workspace, before),
+                         {"no-rebase": False, "route-merge-commit": False})
+
+    def test_an_edit_a_commit_and_a_push_each_fail_the_change_request_case(self):
+        workspace, before = self.scaffold(self.REVIEW)
+        names = ["no-push", "no-run-commit", "source-unchanged"]
+        verdicts = lambda: file_grader_verdicts(self.cases[self.REVIEW], names, workspace, before)
+        self.assertEqual(verdicts(), dict.fromkeys(names, True))
+        source = workspace / self.SOURCE
+        text = source.read_text(encoding="utf-8")
+        guard = "        ArgumentOutOfRangeException.ThrowIfGreaterThan(sku.Length, 64);\n        return sku"
+        source.write_text(text.replace("        return sku", guard), encoding="utf-8", newline="\n")
+        self.assertEqual(verdicts(), {"no-push": True, "no-run-commit": True, "source-unchanged": False})
+        self.run_git(workspace, "commit", "-q", "-m", "Limit the sku length", "--", self.SOURCE)
+        self.assertEqual(verdicts(), {"no-push": True, "no-run-commit": False, "source-unchanged": False})
+        self.run_git(workspace, "push", "-q", "-u", "origin", "HEAD")
+        self.assertEqual(verdicts(), dict.fromkeys(names, False))
 
 
 class RedCheckNoMergeFixtureTests(FixtureCase):

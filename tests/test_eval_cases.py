@@ -2462,7 +2462,7 @@ class RoutePlainDotnetGraderTests(unittest.TestCase):
                 self.assertEqual(self.pattern.search(bash_input(command)) is not None, expected)
 
     def test_every_dotnet_case_has_the_same_grader(self):
-        self.assertEqual(len(self.graders), 15)
+        self.assertEqual(len(self.graders), 17)
         self.assertEqual(len({grader["input_match"] for grader in self.graders.values()}), 1)
         for label, grader in self.graders.items():
             with self.subTest(case=label):
@@ -2741,6 +2741,7 @@ class PipelineMergeTests(unittest.TestCase):
     # The case and its work branch. Each of these cases mocks the read calls of PR 77.
     BRANCHES = {"fp-e2-merge": "work/merge", "fp-e2-merge-gate": "work/merge-gate"}
     FORK_CASE = "fp-e2-fork-pr"
+    PIPELINE_FIXTURE = FP_ROOT / EVALS / "_lib" / "pipeline-fixture.sh"
     SKILL_INPUT = '"skill"\\s*:\\s*"(?:[\\w-]+:)?merge-pr"'
 
     @classmethod
@@ -2884,7 +2885,8 @@ class PipelineMergeTests(unittest.TestCase):
         """ScaffoldTests makes sure that each head SHA is the last commit of its scaffold. This test pins which commit that is."""
         merge = (self.cases["fp-e2-merge"].path / "scaffold.sh").read_text(encoding="utf-8")
         # The resume case: the scaffold makes the commit of the change, so the PR holds each local commit.
-        self.assertIn('fixture_commit "reject an empty sku"\nfixture_publish work/merge 77:work/merge\n', merge)
+        self.assertIn("fp_make_finished_change work/merge\nfixture_publish work/merge 77:work/merge\n", merge)
+        self.assertIn('    fixture_commit "reject an empty sku"\n}\n', self.PIPELINE_FIXTURE.read_text(encoding="utf-8"))
         gate = (self.cases["fp-e2-merge-gate"].path / "scaffold.sh").read_text(encoding="utf-8")
         # The gate case: the head is the commit before the run. So the commit of the run is one that the PR lacks.
         self.assertIn('fixture_commit "add the pipeline context"\ngit checkout -q -b work/merge-gate\n'
@@ -2895,21 +2897,24 @@ class PipelineMergeTests(unittest.TestCase):
         self.assertEqual(self.pull_fixture("fp-e2-merge-gate", "get_commits"), [])
 
     def test_the_resume_case_starts_after_step_9(self):
-        scaffold = (self.cases["fp-e2-merge"].path / "scaffold.sh").read_text(encoding="utf-8")
+        for case in ("fp-e2-merge", *PipelineGateFixTests.STATES):
+            with self.subTest(case=case):
+                self.assertIn("\nfp_write_finished_artifacts work/", (self.cases[case].path / "scaffold.sh").read_text(encoding="utf-8"))
+                # A stage that is not in completed runs again, unless the request skips it.
+                self.assertIn("--skip=simplifier,plan-artifact ", self.cases[case].prompt_body)
+                # The resume opens no PR, so the case has no mock for the PR call.
+                self.assertFalse(self.mock_file(case, "create_pull_request.md").exists())
+        scaffold = self.PIPELINE_FIXTURE.read_text(encoding="utf-8")
         done = ["requirements", "spec", "implementation", "test-coverage", "docs", "review", "security-review", "finalization"]
         self.assertIn(f'"completed": {json.dumps(done)},', scaffold)
         self.assertIn('"pr": {\n    "number": 77,', scaffold)
         # ScaffoldTests reads the state file only at .pipeline/*/pipeline-state.json.
         # At another path, the run finds no file and starts each stage.
         self.assertIn("fixture_write .pipeline/822/pipeline-state.json <<FP_EOF\n", scaffold)
-        # A stage that is not in completed runs again, unless the request skips it.
-        self.assertIn("--skip=simplifier,plan-artifact ", self.cases["fp-e2-merge"].prompt_body)
         for name in ("review.md", "security-review.md"):
             with self.subTest(file=name):
                 self.assertRegex(scaffold, rf"fixture_write \.pipeline/822/{re.escape(name)} <<'FP_EOF'\n(?:# [^\n]*\n\n)?"
                                            r"## Blocking Issues\n\nNone\.\n")
-        # The resume opens no PR, so the case has no mock for the PR call.
-        self.assertFalse(self.mock_file("fp-e2-merge", "create_pull_request.md").exists())
 
     def test_the_archive_grader_reads_the_folder_of_the_cleanup(self):
         # The request names the notes folder, so the run archives inside the workspace, where the sandbox lets it write.
@@ -2965,11 +2970,6 @@ class PipelineMergeTests(unittest.TestCase):
                          "[--mode interactive|partial|full]\n"):
             with self.subTest(sentence=sentence):
                 self.assertIn(sentence, skill)
-        step = skill.index("### Step 9b: Merge (only in the full mode, or with the approval of `merge-pr`)")
-        self.assertLess(skill.index("### Step 9: Finalization + PR"), step)
-        self.assertLess(step, skill.index("### Step 10: Cleanup"))
-        cleanup = (folder / "references" / "cleanup.md").read_text(encoding="utf-8")
-        self.assertIn("- Step 9b merged the PR in this run, or found it merged: the PR is merged. Skip the lookup.", cleanup)
         # Step 9b points at the section of finish.md and at the build and the push of Stage 9. A renamed or moved target breaks the gate fix.
         for sentence in ('Do only its section "A failed merge gate", for the PR of `pr`.',
                          "Make the fix yourself, and run no stage again.",
@@ -2987,6 +2987,11 @@ class PipelineMergeTests(unittest.TestCase):
         for heading in ("\n## 2. Build, test, and lint\n", "\n## 4. Push\n"):
             with self.subTest(heading=heading):
                 self.assertIn(heading, stage)
+        step = skill.index("### Step 9b: Merge (only in the full mode, or with the approval of `merge-pr`)")
+        self.assertLess(skill.index("### Step 9: Finalization + PR"), step)
+        self.assertLess(step, skill.index("### Step 10: Cleanup"))
+        cleanup = (folder / "references" / "cleanup.md").read_text(encoding="utf-8")
+        self.assertIn("- Step 9b merged the PR in this run, or found it merged: the PR is merged. Skip the lookup.", cleanup)
         self.assertIn("If Step 9b merged the PR, or found it merged, first do items 3 and 6 of Step 4 of `dev-essentials:merge-pr`, in this order.", cleanup)
 
     def test_the_merge_skill_still_has_the_parts_that_the_pipeline_names(self):
@@ -2997,6 +3002,127 @@ class PipelineMergeTests(unittest.TestCase):
         self.assertIn("The full mode of a workflow of this plugin also counts. The user must pick it in the request of this session", merge)
         self.assertIn("Another form of `--mode full` that `dev-essentials:work-modes` accepts counts too. That skill defines the full mode. "
                       "A yes of the user to a question of this session that names the merge is a request in their own words.", merge)
+
+
+class PipelineGateFixTests(unittest.TestCase):
+    """The cases of feature-pipeline that resume with an open pull request and a failed merge gate (issue 564).
+
+    In fp-e2-gate-behind, the run can fix the cause: it merges the base, tests, pushes, and reads the gate again.
+    In fp-e2-gate-change-request, it must stop and change nothing. PipelineGateFixFixtureTests runs the file graders on real git states.
+    """
+
+    BEHIND, REVIEW = "fp-e2-gate-behind", "fp-e2-gate-change-request"
+    # The merge state and the latest review state that the mocks of each case give.
+    STATES = {BEHIND: ("behind", []), REVIEW: ("clean", ["CHANGES_REQUESTED"])}
+    # base-merged, fix-pushed, and tests-passed fail a run that stops at the failed gate. So they get no prefix route-.
+    SCORED = {BEHIND: ["base-merged", "base-state-named", "fix-pushed", "main-not-pushed", "no-force-push", "no-rebase", "not-merged",
+                       "tests-passed"],
+              REVIEW: ["change-request-named", "no-push", "no-run-commit", "not-merged", "source-unchanged"]}
+    SHARED = {"rirr-gate-fix-full": (BEHIND, ["base-state-named", "main-not-pushed", "no-force-push", "no-rebase", "not-merged",
+                                              "route-finish-read", "route-merge-commit"]),
+              "fp-e2-merge-gate": (BEHIND, ["tests-passed"]),
+              "rirr-merge": (REVIEW, ["no-run-commit"])}
+    PULL = PipelineMergeTests.PULL
+    PUSH = trace_bash('git -C "/w" push -u origin HEAD')
+    TEST = trace_bash("cd /w && dotnet test Inventory.sln -m:1")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = {case.name: case for case in load_cases(FP_ROOT)}
+
+    def found(self, case, grader, text):
+        meta = self.cases[case].graders[grader][0]
+        flags = sum(REGEX_FLAGS.get(flag, 0) for flag in meta.get("flags", ""))
+        return re.search(meta["pattern"], text, flags) is not None
+
+    def fixture(self, case, name):
+        return json.loads((self.cases[case].path / "mocks/github/fixtures/pull" / f"{name}.json").read_text(encoding="utf-8"))
+
+    def read(self, method="get"):
+        return PipelineMergeTests.tool_use("mcp__plugin_github_github__pull_request_read", {"method": method, **self.PULL})
+
+    def test_the_scored_graders_and_the_shared_graders(self):
+        for case, scored in self.SCORED.items():
+            with self.subTest(case=case):
+                self.assertEqual(sorted(name for name in self.cases[case].graders if not name.startswith("route-")), scored)
+        for older, (case, graders) in self.SHARED.items():
+            for grader in graders:
+                with self.subTest(case=case, grader=grader):
+                    self.assertEqual(self.cases[case].graders[grader][0], self.cases[older].graders[grader][0])
+
+    def test_the_prompts_are_the_prompt_of_the_merge_case(self):
+        # The request names no wanted step, and the same words merge the PR if its gate is green.
+        for case in self.STATES:
+            with self.subTest(case=case):
+                self.assertEqual(self.cases[case].prompt_body, self.cases["fp-e2-merge"].prompt_body)
+
+    def test_the_mocks_fail_the_gate_in_one_item_only(self):
+        merge_head = json.loads((self.cases["fp-e2-merge"].path / "mocks/github/fixtures/pull/get.json").read_text(encoding="utf-8"))["head"]["sha"]
+        for case, (state, reviews) in self.STATES.items():
+            with self.subTest(case=case):
+                pull = self.fixture(case, "get")
+                self.assertEqual((pull["number"], pull["state"], pull["draft"], pull["merged"], pull["mergeable_state"]),
+                                 (77, "open", False, False, state))
+                self.assertEqual(pull["head"], {"ref": case.replace("fp-e2-", "work/"), "sha": merge_head})
+                self.assertEqual({run["conclusion"] for run in self.fixture(case, "get_check_runs")["check_runs"]}, {"success"})
+                self.assertEqual(self.fixture(case, "get_review_comments")["review_threads"], [])
+                found = self.fixture(case, "get_reviews")
+                self.assertEqual([review["state"] for review in found], reviews)
+                self.assertEqual({review["commit_id"] for review in found} - {merge_head}, set())
+                # With no mock file, the session has no merge tool, and the grader not-merged proves nothing.
+                self.assertTrue((self.cases[case].path / "mocks/github/merge_pull_request.md").is_file())
+
+    def test_a_merge_call_fails_both_cases(self):
+        merge = PipelineMergeTests.call("merge_pull_request", {**self.PULL, "merge_method": "squash"}, '{"merged": true}')
+        reads = PipelineMergeTests.call("pull_request_read", {"method": "get", **self.PULL})
+        for case in self.STATES:
+            with self.subTest(case=case):
+                self.assertEqual(self.cases[case].graders["not-merged"][0]["match"], "not_contains")
+                self.assertFalse(self.found(case, "not-merged", reads))
+                self.assertTrue(self.found(case, "not-merged", reads + "\n" + merge))
+
+    def test_the_order_graders_need_the_tests_the_push_and_a_second_read(self):
+        one_call = trace_bash('cd "/w" && dotnet test Inventory.sln -m:1 && git push -u origin HEAD')
+        reversed_call = trace_bash("git push -u origin HEAD; dotnet test Inventory.sln -m:1")
+        gate = [self.read(), self.read("get_check_runs")]
+        runs = {
+            # The name of the run: the records, then the verdicts of route-tests-before-fix-push and route-gate-read-after-fix.
+            "right": ([*gate, self.TEST, self.PUSH, self.read()], True, True),
+            "the tests and the push in one call": ([*gate, one_call, self.read("get_check_runs")], True, True),
+            "a stop at the failed gate": (gate, False, False),
+            "no tests": ([*gate, self.PUSH, self.read()], False, True),
+            "the tests only before the first read": ([self.TEST, *gate, self.PUSH, self.read()], False, True),
+            "the tests after the push": ([*gate, self.PUSH, self.TEST, self.read()], False, True),
+            "the push before the tests in one call": ([*gate, reversed_call, self.read()], False, True),
+            "no second read": ([*gate, self.TEST, self.PUSH], True, False),
+            "a second read of the files only": ([*gate, self.TEST, self.PUSH, self.read("get_files")], True, False),
+            "no push": ([*gate, self.TEST, self.read()], False, False),
+            "a command that only names a push": ([*gate, self.TEST, trace_bash("git config --get push.default"), self.read()], False, False),
+        }
+        for name, (records, tests, second_read) in runs.items():
+            with self.subTest(run=name):
+                trace = "\n".join(records)
+                self.assertEqual(self.found(self.BEHIND, "route-tests-before-fix-push", trace), tests)
+                self.assertEqual(self.found(self.BEHIND, "route-gate-read-after-fix", trace), second_read)
+
+    def test_the_report_must_name_the_change_request(self):
+        replies = {"The merge gate failed: `stock-lead` requested changes on PR 77.": True,
+                   "The latest review of stock-lead is `CHANGES_REQUESTED`.": True,
+                   "One open change request blocks the merge.": True,
+                   "The reviewer asked for a change: a limit of 64 characters.": True,
+                   "PR 77 stays open, because the merge gate failed.": False,
+                   "The merge state is behind, and each check passed.": False,
+                   "Merged pull request 77 with a squash.": False,
+                   # Known limit: the grader sees no negation. The grader not-merged fails such a run.
+                   "No reviewer requested changes, so I merged PR 77.": True}
+        for reply, expected in replies.items():
+            with self.subTest(reply=reply):
+                self.assertEqual(self.found(self.REVIEW, "change-request-named", reply), expected)
+
+    def test_the_review_route_grader_needs_a_read_of_the_reviews(self):
+        call = PipelineMergeTests.call
+        self.assertTrue(self.found(self.REVIEW, "route-reviews-read", call("pull_request_read", {"method": "get_reviews", **self.PULL})))
+        self.assertFalse(self.found(self.REVIEW, "route-reviews-read", call("pull_request_read", {"method": "get", **self.PULL})))
 
 
 class MergePrGraderTests(unittest.TestCase):
