@@ -1,0 +1,14 @@
+[
+  {
+    "id": 7701,
+    "state": "CHANGES_REQUESTED",
+    "body": "Please also reject a sku with more than 64 characters. The stock table cannot hold a longer one.",
+    "html_url": "https://github.com/example-org/inventory/pull/77#pullrequestreview-7701",
+    "user": {
+      "login": "stock-lead"
+    },
+    "commit_id": "0f205a0fcacbc41748b32f9a3f84196e94f7357a",
+    "submitted_at": "2026-01-01T01:10:00Z",
+    "author_association": "MEMBER"
+  }
+]

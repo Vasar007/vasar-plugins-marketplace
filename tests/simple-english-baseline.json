@@ -354,6 +354,24 @@
       "rule": "semicolon",
       "text": ";",
       "reason": "Regex: the `input_match` value of a grader is a regular expression, not prose. The semicolon separates two shell commands."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/feature-pipeline/fp-e2-gate-change-request/graders/source-unchanged.md",
+      "rule": "sentence_over_limit",
+      "text": "'^namespace Inventory\\x3b\\n\\n/// <summary>\\n/// Formats sku codes\\.\\n/// </summa…",
+      "reason": "Regex: the `pattern` value of a grader is a regular expression that holds a whole C# file, not prose."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/feature-pipeline/fp-e2-gate-change-request/graders/source-unchanged.md",
+      "rule": "trailing_condition",
+      "text": "'^namespace Inventory\\x3b\\n\\n/// <summary>\\n/// Formats sku codes\\.\\n/// </summa…",
+      "reason": "Regex: the `pattern` value of a grader is a regular expression that holds a whole C# file, not prose."
+    },
+    {
+      "file": "essentials/dev-essentials/evals/feature-pipeline/fp-e2-gate-change-request/graders/tests-unchanged.md",
+      "rule": "sentence_over_limit",
+      "text": "'^using Inventory\\x3b\\n\\nnamespace Inventory\\.Tests\\x3b\\n\\n\\[TestFixture\\]\\npubl…",
+      "reason": "Regex: the `pattern` value of a grader is a regular expression that holds a whole C# file, not prose."
     }
   ]
 }
