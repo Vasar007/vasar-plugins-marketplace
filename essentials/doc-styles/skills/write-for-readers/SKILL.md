@@ -24,15 +24,15 @@ Answer these for yourself, and keep the answers out of the text:
 A note that answers none of the questions and does not change the decision goes out, even a true one. These notes almost always go out:
 
 - how the work went, who did it, how long it took, and how the writer feels about it
-- options that lost: all of them together get one line, for example "The other three are too small or cost more"
-- care instructions, history, prizes and materials that nobody asked about
+- options that lost: all of them together get one line, for example "The two others are too far away"
+- facts about the thing that nobody asked for, such as its history
 - a second telling of a fact, and an offer of more help at the end
 
 If the user asked for one of these, it stays.
 
 If nobody gave a length, take the shortest text that answers the questions. The answer to one question, or a request for one decision, has about 120 words at most.
 
-What stays keeps its number, condition, exception and date in full. "Until 22:00" does not become "in the evening". If you cut a rule that the reader can break, say that it is missing and where it is. If a fact that the reader looks for is unknown, say so at its place.
+What stays keeps its number, condition, exception and date in full. "At most 12 kg" does not become "light". If you cut a rule that the reader can break, say that it is missing and where it is. If a fact that the reader looks for is unknown, say so at its place.
 
 ## 3. Order
 
@@ -46,8 +46,8 @@ A subject line or a title starts with the news or the request. The name of a pro
 
 ## 4. Shape
 
-- **Headings state the finding.** Write "Nine of 14 staff agree to Sundays", not "Staff". Read alone, the headings tell the message. Topic names are right in a reference, where people look up a name, and in a fixed template. A text of one screen needs no heading.
-- **Causes and arguments** are connected sentences that name each link: "The concrete came late, so we missed the date of the steel company." A list hides why one thing led to the next. Use a list for steps, choices and three or more equal items, and a table to compare the same facts of several things.
+- **Headings state the finding.** Write "Two of the three drones land too early", not "Battery". Read alone, the headings tell the message. Topic names are right in a reference, where people look up a name, and in a fixed template. A text of one screen needs no heading.
+- **Causes and arguments** are connected sentences that name each link: "The seeds came late, so the beds stayed empty in April." A list hides why one thing led to the next. Use a list for steps, choices and three or more equal items, and a table to compare the same facts of several things.
 - **Names.** Explain or replace a name that your own team made. Keep the terms of the field bare for readers of that field.
 
 ## 5. Test the draft
