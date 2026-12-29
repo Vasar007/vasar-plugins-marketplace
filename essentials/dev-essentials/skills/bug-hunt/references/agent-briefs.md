@@ -80,9 +80,7 @@ claim that you did not confirm with "Not confirmed:" and say where you looked.
 
 ```text
 Resume note: an earlier agent with this brief stopped before it finished. Read
-{PROGRESS_FILE} first. Compare its NEXT section with the real state of the report. If they
-differ, trust the report and correct NEXT. Then continue from NEXT. Do not redo finished
-steps.
+{PROGRESS_FILE} first, and continue from it by the progress-file rules.
 ```
 
 ### Repair note

@@ -1,12 +1,12 @@
 # Progress file
 
-A long run can stop at a session limit or a usage limit. A progress file lets a new session or a new agent go on from there with no lost work. A skill that needs one links to this file, and it names only what is special to it.
+A long run can stop at a session limit or a usage limit. A progress file lets a new session or a new agent go on from there with no lost work. A special rule of the skill that names this page wins.
 
 ## When and where
 
 - Use one for work that can reach such a limit, for example a few hundred items or a long list of steps. A short task needs none.
 - If the skill or the brief gives the path of the file, use it. Else put the file into the notes folder that [notes-root.md](notes-root.md) gives. Never invent another place. The file name starts with `_`.
-- Each agent has its own file, and so has the main session. No other agent writes it.
+- Each agent has its own file, and so has the main session. Two running agents never share one.
 
 ## The rules
 

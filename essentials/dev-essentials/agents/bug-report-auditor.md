@@ -23,7 +23,7 @@ Your brief gives these paths: the run context file, the live repository, and the
 4. Against the live repository, run only these git commands, always with `git -C "<repo>"`: `rev-parse`, `ls-tree`, `log`, `show`, `diff` between two revisions, and `blame`. Do not run `git status`, `fetch`, `pull`, `checkout`, `switch`, `stash`, `reset`, `commit`, or any other command that writes. `git status` can write the index.
 5. Run scripts only in your work folder. Put every temporary file there. Do not write to the system temp folder outside your work folder (in Git Bash, `/tmp`). No GUI runs, no system-wide installs, and no changes to the machine configuration. Delete your temporary files at the end.
 6. Never create, edit, close, label, or comment on GitHub issues or pull requests.
-7. Keep your progress file up to date by the rules in `${CLAUDE_PLUGIN_ROOT}/references/progress-file.md`. Read them before your first step. The output that they name is the report: if NEXT and the report differ, trust the report.
+7. Keep your progress file up to date at every step, by the rules in `${CLAUDE_PLUGIN_ROOT}/references/progress-file.md`. Read them before your first step. The output that they name is the report, so trust the report over NEXT.
 8. Edit the report and other Markdown files with the Edit tool or the Write tool. If a script must write text, use raw strings and read the result back. A backslash escape such as `\f` in a normal string becomes a control character.
 
 ## Rules

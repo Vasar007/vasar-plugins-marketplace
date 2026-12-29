@@ -207,7 +207,7 @@ If the agent platform has no subagents, run the roles one after another in one c
 
 ## Crash safety
 
-The orchestrator and each agent of a long run keep a progress file, by the rules in `${CLAUDE_PLUGIN_ROOT}/references/progress-file.md`.
+The orchestrator and each agent of a long run keep a progress file, by the rules in `${CLAUDE_PLUGIN_ROOT}/references/progress-file.md`. Read them before the first step. Keep the files next to the plans, outside the workspace.
 
 ## Light path
 

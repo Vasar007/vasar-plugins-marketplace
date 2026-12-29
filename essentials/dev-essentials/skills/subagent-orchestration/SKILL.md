@@ -92,7 +92,7 @@ Never pass your whole task on to another subagent. For concrete work, the brief 
 
 A subagent sees only its brief. Give the goal, the facts and decisions so far, the scope limits, and the skills to load. Say whether it can dispatch subagents. Give also the commands that prove the result, the form of the report, and the condition to stop.
 
-If the work is long enough to reach a session limit or a usage limit, read `${CLAUDE_PLUGIN_ROOT}/references/progress-file.md`, and copy its block into the brief. A short task needs no progress file.
+Can the work reach a session limit or a usage limit, and can the agent write files? Then read `${CLAUDE_PLUGIN_ROOT}/references/progress-file.md`, and copy its block into the brief. A short task needs no progress file.
 
 ## Proof of a change
 

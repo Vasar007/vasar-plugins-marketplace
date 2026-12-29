@@ -94,10 +94,11 @@ All report text follows the Plain mode of the skill `simple-english:simple-engli
 ### 6. Crash-recovery progress files
 
 Every agent that can run long keeps a progress file in the report folder, by the rules in
-`${CLAUDE_PLUGIN_ROOT}/references/progress-file.md`. A progress file that is left behind means that
-work is not finished.
+`${CLAUDE_PLUGIN_ROOT}/references/progress-file.md`. Read them before you write the first one. A
+progress file that is left behind means that work is not finished.
 
-The orchestrator keeps `_bug-hunt-session-progress.md` by the same rules. It updates the file at
+The orchestrator keeps `_bug-hunt-session-progress.md` in the same form. For a restart, the
+resume check wins over the shared rules. Only step 6 deletes the file. The orchestrator updates it at
 each step boundary and after each agent reply. It records the agent ID of each dispatch, and
 each pause with its resume job. After each dispatch, it writes this into `## NEXT`: "Waiting
 for agent `<ID>` (`<role>`), dispatched `<time>`. If the agent runs, do not dispatch this role
