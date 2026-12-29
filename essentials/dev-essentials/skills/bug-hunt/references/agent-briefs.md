@@ -12,8 +12,7 @@ Fill every placeholder. Paste each complete brief into the dispatch `prompt`. Ag
 - Verifier (step 4, dev-essentials:bug-verifier)
 - Auditor (step 5, dev-essentials:bug-report-auditor)
 
-In the collector brief, `<crash-safety block>` stands for the shared block below. Paste it
-in full. If `{RESUME_NOTE}` or `{REPAIR_NOTE}` is empty, leave it out.
+If `{RESUME_NOTE}` or `{REPAIR_NOTE}` is empty, leave it out.
 
 ## Placeholders
 
@@ -61,18 +60,6 @@ Progress file names, all in `{REPORT_DIR}`:
 
 ## Shared blocks
 
-### Crash-safety block (collector)
-
-```text
-Keep {PROGRESS_FILE} up to date at every step, not only at the end. It has a STATUS line,
-a list of steps, an append-only "## Log", a "## Current draft" section with the work in
-progress, and a "## NEXT" section with the single next action. Update NEXT after each step.
-If the file exists when you start, read it first. Compare NEXT with the real state of your
-output. If they differ, trust the output and correct NEXT. Then continue from NEXT. Do not
-start again from the beginning. Delete the file as your last step, after the deliverable is
-complete.
-```
-
 ### Plain-English block, when simple-english is installed
 
 ```text
@@ -93,9 +80,7 @@ claim that you did not confirm with "Not confirmed:" and say where you looked.
 
 ```text
 Resume note: an earlier agent with this brief stopped before it finished. Read
-{PROGRESS_FILE} first. Compare its NEXT section with the real state of the report. If they
-differ, trust the report and correct NEXT. Then continue from NEXT. Do not redo finished
-steps.
+{PROGRESS_FILE} first, and continue from it by the progress-file rules.
 ```
 
 ### Repair note
@@ -161,7 +146,8 @@ Report file (it can be missing): {REPORT_PATH}. Read it only. Do not change it.
 
 {PLAIN_ENGLISH}
 
-<crash-safety block>
+Before your first step, read {SKILL_DIR}/../../references/progress-file.md. Keep the progress
+file {PROGRESS_FILE} up to date by its rules.
 
 {RESUME_NOTE}
 

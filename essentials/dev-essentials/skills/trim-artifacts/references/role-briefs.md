@@ -35,10 +35,8 @@ Shared placeholders:
 Every brief ends with the same crash-safety block:
 
 ```text
-Keep {PROGRESS_DIR}/_{ROLE}-{BATCH_ID}-progress.md up to date at every step. It has a STATUS line,
-a list of steps, an append-only "## Log", a "## Current draft" section, and a "## NEXT"
-section with the single next action. If the file exists at start, read it and continue
-from NEXT. Delete it as your last step, after your report is complete.
+Before your first step, read {SKILL_DIR}/../../references/progress-file.md. Keep the progress file
+{PROGRESS_DIR}/_{ROLE}-{BATCH_ID}-progress.md up to date by its rules.
 ```
 
 ## Planner (read-only on the workspace)
