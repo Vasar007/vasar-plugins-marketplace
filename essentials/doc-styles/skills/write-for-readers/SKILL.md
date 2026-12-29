@@ -26,6 +26,7 @@ Answer these for yourself, and keep the answers out of the text:
 A note that answers none of the questions and does not change the decision goes out, even a true one. These almost always go out:
 
 - how the work went and how long it took
+- the inner history of a fault. The people whom it hits need the cause in one sentence
 - praise of the own work. Give a fact that the reader can test, or nothing
 - options that lost: all of them together get one line, for example "The two others are too far away"
 - facts about the thing that nobody asked for, such as its history
@@ -39,7 +40,7 @@ If nobody gave a length, take the shortest text that answers the questions. For 
 
 ## 3. Order
 
-1. The first two sentences hold the answer and the limit. If the limit makes the answer a probable no for this reader, open with that. If the main question of the reader is why something happened, the first cause stands there too. An introduction of a thing opens the same way: what it is, then what surprises people, and only then what else it can do.
+1. The first two sentences hold the answer and the limit. If the limit makes the answer a probable no for this reader, open with that. A request puts four things there: what you ask for, the full price, the deadline and the catch. If the main question of the reader is why something happened, the first cause stands there too. An introduction of a thing opens the same way: what it is, then what surprises people, and only then what else it can do.
 2. Then the questions, the most useful one first. The order of the notes and of the work does not count.
 3. A result against your advice stands next to the advice, not in a later section.
 4. The part with the problem gets the space. Parts with no problem share a line or two.
