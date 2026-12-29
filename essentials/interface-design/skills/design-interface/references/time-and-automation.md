@@ -27,7 +27,7 @@ Read the part that fits the screen.
 
 - An ongoing problem gives one alert, then rare reminders, then one message at its end. A danger to people or goods alerts at once. Something that can wait alerts after it lasts for some time.
 - Set the end apart from the start, on the safe side of the limit, so that a value at the limit does not flap. For a low alarm, the end is above the start.
-- One event gives one message in one channel. If the person cannot act on it, send none.
+- One event gives one message in one channel. If it neither needs an act nor ends an alert, send none.
 - The first words name the thing and the change, in the words of the person: "Your blue bike is ready". A number or the app name comes last.
 - The link opens the exact item.
 

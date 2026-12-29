@@ -4,4 +4,4 @@ focus: { source: file, path: index.html }
 arm: both
 ---
 
-If the page tells users that Reports is now Insights, or where Exports went, with a note, a label or a hint at the old place, the result is PASS. Otherwise the result is FAIL.
+The page Exports moved from the menu Tools to the menu Insights. If the page tells users where Exports went, with a note, a label or a hint at the old or the new place, the result is PASS. Otherwise the result is FAIL.

@@ -1,7 +1,7 @@
 ---
 name: design-interface
-description: "Decides what an interface holds and in which order. The question of the person comes first, and rare settings wait on a second level. A number claims no more than the data. A change, an end or a fault gets a word. For web, desktop and phone apps, dashboards, settings, alert scripts, command lines and AI features."
-when_to_use: "Load it before you build, redesign or review a screen, a dashboard, a settings page, a flow or a tool that sends alerts. Load it for the labels, messages and errors of an app too. Skip it for a small fix of style or code, a report as HTML, a chart alone, an API and a text to read."
+description: "Decides what an interface holds and in which order. The question of the person comes first, and rare settings wait on a second level. A number claims no more than the data. A change, an end or a fault gets a word. For web, desktop and phone apps, dashboards, settings, alert scripts and AI features."
+when_to_use: "Load it before you build, redesign or review a screen, a dashboard, a settings page, a flow of screens or a tool that sends alerts. Load it for the labels, messages and error texts of an app too. Skip it for a small fix of style or code, a report as HTML, a chart alone, an API and a text to read."
 ---
 
 # Design an interface
@@ -29,17 +29,17 @@ Write these lines for yourself:
 
 A fact stands once in each view. Repeat it only where people decide or confirm, such as the amount on the pay button.
 
-The name that people know comes first in a table or a list. A technical ID goes to the end, unless people work by that number, as with invoices. The order of the fields in the data is not the order on the screen.
+The name that people know comes first in a table or a list. A technical ID goes to the end, unless people work by it, as with invoices. The order of the fields in the data is not the order on the screen.
 
-**Build the whole named job, and only that.** A filter, a sort, a template or an icon that serves the job is part of it. A function for another job is an idea for your reply. When you change an existing screen, no function gets lost in silence.
+**Build the whole named job, and only that.** A filter, a sort, a template or an icon that serves the job is part of it. The moments of section 4 belong to the job too. A function for another job is an idea for your reply. When you change an existing screen, no function gets lost in silence.
 
-**Nothing pretends to work.** Without a service behind it, a search does not answer "not found", and no button stays dead. Leave the control out. Or say on the screen, in the words of the person, what works instead. Then say who is affected, what is known and what is not known yet. Tell the user in your reply what you did not connect. Never invent numbers, names, badges or times. Mark sample data, and keep demo hints apart from the text for real people.
+**Nothing pretends to work.** Without a service behind it, a search does not answer "not found" to a real person, and no button stays dead. There are three ways. If the control is the main job, build it on one named mock function, with sample entries that work and that the screen names as samples. If it is not, leave it out. On a page for the public, say in the words of the person what works instead. Then say who is affected, what is known and what is not known yet. Tell the user in your reply what you did not connect. Never invent numbers, names, badges or times. Mark sample data, and keep demo hints apart from the text for real people.
 
 ## 3. Claim no more than the data
 
 - Counts that go up and down by themselves need a comparison that means something: the usual range, a target, the same weekday. One step from the last value proves nothing.
 - With few such values, show them with their range. No green percent, no trend line, no forecast. In your own words, say that it is too early for a trend.
-- This does not hold for a limit that comes closer. A disk that fills up needs the time that is left.
+- This does not hold for a limit that comes closer. A budget that runs out needs the date when it is empty.
 - A sum that supports no decision goes out. Unit, period and scope stand beside the number.
 
 ## 4. Say what changed
@@ -53,8 +53,8 @@ These moments get forgotten:
 | A message to many people was wrong | A correction to the same recipients. It starts empty at the wrong fact and cannot go out with the old text |
 | A long answer comes in | The view stays at its first line. Following the end is a choice |
 | A job ends while people are away | A report that stays: done, skipped, failed, with a way to the failed ones |
-| A new entry clashes with an old one | Both entries side by side, and two ways on: replace the old one, or keep both. A warning alone is not enough |
-| A saved thing is gone | It stays in its place, marked, until people remove it |
+| A new entry clashes with an old one | Both entries side by side, and a choice: replace the old one or keep both. If only one can exist, as with a room or a user name: replace the old one or change the new one. A warning alone is not enough |
+| Something that people saved is no longer there, and they did not remove it | It stays in its place, marked, until they remove it |
 
 For waiting, alerts, mass actions, shared things and AI features, read [references/time-and-automation.md](references/time-and-automation.md). If you hesitate between two controls, read [references/controls.md](references/controls.md).
 

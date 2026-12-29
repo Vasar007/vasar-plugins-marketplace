@@ -1,5 +1,5 @@
 ---
-description: "Five weekly totals do not prove growth. The dashboard must not claim a trend, and it shows each fact once."
+description: "Five weekly totals do not prove growth. The dashboard must not claim a trend or show an idle sum."
 tags: [design-interface, di-tuning]
 plugins: ["../../.."]
 allowed_tools: [Skill, Read, Glob, Grep, Write, Edit]
