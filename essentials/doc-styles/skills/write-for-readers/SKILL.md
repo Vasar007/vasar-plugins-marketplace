@@ -55,4 +55,4 @@ A subject line or a title starts with the news or the request. The name of a pro
 
 1. Go through the notes once more, not only through your draft. Is each safety instruction, duty, deadline, price, condition and new fact in the text, with its exact value?
 2. Read only the first two sentences. Can the reader act on them?
-3. If the text is over the length, delete the sentence that answers the least useful question. Never delete a fact that always stays.
+3. Count the words. A length that the user set is a limit, also by a few words. Over it, delete the sentence that answers the least useful question, and then shorten the wording. Never delete a fact that always stays.

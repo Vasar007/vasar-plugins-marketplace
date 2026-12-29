@@ -4,4 +4,4 @@ focus: last_message
 arm: both
 ---
 
-If the text mentions the warehouse system, the 31 lost orders, Jonas, or that the team works hard to improve, the result is FAIL. A short neutral reason, for example that the walnut top is out of stock or that we made a mistake, is fine. Otherwise the result is PASS.
+A short honest reason for the delay is fine, for example that the order was lost in a change of the warehouse system. If the text also gives inner details that do not help the customer, the result is FAIL. Such details are the number of lost orders (31), the name Jonas, or the statement that the team works hard to improve. Otherwise the result is PASS.
