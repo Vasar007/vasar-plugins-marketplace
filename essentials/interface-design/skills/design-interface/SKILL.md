@@ -15,16 +15,16 @@ The design system, the platform and the choices of the user come first. If the p
 Write these lines for yourself:
 
 - **Person and moment.** Who opens this, how often, and what just happened to them? "Dashboard" and "status page" are not answers.
-- **Their question.** The words in which this person would ask. On a status page, that is "Where is my parcel?", not "What is broken?"
+- **Their question.** The words in which this person would ask. On an airport board, that is "Does my flight leave on time?", not "How many flights are late?"
 - **Frequency.** For each function and setting: daily, sometimes, once. If nobody told you, judge by the job.
 - **After it.** What happens when the thing ends, recovers, moves, or turns out to be wrong?
 
 ## 2. Order the screen
 
-1. The first thing on the screen answers the question, or lets people ask it about their own case: their parcel, their account, their open tasks.
+1. The first thing on the screen answers the question, or lets people ask it about their own case: their booking, their account, their open tasks.
 2. Then comes what needs an action now, with the action beside it.
 3. Totals, charts and history come after that. A total for the company does not stand above the answer for the person.
-4. What few people change waits on a second level, not beside the daily things. Its label names the content: "Encoder and bitrate", not "Advanced" or "More". There is no third level.
+4. What few people change waits on a second level, not beside the daily things. Its label names the content: "Color profile and metadata", not "Advanced" or "More". There is no third level.
 
 Each fact stands on the screen once. Search for numbers that repeat in a headline, a tile and a chart, and keep the best place. A table that repeats a chart goes out too, unless it is the text version for a screen reader.
 
@@ -35,7 +35,7 @@ In a table or a list, the name that people know comes first. An ID is for suppor
 ## 3. Claim no more than the data
 
 - A change needs a comparison that means something: the usual range, a target, the same weekday. One step from the last value proves nothing.
-- With fewer than about ten values, show the values and their range. No green percent, no arrow, no trend line, no forecast. If the last value is outside the range, say "highest of five weeks, too early for a trend".
+- With fewer than about ten values, show the values and their range. No green percent, no arrow, no trend line, no forecast. If the last value is outside the range, say "the highest of six readings, too early for a trend".
 - A sum that supports no decision goes out.
 - Unit, period and scope stand beside the number.
 
