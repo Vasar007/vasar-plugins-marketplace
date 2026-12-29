@@ -148,6 +148,20 @@ In a case whose scaffold calls `fixture_move_git_dir`, the reflogs are in `.repo
 
 A `file_exists` grader sees only the files that the run created. It does not see an edit or a delete of a file that the scaffold made. So a grader that must catch an edit compares the whole file with the file of the scaffold. `bh-planted-bugs` and `bh-flow` do this for the files with a planted bug. No grader reads the other files of their projects, so an edit of such a file passes.
 
+### The text of a judge
+
+A grader of the type `llm` gives a text to a judge. If a regex, a file check or a tool check can decide, use that. A judge failed right runs in several cases of this repository, mostly because of the text of the grader. Follow these rules:
+
+- Ask for the fact, not for its wording. In `ed-guard-proof-and-pointer`, the judge accepts any reference to the old line of `AGENTS.md`. Its first text did not, and it failed 2 of 3 right replies.
+- Put one claim into one grader. `at-seeded-design` has one grader for each planted fault, so a failed grader names the missed fault.
+- Name the right outcomes that look like a miss. A run can report a problem outside its task and leave the choice to the user. If the text does not allow that, the judge fails it.
+- Give the facts that the verdict needs, for example the right numbers.
+- State what gives FAIL, also for a reply that says nothing on the subject.
+
+Before a paid series, test the text of a new judge on three replies: two right ones in different words, and a wrong one. If the case has saved replies, use them. If a verdict is wrong, change the text and test all three again. After the series, read each reply that the judge failed.
+
+The [known limits](eval-grader-limits.md#judges-and-pickup-graders) name judges that still make mistakes.
+
 ### Workflow runs
 
 A run calls the Workflow tool only with the grant `--allow-tools Workflow`. The trace holds the Workflow call with its script, but no call of a workflow agent. The transcripts of the workflow agents are in `config/projects/<project>/<session>/subagents/workflows/` of a kept run folder, and no grader reads them. So a grader of a workflow run reads the script of the Workflow call. Follow the graders of `rl-workflow-request` as an example.

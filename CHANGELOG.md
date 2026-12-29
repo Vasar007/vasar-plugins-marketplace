@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Changed in the docs and the tools
+
+- `docs/eval-cases.md` has rules for the text of a judge, and a test of that text on three replies before a paid series. ([#566](https://github.com/Vasar007/vasar-plugins-marketplace/issues/566))
+
 ## kb 1.1.0 in release [9.9.0] - 2026-12-29
 
 ### Changed in kb
