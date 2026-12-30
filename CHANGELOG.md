@@ -13,6 +13,10 @@ The other numbers in a heading are plugin versions.
 
 - If `tools/wsl/run-eval.sh` cannot list the result folder, it stops before it calls WSL. It also detects file names that contain only newlines and accepts result paths that start with a dash. ([#589](https://github.com/Vasar007/vasar-plugins-marketplace/issues/589))
 
+### Added in CI
+
+- CI checks shell scripts with ShellCheck and PowerShell scripts with PSScriptAnalyzer. ([#585](https://github.com/Vasar007/vasar-plugins-marketplace/issues/585))
+
 ## interface-design 0.1.1 in release [9.14.1] - 2026-12-29
 
 ### Changed in interface-design
