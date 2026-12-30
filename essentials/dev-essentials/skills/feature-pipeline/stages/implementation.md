@@ -6,7 +6,7 @@ If `review-feedback.md` exists in the artifacts folder, this run is a re-entry. 
 
 ## Work
 
-1. Run the full test command of the Project Context for a baseline. Report each earlier failure (Rule 1 of `dev-essentials:engineering-discipline`). Do not fix it, unless the spec says so, and do not make it worse.
+1. Run the full test command of the Project Context for a baseline. For an earlier failure outside the spec, stop and report it to the lead. Wait for the user’s decision (Rule 1 of `dev-essentials:engineering-discipline`).
 2. Follow section 4 of `spec.md` step by step. Write the code and the tests of each step, and run the smallest test scope that covers them. Before the code that needs a migration, run the migration command, within the limit of "Stop and report".
 3. In the `per-step` mode, make one commit for each step.
 

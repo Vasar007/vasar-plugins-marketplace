@@ -10,9 +10,9 @@ Apply these rules all session.
 
 ## Rule 1 — Own every red signal in your session
 
-Stop at a failed test, a compile error, or a failure of a linter or validator. This includes earlier failures.
+A red signal is a failed test, a compile error, or a linter or validator failure. Stop even for an earlier failure.
 
-- Outside scope, tell the user and ask what to do. Wait for the answer before you resume any work.
+- Outside scope, tell the user and ask what to do. A worker reports to the lead, who asks the user. Wait for the answer before any work resumes.
 - In scope, fix the cause. If a test fails against your new code, look for the defect in the code or design. Keep the assertion.
 
 You can run an older commit to find the cause, never to excuse the failure. Do not search the history for its author.
