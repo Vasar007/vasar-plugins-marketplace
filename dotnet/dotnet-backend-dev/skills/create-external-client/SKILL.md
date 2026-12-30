@@ -239,7 +239,7 @@ services.AddScoped<I{Service}{Feature}Client, {Service}{Feature}Client>();
 
 ## Build
 
-Build the changed projects with `dotnet build` (see `dev-essentials:dotnet-build-test`). If the build fails, fix the errors and build again. Repeat until the build passes. After three failed fix attempts, or for an error outside the changed code, stop and report the last errors. Report the result line of the last build. Do not edit a generated file to fix an error. If an error names a member that a generated file lacks, the spec lacks the member, or the generator did not run. Add a missing member to the spec. Do not change the calling code for such an error. If the build does not update the generated client code, follow the [stop-and-ask rule](../update-swagger-spec/SKILL.md#if-the-build-does-not-update-auto-generated-files) of `update-swagger-spec`.
+Run `dotnet build` on changed projects (see `dev-essentials:dotnet-build-test`). Fix and rebuild until success. Stop and report the latest errors after three failed fixes or immediately for errors outside the changed code. Always report the last build’s result line. Do not edit a generated file to fix an error. If an error names a member that a generated file lacks, the spec lacks the member, or the generator did not run. Add a missing member to the spec. Do not change the calling code for such an error. If the build does not update the generated client code, follow the [stop-and-ask rule](../update-swagger-spec/SKILL.md#if-the-build-does-not-update-auto-generated-files) of `update-swagger-spec`.
 
 ## Tests
 

@@ -17,7 +17,7 @@
 # The script itself ends with exit code 2 for a usage error, and for --out or --claude in the arguments.
 # It ends with exit code 3 and a STOP line if ANTHROPIC_API_KEY is set, if the sign-in is not claude.ai,
 # or if WSL2 has no claude command of its own. It also does so if the repository does not have the branch,
-# if the result folder is not empty or cannot be made, if WSL_DISTRO names no distribution, or if a copy fails.
+# if the result folder is not empty or cannot be made or listed, if WSL_DISTRO names no distribution, or if a copy fails.
 # A --clone folder with a clone that this script did not make gets exit code 3 too.
 # If this script stops, it removes its bundle. A run that did not print its HEAD line then can fail in WSL2.
 # A run after its HEAD line goes on in WSL2. Its result stays in the LINUX RESULT FOLDER.
@@ -39,8 +39,10 @@ done
 [ $# -ge 4 ] || usage
 repo=$1 ref=$2 result=$3
 shift 3
-mkdir -p "$result" || { echo "STOP: cannot make the result folder $result" >&2; exit 3; }
-[ -z "$(ls -A "$result")" ] || { echo "STOP: the result folder is not empty: $result" >&2; exit 3; }
+mkdir -p -- "$result" || { echo "STOP: cannot make the result folder $result" >&2; exit 3; }
+# Show newlines as question marks because command substitution strips trailing newlines.
+entries=$(ls -Aq -- "$result/") || { echo "STOP: cannot list the result folder $result" >&2; exit 3; }
+[ -z "$entries" ] || { echo "STOP: the result folder is not empty: $result" >&2; exit 3; }
 tools=$(linux_tools)
 clone=${clone:-$tools/eval-clone}
 # The process id keeps the names of two runs apart, also when they start in the same second.
@@ -52,7 +54,7 @@ echo "LINUX RESULT FOLDER: $linux_out"
 status=0
 run_linux_part "$part" "$bundle" "$ref" "$linux_out" "$clone" "$wait" "$@" || status=$?
 if [ -d "$(unc "$linux_out")" ]; then
-    cp -r "$(unc "$linux_out")/." "$result/"
+    cp -r -- "$(unc "$linux_out")/." "$result/"
     echo "COPIED TO: $result"
 else
     echo "NO RESULT FOLDER: $linux_out"
