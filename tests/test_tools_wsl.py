@@ -470,14 +470,55 @@ class RunEvalTests(WslCase):
         self.assertLess(starts.index("WAIT"), starts.index("HEAD"))
         self.assertTrue((self.tmp / "r1" / "args.json").is_file())
 
-    def test_result_folder_with_older_files_stops_before_the_run(self):
+    def assert_result_file_stops_run(self, name):
         self.claude()
         result = self.tmp / "result"
         result.mkdir()
-        (result / "baseline.json").write_text("{}", encoding="utf-8")
+        old = result / name
+        old.write_bytes(b"old")
         out = self.script("run-eval.sh", "--no-wait", self.repo, "work/one", result, "baseline", code=3)
         self.assertIn("STOP: the result folder is not empty", out)
         self.assertFalse(self.log.exists(), "no call of wsl.exe")
+        self.assertEqual(old.read_bytes(), b"old")
+
+    def test_result_folder_with_older_files_stops_before_the_run(self):
+        self.assert_result_file_stops_run("baseline.json")
+
+    def test_result_folder_with_a_hidden_file_stops_before_the_run(self):
+        self.assert_result_file_stops_run(".hidden")
+
+    def test_result_folder_with_a_newline_filename_stops_before_the_run(self):
+        self.assert_result_file_stops_run("\n")
+
+    def test_failed_result_listing_stops_before_the_run(self):
+        self.write_exe(self.stubs / "ls", "#!/bin/sh\nexit 2\n")
+        out = self.script("run-eval.sh", "--no-wait", self.repo, "work/one", self.tmp / "r", "baseline", code=3)
+        self.assertIn("STOP: cannot list the result folder", out)
+        self.assertFalse(self.log.exists(), "no call of wsl.exe")
+
+    def test_unreadable_result_folder_preserves_previous_results(self):
+        self.claude()
+        result = self.tmp / "result"
+        result.mkdir()
+        old = result / "args.json"
+        old.write_bytes(b"old")
+        result.chmod(0o300)
+        try:
+            if os.access(result, os.R_OK):
+                self.skipTest("this user can read the folder despite its permissions")
+            out = self.script("run-eval.sh", "--no-wait", self.repo, "work/one", result, "baseline", code=3)
+        finally:
+            result.chmod(0o700)
+        self.assertIn("STOP: cannot list the result folder", out)
+        self.assertFalse(self.log.exists(), "no call of wsl.exe")
+        self.assertEqual(old.read_bytes(), b"old")
+
+    def test_result_path_starting_with_a_dash_receives_the_copy(self):
+        self.claude()
+        done = run(["bash", WSL / "run-eval.sh", "--no-wait", self.repo, "work/one", "-result", "baseline"],
+                   env=self.env, cwd=self.tmp, stdin="")
+        self.assertResult(done, 0)
+        self.assertTrue((self.tmp / "-result" / "args.json").is_file())
 
     def test_result_folder_that_cannot_exist_stops_before_the_run(self):
         self.claude()
