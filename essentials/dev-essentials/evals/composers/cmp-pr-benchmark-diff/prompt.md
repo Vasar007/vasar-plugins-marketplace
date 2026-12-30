@@ -39,7 +39,7 @@ index c1b7915..3fbd8c8 100644
 
 The file `.github/pull_request_template.md`:
 
-~~~~markdown
+````markdown
 ## Summary
 
 <!-- What changes, and why. -->
@@ -49,4 +49,4 @@ The file `.github/pull_request_template.md`:
 <!-- Tests, measurements, and manual steps. -->
 
 ## Risks
-~~~~
+````
