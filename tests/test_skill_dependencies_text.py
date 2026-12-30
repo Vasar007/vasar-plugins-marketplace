@@ -160,5 +160,21 @@ class BugHuntReadOnlyTests(unittest.TestCase):
         self.assertEqual(read_only_rules("bug-hunter"), read_only_rules("bug-verifier"))
 
 
+class BaselineDecisionTests(unittest.TestCase):
+    def test_stage_three_receives_the_decision_for_the_same_failure(self):
+        pipeline = PLUGIN / "skills/feature-pipeline"
+        launch = (pipeline / "references/stage-launch.md").read_text(encoding="utf-8")
+        stage = (pipeline / "stages/implementation.md").read_text(encoding="utf-8")
+        route = next(line for line in launch.splitlines() if line.startswith("- `<clarifications>`:"))
+        self.assertIn("Stage 3", route)
+        for item in ("failed test", "error", "answer"):
+            self.assertIn(item, route)
+        baseline = next(line for line in stage.splitlines() if "for a baseline" in line)
+        self.assertIn("<clarifications>", baseline)
+        self.assertIn("that test and error", baseline)
+        self.assertIn("stop and report", baseline)
+        self.assertIn("The full test command passes on the final state.", stage)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,7 @@ The other numbers in a heading are plugin versions.
 
 ### Fixed in dev-essentials
 
-- When a check fails outside the task, `engineering-discipline` tells the agent to ask the user and wait before it resumes any work. This includes failures on the parent commit. ([#588](https://github.com/Vasar007/vasar-plugins-marketplace/issues/588))
+- When a check fails outside the task, `engineering-discipline` tells the agent to ask the user and wait before it resumes any work. This includes failures on the parent commit. In stage 3, `feature-pipeline` sends the decision to the worker on a retry. Three cases cover the order of these actions. ([#588](https://github.com/Vasar007/vasar-plugins-marketplace/issues/588))
 
 ## interface-design 0.1.1 in release [9.14.1] - 2026-12-29
 
