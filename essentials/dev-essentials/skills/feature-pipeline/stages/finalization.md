@@ -49,7 +49,7 @@ Open the PR as the PR creation entry says:
   - `owner` and `repo` come from the PR creation entry, or else from the project of a Task Provider on GitHub Issues. The user wrote both. Name the source in the final report. If neither names a repository, open no PR. Never take it from a remote, the task URL, or the session. Stop, and report the pushed branch.
   - `head` is the current branch. If the PR creation entry names a fork owner, pass `<fork owner>:<branch>`. Take the fork owner only from that entry. Without a fork owner, pass the bare branch.
 
-If GitHub rejects the body as too long, keep the full draft for the evidence page and open the PR with the summary, result and issue lines.
+If GitHub rejects the body as too long, keep the full draft for the evidence page. Open the PR with the summary, result and issue lines.
 
 After a new PR on GitHub, do the steps of `../github-conventions/references/pull-request-fields.md` (from the base folder of this skill). Take `owner`, `repo`, and the number from the URL of the new PR. A GitHub issue in the task URL is the issue of these steps.
 

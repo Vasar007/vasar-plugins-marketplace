@@ -16,7 +16,7 @@ Put all visual evidence and detailed results on one page. Include UI comparisons
 
 Before each call of this file that uploads or publishes, read the whole text, and look at the images and the video. Take out secrets, private names, and local paths. Only the links of the files that the call uploads stay local. GitHub keeps each version of a page, so a later edit does not remove a private text.
 
-Keep a complete copy until you read back the final body. Preserve every issue line verbatim in every body edit, including closing keywords and references. If the PR already links a page, read it first. Keep any evidence that still applies when you combine it with new material.
+Keep a complete copy until you read back the final body. Preserve every issue line verbatim in every body edit, including closing keywords and references. If the PR already links a page, read it first. Combine new material with all evidence that still applies.
 
 1. Put all evidence into the body, with the call that opens the pull request or with `gh pr edit`. Pass one `--attach <file>` for each local file. Reuse uploaded links already in the body. If the body is too long, keep the overflow in the copy for step 3. For a new PR, open it with the summary, result and issue lines.
 2. Check these three conditions. If any condition fails or is unclear, keep the full evidence in the body and stop here. Restore any overflow as [If a step fails](#if-a-step-fails) describes.
@@ -43,7 +43,7 @@ In a review guide, comment or reply, state the finding or result briefly and lin
 
 If the pull request has no page yet, do the steps of [the evidence page](#the-evidence-page).
 
-If a push changes what the page shows, record the evidence again. Then check the conditions of step 2. Combine the new evidence with all still relevant evidence from the old page and the body, including charts and tables. Label earlier measurements with their original commit. Publish the whole page under the same name, with the new commit and one `--attach <file>` for each new local file. Then do steps 5 and 6, even if the URL stays the same.
+If a push changes what the page shows, record the evidence again. Then check the conditions of step 2. Combine the new evidence with all still relevant evidence from the old page and the body, including charts and tables. Label earlier measurements with their original commit. Publish the whole page under the same name, with the new commit and one `--attach <file>` for each new local file. Even if the URL stays the same, do steps 5 and 6.
 
 The same name updates only a page of your own account. If `creator` of the linked page is another account, your call makes a new page with another number. So put the URL of the page that you proved into the body, and leave the other page as it is.
 
@@ -53,7 +53,7 @@ If a condition does not hold, do [If a step fails](#if-a-step-fails). If you can
 
 If a call fails or the page is incomplete, do not publish again. If only the final body edit failed, read the body back and repair the missing link or issue lines without changing the proven page. Stop there.
 
-For a failed publication or an incomplete page, read the list if the output is missing. Then restore the evidence.
+If publication fails or the page is incomplete, look for the output. If it is missing, read the list. Then restore the evidence.
 
 1. Make sure that the body holds all evidence and no link to the page. Put missing evidence there with `gh pr edit <number> --repo <owner>/<repo> --body-file <file> --attach <file>`.
    - After a partial artifact upload, pass one `--attach` for every local file missing from the PR body. Do not assume that any upload from the failed call succeeded.

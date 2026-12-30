@@ -14,6 +14,6 @@ If the `compose-pr` content is not in your context, invoke `dev-essentials:compo
 
 The skill links its example file with a path relative to its own folder (`references/examples.md`). Read it from `${CLAUDE_PLUGIN_ROOT}/skills/compose-pr/references/examples.md`. That path can start with `$`, or the file can be missing. Then invoke the skill with the Skill tool, and use the base folder that its output names (`Base directory for this skill: <folder>`). Read `<folder>/references/examples.md`.
 
-Return the full draft and identify each local attachment for the caller. Only substitute a page link for evidence when the caller confirms the complete page as step 5 requires. Leave publication and readback to the caller.
+Return the full draft and identify each local attachment for the caller. Only after the caller reads back the complete page in step 5, replace the evidence with its link. Leave publication and readback to the caller.
 
 You have no tool to ask the user. If the skill tells you to ask, put the question in your final reply and stop.
