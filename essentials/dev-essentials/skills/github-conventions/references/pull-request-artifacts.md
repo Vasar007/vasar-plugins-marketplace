@@ -1,8 +1,45 @@
 # Artifacts of a pull request
 
-An artifact is a Markdown or HTML report in the Artifacts tab of a pull request. Each reader turns the public preview on in the feature preview menu of GitHub.
+An artifact is a Markdown or HTML report in the Artifacts tab of a pull request. The tab is a public preview, and each account turns it on in the feature preview menu of GitHub.
 
 An artifact needs the same approval as a comment. In a public repository, everybody with a GitHub account can read it. The result of the tests stays in the body of the pull request.
+
+- [The evidence page](#the-evidence-page): the video, the images, and the diagrams of a change on one page
+- [After a push](#after-a-push)
+- [Read or publish a report](#read-or-publish-a-report): the plain calls
+
+## The evidence page
+
+The evidence of a change is its video, images, diagrams, long tables, long test output, and reports. A pull request with such evidence gets one page for all of it. The approval of the pull request covers this page and the edits of the body below. With no such evidence, make no page.
+
+The body holds the evidence until the page is proven. So you can stop at each step, and nothing is lost.
+
+1. Put all evidence into the body, with the call that opens the pull request or with `gh pr edit`. Pass one `--attach <file>` for each local file. Leave out secrets, private names, and local paths other than the links of these files. Look for them in the images too.
+2. Check these three conditions. If one does not hold, stop here:
+   - The user, an instructions file, or a note of the user says that the preview is on for the account. No call shows this. A list call that works does not prove it.
+   - `gh extension list` names `gh pr-artifact`. Install it only on request of the user.
+   - `gh pr-artifact list <number> --repo <owner>/<repo> --commit all --json number,name,commitOid,creator` exits with 0.
+3. Read the body back. Copy the evidence into one Markdown file outside the repository, in this order: the result in one sentence, the video, the images, the diagrams, the tables, the tests. Keep the uploaded links as they are, so that no file is uploaded twice.
+4. Publish the page for the commit that the evidence shows:
+
+   ```text
+   gh pr-artifact publish <number> --repo <owner>/<repo> --name before-and-after --body-file <page file> --commit <full commit SHA>
+   ```
+
+5. Read the page back with `gh pr-artifact view <number> <artifact number> --repo <owner>/<repo> --json body,commitOid,url`. Compare the text and the commit.
+6. In the body, replace the evidence with one line: `Evidence: [before and after](<url of the page>)`. Keep the summary, the test result, the risks, the issue lines, and a benchmark chart with its table. A review guide links the page too, and repeats none of it.
+
+If a condition is false or not clear, keep the evidence in the body, and set no link to the page. If a call fails, do the same. A long body is fine. If GitHub refuses the body as too long, move the longest report to a comment of the pull request. This is no failed step: name the reason in the report, and go on. `publish` can save the page and still exit with 1, because an upload failed. Do not publish again.
+
+## After a push
+
+If the pull request has no page yet, do the steps of [the evidence page](#the-evidence-page).
+
+If a push changes what the page shows, record the evidence again. Then publish the whole page under the same name, with the new commit and one `--attach <file>` for each new local file. The link in the body stays. If a condition of step 2 does not hold or the call fails, take the link to the page out of the body. Put the new evidence there with `gh pr edit --body-file <file> --attach <file>`.
+
+If you cannot record it again, write next to the link which commit the page shows. A push that changes nothing in the evidence needs no new version.
+
+## Read or publish a report
 
 Read the list, read the text of one artifact, and publish a report:
 
@@ -19,4 +56,4 @@ gh api --method PUT 'repos/<owner>/<repo>/pulls/<number>/artifacts/<artifact nam
 - Without `commit_oid=all`, the list shows only the artifacts of the present head. So an artifact of an older commit seems to be missing after a push.
 - After the call, read the list again. Compare the number, the name and `commit_oid`, because two people can use the same name.
 - The API gives no URL. The page is `https://github.com/<owner>/<repo>/pull/<number>/artifacts/<artifact number>`.
-- The call uploads no image. Only the `gh` extension `gh-pr-artifact` does that. Install it only on request of the user.
+- The call uploads no image. Only the extension of [the evidence page](#the-evidence-page) does that.

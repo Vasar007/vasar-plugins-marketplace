@@ -299,7 +299,7 @@ class FinishStepTests(unittest.TestCase):
                          "1. Look for an open pull request of the branch with the `gh pr list --head` recipe of `dev-essentials:github-conventions`.",
                          "Keep only the open pull requests (`OPEN`). "
                          "If a found pull request has the base branch of the run as its base, use it. "
-                         "Skip the rest of step 4, and say so in the finish report. "
+                         "Skip the rest of step 4 except item 8, and say so in the finish report. "
                          "If each found pull request has another base, do no later step. Outside the full mode, ask the user (hard stop 6). "
                          "In the full mode, report it, and end the run (hard stop 5).",
                          "- Each review loop of the run ended `stop-clean`, or `stop-max-rounds` with no open blocking finding."):
@@ -406,7 +406,8 @@ class FinishStepTests(unittest.TestCase):
             "Here step 2 gets no fix round of its own.",
             'Outside the full mode, report the fix, and ask "Push the fix, and merge after the gate of merge-pr? (yes / no)". '
             'After step 5 with no merge, ask "Push the fix, and read the gate again? (yes / no)". With "no", end the run.',
-            'Push as step 3 of the section "Steps" says, and do step 5 of that section again. '
+            'Push as step 3 of the section "Steps" says. If the fix changes what the evidence shows, do the section "After a push" '
+            'of the same reference file as item 8 of step 4. Then do step 5 of the section "Steps" again. '
             "After step 5 with no merge, do it again with no merge.",
             "Do at most 2 fix rounds. If the gate still fails, report it, and end the run (hard stop 5).")
         for sentence in sentences:
@@ -491,6 +492,13 @@ FIELD_CALLERS = {
     "skills/promote-conventions/references/cleanup-and-provenance.md": "../github-conventions/references/pull-request-fields.md",
     "skills/github-conventions/SKILL.md": "references/pull-request-fields.md",
 }
+ARTIFACTS = PLUGIN / "skills/github-conventions/references/pull-request-artifacts.md"
+# Each file that opens or updates a pull request with evidence, and the section of ARTIFACTS that it follows.
+EVIDENCE_CALLERS = {
+    "skills/work-modes/references/finish.md": "The evidence page",
+    "skills/feature-pipeline/stages/finalization.md": "The evidence page",
+    "skills/process-pr-comments/SKILL.md": "After a push",
+}
 OPENS_A_PULL_REQUEST = re.compile(r"create_pull_request|gh pr create")
 
 
@@ -503,6 +511,15 @@ class PullRequestFieldTests(unittest.TestCase):
             with self.subTest(file=rel):
                 self.assertIn(f"`{pointer}`", read(PLUGIN / rel))
                 self.assertEqual((base / pointer).resolve(), FIELDS.resolve())
+
+    def test_the_evidence_callers_name_a_section_that_exists(self):
+        for rel, section in EVIDENCE_CALLERS.items():
+            base = PLUGIN / "/".join(rel.split("/")[:2])
+            pointer = "../github-conventions/references/pull-request-artifacts.md"
+            with self.subTest(file=rel):
+                self.assertIn(f'the section "{section}" in `{pointer}`', read(PLUGIN / rel))
+                self.assertEqual((base / pointer).resolve(), ARTIFACTS.resolve())
+                self.assertIn(f"\n## {section}\n", read(ARTIFACTS))
 
     def test_each_unit_that_opens_a_pull_request_does_the_field_steps(self):
         units = {}
@@ -553,7 +570,11 @@ class PullRequestFieldTests(unittest.TestCase):
         merge = steps.index("5. Load `dev-essentials:merge-pr` with the `Skill` tool")
         self.assertLess(created, fields)
         self.assertLess(fields, merge)
-        self.assertIn("A field that these steps cannot set is no failed step. Then do step 5. "
+        self.assertIn("A field that these steps cannot set is no failed step.", steps)
+        evidence = steps.index("8. If the run has evidence, do the steps of the section \"The evidence page\"")
+        self.assertLess(fields, evidence)
+        self.assertLess(evidence, merge)
+        self.assertIn("Evidence that stays in the body is no failed step. Then do step 5. "
                       "This holds for step 5 with no merge too.", steps)
         self.assertIn("- Each field of the pull request that the run did not set, with the reason.", read(FINISH))
 

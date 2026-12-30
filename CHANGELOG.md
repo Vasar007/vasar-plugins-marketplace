@@ -9,6 +9,20 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Added in dev-essentials
+
+- `github-conventions` moves the video, the images, the diagrams, and the long tables of a pull request to one artifact page, and the body links it. The page needs the `gh` extension `gh-pr-artifact`, and a statement of the user or the project that the preview is on. In each other case the evidence stays in the body, and nothing is lost. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
+
+### Changed in dev-essentials
+
+- `compose-pr` keeps all evidence of the input in the description, outside the length limit. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
+- The finish steps of the implement workflows and `feature-pipeline` do the evidence step after a new pull request. `process-pr-comments` does it after a push that changes what the evidence shows. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
+- `help-review-pr` reads an artifact page that the body links, and compares its commit with the head. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
+
+### Added in the tests
+
+- Seven cases of `github-conventions` cover the page and its update. They also cover a missing extension, a preview that is off or unknown, a failed upload, and a change with nothing to show. One case of `compose-pr` covers the evidence in the description. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
+
 ## interface-design 0.1.1 in release [9.14.1] - 2026-12-29
 
 ### Changed in interface-design

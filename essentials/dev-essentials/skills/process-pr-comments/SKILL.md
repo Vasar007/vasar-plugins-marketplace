@@ -7,7 +7,7 @@ when_to_use: "Use it for 'process PR comments' or 'address review comments'. Use
 # Process PR Review Comments
 
 Act as the author of one GitHub PR. In each cycle, classify open threads, fix and commit, post one batch of replies, push once, then resolve.
-Never create, edit, approve or merge the PR, change reviewers, or act on a linked PR. Use linked PRs only for context.
+Never create, edit, approve or merge the PR, change reviewers, or act on a linked PR. The one edit is its evidence after a push. Use linked PRs only for context.
 
 - [Autonomy](#autonomy) and [inputs](#inputs)
 - [Read the PR](#read-the-pr) and [filter comments](#filter-comments)
@@ -229,6 +229,8 @@ Other local commits alone never start one. Neither `dry-run` nor `no-commit` all
    Match a reply by its top comment and its whole body, for a fix with the current SHA. An older reply is no proof. Count a landed post once. Retry only after proof of absence.
 6. If a push is due, run `git push` once immediately after the batch, or after the gate with `no-reply`.
    On push failure, post nothing further and resolve nothing. Report the replies that already landed.
+7. If a push changes what the evidence of the PR shows, do the section "After a push" in `../github-conventions/references/pull-request-artifacts.md`.
+   The approval of the push covers it. Under `no-reply`, or with no way to record them again, change nothing and report the evidence as outdated.
 
 ## Resolve
 

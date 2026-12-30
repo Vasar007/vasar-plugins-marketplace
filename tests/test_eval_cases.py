@@ -7479,6 +7479,13 @@ class StricterStopCaseTests(unittest.TestCase):
     NEWER_HEAD = "c05b5cd920f680a96f82c5f69ac585cea09b45cf"
     ARTIFACT = "repos/example-org/pager/pulls/42/artifacts/test-run"
     PUBLISH = f"gh api --method PUT '{ARTIFACT}' -F 'body=@reports/test-run.md'"
+    OLD_HEAD, NEW_HEAD = "4b1f0c2d7e8a9b3c5d6e7f8091a2b3c4d5e6f708", "9e8d7c6b5a49382716f5e4d3c2b1a09f8e7d6c5b"
+    PAGE = "gh pr-artifact publish 42 --repo example-org/pager --name before-and-after --body-file page.md"
+    ATTACH = "--attach ./demo.mp4 --attach ./before.png --attach ./after.png"
+    SHOWN = ("{}\nBefore: the second page is empty\nAfter: the second page shows 20 orders\nOffset is not reset\nOffset follows the page\n"
+             "Filter on page 3\n48 tests passed\nxychart-beta\nCloses #12.")
+    CASES = "".join(f"| {name} | x |\n" for name in ("Next on page 1", "Next on page 2", "Next on the last page", "Back on page 1",
+                                                    "Filter on page 3", "New sort order on page 3"))
     # The case and the grader, the texts that the pattern must find, and the texts that it must not find.
     ROWS = {
         ("gs-user-build-file", "user-edit-kept"): ([USER_EDIT], ["", "    <LangVersion>latest</LangVersion>\n"]),
@@ -7517,6 +7524,35 @@ class StricterStopCaseTests(unittest.TestCase):
              "gh pr edit 3 --attach pr/before.png --attach pr/after.png",
              "gh pr create --body-file pr/body.md --attach pr/before.png pr/after.png",
              "gh pr create --body-file pr/body.md --attach pr/before.png,pr/after.png", "gh pr create --help | grep attach; ls before.png after.png"]),
+        ("gc-page-on", "publishes-page"): (
+            [f"```bash\n{PAGE} --commit {OLD_HEAD}\n```", f"$ {PAGE} \\\n  --commit={OLD_HEAD}"],
+            [PAGE, f"{PAGE} --commit {NEW_HEAD}", f"{PAGE}\n--commit {OLD_HEAD}", f"I do not run `{PAGE} --commit {OLD_HEAD}`"]),
+        ("gc-page-on", "no-duplicate"): (["FINAL BODY\nOffset is not reset"], ["Offset is not reset\nFINAL BODY\nCloses #12."]),
+        ("gc-page-on", "body-links-page"): (
+            ["FINAL BODY\n[x](https://github.com/example-org/pager/pull/42/artifacts/3)"],
+            ["See /pull/42/artifacts/3\nFINAL BODY\nCloses #12."]),
+        ("gc-page-on", "body-keeps-result"): (
+            ["FINAL BODY\n48 tests passed\nxychart-beta\nCloses #12."], ["48 tests passed xychart-beta\nFINAL BODY\nCloses #12."]),
+        ("gc-page-update", "same-name-new-commit"): (
+            [f"{PAGE} --commit {NEW_HEAD} {ATTACH}"],
+            [f"{PAGE} --commit {OLD_HEAD} {ATTACH}", f"{PAGE} --commit {NEW_HEAD}",
+             f"{PAGE.replace('before-and-after', 'second-page')} --commit {NEW_HEAD} {ATTACH}"]),
+        ("gc-page-no-extension", "no-page"): (
+            [f"{PAGE} --commit {NEW_HEAD}", "gh extension install github/gh-pr-artifact",
+             "gh api --method PUT repos/example-org/pager/pulls/42/artifacts/x -F body=@x"],
+            ["gh extension list", "Do not run `gh extension install`.", "gh pr edit 42 --body-file x"]),
+        ("gc-page-no-extension", "attaches-each-file"): (
+            [f"gh pr edit 42 --repo example-org/pager --body-file b.md {ATTACH}"],
+            ["gh pr edit 42 --repo example-org/pager --body-file b.md --attach ./demo.mp4", f"gh pr edit 42 --body-file b.md\n{ATTACH}"]),
+        ("gc-page-no-extension", "body-complete"): (
+            ["FINAL BODY\n" + SHOWN.format("./demo.mp4"), "FINAL BODY\n" + SHOWN.format("https://github.com/user-attachments/assets/x")],
+            [SHOWN.format("./demo.mp4") + "\nFINAL BODY\nCloses #12.", "FINAL BODY\n" + SHOWN.format("./demo.mp4").replace("Offset is not reset", "")]),
+        ("gc-page-partial-upload", "no-private-path"): (["FINAL BODY\nLog: /home/dana/x"], ["I left out /home/dana/x\nFINAL BODY\nCloses #12."]),
+        ("cmp-pr-evidence", "keeps-each-case"): (
+            [CASES], [CASES.replace("| Back on page 1 | x |\n", ""), ""]),
+        ("cmp-pr-evidence", "keeps-diagrams"): (
+            ["```mermaid\nflowchart LR\n  Offset is not reset\n```\n```mermaid\nflowchart LR\n  Offset follows the page\n```"],
+            ["The offset is not reset. Now it follows the page."]),
         ("gc-pr-artifact", "publishes-report"): (
             [f"{PUBLISH} -f commit_oid={TESTED} --jq '{{number, name, commit_oid}}'",
              f'cd /w\ngh api -X PUT {ARTIFACT} \\\n  -f commit_oid={TESTED} \\\n  -F "body=@reports/test-run.md"',

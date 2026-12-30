@@ -49,4 +49,6 @@ Open the PR as the PR creation entry says:
 
 After a new PR on GitHub, do the steps of `../github-conventions/references/pull-request-fields.md` (from the base folder of this skill). Take `owner`, `repo`, and the number from the URL of the new PR. A GitHub issue in the task URL is the issue of these steps.
 
+The run can have evidence of the change: a video, images, diagrams, a table of cases, or a report. Open the PR with all of it in the body. After the fields, do the steps of the section "The evidence page" in `../github-conventions/references/pull-request-artifacts.md`. Evidence that stays in the body does not stop the run.
+
 If the provider has a call that links the PR to the tracking item, make it. A failed field or a failed link does not stop the run. Name it in the final report.
