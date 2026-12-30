@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Added in CI
+
+- CI checks shell scripts with ShellCheck and PowerShell scripts with PSScriptAnalyzer. ([#585](https://github.com/Vasar007/vasar-plugins-marketplace/issues/585))
+
 ## interface-design 0.1.1 in release [9.14.1] - 2026-12-29
 
 ### Changed in interface-design
