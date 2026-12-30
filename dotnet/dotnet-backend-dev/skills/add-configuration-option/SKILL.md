@@ -365,7 +365,7 @@ Avoid `#if` pragmas in business code. Inject `I{ServiceName}BuildEnvironmentInfo
 
 ## Build
 
-Build the changed projects with `dotnet build` (see `dev-essentials:dotnet-build-test`). If the build fails, fix the errors and build again. Repeat until the build passes. After three failed fix attempts, or for an error outside the changed code, stop and report the last errors. Report the result line of the last build.
+Run `dotnet build` on changed projects (see `dev-essentials:dotnet-build-test`). Fix and rebuild until success. Stop and report the latest errors after three failed fixes or immediately for errors outside the changed code. Always report the last build’s result line.
 
 ## Tests
 
