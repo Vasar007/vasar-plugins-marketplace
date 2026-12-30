@@ -40,6 +40,8 @@ Take the title and the body from section 1 of `requirements.md` and section 1 of
 
 Follow a form for the body that the project rules give. If the repository has a PR template, or gives no form for the PR body, load the skill `dev-essentials:compose-pr`. For a template, follow the rules for a template in its step "5. Generate PR Description". With no form, use the form and the writing rules of that step. In both cases, use that URL as the closing line, and keep its "Length Constraints". For the size of the diff, use `git diff --stat origin/<base branch>...HEAD`. Skip its other steps, and do not save its draft file. A project rule that asks only for some content, such as a link, is no form.
 
+Read the body and inspect the images and video. Remove secrets, private names and local paths from public content before any upload. Keep all evidence in the body.
+
 Open the PR as the PR creation entry says:
 
 - A shell command: pass the base branch, the title, and the body with its options. Write a long body to a file outside the repository first.
@@ -49,6 +51,6 @@ Open the PR as the PR creation entry says:
 
 After a new PR on GitHub, do the steps of `../github-conventions/references/pull-request-fields.md` (from the base folder of this skill). Take `owner`, `repo`, and the number from the URL of the new PR. A GitHub issue in the task URL is the issue of these steps.
 
-The run can have evidence of the change: a video, images, diagrams, a table of cases, or a report. Open the PR with all of it in the body. After the fields, do the steps of the section "The evidence page" in `../github-conventions/references/pull-request-artifacts.md`. Evidence that stays in the body does not stop the run.
+After the fields, do the steps of the section "The evidence page" in `../github-conventions/references/pull-request-artifacts.md`. Evidence that stays in the body does not stop the run.
 
 If the provider has a call that links the PR to the tracking item, make it. A failed field or a failed link does not stop the run. Name it in the final report.

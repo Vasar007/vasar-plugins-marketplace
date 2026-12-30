@@ -512,6 +512,18 @@ class PullRequestFieldTests(unittest.TestCase):
                 self.assertIn(f"`{pointer}`", read(PLUGIN / rel))
                 self.assertEqual((base / pointer).resolve(), FIELDS.resolve())
 
+    def test_private_material_is_removed_before_the_first_upload(self):
+        for rel, action in (
+            ("skills/work-modes/references/finish.md", "5. Open the pull request"),
+            ("skills/feature-pipeline/stages/finalization.md", "Open the PR as the PR creation entry says"),
+            ("skills/github-conventions/SKILL.md", "gh pr create --repo"),
+        ):
+            with self.subTest(file=rel):
+                text = read(PLUGIN / rel)
+                before = text[:text.index(action)]
+                self.assertIn("Remove secrets, private names and local paths", before)
+                self.assertIn("images and video", before)
+
     def test_the_evidence_callers_name_a_section_that_exists(self):
         for rel, section in EVIDENCE_CALLERS.items():
             base = PLUGIN / "/".join(rel.split("/")[:2])
