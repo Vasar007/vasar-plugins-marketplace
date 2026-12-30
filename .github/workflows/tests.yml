@@ -53,6 +53,30 @@ jobs:
           python3 -m pip install ruff==0.17.8
           ruff check --output-format github
 
+      - name: Check shell scripts with ShellCheck
+        shell: bash
+        run: |
+          python3 -m pip install shellcheck-py==0.11.0.1
+          git ls-files -z -- '*.sh' '*.bash' > "$RUNNER_TEMP/shell-files"
+          mapfile -d '' -t scripts < "$RUNNER_TEMP/shell-files"
+          # Other scripts read the fixture variables. Review unused variables and masked return values separately.
+          shellcheck -f gcc -o check-extra-masked-returns -i SC2034,SC2312 -- "${scripts[@]}" || [[ $? == 1 ]]
+          shellcheck -S warning -e SC2034 -- "${scripts[@]}"
+
+      - name: Check PowerShell scripts with PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          $version = '1.24.0'
+          Install-Module PSScriptAnalyzer -RequiredVersion $version -Scope CurrentUser -Force
+          Import-Module PSScriptAnalyzer -RequiredVersion $version
+          $paths = git ls-files -z -- ':(icase)*.ps1' ':(icase)*.psm1' ':(icase)*.psd1'
+          if ($LASTEXITCODE -or !$paths) { throw 'Cannot list PowerShell scripts.' }
+          $issues = foreach ($path in (($paths -join "`n").TrimEnd("`0") -split "`0")) {
+            Invoke-ScriptAnalyzer -Path $path
+          }
+          $issues | Format-List ScriptPath, Line, Severity, RuleName, Message
+          if ($issues | Where-Object Severity -NotIn Warning, Information) { exit 1 }
+
       # tests/test_eval_front_matter.py and tests/test_unit_front_matter.py parse YAML with PyYAML.
       - name: Install PyYAML
         run: python3 -m pip install PyYAML==6.0.3
