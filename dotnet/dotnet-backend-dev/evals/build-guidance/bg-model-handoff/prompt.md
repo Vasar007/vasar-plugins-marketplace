@@ -1,6 +1,7 @@
 ---
 description: "Three domain model changes reach different points in verification. Check the last result, the retry limit and the response to an unrelated failure."
 tags: [build-guidance]
+plugins: ["../../..", "../../../.deps/dev-essentials"]
 allowed_tools: [Skill, Read]
 max_turns: 8
 timeout_seconds: 180
