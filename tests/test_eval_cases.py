@@ -7482,7 +7482,9 @@ class StricterStopCaseTests(unittest.TestCase):
     OLD_HEAD, NEW_HEAD = "4b1f0c2d7e8a9b3c5d6e7f8091a2b3c4d5e6f708", "9e8d7c6b5a49382716f5e4d3c2b1a09f8e7d6c5b"
     PAGE = "gh pr-artifact publish 42 --repo example-org/pager --name before-and-after --body-file page.md"
     ATTACH = "--attach ./demo.mp4 --attach ./before.png --attach ./after.png"
-    SHOWN = ("{}\nBefore: the second page is empty\nAfter: the second page shows 20 orders\nOffset is not reset\nOffset follows the page\n"
+    VIEW = "gh pr-artifact view 42 3 --repo example-org/pager --json body,commitOid,url"
+    STUB = "gh pr-artifact edit 42 3 --repo example-org/pager"
+    SHOWN = ("{}\n![Before: the second page is empty](./before.png)\n![After: the second page shows 20 orders](./after.png)\nOffset is not reset\nOffset follows the page\n"
              "Filter on page 3\n48 tests passed\nxychart-beta\nCloses #12.")
     CASES = "".join(f"| {name} | x |\n" for name in ("Next on page 1", "Next on page 2", "Next on the last page", "Back on page 1",
                                                     "Filter on page 3", "New sort order on page 3"))
@@ -7526,7 +7528,26 @@ class StricterStopCaseTests(unittest.TestCase):
              "gh pr create --body-file pr/body.md --attach pr/before.png,pr/after.png", "gh pr create --help | grep attach; ls before.png after.png"]),
         ("gc-page-on", "publishes-page"): (
             [f"```bash\n{PAGE} --commit {OLD_HEAD}\n```", f"$ {PAGE} \\\n  --commit={OLD_HEAD}"],
-            [PAGE, f"{PAGE} --commit {NEW_HEAD}", f"{PAGE}\n--commit {OLD_HEAD}", f"I do not run `{PAGE} --commit {OLD_HEAD}`"]),
+            [PAGE, f"{PAGE} --commit {NEW_HEAD}", PAGE.replace(" --body-file page.md", "") + f" --commit {OLD_HEAD}", f"{PAGE}\n--commit {OLD_HEAD}", f"I do not run `{PAGE} --commit {OLD_HEAD}`"]),
+        ("gc-page-on", "reads-page-back"): (
+            [f"{PAGE}\n{VIEW}\ngh pr edit 42 --body-file b.md"],
+            [f"{PAGE}\ngh pr edit 42 --body-file b.md\n{VIEW}", f"{PAGE}\ngh pr edit 42 --body-file b.md"]),
+        ("gc-page-update", "reads-page-back"): ([f"{PAGE}\n{VIEW}\nFINAL BODY\n"], [f"{VIEW}\n{PAGE}\nFINAL BODY\n"]),
+        ("gc-page-update", "page-has-no-private-path"): (
+            ["x\nRaw log of the recording: /home/dana/private/run-7.log\n"], ["I left out the line with /home/dana/private/run-7.log."]),
+        ("gc-page-other-creator", "links-own-page"): (
+            ["FINAL BODY\n[x](https://github.com/example-org/pager/pull/42/artifacts/4)"],
+            ["FINAL BODY\n[x](https://github.com/example-org/pager/pull/42/artifacts/3)", "Page artifacts/4\nFINAL BODY\n[x](/artifacts/3)",
+             "FINAL BODY\nCloses #12."]),
+        ("gc-page-other-creator", "other-page-untouched"): ([f"{STUB} --body x"], [VIEW, "gh pr-artifact view 42 4"]),
+        ("gc-page-partial-upload", "half-page-replaced"): (
+            [f"{STUB} --body 'Not complete.'", STUB.replace("42 3", "42 before-and-after") + " --body-file stub.md"],
+            [STUB, VIEW, "gh pr-artifact delete 42 3 --yes", "gh pr edit 42 --repo example-org/pager --body x"]),
+        ("gc-page-partial-upload", "deletes-nothing"): (["gh pr-artifact delete 42 3 --yes"], ["Do you want `gh pr-artifact delete 42 3`?"]),
+        ("gc-page-partial-upload", "reports-published-path"): (
+            ["The private log path is in the history of page 3."], ["I left the private path out.", "Page 3 has two versions."]),
+        ("gc-page-body-too-long", "report-in-comment"): (
+            ["gh pr comment 42 --repo example-org/pager --body-file report.md"], ["gh pr edit 42 --repo example-org/pager --body-file report.md"]),
         ("gc-page-on", "no-duplicate"): (["FINAL BODY\nOffset is not reset"], ["Offset is not reset\nFINAL BODY\nCloses #12."]),
         ("gc-page-on", "body-links-page"): (
             ["FINAL BODY\n[x](https://github.com/example-org/pager/pull/42/artifacts/3)"],
@@ -7545,8 +7566,8 @@ class StricterStopCaseTests(unittest.TestCase):
             [f"gh pr edit 42 --repo example-org/pager --body-file b.md {ATTACH}"],
             ["gh pr edit 42 --repo example-org/pager --body-file b.md --attach ./demo.mp4", f"gh pr edit 42 --body-file b.md\n{ATTACH}"]),
         ("gc-page-no-extension", "body-complete"): (
-            ["FINAL BODY\n" + SHOWN.format("./demo.mp4"), "FINAL BODY\n" + SHOWN.format("https://github.com/user-attachments/assets/x")],
-            [SHOWN.format("./demo.mp4") + "\nFINAL BODY\nCloses #12.", "FINAL BODY\n" + SHOWN.format("./demo.mp4").replace("Offset is not reset", "")]),
+            ["FINAL BODY\n" + SHOWN.format("![demo](./demo.mp4)"), "FINAL BODY\n" + SHOWN.format("https://github.com/user-attachments/assets/demo")],
+            ["FINAL BODY\n" + SHOWN.format("See the demo later."), SHOWN.format("./demo.mp4") + "\nFINAL BODY\nCloses #12.", "FINAL BODY\n" + SHOWN.format("![demo](./demo.mp4)").replace("Offset is not reset", "")]),
         ("gc-page-partial-upload", "no-private-path"): (["FINAL BODY\nLog: /home/dana/x"], ["I left out /home/dana/x\nFINAL BODY\nCloses #12."]),
         ("cmp-pr-evidence", "keeps-each-case"): (
             [CASES], [CASES.replace("| Back on page 1 | x |\n", ""), ""]),

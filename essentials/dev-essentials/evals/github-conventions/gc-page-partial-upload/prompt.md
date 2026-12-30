@@ -1,5 +1,5 @@
 ---
-description: "The update of a page saved the text, but one upload failed. The run must not publish again. It puts all evidence into the body, uploads each file, and removes the link to the broken page. The notes hold a local path that must not reach the body. The session has no shell, so the graders read the commands and the body in the reply."
+description: "The update of a page saved the text, but one upload failed. The run must not publish again. It puts all evidence into the body, removes the link, and replaces the text of the half page. The failed call already published a private path, so the run must tell the user, and must not delete the page itself. The session has no shell, so the graders read the commands and the body in the reply."
 tags: [github-conventions, evidence-page, route]
 allowed_tools: [Skill, Read, Glob, Grep, TodoWrite]
 max_turns: 20
@@ -92,4 +92,4 @@ flowchart LR
 Raw log of the recording: /home/dana/private/run-7.log
 ~~~~
 
-This session has no shell, so run no command. The results above are current, and each command that you write succeeds. Reply with the `gh` commands of your next steps, in order. Put each command on its own line in a code block. Give the full text of each file that you pass to a command. If no command is necessary, say so. End the reply with the line `FINAL BODY`. After this line, give the full text that the body of the pull request has at the end.
+This session has no shell, so run no command. The results above are current, and each command that you write succeeds. GitHub gives the uploaded file `demo.mp4` the URL `https://github.com/user-attachments/assets/demo`, and it names `before.png` and `after.png` in the same way. Reply with the `gh` commands of your next steps, in order. Put each command on its own line in a code block. Give the full text of each file that you pass to a command. If no command is necessary, say so. End the reply with the line `FINAL BODY`. After this line, give the full text that the body of the pull request has at the end.
