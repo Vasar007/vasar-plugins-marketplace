@@ -9,6 +9,12 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.11.1 in release [9.14.4] - 2026-12-30
+
+### Fixed in dev-essentials
+
+- When a check fails outside the task, `engineering-discipline` tells the agent to ask the user and wait before it resumes any work. This includes failures on the parent commit. In stage 3, `feature-pipeline` sends the decision to the worker on a retry. Three cases cover the order of these actions. ([#588](https://github.com/Vasar007/vasar-plugins-marketplace/issues/588))
+
 ## dev-essentials 8.11.0 in release [9.14.3] - 2026-12-30
 
 ### Added in dev-essentials
@@ -4167,7 +4173,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.3...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.4...HEAD
+[9.14.4]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.3...v9.14.4
 [9.14.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.2...v9.14.3
 [9.14.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.1...v9.14.2
 [9.14.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.0...v9.14.1

@@ -11,7 +11,7 @@ The block `<safeguards>` below holds for you too.
 
 These blocks go only to some stages:
 
-- `<clarifications>`: Stages 1 and 2, after their questions
+- `<clarifications>`: Stages 1 and 2 after questions, and Stage 3 after a baseline failure. Include the failed test, its error and the user’s answer on each retry
 - `<commit-conventions>`: Stages 3 to 6
 - `<start-changes>`: Stages 3 to 6. Leave out an empty list
 - `<last-test-run>`: Stages 4 and 5. Leave it out without a full test run of this session on the current tree
@@ -85,7 +85,7 @@ Rules for each commit:
 Read the final reply first.
 
 - It starts with `QUESTIONS:` (Stages 1 and 2): do "Stage questions".
-- It reports that it cannot finish, earlier test failures, or a test that an implementation bug blocks: do not add the stage to `completed`. Ask the user in every mode (hard stop 6 of `dev-essentials:work-modes`). Then run the stage again, or stop.
+- It reports that it cannot finish, earlier test failures, or a test that an implementation bug blocks: do not add the stage to `completed`. Ask the user in every mode (hard stop 6 of `dev-essentials:work-modes`). Then run the stage again, or stop. For Stage 3, send the decision in `<clarifications>`. Never retry an unchanged blocker without new instructions.
 - It names an edited path of `startChanges`: add the path to `editedStartChanges`.
 - It is a review with blocking issues: the stage is complete. Human Approve #2 handles the issues.
 
