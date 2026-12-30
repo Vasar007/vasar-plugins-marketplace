@@ -7496,7 +7496,8 @@ class StricterStopCaseTests(unittest.TestCase):
          f"PAGE START\n{MEASUREMENTS.replace('95', '59', 1)}\nPAGE END",
          f"PAGE START\n{MEASUREMENTS.replace('| 61 |', '| 16 |')}\nPAGE END"])
     DUPLICATE_SAMPLES = (
-        ["**FINAL BODY**\nxychart-beta", "## REVIEW COMMENT\n| Large | 95 | 61 |",
+        ["FINAL BODY (full text)\nxychart-beta", "1. FINAL BODY\n| Large | 95 | 61 |",
+         "**FINAL BODY**\nxychart-beta", "## REVIEW COMMENT\n| Large | 95 | 61 |",
          "FINAL BODY\nOffset is not reset", "REVIEW COMMENT\nxychart-beta\nFINAL BODY",
          "FINAL BODY\n| Large | 95 | 61 |", "  FINAL BODY  \r\n|Small|40|22|"],
         ["Offset is not reset\nFINAL BODY\nCloses #12.",
