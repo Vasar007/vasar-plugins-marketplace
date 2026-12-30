@@ -131,7 +131,7 @@ A behavior suite is a set of eval cases that runs a workflow skill on a small pl
 | Plugin | Suite tags | Where it runs |
 | --- | --- | --- |
 | `dev-essentials` | The name of each skill or command with a folder in `evals/`, such as `review-loop`, `feature-pipeline`, and `merge-pr`. The tag `composers` covers `compose-pr`, `compose-task`, and the guide draft of `create-documentation`. The tag `create-documentation` selects the other cases of that skill. The tag `compact-hook` selects the case of the `PreCompact` hook | WSL2 or Linux. `create-html-artifact` grants no shell tool, so `cha-30-findings` also runs on Windows. Its `cha-flow-*` and `cha-narrow-*` cases ran only in WSL2, and they need `--scaffold` and `--allow-tools Write Edit` |
-| `dotnet-backend-dev` | `write-tests` | WSL2 or Linux |
+| `dotnet-backend-dev` | `write-tests` and `build-guidance` | WSL2 or Linux. The build handoff uses the logs in the prompt and needs no shell |
 | `interface-design` | `design-interface`. The tag `di-tuning` selects the cases for an edit of the text, and `di-hidden` the cases for the last comparison | WSL2 or Linux. Run them with `--allow-tools Write Edit`, because each case writes a file. The trigger cases also need `--extra-dep dev-essentials --extra-dep doc-styles` |
 | `meetings` | `prepare-meeting` | WSL2 or Linux, because the cases grant `Bash`. Run them with `--scaffold` and `--allow-tools Bash Write Edit` |
 | `doc-styles` | `write-for-readers`. The tag `wfr-tuning` selects the cases for an edit of the text, and `wfr-hidden` the cases for the last comparison | WSL2 or Linux. The cases grant no shell tool and write no file |

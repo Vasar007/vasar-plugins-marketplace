@@ -268,7 +268,7 @@ Read [examples/full-examples.md](examples/full-examples.md) for a REST response 
 
 ## Build
 
-Build the changed projects with `dotnet build` (see `dev-essentials:dotnet-build-test`). If the build fails, fix the errors and build again. Repeat until the build passes. After three failed fix attempts, or for an error outside the changed code, stop and report the last errors. Report the result line of the last build. Riok.Mapperly reports an unmapped member as a build warning or error. Fix each one for the converters that you wrote.
+Run `dotnet build` on changed projects (see `dev-essentials:dotnet-build-test`). Fix and rebuild until success. Stop and report the latest errors after three failed fixes or immediately for errors outside the changed code. Always report the last build’s result line. Riok.Mapperly reports an unmapped member as a build warning or error. Fix each one for the converters that you wrote.
 
 ## Tests
 

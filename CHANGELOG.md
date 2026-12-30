@@ -9,6 +9,12 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dotnet-backend-dev 1.8.10 in release [9.14.2] - 2026-12-30
+
+### Changed in dotnet-backend-dev
+
+- Ten skills use fewer tokens for the same build instructions. They still stop after three failed fixes or as soon as an error falls outside the changed code. They report the last build result in either case and on success. ([#586](https://github.com/Vasar007/vasar-plugins-marketplace/issues/586))
+
 ### Fixed in the tools
 
 - If `tools/wsl/run-eval.sh` cannot list the result folder, it stops before it calls WSL. It also detects file names that contain only newlines and accepts result paths that start with a dash. ([#589](https://github.com/Vasar007/vasar-plugins-marketplace/issues/589))
@@ -4145,7 +4151,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.1...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.2...HEAD
+[9.14.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.1...v9.14.2
 [9.14.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.0...v9.14.1
 [9.14.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.13.0...v9.14.0
 [9.13.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.12.0...v9.13.0
