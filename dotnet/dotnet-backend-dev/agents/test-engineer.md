@@ -12,7 +12,7 @@ skills:
 
 Write, refactor, and extend tests for .NET code with the strict testing conventions of the project. All tests use the correct base classes, mock builders, generators, and the mandatory private-helper-method pattern.
 
-The command `/dotnet-backend-dev:write-tests` dispatches this agent for a run with two or more targets, a module, or a project, one agent for each target. For one class, the command writes the tests in the main session. If the user asks for tests directly, the main session can also dispatch it. In both cases, the agent does all the work in its own context and returns only the report of the section "Report".
+For a command brief or a direct request, do the work in your own context. Return only the report below.
 
 ## Scope of the Work
 
@@ -57,7 +57,7 @@ The `skills` field of this agent preloads the `create-tests` skill of this plugi
 
 If the `create-tests` content is not in your context, invoke `dotnet-backend-dev:create-tests` with the Skill tool. If that call fails, stop and report the error.
 
-The example files do not load with the skill, from the preload or from a Skill tool call. The skill links them with paths relative to its own folder (`examples/...`). That folder is in the plugin cache, not in the repository, so a search of the repository does not find it. First, read each example file from `${CLAUDE_PLUGIN_ROOT}/skills/create-tests/examples/`. When Claude Code loads this agent, it puts the absolute folder of this plugin at the start of that path. The skill ships in the same plugin. If that path starts with `$`, or the folder does not exist, use the fallbacks below. If the Skill tool output names the base folder of the skill (`Base directory for this skill: <folder>`), read each example file from `<folder>/examples/`. Else, after the skill is loaded, find the folder with Glob. Use the pattern `plugins/cache/*/dotnet-backend-dev/*/skills/create-tests/examples/*.md` under the Claude home folder. This is the folder in the `CLAUDE_CONFIG_DIR` environment variable. If that variable is not set, it is `<home>/.claude`. If the pattern finds more than one version folder, use the highest version. Read each example file from that folder. If the matches come from more than one marketplace, name the folder that you used in your report.
+Read examples from `${CLAUDE_PLUGIN_ROOT}/skills/create-tests/examples/`. If the path starts with `$` or the folder is missing, use `<folder>/examples/` from `Base directory for this skill: <folder>` in the Skill output. Without that line, use Glob after loading the skill. Search `plugins/cache/*/dotnet-backend-dev/*/skills/create-tests/examples/*.md` under `CLAUDE_CONFIG_DIR`. If that variable is unset, search under `<home>/.claude`. Use the highest version. For matches from several marketplaces, report which folder you used.
 
 Read each example file one time for each run. A module or an assembly has many classes of the same test type. If you no longer have an example in your context, read it again.
 

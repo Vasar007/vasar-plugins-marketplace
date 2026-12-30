@@ -14,56 +14,37 @@ The templates use the private shared framework of the `MyApp.Framework` namespac
 
 ## Test Project Structure
 
-```text
-tests/ (or src/Tests/)
-├── {ProjectName}.Domain.Tests/         # Domain model unit tests
-├── {ProjectName}.Application.Tests/    # Service unit tests
-├── {ProjectName}.Infrastructure.Tests/ # Repository integration tests, client tests
-├── {ProjectName}.Configuration.Tests/  # Config options validation tests
-├── {ProjectName}.WebApi.Tests/         # Controller integration tests
-└── {ProjectName}.Tests.Common/         # Shared test infrastructure
-```
+Tests are in `tests/` or `src/Tests/`, in one project for each layer:
+
+- `{ProjectName}.Domain.Tests`: domain models
+- `{ProjectName}.Application.Tests`: services
+- `{ProjectName}.Infrastructure.Tests`: repositories (integration) and clients
+- `{ProjectName}.Configuration.Tests`: configuration options
+- `{ProjectName}.WebApi.Tests`: controllers (integration) and scenarios
+- `{ProjectName}.Tests.Common`: shared test infrastructure
 
 ## Base Classes Overview
 
-| Base class | Use for | Type |
-| --- | --- | --- |
-| `BaseTest` | Basic tests without mocks | Unit |
-| `BaseMockTest` | Tests that need mocks through the test data library | Unit |
-| `BaseEqualityMemberTests<T>` | Domain models with `IEquatable<T>` and `IEqualityOperators` | Unit |
-| `BaseExceptionTests<T>` | Custom exception classes | Unit |
-| `BaseValidatableObjectTests` | Validation of configuration options | Unit |
-| `BaseConfigurationBindingTests<T>` | Configuration binding from JSON and environment variables | Unit |
-| `BaseDependencyInjectionTests` | DI registration | Unit |
-| `BaseStringWrapperTests<T>` | String-based primitive wrappers | Unit |
-| `BaseGuidWrapperTests<T>` | GUID-based primitive wrappers | Unit |
-| `BaseInt32WrapperTests<T>` | Integer-based primitive wrappers | Unit |
-| `BaseRepositoryWithOneKeyTest` | CRUD of a repository with one key | Integration |
-| `BaseRepositoryWithTwoKeysTest` | CRUD of a repository with a composite key | Integration |
-| `WebApiBaseTest` | Controller and API endpoints | Integration |
-| `BaseMockTest` | Database and product migrations (see [migration-tests.md](examples/migration-tests.md)) | Integration |
-
 Before writing any test class, read each matching example in [examples/](examples/).
 
-| What you test | Read this example first |
-| --- | --- |
-| Domain model with `IEquatable<T>` | [domain-model-tests.md](examples/domain-model-tests.md) |
-| Custom exception | [exception-tests.md](examples/exception-tests.md) |
-| Primitive wrapper (string, GUID, or integer ID) | [wrapper-tests.md](examples/wrapper-tests.md) |
-| Repository CRUD | [repository-tests.md](examples/repository-tests.md) |
-| Validation of configuration options | [config-options-tests.md](examples/config-options-tests.md) |
-| Configuration binding from JSON or environment variables | [config-binding-tests.md](examples/config-binding-tests.md) |
-| DI registration | [di-registration-tests.md](examples/di-registration-tests.md) |
-| Service with mocked dependencies | [mock-builders.md](examples/mock-builders.md), [generators.md](examples/generators.md), [helper-methods.md](examples/helper-methods.md), and [mocking-rules.md](examples/mocking-rules.md) |
-| Controller or API endpoint | [controller-tests.md](examples/controller-tests.md) |
-| Database or product migration | [migration-tests.md](examples/migration-tests.md) |
-| Constructor null-argument tests | [constructor-null-arg-tests.md](examples/constructor-null-arg-tests.md) |
-| Method null-argument tests, async lambdas, SUT names, helper order, argument matchers (for example, NSubstitute `Arg.Any<T>()`) or `default`, `ThrowIfNull()`, block bodies | [enforced-gates.md](examples/enforced-gates.md) |
-| Scenario or end-to-end integration test | [scenario-tests.md](examples/scenario-tests.md) |
+| What you test | Base class | Read this example first |
+| --- | --- | --- |
+| Code without mocks | `BaseTest` | - |
+| Service with mocked dependencies | `BaseMockTest` | [mock-builders.md](examples/mock-builders.md), [generators.md](examples/generators.md), [helper-methods.md](examples/helper-methods.md), and [mocking-rules.md](examples/mocking-rules.md) |
+| Domain model with `IEquatable<T>` and `IEqualityOperators` | `BaseEqualityMemberTests<T>` | [domain-model-tests.md](examples/domain-model-tests.md) |
+| Custom exception | `BaseExceptionTests<T>` | [exception-tests.md](examples/exception-tests.md) |
+| String, GUID, or integer wrapper | `BaseStringWrapperTests<T>`, `BaseGuidWrapperTests<T>`, `BaseInt32WrapperTests<T>` | [wrapper-tests.md](examples/wrapper-tests.md) |
+| Validation of configuration options | `BaseValidatableObjectTests` | [config-options-tests.md](examples/config-options-tests.md) |
+| Configuration binding from JSON or environment variables | `BaseConfigurationBindingTests<T>` | [config-binding-tests.md](examples/config-binding-tests.md) |
+| DI registration | `BaseDependencyInjectionTests` | [di-registration-tests.md](examples/di-registration-tests.md) |
+| Repository CRUD with one key or a composite key (integration) | `BaseRepositoryWithOneKeyTest`, `BaseRepositoryWithTwoKeysTest` | [repository-tests.md](examples/repository-tests.md) |
+| Controller or API endpoint (integration) | `WebApiBaseTest` | [controller-tests.md](examples/controller-tests.md) |
+| Database or product migration (integration) | `BaseMockTest` | [migration-tests.md](examples/migration-tests.md) |
+| Scenario or end-to-end integration test | - | [scenario-tests.md](examples/scenario-tests.md) |
+| Constructor null arguments | - | [constructor-null-arg-tests.md](examples/constructor-null-arg-tests.md) |
+| Method null arguments, async lambdas, SUT names, helper order, argument matchers (for example, NSubstitute `Arg.Any<T>()`) or `default`, `ThrowIfNull()`, block bodies | - | [enforced-gates.md](examples/enforced-gates.md) |
 
-The gates of [enforced-gates.md](examples/enforced-gates.md) apply to every test class, together with the matching example. If the mocking library is not NSubstitute, Gate 5 does not apply. Gate 1 applies only to a test class that calls the methods of the SUT directly. It never applies to controller tests through the HTTP client or to scenario tests. See "Enforced gates" in the checklist below.
-
-If no example matches your case, look for a similar test class in the test projects of the repository. They are usually under `tests/`, `src/Tests/`, `Sources/Tests/`, or `Tests/`. Follow the pattern of that class. Never guess the API of a base class. Read it first.
+If no example matches your case, look for a similar test class in the test projects of the repository. They are usually under `tests/`, `src/Tests/`, `Sources/Tests/`, or `Tests/`. Follow its pattern. Never guess the API of a base class. Read it first.
 
 ## Useful Tests
 
@@ -75,41 +56,21 @@ Write only useful tests. A useful test fails for a bug or for a bad change of be
 
 A test can still pin a value that other systems or stored data read. Examples are an error code and the default of a configuration option.
 
-## Checklist
+If the string form of a domain model is a behavior, test `ToString`. Else write no `ToString` test. Examples of a behavior are a hidden secret and a format that another system reads.
 
-### All test types
+For `BaseEqualityMemberTests<T>`, override `CreateUniqueValue`. `GetValueMutatorsForInequality` and `GetValueMutatorsForEquality` are optional.
 
-- [ ] **Read the matching example file in examples/ before you write any code**
-- [ ] Each test can fail for a bug (see [Useful Tests](#useful-tests))
-- [ ] Inherit from the correct [base class](#base-classes-overview).
-- [ ] Use project fixture attributes. In NUnit, put `[TestFixture]` on every class, even a generic class with `[TestFixtureSource]`. Follow [Parallelization](#parallelization).
-- [ ] Follow [Test Structure](#test-structure) for section comments.
-- [ ] Unless the user names them explicitly, never stage `Directory.Build.props`, `Directory.Packages.props` or `global.json`.
+## Enforced Gates
 
-### Enforced gates (details in [enforced-gates.md](examples/enforced-gates.md))
+These gates apply to every test class, together with the matching example. The details are in [enforced-gates.md](examples/enforced-gates.md).
 
-- [ ] Gate 1: each public method with a required reference parameter has ONE `foreach` null-argument test. A required `String` parameter gets its own `StringNullOrWhiteSpace_TestCases` test instead. The gate applies only to a test class that calls the methods of the SUT directly. It never applies to controller tests through the HTTP client or to scenario tests.
-- [ ] Gate 2: no `async () => await x` around a single expression
-- [ ] Gate 3: the SUT variable and its helper use the role noun of the class (`processor`, `CreateProcessor`), never `sut`
-- [ ] Gate 4: helper methods come last, in one `#region Helper Methods`
-- [ ] Gate 5 (if the mocking library is NSubstitute): `Arg.Any<T>()` for arguments, and `default` only for a record struct that throws `AmbiguousArgumentsException`
-- [ ] Gate 6: `obj.ThrowIfNull()`, not `ArgumentNullException.ThrowIfNull(obj)`
-- [ ] Gate 7: block bodies for methods, no expression-bodied methods
-
-### Unit / integration tests (non-scenario)
-
-- [ ] Use generators for test data. Allow inline creation only for an [options record in a configuration test](examples/config-options-tests.md).
-- [ ] Use Test Mock Builders for all interface mocks. Never create them directly in fixtures or tests, even with `Substitute.For<T>()`, `Fixture.Freeze<IInterface>()` or `Fixture.Create<IInterface>()`. With NSubstitute through AutoFixture, use `_fixture.Create<IInterface>()` inside the builder.
-- [ ] Follow rules 1 to 7 of [Private Helper Methods](#private-helper-methods). Keep builder and generator calls there. Add no setup to returned mocks.
-- [ ] Test constructor validation. Follow [Constructor Null-Argument Tests](#constructor-null-argument-tests) for the positional helper and `foreach`. Never use boolean stripes.
-- [ ] If the string form of a domain model is a behavior, test `ToString`. Else write no `ToString` test. Examples of a behavior are a hidden secret and a format that another system reads. For `IEquatable<T>` with `IEqualityOperators`, extend `BaseEqualityMemberTests<T>`. Override `CreateUniqueValue`. `GetValueMutatorsForInequality` and `GetValueMutatorsForEquality` are optional.
-- [ ] Use `StringNullOrWhiteSpace_TestCases` for string validation.
-- [ ] Run migration tests for each test database provider with `TestDbContextFactory_DiSafeCases` (in NUnit, `[TestFixtureSource(typeof(TestDbContextFactory_DiSafeCases))]`). Cover an empty database, success, idempotency on a repeat run and invalid data.
-
-### Scenario tests (`WebApi.Tests/Scenarios/`)
-
-- [ ] The test follows every rule of [Scenario Tests](#scenario-tests-webapitestsscenarios): no test data library (`Fixture.*`), no mocking library (`Substitute.For<T>()`), no Test Mock Builders, and no mocks inside stubs
-- [ ] Data comes from raw constructors **or** generator classes, never from the test data library (for example, `IFixture` or AutoFixture)
+1. Each public method with a required reference parameter has ONE `foreach` null-argument test. A required `String` parameter gets its own `StringNullOrWhiteSpace_TestCases` test instead. This gate applies only to a test class that calls the methods of the SUT directly. It never applies to controller tests through the HTTP client or to scenario tests.
+2. Never wrap a single expression in `async () => await x`.
+3. The SUT variable and its helper use the role noun of the class (`processor`, `CreateProcessor`), never `sut`.
+4. Helper methods come last, in one `#region Helper Methods`.
+5. Use `Arg.Any<T>()` for arguments, and `default` only for a record struct that throws `AmbiguousArgumentsException`. If the mocking library is not NSubstitute, this gate does not apply.
+6. Use `obj.ThrowIfNull()`, not `ArgumentNullException.ThrowIfNull(obj)`.
+7. Give methods block bodies, never expression bodies.
 
 ## Test Scope and Props Files
 
@@ -156,33 +117,28 @@ namespace {ProjectNamespace}.{Layer}.Tests.{Feature};
 [Parallelizable(ParallelScope.Fixtures)]
 public sealed class {ClassName}Tests : {BaseClass}
 {
-    // Use test model generators for consistent data
     private readonly SomeGenerator _generator;
 
     public {ClassName}Tests()
     {
         _generator = new SomeGenerator();
     }
-
-    // Tests organized by method/feature
 }
 ```
 
+In NUnit, put `[TestFixture]` on every class, even a generic class with `[TestFixtureSource]`.
+
 ### Test Model Generators
 
-**Always use test model generators** to create test data:
+Always create test data with the generators in `Tests.Common/Helpers/Generators/` or `{ProjectName}.Tests.Common/Helpers/Generators/`. Allow inline creation only for an [options record in a configuration test](examples/config-options-tests.md).
 
 - Create each generator with `new {Model}Generator()` in the constructor of the test class. A generator has no static `Instance` property.
-- They are in `Tests.Common/Helpers/Generators/` or `{ProjectName}.Tests.Common/Helpers/Generators/`.
-- They have `Create{Model}()` methods (explicit parameters) and `Generate{Model}()` methods (random values).
-- **Never call generators directly in test cases.** Wrap each call in a private `Generate{Model}(...)` helper method (see [Private Helper Methods](#private-helper-methods)).
-- See [examples/generators.md](examples/generators.md) for patterns.
+- `Create{Model}()` takes explicit parameters. `Generate{Model}()` gives random values.
+- For patterns, see [examples/generators.md](examples/generators.md).
 
 ### Parallelization
 
-**Run most test fixtures in parallel** (for example, with `[Parallelizable(ParallelScope.Fixtures)]` in NUnit).
-
-**Turn off parallel runs** (for example, with `[NonParallelizable]` in NUnit) in these cases:
+Run test fixtures in parallel, except in these cases. There, turn parallel runs off (for example, with `[NonParallelizable]` in NUnit):
 
 - The test changes shared database state that conflicts with parallel tests.
 - The test needs exclusive access to an external resource, for example a local database emulator.
@@ -206,25 +162,16 @@ Keep all builder and generator calls in private helpers. Never call them in test
 
 ## Mocking Rules
 
-### No Direct Mock Creation
+Never [create a mock of an interface directly](examples/mocking-rules.md#forbidden-direct-mocks) in a fixture or a test. `Substitute.For<T>()`, `Fixture.Freeze<IInterface>()`, `Fixture.Create<IInterface>()` and the equivalent calls of other libraries are all forbidden there. This holds for every interface dependency, also for one method, a one-time setup or no configuration at all.
 
-**Never** create mocks of interfaces directly in test fixtures or test cases. The code in [mocking-rules.md](examples/mocking-rules.md#forbidden-direct-mocks) shows the direct calls of NSubstitute and AutoFixture. **All** of these are **forbidden**, and so are the equivalent calls of another mocking library or test data library.
+Always use a [Test Mock Builder](examples/mocking-rules.md#test-mock-builder), a `Test{Interface}Builder` class. If it does not exist, create it first in `Tests.Common/Helpers/Mocks/{Feature}/`. Before you write one, read [Inside a Test Builder](examples/mocking-rules.md#inside-a-test-builder). With NSubstitute through AutoFixture, use `_fixture.Create<IInterface>()` inside the builder.
 
-**Always use a Test Mock Builder** (a `Test{Interface}Builder` class) instead. For the code, see [mocking-rules.md](examples/mocking-rules.md#test-mock-builder).
-
-This rule applies to **every** interface dependency, also to a mock with one method, a one-time setup, or no configuration at all. If a `Test{Interface}Builder` does not exist yet, **create it first** in `Tests.Common/Helpers/Mocks/{Feature}/`.
-
-For the rule inside a `Test{Interface}Builder`, read [Inside a Test Builder](examples/mocking-rules.md#inside-a-test-builder).
-
-**No post-setup:** a mock that a builder or a `Create{Mock}` helper returns is **fully configured** (rule 3 above).
-
-Builders that already exist:
+Look in `Tests.Common/Helpers/Mocks/` for the existing builders:
 
 - `TestOptionsMonitorBuilder<T>` for `IOptionsMonitor<T>` and `IOptions<T>`
 - `TestLoggerBuilder` for `ILogger<T>` (static `CreateWithoutSetup<T>(Fixture)`)
-- Repository and service builders: see `Tests.Common/Helpers/Mocks/` for the full list
-
-**Repository builders** give the mock a state: it keeps the items that the test adds, updates, and deletes. See [examples/mock-builders.md](examples/mock-builders.md) for complete patterns.
+- Repository builders, whose mock keeps the items that the test adds, updates, and deletes (see [examples/mock-builders.md](examples/mock-builders.md))
+- Service builders
 
 ## Constructor Null-Argument Tests
 
@@ -235,7 +182,7 @@ For each service or hosted service with constructor dependencies, write exactly 
 1. `Constructor_OnAllArgumentsProvided_CreatesInstance` calls `CreateServiceWithAllArguments` with valid arguments and asserts no exception. It shows that the exception in the second test comes from `null!`, not from another argument.
 2. `Constructor_ThrowsArgumentNullException_WhenNullValueProvided` loops with `foreach` over a `List<Action>`. Use one entry per dependency, even for one dependency. Each action calls the same helper with positional arguments. Pass `null!` for one dependency and valid values for the rest. Assert `ArgumentNullException` for each action.
 
-Put the helper in `#region Helper Methods` at the end of the file. Require positional parameters without defaults or `??`. Never use boolean stripes (one flag per dependency).
+The helper goes into `#region Helper Methods`. Rule 4 of [Private Helper Methods](#private-helper-methods) sets its parameters. Never use boolean stripes (one flag per dependency).
 
 ## Database Integration Tests
 
@@ -246,16 +193,14 @@ Put the helper in `#region Helper Methods` at the end of the file. Require posit
 
 See [examples/repository-tests.md](examples/repository-tests.md) for the fixture attributes and the class shapes.
 
+Run migration tests for each test database provider with `TestDbContextFactory_DiSafeCases` (in NUnit, `[TestFixtureSource(typeof(TestDbContextFactory_DiSafeCases))]`). Cover an empty database, success, idempotency on a repeat run and invalid data.
+
 ## String Validation Pattern
 
 Use the `StringNullOrWhiteSpace_TestCases` test-case source for null, empty, and whitespace validation of a `String` parameter (for example, `[TestCaseSource(typeof(StringNullOrWhiteSpace_TestCases))]` in NUnit). The test takes a `String? invalidValue` parameter and asserts that the call throws `ArgumentException` (for example, `Throw<ArgumentException>()`).
 
 ## Scenario Tests (WebApi.Tests/Scenarios/)
 
-Scenario tests run **real end-to-end orchestration**. They must not contain any mocking infrastructure.
+Scenario tests run real end-to-end orchestration with all real service implementations. They hold no mocking infrastructure: no test data library (`Fixture.*`, `IFixture`), no mocking library (`Substitute.For<T>()`), no Test Mock Builders and no mocks inside stubs. The full list is in [Forbidden in scenario tests](examples/scenario-tests.md#forbidden-in-scenario-tests).
 
-The list of forbidden items is in [Forbidden in scenario tests](examples/scenario-tests.md#forbidden-in-scenario-tests).
-
-**Allowed: stubs and raw data only.** Stub only the **leaf dependency** that needs an external connection. All real service implementations run. Name a stub `Stub{DependencyName}`.
-
-See [examples/scenario-tests.md](examples/scenario-tests.md) for a complete example of a stub and a scenario test.
+Create data with raw constructors or generator classes. Stub only the leaf dependency that needs an external connection, and name the stub `Stub{DependencyName}`.

@@ -6,48 +6,49 @@ when_to_use: Use it for "handle credentials", "sensitive information", "password
 
 # Handle Sensitive Data
 
-Guidelines for securely handling sensitive information in code to prevent accidental exposure in logs, debugging output, ToString() representations, or serialized output such as JSON.
+Keep sensitive data out of logs, debugging output, `ToString()` and serialized output such as JSON.
 
 The templates use the private shared framework of the `MyApp.Framework` namespaces. If the repo does not use it, follow the closest existing code of the repo.
 
 ## What is Sensitive Information?
 
-**Sensitive data includes:**
+Sensitive:
 
-- **Authentication credentials**: Passwords, secret keys, API tokens, access keys
-- **Private cryptographic material**: Private keys, certificates with private data, signing keys
-- **Personal Identifiable Information (PII)**: When not necessary for the operation
-- **Security-critical identifiers**: Session tokens, OAuth tokens, refresh tokens
+- Credentials: passwords, secret keys, API tokens, access keys
+- Private cryptographic material: private keys, certificates with private data, signing keys
+- Session tokens, OAuth tokens and refresh tokens
+- Personal data (PII) that the operation does not need
 
-**Not sensitive (usually safe to log):**
+Usually safe to log:
 
-- Public identifiers: Resource IDs, tenant IDs, region names
-- Non-secret metadata: Usernames (without passwords), instance IDs, timestamps
-- System state: Status codes, operation types, version numbers
+- Public identifiers: resource IDs, tenant IDs, region names
+- Metadata: usernames without passwords, instance IDs, timestamps
+- System state: status codes, operation types, version numbers
 
-If the lists above do not settle whether specific data is sensitive, ask the user. Context matters. Some identifiers that seem sensitive can be safe to log in your domain.
+A username can be sensitive too. An internal account name can reveal the structure of the organization. GDPR, HIPAA or the security policy of the organization can also protect it. Then erase it like a password.
+
+## Questions for the User
+
+If the lists above do not settle whether specific data is sensitive, ask the user before you implement. Ask about these points:
+
+1. Which data is sensitive in the domain? Some GUIDs and IDs are public, and others are security-critical tokens.
+2. Which compliance rules apply (GDPR, HIPAA, SOC2, PCI-DSS), and which policies for retention and logging?
+3. Who sees the logs? Support teams can have access to production logs. Development logs can have fewer restrictions.
+4. How much detail does debugging need? Too much erasing makes it harder, and too little creates a security risk.
+5. Where does serialized data go? A cache or a message that needs the value back needs encryption or a reference. Which encryption API or secret store does the project use?
 
 ## The Golden Rule
 
-| Operation | Sensitive Data Allowed? | Reason |
+| Operation | Sensitive data | Reason |
 | --- | --- | --- |
-| `ToString()` | ❌ No. Use the placeholder. | The output can be logged, shown in a debugger, or exposed externally. |
-| `Equals()` | ✅ YES. Safe to use. | Internal comparison, never exposed externally. |
-| `GetHashCode()` | ✅ YES. Safe to use. | Internal hashing, never exposed externally. |
-| Logging (`ILogger`, `ISessionLogRepository`) | ❌ No. Never log it. | Logs are persistent and searchable, and they can be shared. |
-| Serialization (JSON in logs, API responses, caches, and messages) | ❌ No. Mask it, leave it out, or encrypt it. | A serializer reads the public properties. It does not call `ToString()`. |
+| `ToString()` | Never. Use the placeholder. | The output can go to a log, a debugger or another system. |
+| `Equals()`, `GetHashCode()` | Allowed and needed. | Equal credentials must be equal and work as dictionary keys. Use the same fields and comparers in both. Never log or show the results. |
+| Logging (`ILogger`, `ISessionLogRepository`) | Never. | Logs are persistent, searchable and shared. |
+| Serialization (JSON in logs, API responses, caches, and messages) | Never. Mask it, leave it out, or encrypt it. | A serializer reads the public properties. It does not call `ToString()`. |
 
 ## Erasing Sensitive Data in ToString()
 
-### Standard Erased Placeholder
-
-Use the standard placeholder from framework constants:
-
-```csharp
-using MyApp.Framework.Constants;
-
-private static String DefaultErasedPlaceholder => Constants.DefaultErasedPlaceholder;
-```
+Write `Constants.DefaultErasedPlaceholder` from `MyApp.Framework.Constants` in place of each sensitive value. Keep the public parts for debugging. Examples are a username that is not sensitive, the thumbprint of a certificate, and the server and database of a connection string.
 
 ### Example: Domain Model with Credentials
 
@@ -80,7 +81,6 @@ public sealed record UserCredentials : IStaticEquatable<UserCredentials>
         Password = password.ThrowIfNullOrWhiteSpace();
     }
 
-    // ✅ Safe - comparison is internal, never logged
     public Boolean Equals(UserCredentials? other)
     {
         if (other is null) return false;
@@ -90,7 +90,6 @@ public sealed record UserCredentials : IStaticEquatable<UserCredentials>
             && DefaultStringComparer.Equals(Password, other.Password);
     }
 
-    // ✅ Safe - hash is internal, never logged
     public override Int32 GetHashCode()
     {
         var hashCode = new HashCode();
@@ -99,7 +98,6 @@ public sealed record UserCredentials : IStaticEquatable<UserCredentials>
         return hashCode.ToHashCode();
     }
 
-    // ✅ CRITICAL - password is ERASED, not exposed
     public override String ToString()
     {
         var sb = new StringBuilder(capacity: 256)
@@ -113,12 +111,6 @@ public sealed record UserCredentials : IStaticEquatable<UserCredentials>
     }
 }
 ```
-
-**Key points:**
-
-- `Password` is **ERASED** in `ToString()` with placeholder
-- `Password` is **USED** in `Equals()` and `GetHashCode()` (safe, internal)
-- The hash code covers the password, so `ToString()` does not print it
 
 ### Example: Primitive Wrapper with Secret
 
@@ -150,15 +142,10 @@ public readonly record struct ApiSecretToken : IStringWrapper<ApiSecretToken>
 
     public static ApiSecretToken FromValue(String value) => new(value);
 
-    // ✅ Safe - comparison is internal
-    public Boolean Equals(ApiSecretToken other) => 
-        DefaultStringComparer.Equals(Value, other.Value);
+    public Boolean Equals(ApiSecretToken other) => DefaultStringComparer.Equals(Value, other.Value);
 
-    // ✅ Safe - hash is internal
-    public override Int32 GetHashCode() => 
-        DefaultStringComparer.GetHashCode(Value);
+    public override Int32 GetHashCode() => DefaultStringComparer.GetHashCode(Value);
 
-    // ✅ CRITICAL - never expose actual token
     public override String ToString()
     {
         return DefaultErasedPlaceholder;
@@ -176,7 +163,7 @@ The raw value must never go into serialized output. Mask it, leave it out, or en
 
 This example uses `System.Text.Json`, the JSON serializer that ships with .NET. ASP.NET Core uses it for JSON responses by default. If the project uses another serializer, add the same mask to that serializer.
 
-The code is in [references/serialized-output.md](references/serialized-output.md).
+Give each secret wrapper type a JSON converter that writes `DefaultErasedPlaceholder`. See [references/serialized-output.md](references/serialized-output.md).
 
 **Key points:**
 
@@ -213,188 +200,27 @@ Some logging libraries build a structure from the properties of an object and do
 
 ## Never Log Sensitive Data
 
-### Session Logs (ISessionLogRepository)
+These rules hold for session logs and runtime logs:
 
 ```csharp
-// ❌ NEVER log credentials
-await _sessionLogRepository.CreateInformationAsync(
-    sessionId,
-    $"User credentials: {username}/{password}",  // NEVER!
-    cancellationToken: cancellationToken
-);
-
-// ❌ NEVER log API tokens
-await _sessionLogRepository.CreateInformationAsync(
-    sessionId,
-    $"Using API key: {apiKey}",  // NEVER!
-    cancellationToken: cancellationToken
-);
-
-// ✅ Log username WITHOUT password
-await _sessionLogRepository.CreateInformationAsync(
-    sessionId,
-    StringResources.UserAuthenticatedMessage.SafeFormat(username),
-    cancellationToken: cancellationToken
-);
-
-// ✅ Log non-sensitive identifiers
-await _sessionLogRepository.CreateInformationAsync(
-    sessionId,
-    StringResources.ApiConnectionEstablishedMessage.SafeFormat(apiEndpoint),
-    cancellationToken: cancellationToken
-);
-```
-
-### Runtime Logs (ILogger)
-
-```csharp
-// ❌ NEVER log credentials
+// ❌ NEVER log credentials, keys or tokens
 _logger.LogInformation("Authenticating user {Username} with password {Password}", username, password);
 
-// ❌ NEVER log secret keys
-_logger.LogDebug("API key: {ApiKey}", apiKey);
-
-// ✅ Log authentication attempts WITHOUT credentials
+// ✅ Log the attempt or the connection without the secret
 _logger.LogInformation("Authentication attempt for user {Username}", username);
-
-// ✅ Log connection info WITHOUT secrets
 _logger.LogDebug("Connecting to {ApiEndpoint} with authentication", apiEndpoint);
 ```
 
-## When Username Alone is Sensitive
-
-In some contexts, even usernames can be sensitive, for example internal account names. Always consider these points:
-
-1. **Public vs Internal Systems**: Internal usernames can reveal the structure of the organization
-2. **Compliance Requirements**: GDPR and HIPAA can classify usernames as PII
-3. **Security Policies**: Your organization's data classification
-
-```csharp
-// If username is also sensitive, erase it too
-public override String ToString()
-{
-    var sb = new StringBuilder(capacity: 256)
-        .Append(nameof(UserCredentials))
-        .Append(" {")
-        .Append(" UserName = ").Append(DefaultErasedPlaceholder)  // Also erased!
-        .Append(", Password = ").Append(DefaultErasedPlaceholder)
-        .Append(" }");
-
-    return sb.ToString();
-}
-```
-
-## Questions for the User
-
-If you are not sure whether data is sensitive, ask the user about these points before you implement:
-
-1. **What data is sensitive in your domain?**
-   - Some GUIDs/IDs can be public identifiers (safe)
-   - Others can be security-critical tokens (sensitive)
-
-2. **What are the compliance requirements?**
-   - GDPR, HIPAA, SOC2, PCI-DSS requirements
-   - Data retention and logging policies
-
-3. **What is the deployment environment?**
-   - Production logs can be shared with support teams
-   - Development logs can have fewer restrictions
-
-4. **What is the debugging impact?**
-   - Erasing too much makes debugging harder
-   - Erasing too little creates security risks
-
-5. **Where does serialized data go?**
-   - A cache or a message that needs the value back needs encryption or a reference
-   - Which encryption API or secret store does the project use?
-
-## Common Patterns
-
-### Pattern 1: Credentials Pair (Username + Password)
-
-```csharp
-// Erase password, keep username (if username is not PII)
-.Append(", UserName = ").Append(UserName)
-.Append(", Password = ").Append(DefaultErasedPlaceholder)
-```
-
-### Pattern 2: API Key/Token (Single Secret)
-
-```csharp
-// Erase entire token
-public override String ToString()
-{
-    return DefaultErasedPlaceholder;
-}
-```
-
-### Pattern 3: Certificate with Private Key
-
-```csharp
-// Show thumbprint (public), erase private key
-.Append(", Thumbprint = ").Append(Thumbprint)
-.Append(", PrivateKey = ").Append(DefaultErasedPlaceholder)
-```
-
-### Pattern 4: Connection String
-
-```csharp
-// Show server/database, erase credentials
-.Append(", Server = ").Append(Server)
-.Append(", Database = ").Append(Database)
-.Append(", Credentials = ").Append(DefaultErasedPlaceholder)
-```
-
-## Why Equals() and GetHashCode() Can Use Sensitive Data
-
-**These methods are safe because:**
-
-1. **Internal operations**: Used for collections (Dictionary, HashSet), never exposed externally
-2. **No logging**: Results are never logged or displayed
-3. **Required for correctness**: Two credentials with same username/password must be equal
-4. **No security risk**: Hash codes do not reveal the original sensitive data
-
-**Example:**
-
-```csharp
-var creds1 = new UserCredentials("admin", "secret123");
-var creds2 = new UserCredentials("admin", "secret123");
-
-// Must be true - requires comparing passwords
-var areEqual = creds1.Equals(creds2);  // Safe, internal comparison
-
-// Must work in Dictionary - requires hashing password
-var dict = new Dictionary<UserCredentials, String>();
-dict[creds1] = "session-id";  // Safe, internal hashing
-```
+Give a string resource for a log message no placeholder for sensitive data.
 
 ## Build
 
 Run `dotnet build` on changed projects (see `dev-essentials:dotnet-build-test`). Fix and rebuild until success. Stop and report the latest errors after three failed fixes or immediately for errors outside the changed code. Always report the last build’s result line.
 
-## Security Review Checklist
+## Tests and Documentation
 
-- [ ] Identified all sensitive properties in model/wrapper
-- [ ] Asked the user about each item of data that the lists did not clearly classify
-- [ ] `ToString()` uses `DefaultErasedPlaceholder` for sensitive fields
-- [ ] Each wrapper type with a secret has a JSON converter that writes `DefaultErasedPlaceholder`
-- [ ] Each plain `String` property with a secret has `[JsonIgnore]`, except in an inbound model
-- [ ] Each inbound model takes a secret as a plain `String` and maps it to the wrapper type right after the read
-- [ ] API response models have no field for sensitive data
-- [ ] Caches and messages hold encrypted values or references, never raw values
-- [ ] `Equals()` compares sensitive data correctly (safe)
-- [ ] `GetHashCode()` includes sensitive data in hash (safe)
-- [ ] Session logs never expose sensitive data
-- [ ] Runtime logs never expose sensitive data
-- [ ] String resources for logging avoid placeholders for sensitive data
-- [ ] Tests verify that `ToString()` does not leak sensitive data
-- [ ] Tests make sure that the JSON of each wrapper type with a secret holds only the placeholder
-- [ ] Documentation warns about sensitive data handling
-- [ ] The changed projects build, and the report gives the result line of the last build
+- Test that `ToString()` does not show the sensitive data.
+- Test that the JSON of each wrapper type with a secret holds only the placeholder.
+- Warn about the sensitive data in the documentation of the type.
 
-## References
-
-- [create-domain-model](../create-domain-model/SKILL.md): domain model conventions
-- [create-primitive-wrapper](../create-primitive-wrapper/SKILL.md): primitive wrapper conventions
-- [add-session-logging](../add-session-logging/SKILL.md): logging best practices
-- [create-tests](../create-tests/SKILL.md): testing conventions
+For the conventions, see [create-tests](../create-tests/SKILL.md), [create-domain-model](../create-domain-model/SKILL.md), [create-primitive-wrapper](../create-primitive-wrapper/SKILL.md) and [add-session-logging](../add-session-logging/SKILL.md).

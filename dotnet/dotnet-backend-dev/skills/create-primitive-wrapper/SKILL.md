@@ -6,74 +6,24 @@ when_to_use: Use it for "create ID type", "add wrapper type", or "strongly-typed
 
 # Create Primitive Wrapper
 
-Create strongly-typed primitive wrappers in `{ProjectNamespace}.Domain` for type-safe identifiers and value objects.
-
 The templates use the private shared framework of the `MyApp.Framework` namespaces, and `MyApp.Testing` in test code. If the repo does not use it, follow the closest existing code of the repo.
-
-## Structure
-
-Primitive wrappers are `readonly record struct` implementing wrapper interfaces following the `I{Type}Wrapper<T>` pattern:
-
-**Common wrapper interfaces:**
-
-- `IStringWrapper<T>` for string-based IDs
-- `IGuidWrapper<T>` for GUID-based IDs  
-- `IInt32Wrapper<T>` for integer-based IDs
-- `IInt64Wrapper<T>`, `IDecimalWrapper<T>`, `IDateTimeWrapper<T>`, and others
-
-**If no matching interface exists, no interface is needed.** Implement the pattern without an interface.
-
-```csharp
-public readonly record struct {WrapperName} : IStringWrapper<{WrapperName}>
-{
-    // 1. Static comparer (for string wrappers)
-    private static StringComparer DefaultStringComparer => Constants.DefaultStringComparer;
-
-    // 2. Empty instance
-    public static {WrapperName} Empty { get; } = new();
-
-    // 3. Value property with [Required]
-    [Required]
-    public String Value { get; init; }
-
-    // 4. IsEmpty check
-    public Boolean IsEmpty => this == Empty;
-
-    // 5. Public parameterless constructor (for Empty)
-    public {WrapperName}() { Value = String.Empty; }
-
-    // 6. Private constructor with validation
-    private {WrapperName}(String value) { Value = value.ThrowIfNullOrWhiteSpace(); }
-
-    // 7. Static factory methods
-    public static {WrapperName} FromValue(String value) => new(value);
-    // For GUID wrappers also add: public static {WrapperName} CreateNew() => new(Guid.NewGuid());
-
-    // 8. ToString, Equals, GetHashCode overrides
-}
-```
 
 ## Steps
 
-1. **Create file** at `src/{ProjectName}.Domain/{Feature}/{WrapperName}.cs`
+1. Create `src/{ProjectName}.Domain/{Feature}/{WrapperName}.cs` with a `readonly record struct`.
+2. Implement the interface that matches the value: `IStringWrapper<T>` (most common), `IGuidWrapper<T>`, `IInt32Wrapper<T>`, `IInt64Wrapper<T>`, `IDecimalWrapper<T>`, `IDateTimeWrapper<T>` and others. If none matches, use the same pattern without an interface.
+3. Add these members, with XML documentation on each public one:
+   - `Value` with `[Required]`
+   - `Empty` and `IsEmpty`
+   - A `ToString()` override that returns `Constants.DefaultErasedPlaceholder` for sensitive values and the plain value otherwise (for example, `Value.ToString()` for a public GUID)
+   - A public constructor without parameters, only for `Empty`
+   - A private constructor that validates the value
+   - The factory `FromValue`. A GUID wrapper also needs `public static {WrapperName} CreateNew() => new(Guid.NewGuid());`.
+4. For a string, override `Equals` and `GetHashCode` with one comparer that fits the domain. `Constants.DefaultStringComparer` ignores case and is the most common. If the domain requires an exact match, use `StringComparer.Ordinal`.
+5. If the value matches an enum, add `FromType(TEnum type)`, `IsType(TEnum type)` and `TryGetType(out TEnum type)`.
+6. If the value is sensitive, follow the [handle-sensitive-data](../handle-sensitive-data/SKILL.md) skill.
 
-2. **Add required usings**:
-
-   ```csharp
-   using System.ComponentModel.DataAnnotations;
-   using MyApp.Framework.Assertions;
-   using MyApp.Framework.Basic.Wrappers;
-   using MyApp.Framework.Constants;
-   ```
-
-3. **Choose wrapper interface**:
-   - `IStringWrapper<T>` for string-based IDs (most common)
-   - `IGuidWrapper<T>` for GUID-based IDs
-   - `IInt32Wrapper<T>` for integer-based IDs
-
-4. **Implement required members** with XML documentation
-
-5. **Add domain-specific helpers** as needed, for example `IsType()` and `TryGetType()`
+Use `=>` for the factories (`FromValue`, `FromType`, `CreateNew`) and for `Equals` and `GetHashCode`. Every other method has a block body.
 
 ## Example: String Wrapper
 
@@ -175,50 +125,10 @@ public readonly record struct ShippingMethodId : IStringWrapper<ShippingMethodId
 }
 ```
 
-## Key Requirements
-
-1. **Private constructor** with validation (public parameterless for Empty only)
-2. **Static FromValue** factory method for creation. GUID wrappers also need **CreateNew()**.
-3. **Static Empty** property and **IsEmpty** check
-4. **[Required]** attribute on Value property
-5. **String comparer** for string equality. Choose the comparer that the domain needs:
-   - `Constants.DefaultStringComparer` for case-insensitive (most common)
-   - `StringComparer.Ordinal` for case-sensitive comparison (a domain that requires an exact match)
-6. **XML documentation** on all public members
-7. **Method bodies**: wrapper factories (`FromValue`, `FromType`, `CreateNew`) and equality members (`Equals`, `GetHashCode`) use `=>`. Every other method uses a block body.
-
-## Common Domain Helpers
-
-Add when wrapper represents an enum-compatible value:
-
-- `FromType(TEnum type)`: creates the wrapper from the enum value
-- `IsType(TEnum type)`: tests whether the value matches the enum value
-- `TryGetType(out TEnum type)`: tries to parse the value to the enum
-
-## Sensitive Information
-
-**If wrapper contains sensitive data**, you must handle it securely.
-
-**See the [handle-sensitive-data](../handle-sensitive-data/SKILL.md) skill for complete guidance on handling sensitive data.**
-
 ## Build
 
 Run `dotnet build` on changed projects (see `dev-essentials:dotnet-build-test`). Fix and rebuild until success. Stop and report the latest errors after three failed fixes or immediately for errors outside the changed code. Always report the last build’s result line.
 
 ## Tests
 
-Create wrapper tests extending base wrapper test classes from `MyApp.Testing.Basic.Wrappers`.
-
-**See the [create-tests](../create-tests/SKILL.md) skill for complete testing guidance, including [wrapper-tests.md](../create-tests/examples/wrapper-tests.md) for detailed patterns and examples.**
-
-## Checklist
-
-- [ ] `readonly record struct`
-- [ ] Implements the matching `I{Type}Wrapper<T>` interface. No match means no interface.
-- [ ] Private constructor with validation
-- [ ] Public `FromValue()` factory
-- [ ] `Empty` property and `IsEmpty` check
-- [ ] `[Required]` on Value
-- [ ] XML docs on all members
-- [ ] Equals/GetHashCode use DefaultStringComparer (for strings)
-- [ ] The changed projects build, and the report gives the result line of the last build
+Extend the base wrapper test classes from `MyApp.Testing.Basic.Wrappers`. Use the [create-tests](../create-tests/SKILL.md) skill and its [wrapper-tests.md](../create-tests/examples/wrapper-tests.md).

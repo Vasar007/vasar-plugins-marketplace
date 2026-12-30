@@ -16,7 +16,7 @@ The code examples in this file use NUnit, FluentAssertions, NSubstitute, and Aut
 
 ## Gate 1 — Method-level null-arg coverage (not just constructors)
 
-**Why:** The constructor null-argument pattern (see [constructor-null-arg-tests.md](constructor-null-arg-tests.md)) also applies to every **public method** of the SUT, not only to constructors. Separate tests for each parameter (`MethodAsync_ShouldThrow_WhenOrderIsNull`, `MethodAsync_ShouldThrow_WhenCustomerDetailsIsNull`, and so on) make the fixture large. They spread the null-argument tests of one method over several test names. Then it is hard to see at a glance that each required parameter has a null test. The merged `foreach` form keeps all of them in one place. A new required parameter adds ONE line to the list, not a new test.
+For constructor guards, see [constructor-null-arg-tests.md](constructor-null-arg-tests.md).
 
 **Scope:** Gate 1 applies only to a test class that calls the methods of the SUT directly. Examples are the tests of a service, a repository, or a domain model. Gate 1 never applies to controller tests that send requests through the HTTP client (`WebApiBaseTest`, see [controller-tests.md](controller-tests.md)). These tests call no method of the SUT directly. Gate 1 also never applies to scenario tests (see [scenario-tests.md](scenario-tests.md)). This is true also for a scenario test that starts at an application service. A scenario test checks an end-to-end flow, not the guard clauses of one method.
 
@@ -56,8 +56,6 @@ Rules:
 
 ## Gate 2 — No async-wrapping single-expression lambdas
 
-**Why:** `x.MethodAsync(...)` already returns a `Task`. The form `async () => await x.MethodAsync(...)` adds an extra state machine and async layer for nothing. `Should().ThrowAsync()` and the entries of a `List<Func<Task>>` take a `Func<Task>` directly.
-
 ```csharp
 // ❌ WRONG — needless async/await wrapping of a single expression
 var act = async () => await processor.ProcessAsync(order, customerDetails);
@@ -73,8 +71,6 @@ If the method signature already has a default for the token (`CancellationToken 
 **Pre-completion grep gate:** before you report a test fixture as done, search your new and changed tests for `async () => await` (case-sensitive). For each match, find out whether the body has more than one `await` or non-trivial async logic. If it has, keep it. Else change it to the direct form.
 
 ## Gate 3 — SUT naming from the class's role suffix
-
-**Why:** A test where every SUT variable is `sut` makes the reader remember which class is under test. `var processor = CreateProcessor(...)` shows at once the kind of the SUT and what the test does with it.
 
 Name the SUT variable and its factory helper after the role suffix of the class: `Service`, `Processor`, `Resolver`, `Updater`, `Validator`, `Provider`, `Handler`, `Manager`, `Coordinator`, `Repository`, and so on. Never use `sut` or `CreateSut`.
 
@@ -94,8 +90,6 @@ Edge cases (use your judgment, and say so in a comment):
 - **No clear role suffix** (for example, a class named only `Order`): use the most concrete domain noun (`order`, `orderDetails`). Add a short comment that says that the class has no role suffix. This is a design smell to report, not to work around in silence.
 
 ## Gate 4 — Helper-file ordering and the inheritance rule
-
-**Why:** The reader reads from the top down: `#region Constructor Tests`, then `#region <Method> Tests` for each public method. So the reader sees the test cases first. Helpers are reference material for the moment the reader needs to know how the test built a mock. Helpers at the top, or between the tests, make the reader scroll past the arrange code before the behavior assertions.
 
 Fixture body order, top to bottom:
 
@@ -195,8 +189,6 @@ This applies to each constructor guard, each parameter guard of a public method,
 **Assertion split:** the guard type sets the expected exception in the negative test. `ThrowIfNull()` goes with `ArgumentNullException`. The string guard `ThrowIfNullOrWhiteSpace()` goes with `ArgumentException`. It covers null, empty, and whitespace-only string arguments in one guard.
 
 ## Gate 7 — No expression-bodied methods
-
-**Why:** A method body goes inside braces, also for one statement. Methods and properties then look different. A later change (logging, tracing, or a condition) then gives a small diff and does not change the body shape.
 
 Methods use block `{ ... }` bodies, also one-line delegate forwarders and test helper methods. The expression-bodied `=>` syntax is forbidden for methods.
 

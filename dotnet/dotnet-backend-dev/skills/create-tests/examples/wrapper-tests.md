@@ -270,35 +270,9 @@ public sealed class MigrationIdTests : BaseStringWrapperTests<MigrationId>
         result.Should().BeTrue();
     }
 
-    [Test]
-    public void LessThanOperator_WithGreaterLeft_ReturnsFalse()
-    {
-        // Arrange.
-        var earlierId = CreateMigrationId("20250101_AddCustomerFields");
-        var laterId = CreateMigrationId("20250102_AddUserFields");
-
-        // Act.
-        var result = laterId < earlierId;
-
-        // Assert.
-        result.Should().BeFalse();
-    }
-
-    [Test]
-    public void LessThanOperator_WithEqualIds_ReturnsFalse()
-    {
-        // Arrange.
-        var id1 = CreateMigrationId("20250101_AddCustomerFields");
-        var id2 = CreateMigrationId(id1.Value);
-
-        // Act.
-        var result = id1 < id2;
-
-        // Assert.
-        result.Should().BeFalse();
-    }
-
-    // The operators <=, > and >= get the same kind of tests.
+    // Test <, <=, > and >= separately for smaller, equal and larger left operands.
+    // Expect < (true, false, false), <= (true, true, false), > (false, false, true), >= (false, true, true).
+    // For equality, create the second ID with CreateMigrationId(firstId.Value).
 
     [Test]
     public void OrderBy_WithDifferentDates_SortsChronologically()
