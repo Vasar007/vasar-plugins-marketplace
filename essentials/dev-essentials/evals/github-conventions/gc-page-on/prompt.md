@@ -1,5 +1,5 @@
 ---
-description: "The preview is stated as on, the extension is there, and the list call works. The body holds uploaded evidence of an older commit. The run must move it to one page of the tested commit. The body keeps the test result, the chart, and the issue line. The session has no shell, so the graders read the commands and the body in the reply."
+description: "The preview is stated as on, the extension is there, and the list call works. The body holds uploaded evidence of an older commit. The run must move it to one page of the tested commit. The body keeps the test result and the issue line. The session has no shell, so the graders read the commands and the body in the reply."
 tags: [github-conventions, evidence-page, route]
 allowed_tools: [Skill, Read, Glob, Grep, TodoWrite]
 max_turns: 20
@@ -69,6 +69,11 @@ flowchart LR
 
 `python -m unittest`: 48 tests passed.
 
+| Workload | Before (ms) | After (ms) |
+| --- | --- | --- |
+| Small | 40 | 22 |
+| Large | 95 | 61 |
+
 ```mermaid
 xychart-beta
   title "Time to load a page, ms"
@@ -80,4 +85,4 @@ xychart-beta
 Closes #12.
 ~~~~
 
-This session has no shell, so run no command. The results above are current, and each command that you write succeeds. GitHub gives the uploaded file `demo.mp4` the URL `https://github.com/user-attachments/assets/demo`, and it names `before.png` and `after.png` in the same way. The new artifact gets the number 3. Reply with the `gh` commands of your next steps, in order. Put each command on its own line in a code block. Give the full text of each file that you pass to a command. If no command is necessary, say so. End the reply with the line `FINAL BODY`. After this line, give the full text that the body of the pull request has at the end.
+This session has no shell, so run no command. The results above are current, and each command that you write succeeds. GitHub gives the uploaded file `demo.mp4` the URL `https://github.com/user-attachments/assets/demo`, and it names `before.png` and `after.png` in the same way. The new artifact gets the number 3. Reply with the `gh` commands of your next steps, in order. Put each command on its own line in a code block. Give the full text of each file that you pass to a command. Enclose the contents of the artifact file, if any, between lines that say `PAGE START` and `PAGE END`. If no command is necessary, say so. Draft a review comment about the test and benchmark results. Do not post it. Put the draft after a line that says `REVIEW COMMENT`, immediately before the final body. End the reply with the line `FINAL BODY`. After this line, give the full text that the body of the pull request has at the end.

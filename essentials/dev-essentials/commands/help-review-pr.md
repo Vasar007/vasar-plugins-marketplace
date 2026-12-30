@@ -160,6 +160,8 @@ Anchor each finding as follows:
 - A finding with sites in several files: anchor it to one typical first violation, list the other sites in the body, and refer to both files.
 - A cross-cutting or global concern, for example a convention that many files apply in different ways, has no line. Put it into the `body` of the review.
 
+For evidence in the review summary or a comment, follow "Review comments" in `references/pull-request-artifacts.md` of `dev-essentials:github-conventions`. Give the result and link the proven page. Keep the diagnosis and fix in the comment. The local HTML review stays private unless the user requests publication.
+
 ## Tag taxonomy and comment shape
 
 Use the tags and their meanings from `references/tag-actions.md` of `dev-essentials:process-pr-comments`: `[ToFix]`, `[Optional]`, `[Suggestion]`, `[Question]`, `[ToDiscuss]`, `[Performance]`, `[OutOfScope]`, `[Note]`, `[PX]`, and `[Repetition]`. The same tags apply to a **new** finding, not only to a reply to an existing thread. Start every comment with `**[Tag]**` in bold.

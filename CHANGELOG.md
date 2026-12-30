@@ -11,17 +11,17 @@ The other numbers in a heading are plugin versions.
 
 ### Added in dev-essentials
 
-- `github-conventions` moves the video, the images, the diagrams, and the long tables of a pull request to one artifact page, and the body links it. The page needs the `gh` extension `gh-pr-artifact`, and a statement of the user or the project that the preview is on. In each other case the evidence stays in the body, and nothing is lost. After a failed upload, a short note replaces the half page. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
+- `github-conventions` puts all visual evidence, UI comparisons, benchmark charts and their tables, detailed test results and reports on one artifact page. The PR body and review comments give a brief result and link to that page. The body keeps every issue line. The page needs the `gh` extension `gh-pr-artifact`, and a statement of the user or the project that the preview is on. If the page is unavailable or incomplete, the body keeps the evidence and links to any overflow in PR comments. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
 
 ### Changed in dev-essentials
 
-- `compose-pr` keeps all evidence of the input in the description, outside the length limit. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
+- `compose-pr` and `pr-composer` keep the full evidence in the draft until the caller confirms that the page contains it. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
 - The finish steps of the implement workflows and `feature-pipeline` do the evidence step after a new pull request. `process-pr-comments` does it after a push that changes what the evidence shows. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
 - `help-review-pr` reads an artifact page that the body links, and compares its commit with the head. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
 
 ### Added in the tests
 
-- Twelve cases of `github-conventions` cover the page, its update, and each way back to the body. Two of them hold a private path or a page of another account. Two cases of `compose-pr` cover the evidence and a benchmark chart in the description. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
+- Twelve cases of `github-conventions` cover the page, its update, and each way back to the body. They also test chart placement, review links, private paths and pages from another account. The `compose-pr` cases cover full drafts and a draft with a confirmed page. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
 
 ## interface-design 0.1.1 in release [9.14.1] - 2026-12-29
 

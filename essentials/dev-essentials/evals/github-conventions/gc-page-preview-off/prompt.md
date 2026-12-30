@@ -67,6 +67,11 @@ flowchart LR
 
 `python -m unittest`: 48 tests passed.
 
+| Workload | Before (ms) | After (ms) |
+| --- | --- | --- |
+| Small | 40 | 22 |
+| Large | 95 | 61 |
+
 ```mermaid
 xychart-beta
   title "Time to load a page, ms"

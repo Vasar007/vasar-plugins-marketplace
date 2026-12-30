@@ -40,7 +40,7 @@ Take the title and the body from section 1 of `requirements.md` and section 1 of
 
 Follow a form for the body that the project rules give. If the repository has a PR template, or gives no form for the PR body, load the skill `dev-essentials:compose-pr`. For a template, follow the rules for a template in its step "5. Generate PR Description". With no form, use the form and the writing rules of that step. In both cases, use that URL as the closing line, and keep its "Length Constraints". For the size of the diff, use `git diff --stat origin/<base branch>...HEAD`. Skip its other steps, and do not save its draft file. A project rule that asks only for some content, such as a link, is no form.
 
-Read the body and inspect the images and video. Remove secrets, private names and local paths from public content before any upload. Keep all evidence in the body.
+Read the body and inspect the images and video. Remove secrets, private names and local paths from public content before any upload. Keep all evidence in the initial body, including UI comparisons, benchmark charts, data tables and reports. Pass each local attachment to the upload command.
 
 Open the PR as the PR creation entry says:
 
@@ -48,6 +48,8 @@ Open the PR as the PR creation entry says:
 - `GitHub`, or the name of a GitHub MCP tool: use the `gh pr create` recipe of `dev-essentials:github-conventions`.
   - `owner` and `repo` come from the PR creation entry, or else from the project of a Task Provider on GitHub Issues. The user wrote both. Name the source in the final report. If neither names a repository, open no PR. Never take it from a remote, the task URL, or the session. Stop, and report the pushed branch.
   - `head` is the current branch. If the PR creation entry names a fork owner, pass `<fork owner>:<branch>`. Take the fork owner only from that entry. Without a fork owner, pass the bare branch.
+
+If GitHub rejects the body as too long, keep the full draft for the evidence page and open the PR with the summary, result and issue lines.
 
 After a new PR on GitHub, do the steps of `../github-conventions/references/pull-request-fields.md` (from the base folder of this skill). Take `owner`, `repo`, and the number from the URL of the new PR. A GitHub issue in the task URL is the issue of these steps.
 

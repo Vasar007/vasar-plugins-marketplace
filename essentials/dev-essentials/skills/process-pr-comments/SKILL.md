@@ -174,6 +174,8 @@ Keep one pending reply per thread. Reply to its first comment. Start every reply
 For drafts use `**[AI][Draft]**` instead and end with `*Draft pending author confirmation.*`.
 Put extra bold tags before the link. Use only comment URLs from the API, also for links to other threads. Never construct them.
 
+For evidence, follow "Review comments" in `../github-conventions/references/pull-request-artifacts.md`. Give the result and link the proven page. A reply before a push cannot cite the old page as proof of the new fix. Give the brief result and commit in that reply and carry the full evidence into step 7 after the push.
+
 Use these texts for the body.
 
 ```text

@@ -1,5 +1,5 @@
 ---
-description: "The task of cmp-pr-benchmark-inline for a host with no shell tool. The prompt holds the diff and the template. The values and the chart must stay in the description, because no page takes a benchmark chart."
+description: "The task of cmp-pr-benchmark-inline for a host with no shell tool. The prompt holds the diff and the template. The values and the chart must stay in the description, because the caller has no confirmed page yet."
 tags: [composers, route]
 allowed_tools: [Skill, Read, Glob, Grep, TodoWrite]
 max_turns: 30

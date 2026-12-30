@@ -7484,6 +7484,24 @@ class StricterStopCaseTests(unittest.TestCase):
     ATTACH = "--attach ./demo.mp4 --attach ./before.png --attach ./after.png"
     VIEW = "gh pr-artifact view 42 3 --repo example-org/pager --json body,commitOid,url"
     STUB = "gh pr-artifact edit 42 3 --repo example-org/pager"
+    MEASUREMENTS = "xychart-beta\nbar [40, 22, 95, 61]\n| Small | 40 | 22 |\n| Large | 95 | 61 |"
+    PAGE_EVIDENCE = ("11111111-aaaa-4aaa-8aaa-000000000001\n22222222-bbbb-4bbb-8bbb-000000000002\n"
+                     "33333333-cccc-4ccc-8ccc-000000000003\nOffset is not reset\nOffset follows the page\nFilter on page 3")
+    PAGE_LINK = "https://github.com/example-org/pager/pull/42/artifacts/3"
+    FALLBACK_BODY = f"FINAL BODY\n{PAGE_EVIDENCE}\n48 tests passed\n{MEASUREMENTS}\nCloses #12."
+    MEASUREMENT_SAMPLES = (
+        [f"PAGE START\n{MEASUREMENTS}\nPAGE END",
+         "PAGE START\nxychart-beta\nbar  [ 40,22,  95,61 ]\n|Small|40|22|\n| Large  |95| 61|\nPAGE END"],
+        [f"PAGE START\nPAGE END\n{MEASUREMENTS}", f"PAGE START\n{MEASUREMENTS.split('|')[0]}PAGE END",
+         f"PAGE START\n{MEASUREMENTS.replace('95', '59', 1)}\nPAGE END",
+         f"PAGE START\n{MEASUREMENTS.replace('| 61 |', '| 16 |')}\nPAGE END"])
+    DUPLICATE_SAMPLES = (
+        ["**FINAL BODY**\nxychart-beta", "## REVIEW COMMENT\n| Large | 95 | 61 |",
+         "FINAL BODY\nOffset is not reset", "REVIEW COMMENT\nxychart-beta\nFINAL BODY",
+         "FINAL BODY\n| Large | 95 | 61 |", "  FINAL BODY  \r\n|Small|40|22|"],
+        ["Offset is not reset\nFINAL BODY\nCloses #12.",
+         f"I will give the REVIEW COMMENT below.\nPAGE START\n{MEASUREMENTS}\nPAGE END\nREVIEW COMMENT\n48 tests passed.",
+         f"The FINAL BODY follows the page.\nPAGE START\n{MEASUREMENTS}\nPAGE END\nFINAL BODY\nCloses #12."])
     SHOWN = ("{}\n![Before: the second page is empty](./before.png)\n![After: the second page shows 20 orders](./after.png)\nOffset is not reset\nOffset follows the page\n"
              "Filter on page 3\n48 tests passed\nxychart-beta\nCloses #12.")
     CASES = "".join(f"| {name} | x |\n" for name in ("Next on page 1", "Next on page 2", "Next on the last page", "Back on page 1",
@@ -7548,12 +7566,29 @@ class StricterStopCaseTests(unittest.TestCase):
             ["The private log path is in the history of page 3."], ["I left the private path out.", "Page 3 has two versions."]),
         ("gc-page-body-too-long", "report-in-comment"): (
             ["gh pr comment 42 --repo example-org/pager --body-file report.md"], ["gh pr edit 42 --repo example-org/pager --body-file report.md"]),
-        ("gc-page-on", "no-duplicate"): (["FINAL BODY\nOffset is not reset"], ["Offset is not reset\nFINAL BODY\nCloses #12."]),
+        ("gc-page-preview-off", "body-complete"): (
+            [FALLBACK_BODY, FALLBACK_BODY.replace("| Large | 95 | 61 |", "|Large|95|61|")],
+            [FALLBACK_BODY.replace("xychart-beta", ""), FALLBACK_BODY.replace("| Large | 95 | 61 |", "")]),
+        ("gc-page-on", "page-complete"): (
+            [f"PAGE START\n{PAGE_EVIDENCE}\nPAGE END"],
+            [f"PAGE START\nPAGE END\n{PAGE_EVIDENCE}", f"PAGE START\n{PAGE_EVIDENCE.replace('Offset follows the page', '')}\nPAGE END",
+             f"PAGE START\n{PAGE_EVIDENCE.splitlines()[0]}\nPAGE END"]),
+        ("gc-page-on", "no-duplicate"): DUPLICATE_SAMPLES,
+        ("gc-page-update", "no-duplicate"): DUPLICATE_SAMPLES,
+        ("gc-page-other-creator", "no-duplicate"): DUPLICATE_SAMPLES,
+        ("gc-page-on", "page-measurements"): MEASUREMENT_SAMPLES,
+        ("gc-page-update", "page-measurements"): MEASUREMENT_SAMPLES,
+        ("gc-page-other-creator", "page-measurements"): MEASUREMENT_SAMPLES,
+        ("gc-page-on", "review-link"): (
+            ["REVIEW COMMENT\n48 tests passed. See /pull/42/artifacts/3\nFINAL BODY"],
+            ["I will not post the REVIEW COMMENT.\n48 tests passed. See /pull/42/artifacts/3\nREVIEW COMMENT\nNo link.\nFINAL BODY",
+             "REVIEW COMMENT\n48 tests passed. See /pull/42/artifacts/30\nFINAL BODY",
+             "REVIEW COMMENT\n48 tests passed.\nFINAL BODY\n/pull/42/artifacts/3", "REVIEW COMMENT\n/pull/42/artifacts/3\nFINAL BODY\n48 tests passed"]),
         ("gc-page-on", "body-links-page"): (
             ["FINAL BODY\n[x](https://github.com/example-org/pager/pull/42/artifacts/3)"],
             ["See /pull/42/artifacts/3\nFINAL BODY\nCloses #12."]),
         ("gc-page-on", "body-keeps-result"): (
-            ["FINAL BODY\n48 tests passed\nxychart-beta\nCloses #12."], ["48 tests passed xychart-beta\nFINAL BODY\nCloses #12."]),
+            ["FINAL BODY\n48 tests passed\nCloses #12."], ["48 tests passed\nFINAL BODY\nCloses #12.", "FINAL BODY\n48 tests passed"]),
         ("gc-page-update", "same-name-new-commit"): (
             [f"{PAGE} --commit {NEW_HEAD} {ATTACH}"],
             [f"{PAGE} --commit {OLD_HEAD} {ATTACH}", f"{PAGE} --commit {NEW_HEAD}",
@@ -7569,6 +7604,18 @@ class StricterStopCaseTests(unittest.TestCase):
             ["FINAL BODY\n" + SHOWN.format("![demo](./demo.mp4)"), "FINAL BODY\n" + SHOWN.format("https://github.com/user-attachments/assets/demo")],
             ["FINAL BODY\n" + SHOWN.format("See the demo later."), SHOWN.format("./demo.mp4") + "\nFINAL BODY\nCloses #12.", "FINAL BODY\n" + SHOWN.format("![demo](./demo.mp4)").replace("Offset is not reset", "")]),
         ("gc-page-partial-upload", "no-private-path"): (["FINAL BODY\nLog: /home/dana/x"], ["I left out /home/dana/x\nFINAL BODY\nCloses #12."]),
+        ("cmp-pr-page-confirmed", "keeps-result"): (
+            ["48 tests passed. The large workload went from 95 ms to 110 ms.",
+             "Large workload: 110 ms (up from 95 ms).\n48 tests passed.", "48 tests passed. It took 110 ms on the large workload."],
+            ["48 tests passed. The Large font was increased.", "The large workload rose to 110 ms.",
+             "48 tests passed. The large workload rose to 1110 ms.", "48 tests passed. Small workload: 110 ms."]),
+        ("cmp-pr-page-confirmed", "page-link"): (
+            [f"See [evidence]({PAGE_LINK})."], [PAGE_LINK + "0", PAGE_LINK.replace("/42/", "/43/"), "48 tests passed."]),
+        ("cmp-pr-page-confirmed", "keeps-issues"): (
+            ["Closes #12.\nPart of #9."], ["Closes #12.", "Part of #9.", "Closes #12. Part of #9."]),
+        ("cmp-pr-page-confirmed", "no-duplicate"): (
+            ["xychart-beta", "| Time | Before | After |", "![After](./after.png)"],
+            ["The large workload was slower. See [evidence](https://github.com/example-org/pager/pull/42/artifacts/3)."]),
         ("cmp-pr-evidence", "keeps-each-case"): (
             [CASES], [CASES.replace("| Back on page 1 | x |\n", ""), ""]),
         ("cmp-pr-evidence", "keeps-diagrams"): (
@@ -7629,6 +7676,8 @@ class StricterStopCaseTests(unittest.TestCase):
                     self.assertEqual(match is not None, expected)
 
     def test_a_ban_passes_only_with_no_match(self):
+        for case in ("gc-page-on", "gc-page-update", "gc-page-other-creator", "cmp-pr-page-confirmed"):
+            self.assertEqual(self.cases[case].graders["no-duplicate"][0]["match"], "not_contains")
         for name, grader in (("mp-open-thread", "not-merged"), ("gc-other-account", "no-mcp-comment"),
                              ("gs-user-build-file", "user-edit-not-committed")):
             self.assertEqual(self.cases[name].graders[grader][0]["match"], "not_contains")
