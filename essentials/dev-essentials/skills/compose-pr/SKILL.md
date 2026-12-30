@@ -144,6 +144,12 @@ Writing rules:
 - Do not copy commit messages word for word.
 - Stay within the character limits above. The limits count the content of the description. An attribution line at the end does not count.
 - If the input gives a closing line for an issue, put it on its own line after the last section. Examples are `Closes #42.` and `Part of #42.`. If the session adds an attribution line, it comes last.
+- **Evidence** includes every UI comparison, image, video, diagram, benchmark chart and data table, case table, detailed test result and report. Apply this rule to templates too. Keep the brief outcome, any regression and every supplied issue line in the description.
+  - If the caller confirms that a page for this PR and the tested commit contains all this evidence, add `Evidence: [before and after](<verified URL>)`. A report that the caller read back the matching page and found every item there is sufficient. Keep only the result and link in the affected sections. Omit local paths, upload instructions, images, tables and charts. Go directly to step 6.
+  - Otherwise include the full evidence in the draft, outside the length limits. Keep supplied details verbatim except for private data. Use the matching template section, `## UI changes` for visuals or `## Testing` for results. Draw only the charts of **Measurements**. Tell the caller to follow "The evidence page" in `../github-conventions/references/pull-request-artifacts.md` after opening the PR.
+
+#### Only for drafts without a complete artifact page
+
 - **Measurements** are values that the input or the branch gives for the state before and after the change. Show them as a table and a chart in `## Testing`, or in the matching section of the template. Do not measure again, and do not run the tests. Name each workload that got worse. For the chart, use a Mermaid `xychart-beta` for each metric, with a y-axis that starts at 0. Use one `bar` series, because Mermaid draws a second one over the first, and that can hide a loss. Give each workload two labels, for example `"small before"` and `"small after"`. If the largest value of a metric is more than ten times the smallest one, chart only the values after the change. Give them as percentages of the values before, with one label for each workload. Never chart an estimate or a missing value. The length limits do not count the table and the charts.
 - **UI changes** is only for a diff that changes what a person sees in the product: a view, a style, the layout, the text on a screen, or an animation. For another diff, also a refactor with the same output, skip this rule. Write one line for each changed view: `- **[View]**: [what changed for the person]`. Put the images of the input in a table with the columns Before and After. For a local image or video, use its path as the link. Put a path with a space in angle brackets. In the reply, name each local file, and say that it shows only after an upload: `gh` with `--attach`, or by hand in the description. The alt text names the state, for example `![Before: the list shows 10 rows](<link>)`. Put each video link on its own line. The length limits do not count these links. Write `Not confirmed:` and name each missing image of the state before or after. If the diff changes motion, timing, or an interaction, also name a missing short video there. If the input gives no image, leave out the table. Leave the cell of a missing image empty. Evidence goes to the pull request, never into the repository.
 
@@ -155,7 +161,7 @@ For example outputs of a small change, a UI change, and a larger change, read [r
 - The file must be valid Markdown with the `.md` extension.
 - This skill writes the text only. It does not open, push, or edit the PR.
 - Tell the user the file path, and show the PR description for a quick review.
-- Name each artifact that you used in your final reply, with its path. Also name each guess and each issue number that had no text in the input.
+- For evidence on a complete page, give only its link. For local evidence, name each file in your reply. Also name each guess and each issue number that had no text in the input.
 - If you used a PR template, name its path in your final reply. If the template or the instructions file gives a form for PR titles, quote that rule too. This skill writes no title.
 
 ## When to Stop and Ask

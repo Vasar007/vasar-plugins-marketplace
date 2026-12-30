@@ -11,7 +11,7 @@ For the underlying action, take the first match in this order.
 4. `[Suggestion]`
 5. `[ToFix]` or `[Performance]`
 
-Always include the performance evidence for a performance tag.
+For a performance tag, give the measured result or state what you did not measure. Follow "Prepare replies" for the link to the chart and its data or the full fallback.
 
 ## Code changes
 

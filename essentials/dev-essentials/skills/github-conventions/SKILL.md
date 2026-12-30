@@ -68,7 +68,7 @@ After you open a pull request on GitHub, set its assignee, its labels, and its P
 
 ## Artifacts of a pull request
 
-A pull request has a tab for Markdown and HTML reports (public preview). To publish or read one, follow `references/pull-request-artifacts.md`. If the user does not ask for an artifact, publish none.
+Read the body and inspect the images and video. Remove secrets, private names and local paths from public content before any upload. Evidence includes all UI and other visuals, benchmark charts with their tables, detailed results and reports. For a pull request with evidence, do the steps of `references/pull-request-artifacts.md` after you open it. Do them again after a push that changes what the evidence shows. After you prove the page, keep only a brief result and its link for that evidence in the body and review comments. Preserve all issue lines. Otherwise keep the full evidence in the body. Follow "Review comments" in that file for guides and replies too. Read that file also to publish or read another report. Publish another report only on request of the user.
 
 ## Thread anchors and `html_url`
 

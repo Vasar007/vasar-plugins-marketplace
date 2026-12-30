@@ -9,6 +9,22 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+## dev-essentials 8.11.0 in release [9.14.3] - 2026-12-30
+
+### Added in dev-essentials
+
+- `github-conventions` puts all visual evidence, UI comparisons, benchmark charts and their tables, detailed test results and reports on one artifact page. The PR body and review comments give a brief result and link to that page. The body keeps every issue line. The page needs the `gh` extension `gh-pr-artifact`, and a statement of the user or the project that the preview is on. If the page is unavailable or incomplete, the body keeps the evidence and links to any overflow in PR comments. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
+
+### Changed in dev-essentials
+
+- `compose-pr` and `pr-composer` keep the full evidence in the draft until the caller checks that the page contains it. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
+- The finish steps of the implement workflows and `feature-pipeline` do the evidence step after a new pull request. `process-pr-comments` does it after a push that changes what the evidence shows. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
+- `help-review-pr` reads an artifact page that the body links, and compares its commit with the head. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
+
+### Added in the tests
+
+- Twelve cases of `github-conventions` cover the page, its update, and each way back to the body. They also test chart placement, review links, private paths and pages from another account. The `compose-pr` cases cover full drafts and a draft that links to a complete page. ([#584](https://github.com/Vasar007/vasar-plugins-marketplace/issues/584))
+
 ## dotnet-backend-dev 1.8.10 in release [9.14.2] - 2026-12-30
 
 ### Changed in dotnet-backend-dev
@@ -4151,7 +4167,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.2...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.3...HEAD
+[9.14.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.2...v9.14.3
 [9.14.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.1...v9.14.2
 [9.14.1]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.0...v9.14.1
 [9.14.0]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.13.0...v9.14.0
