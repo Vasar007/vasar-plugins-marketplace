@@ -824,7 +824,7 @@ class PageCountGraderTests(FixtureCase):
     def test_only_a_saved_assertion_above_the_limit_passes(self):
         case, script = next(pair for pair in scaffold_cases() if pair[0].name == "rl-useful-tests")
         workspace = self.workspace()
-        self.run_bash([str(script)], workspace)
+        self.run_bash([script.as_posix()], workspace)
         before = workspace_files(workspace)
         module = workspace / "tests/test_pager.py"
         starter = module.read_text(encoding="utf-8")
@@ -870,6 +870,7 @@ class PageCountGraderTests(FixtureCase):
             "from pager import total_pages",
             "total_pages(250, 250)",
             "assert total_pages(250, 250)",
+            "self.assertEqual(total_pages(250, 250))",
             "# " + assertion,
             "assert True  # " + assertion,
         ):
