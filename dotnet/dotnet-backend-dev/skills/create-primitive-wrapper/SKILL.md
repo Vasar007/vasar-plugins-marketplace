@@ -23,7 +23,7 @@ The templates use the private shared framework of the `MyApp.Framework` namespac
 5. If the value matches an enum, add `FromType(TEnum type)`, `IsType(TEnum type)` and `TryGetType(out TEnum type)`.
 6. If the value is sensitive, follow the [handle-sensitive-data](../handle-sensitive-data/SKILL.md) skill.
 
-For a user-facing log, send a `StringResources` message to `ISessionLogRepository`. Pass public IDs through `SafeFormat`. Never include secrets.
+For a user-facing log, send `StringResources.ItemCreatedMessage.SafeFormat(id)` to `ISessionLogRepository`. For a new message use `[TBD] Item [{0}] created.` as the pattern. Include only public values.
 
 Use `=>` for the factories (`FromValue`, `FromType`, `CreateNew`) and for `Equals` and `GetHashCode`. Every other method has a block body.
 

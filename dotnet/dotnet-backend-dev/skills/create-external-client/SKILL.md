@@ -133,7 +133,7 @@ internal sealed class {Service}{Feature}Client : {Service}ClientBase, I{Service}
 
 Every method logs its request and its response, as above. Each message starts with `[{ServiceName}]` and names the entity with `nameof`. An async operation also logs its session ID.
 
-Log only identifiers and other values that hold no sensitive data. Never log a whole request object, because it can hold a secret. See the [handle-sensitive-data](../handle-sensitive-data/SKILL.md) skill.
+Log only safe fields, such as public IDs and status. Requests, responses and exceptions can contain secrets. Never log them in full. Preserve the original failure and cancellation. See the [handle-sensitive-data](../handle-sensitive-data/SKILL.md) skill.
 
 ## Model Conversion
 
