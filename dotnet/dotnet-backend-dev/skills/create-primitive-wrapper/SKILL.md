@@ -139,4 +139,4 @@ Run `dotnet build` on changed projects (see `dev-essentials:dotnet-build-test`).
 
 ## Tests
 
-Extend the base wrapper test classes from `MyApp.Testing.Basic.Wrappers`. Use the [create-tests](../create-tests/SKILL.md) skill and its [wrapper-tests.md](../create-tests/examples/wrapper-tests.md).
+Extend the matching class from `MyApp.Testing.Basic.Wrappers`. For `BaseStringWrapperTests<T>`, match the comparer in the constructor (`base(ignoreCase: false)` for case-sensitive IDs). Test GUID creation in `BaseGuidWrapperTests<T>`. Use the [create-tests](../create-tests/SKILL.md) skill and its [wrapper-tests.md](../create-tests/examples/wrapper-tests.md).
