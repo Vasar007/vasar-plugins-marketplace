@@ -6,31 +6,19 @@ when_to_use: Use it for "create entity", "persist to database", "add repository"
 
 # Create EF Entity
 
-Create EF Core entities, mappers, and repositories in your infrastructure project for database persistence.
-
 The templates use the private shared framework of the `MyApp.Framework` namespaces. If the repo does not use it, follow the closest existing code of the repo.
 
-## Architecture Overview
-
-```text
-Domain Model (sealed record)
-    ↓ Mapper
-Entity (mutable record for EF)
-    ↓ Repository
-Database (for example, Cosmos DB)
-```
+A mapper converts the domain model (a sealed record) to the entity (a mutable record) and back. The repository stores the entity.
 
 ## Files to Create
 
-For a new entity `{EntityName}`, create:
-
-1. `src/{ProjectName}.Infrastructure/Persistence/{Feature}/Entities/{EntityName}Entity.cs` - EF entity class
-2. `src/{ProjectName}.Infrastructure/Persistence/{Feature}/Entities/{EntityName}EntityConfiguration.cs` - EF configuration
-3. `src/{ProjectName}.Infrastructure/Persistence/{Feature}/Entities/{EntityName}Mapper.cs` - Domain↔Entity mapper
-4. `src/{ProjectName}.Infrastructure/Persistence/{Feature}/{EntityName}Repository.cs` - Repository implementation
-5. `src/{ProjectName}.Application/{Feature}/Repositories/I{EntityName}Repository.cs` - Repository interface
+- In `src/{ProjectName}.Infrastructure/Persistence/{Feature}/Entities/`: `{EntityName}Entity.cs`, `{EntityName}EntityConfiguration.cs` and `{EntityName}Mapper.cs`
+- `src/{ProjectName}.Infrastructure/Persistence/{Feature}/{EntityName}Repository.cs`
+- `src/{ProjectName}.Application/{Feature}/Repositories/I{EntityName}Repository.cs`
 
 ## Step 1: Entity Class
+
+Use `required` on each property that must be set, and `{ get; set; }` on each property that can change.
 
 ```csharp
 // Copyright (c) Vasily Vasilyev
@@ -51,7 +39,6 @@ public sealed record {EntityName}Entity
     /// <inheritdoc cref="{DomainModel}.Name"/>
     public required String Name { get; set; }
 
-    // IMPORTANT: Use ICollection<T> with new List<T>() for collections, NOT collection expressions
     /// <summary>
     /// Collection of related items.
     /// </summary>
@@ -98,48 +85,11 @@ internal sealed class {EntityName}EntityConfiguration : IEntityTypeConfiguration
 
 ## Step 3: Mapper
 
-Create a mapper to convert between domain models and EF entities.
-
-**See the [model-mapping](../model-mapping/SKILL.md) skill for complete details:**
-
-- EF/Persistence mapper structure (non-static sealed partial class)
-- Required attributes and configuration
-- `ToEntity`, `ToDomain`, `UpdateEntity` methods
-- `[UseMapper]` pattern for injecting other mappers
-- Full examples
+Create the EF mapper with the [model-mapping](../model-mapping/SKILL.md) skill. It is a non-static sealed partial class with the methods `ToEntity`, `ToDomain` and `UpdateEntity`. It gets other mappers through `[UseMapper]`.
 
 ## Step 4: Repository Interface (Application layer)
 
-Repository interfaces must extend `IRepository<TEntity, TKey>` (or `IRepository<TEntity, TKey1, TKey2>` for composite keys) from `MyApp.Framework.Application.Abstractions.Repositories` NuGet package.
-
-**Why?** `IRepository<>` provides common CRUD methods and XML documentation to avoid duplication:
-
-- `FindByPrimaryKeyAsync` - Gets entity by ID (returns null for an unknown ID)
-- `GetAllAsync` - Gets all entities
-- `AddAsync` - Adds new entity
-- `UpdateAsync` - Updates existing entity
-- `DeleteByPrimaryKeyAsync` - Deletes entity by ID
-
-**Examples:**
-
-```csharp
-// Single-key repository
-public interface IOrderRepository : IRepository<Order, OrderId>
-{
-    // Add custom query methods beyond base CRUD
-    Task<Order?> FindByInvoiceIdAsync(InvoiceId invoiceId, CancellationToken cancellationToken = default);
-    Task<OrdersPage> GetAllByQueryAsync(OrderQuery query, CancellationToken cancellationToken = default);
-}
-
-// Composite-key repository
-public interface IShipmentItemRepository : IRepository<ShipmentItem, ShipmentId, ProductId>
-{
-    // Add custom query methods
-    Task<ModelsPage<ShipmentItem>> GetAllByQueryAsync(ShipmentItemQuery query, CancellationToken cancellationToken = default);
-}
-```
-
-**Pattern:**
+Extend `IRepository<TEntity, TKey>`, or `IRepository<TEntity, TKey1, TKey2>` for a composite key. The interface gives you documented CRUD methods: `FindByPrimaryKeyAsync` (null for an unknown ID), `GetAllAsync`, `AddAsync`, `UpdateAsync` and `DeleteByPrimaryKeyAsync`. Add only the custom queries.
 
 ```csharp
 // Copyright (c) Vasily Vasilyev
@@ -154,27 +104,25 @@ namespace {ProjectNamespace}.Application.{Feature}.Repositories;
 /// </summary>
 public interface I{EntityName}Repository : IRepository<{DomainModel}, {IdType}>
 {
-    // Add custom query methods beyond base CRUD operations
+    // Add only the custom queries that the feature needs. Examples:
+    // Task<{DomainModel}?> FindByInvoiceIdAsync(InvoiceId invoiceId, CancellationToken cancellationToken = default);
+    // Task<ModelsPage<{DomainModel}>> GetAllByQueryAsync({EntityName}Query query, CancellationToken cancellationToken = default);
 }
 ```
 
 ## Step 4b: Repository Implementation (Infrastructure layer)
 
-Implement `I{EntityName}Repository` in `{EntityName}Repository`. Follow the "Repository Pattern" section of [ef-patterns.md](../dotnet-conventions/ef-patterns.md). Create the mapper in the constructor with `new {EntityName}Mapper()`. Use Find + Update instead of `UpsertAsync`. Call `SaveChangesAsync` inside each mutation.
+Implement the interface in `{EntityName}Repository`. Follow the "Repository Pattern" section of [ef-patterns.md](../dotnet-conventions/ef-patterns.md). Create the mapper in the constructor with `new {EntityName}Mapper()`. It needs no DI registration. Use Find + Update instead of `UpsertAsync`. Before reconciling related rows, load the existing children. An initialized empty list proves nothing about stored rows. Call `SaveChangesAsync` inside each mutation. Callers, including services, must not call it.
 
-## Step 5: Register Repository in DI
+## Step 5: Register the Repository and Add the DbSet
 
-Register the repository standalone in `PersistenceDependencyInjection.cs`:
+In `PersistenceDependencyInjection.cs`:
 
 ```csharp
 serviceCollection.AddScoped<I{EntityName}Repository, {EntityName}Repository>();
 ```
 
-The repository creates the mapper internally (`new {EntityName}Mapper()`). The mapper needs no separate DI registration.
-
-## Step 5b: Add the DbSet
-
-Add this property to `{ServiceName}DbContext`:
+In `{ServiceName}DbContext`:
 
 ```csharp
 public DbSet<{EntityName}Entity> {EntityName}s => Set<{EntityName}Entity>();
@@ -182,33 +130,13 @@ public DbSet<{EntityName}Entity> {EntityName}s => Set<{EntityName}Entity>();
 
 ## Step 6: Application Service (Optional)
 
-Create an application service only for one of the cases below. For simple CRUD, inject the repository directly into callers.
+For simple CRUD, inject the repository directly into callers. Create a service only for one of these jobs:
 
-**When to create a service:**
-
-- Orchestrate multiple repositories or external clients
-- Add cross-entity business validation
+- Orchestrate several repositories or external clients
+- Add business validation across entities
 - Coordinate background tasks with sessions
 
-**Pattern** (if needed):
-
-```csharp
-public sealed class {Entity}Service : I{Entity}Service
-{
-    private readonly ILogger<{Entity}Service> _logger;
-    private readonly I{Entity}Repository _{entity}Repository;
-
-    public {Entity}Service(
-        ILogger<{Entity}Service> logger,
-        I{Entity}Repository {entity}Repository)
-    {
-        _logger = logger.ThrowIfNull();
-        _{entity}Repository = {entity}Repository.ThrowIfNull();
-    }
-}
-```
-
-Note: Repositories call `SaveChangesAsync` internally. Callers, including services, must not call it.
+If you need one, implement `I{Entity}Service` in a public sealed `{Entity}Service` and register it in DI. Inject `ILogger<{Entity}Service>` and `I{Entity}Repository` through the constructor. Guard both with `ThrowIfNull()`, and keep them in readonly fields.
 
 ## Step 7: Build, Then Add a Migration
 
@@ -216,39 +144,10 @@ Note: Repositories call `SaveChangesAsync` internally. Callers, including servic
 2. Find the database provider that the app uses in production. A repo can pick the provider by configuration, for example Cosmos DB in production and SQLite or InMemory in tests. Only the production provider counts. If the production provider is not clear, ask the user.
 3. If the production provider is relational (for example, SQL Server or PostgreSQL), add a migration with the [add-migration](../add-migration/SKILL.md) skill. Its table chooses the migration system. A new `DbSet` has no table until a migration creates it, so the first query fails without the migration. A document database (for example, Cosmos DB) has no schema, so a new entity needs no migration there.
 
-## Key Rules
-
-1. **Entities are mutable records**: use `{ get; set; }` for updateable properties
-2. **Use `required` modifier** on properties that must be set
-3. **Collections use `ICollection<T>` with `new List<T>()`**, not collection expressions
-4. **Mappers use the mapping library** (for example, Riok.Mapperly with the `[Mapper]` attribute)
-5. **Repository interfaces in Application**, implementations in Infrastructure
-6. **Mappers instantiated internally** by repositories via `new TMapper()`
-7. **Repositories registered standalone** in `PersistenceDependencyInjection.cs` as `AddScoped<IRepo, Repo>()`
-8. **Repositories call SaveChangesAsync internally**. Callers must not call it.
-
 ## Tests
 
-Create tests for EF entities, mappers, repositories, and services:
+Write these tests with the [create-tests](../create-tests/SKILL.md) skill:
 
-**Repository (Integration Tests)**: Test CRUD operations against the test database providers of the project (for example, the EF Core in-memory provider, SQLite, or the Cosmos DB emulator).
-
-**Mapper (Unit Tests)**: Test the domain↔entity conversions of a mapper that has custom logic.
-
-**Service (Unit Tests)**: Test business logic, validation, and orchestration with mocked repositories.
-
-**See the [create-tests](../create-tests/SKILL.md) skill for complete unit and integration testing guidance.**
-
-## Checklist
-
-- [ ] Entity class with `required` properties
-- [ ] EntityConfiguration with the service container (document database only) and the key
-- [ ] Mapper with ToEntity, ToDomain, UpdateEntity methods (see [model-mapping](../model-mapping/SKILL.md))
-- [ ] Repository interface extends `IRepository<>` in Application layer
-- [ ] Repository implementation in Infrastructure layer (creates mapper internally via `new TMapper()`)
-- [ ] Repository registered standalone in `PersistenceDependencyInjection.cs` as `AddScoped<IRepo, Repo>()`
-- [ ] Application service interface and implementation (only for a case in the Step 6 list)
-- [ ] Service registered in DI (if applicable)
-- [ ] DbSet added to {ServiceName}DbContext
-- [ ] The changed projects build with no errors
-- [ ] On a relational provider, a migration for the new `DbSet` (see [add-migration](../add-migration/SKILL.md))
+- Repository: integration tests of CRUD against the test database providers of the project, for example SQLite, the EF Core in-memory provider or the Cosmos DB emulator
+- Mapper with custom logic: unit tests of the conversions in both directions
+- Service: unit tests of business logic, validation and orchestration with mocked repositories

@@ -6,39 +6,18 @@ when_to_use: Use it for "add session log", "portal milestone", or "track session
 
 # Add Session Logging
 
-Add session log milestones using `ISessionLogRepository` for portal-visible progress tracking.
+Add milestones through `ISessionLogRepository`, so that users see the progress in the portal.
 
 The templates use the private shared framework of the `MyApp.Framework` namespaces. If the repo does not use it, follow the closest existing code of the repo.
 
 ## Two-Phase Logging Architecture
 
-The project uses these types of logging:
+- `ILogger` writes runtime logs for developers: debug information, diagnostics, performance metrics and internal state changes.
+- `ISessionLogRepository` writes session logs for portal users: milestones of long-running operations, steps that users care about, and success or failure states.
 
-| Type         | Interface               | Purpose                | Audience     |
-|--------------|-------------------------|------------------------|--------------|
-| Runtime Logs | `ILogger`               | Diagnostics, debugging | Developers   |
-| Session Logs | `ISessionLogRepository` | Progress milestones    | Portal users |
+## Step 1: Add String Resources
 
-## When to Use Session Logs
-
-Use `ISessionLogRepository` for:
-
-- Long-running operation milestones (onboarding, data import, account closure)
-- Steps that users care about seeing
-- Success/failure states visible in portal
-
-Use `ILogger` for:
-
-- Debug information
-- Technical diagnostics
-- Performance metrics
-- Internal state changes
-
-## Adding Session Log Milestones
-
-### Step 1: Add String Resources
-
-Add entries to your string resources file (see create-string-resource skill):
+Add the messages to the string resources file with the [create-string-resource](../create-string-resource/SKILL.md) skill. Use CamelCase names, the `[TBD]` prefix and square brackets for placeholders.
 
 ```txt
 StoreOnboardingStartedMessage = [TBD] Store onboarding started.
@@ -47,29 +26,11 @@ StoreOnboardingCompletedMessage = [TBD] Store onboarding completed successfully.
 StoreOnboardingFailedMessage = [TBD] Store onboarding failed.
 ```
 
-Use `[{0}]` (square brackets) for placeholders.
+If an entity has an ID and a name, show both as `ID (name)`, for example `Store [{0}] ({1}) created`.
 
-### Step 2: Inject ISessionLogRepository
+## Step 2: Log Milestones at Key Points
 
-```csharp
-public sealed class StoreOnboardingOrchestrator
-{
-    private readonly ISessionLogRepository _sessionLogRepository;
-    private readonly ILogger<StoreOnboardingOrchestrator> _logger;
-
-    public StoreOnboardingOrchestrator(
-        ISessionLogRepository sessionLogRepository,
-        ILogger<StoreOnboardingOrchestrator> logger)
-    {
-        _sessionLogRepository = sessionLogRepository.ThrowIfNull();
-        _logger = logger.ThrowIfNull();
-    }
-}
-```
-
-### Step 3: Log Milestones at Key Points
-
-Use `SafeFormat` extension method for string formatting:
+Inject both `ISessionLogRepository` and `ILogger<T>` into the orchestrator. Guard each with `ThrowIfNull()`, and keep them in readonly fields.
 
 ```csharp
 using MyApp.Framework.Basic.Strings;
@@ -79,14 +40,12 @@ public async Task OnboardStoreAsync(
     StoreOnboardingRequest request,
     CancellationToken cancellationToken)
 {
-    // Runtime log (developers) - use structured logging, NO string interpolation
     _logger.LogInformation(
         "Starting onboarding for store [{StoreId}] ({StoreName})",
         request.StoreId,
         request.StoreName
     );
 
-    // Session log (portal users) - use SafeFormat
     await _sessionLogRepository.CreateInformationAsync(
         sessionId,
         StringResources.StoreOnboardingStartedMessage,
@@ -106,23 +65,9 @@ public async Task OnboardStoreAsync(
 
     try
     {
-        // Step 1: Create account
-        var account = await CreateAccountAsync(request, cancellationToken);
+        // Do the work. Log a milestone after each step that the user cares about.
+        await ConfigureStoreAsync(request, cancellationToken);
 
-        await _sessionLogRepository.CreateInformationAsync(
-            sessionId,
-            StringResources.StoreAccountCreatedMessage.SafeFormat(
-                account.AccountId,
-                request.StoreId,
-                request.StoreName
-            ),
-            cancellationToken: cancellationToken
-        );
-
-        // Step 2: Configure store
-        await ConfigureStoreAsync(account, request, cancellationToken);
-
-        // Success
         await _sessionLogRepository.CreateInformationAsync(
             sessionId,
             StringResources.StoreOnboardingCompletedMessage,
@@ -131,7 +76,6 @@ public async Task OnboardStoreAsync(
     }
     catch (Exception ex)
     {
-        // Runtime log (developers - full details)
         _logger.LogError(
             ex,
             "Store onboarding failed for [{StoreId}] ({StoreName})",
@@ -139,7 +83,6 @@ public async Task OnboardStoreAsync(
             request.StoreName
         );
 
-        // Session log (portal users - a user-friendly message, the details in the details parameter)
         await _sessionLogRepository.CreateErrorAsync(
             sessionId,
             StringResources.StoreOnboardingFailedMessage,
@@ -152,140 +95,20 @@ public async Task OnboardStoreAsync(
 }
 ```
 
-## Best Practices
+## Rules
 
-### 1. Runtime Logs (ILogger) — Never Use String Interpolation
-
-```csharp
-// ✅ Good - structured logging with placeholders
-_logger.LogInformation(
-    "Starting onboarding for store [{StoreId}] ({StoreName})",
-    storeId,
-    storeName
-);
-
-// ❌ Bad - string interpolation loses structure, hurts log aggregation
-_logger.LogInformation($"Starting onboarding for store {storeId} ({storeName})");
-
-// ❌ Bad - String.Format also loses structure
-_logger.LogInformation(
-    String.Format("Starting onboarding for store {0} ({1})", storeId, storeName)
-);
-```
-
-### 2. Session Logs — Use SafeFormat Extension
-
-```csharp
-using MyApp.Framework.Basic.Strings;
-
-// ✅ Good - SafeFormat extension method
-await _sessionLogRepository.CreateInformationAsync(
-    sessionId,
-    StringResources.StoreOnboardingContextMessage.SafeFormat(
-        storeId,
-        storeName,
-        warehouseId,
-        planId
-    ),
-    cancellationToken: cancellationToken
-);
-
-// ❌ Bad - String.Format (use SafeFormat instead)
-String.Format(StringResources.StoreOnboardingContextMessage, storeId, storeName)
-```
-
-### 3. Code Formatting — Closing Parenthesis on New Line
-
-Follow the `CreateInformationAsync` example in section 2. Close each multiline call on its own line. Align the closing parenthesis with the start of its statement or nested argument.
-
-### 4. Milestone Granularity
-
-Log at meaningful user-visible milestones:
-
-✅ Good milestones:
-
-- "Store onboarding started"
-- "Account created"
-- "Configuration completed"
-- "Store ready"
-
-❌ Too granular:
-
-- "Parsing request"
-- "Validating input"
-- "Calling database"
-
-### 5. Entity Logging Format
-
-When logging entities with both ID and name, use format: `"ID (name)"`:
-
-```csharp
-// For entities with ID and name
-var message = StringResources.StoreCreatedMessage.SafeFormat(
-    store.StoreId,
-    store.StoreName
-);
-// Results in: "Store [abc-123] (Corner Books) created"
-```
-
-### 6. Error Messages
-
-The `message` of a session log entry must be user-friendly: never put a stack trace or `ex.Message` in it. Pass `ex.ToString()` in the `details` parameter of `CreateErrorAsync`, as [logging.md](../dotnet-conventions/logging.md) shows. Write the exception to `ILogger` too:
-
-```csharp
-// ✅ Good - user-friendly
-StringResources.StoreOnboardingFailedMessage
-
-// ❌ Bad - technical details
-$"NullReferenceException at line 42 in OnboardingService.cs"
-
-// ❌ Bad - the exception text can hold technical details or sensitive data
-ex.Message
-```
-
-### 7. Sensitive Information
-
-Never log sensitive information in session logs or runtime logs.
-
-**See the [handle-sensitive-data](../handle-sensitive-data/SKILL.md) skill for complete guidance on handling sensitive data.**
-
-### 8. Parallel Operations
-
-When logging parallel operations, include identifiers:
-
-```csharp
-await _sessionLogRepository.CreateInformationAsync(
-    sessionId,
-    StringResources.OrderShippingMessage.SafeFormat(orderId),
-    cancellationToken: cancellationToken
-);
-```
+- For runtime logs, use named placeholders. Never use string interpolation or `String.Format`, because both lose the structure.
+- For session logs, use `StringResources` with `.SafeFormat(...)`, never `String.Format`.
+- Close each multiline call on its own line. Align the closing parenthesis with the start of its statement or nested argument.
+- Log milestones that mean something to a user, such as "Account created" or "Store ready". Steps such as "Parsing request", "Validating input" or "Calling database" are too granular.
+- In parallel operations, put the identifier of the item into each message, for example `StringResources.OrderShippingMessage.SafeFormat(orderId)`.
+- Keep the `message` of a session log entry user-friendly. Never put a stack trace, technical details or `ex.Message` in it. Pass `ex.ToString()` in the `details` parameter of `CreateErrorAsync`, as [logging.md](../dotnet-conventions/logging.md) shows. Write the exception to `ILogger` too.
+- Never log sensitive information in session logs or runtime logs. Follow the [handle-sensitive-data](../handle-sensitive-data/SKILL.md) skill.
 
 ## ISessionLogRepository API
 
-The repository interface exposes `AddAsync(CreateSessionLogRequest, ...)`. Convenience extension methods in `ExtensionMethodsSessionLogRepository` provide shorthand for common log levels:
-
-```csharp
-// Extension methods (from ExtensionMethodsSessionLogRepository)
-await _sessionLogRepository.CreateInformationAsync(sessionId, message, cancellationToken: ct);
-await _sessionLogRepository.CreateWarningAsync(sessionId, message, cancellationToken: ct);
-await _sessionLogRepository.CreateErrorAsync(sessionId, message, details: ex.ToString(), ct);
-```
+The interface exposes `AddAsync(CreateSessionLogRequest, ...)`. `ExtensionMethodsSessionLogRepository` adds a shorthand for each common level: `CreateInformationAsync` and `CreateErrorAsync` as above, and `CreateWarningAsync(sessionId, message, cancellationToken: ct)`.
 
 ## Build
 
 Run `dotnet build` on changed projects (see `dev-essentials:dotnet-build-test`). Fix and rebuild until success. Stop and report the latest errors after three failed fixes or immediately for errors outside the changed code. Always report the last build’s result line. Do not edit a generated file to fix an error. If an error names a member that a generated file lacks, `StringResources.resx` lacks the entry, or the generator did not run. Add a missing entry to `StringResources.resx`. Do not change the calling code for such an error. If the build does not update `StringResources.Designer.cs`, follow the [stop-and-ask rule](../create-string-resource/SKILL.md#if-values-dont-appear) of `create-string-resource`.
-
-## Checklist
-
-- [ ] String resources added with `[TBD]` prefix and CamelCase naming
-- [ ] Placeholders use square brackets: `[{0}]` not `'{0}'`
-- [ ] `ISessionLogRepository` injected into orchestrator
-- [ ] `SafeFormat` extension used (not `String.Format`)
-- [ ] Runtime logs use structured logging (no string interpolation)
-- [ ] Milestones logged at user-meaningful points
-- [ ] Both `ILogger` (runtime) and `ISessionLogRepository` (portal) used appropriately
-- [ ] Error messages are user-friendly (no technical details)
-- [ ] An entity with an ID and a name uses the format `"ID (name)"`
-- [ ] Code formatting: `);` on new line, aligned with statement start
-- [ ] The changed projects build, and the report gives the result line of the last build

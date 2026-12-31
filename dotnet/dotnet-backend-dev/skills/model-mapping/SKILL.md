@@ -6,27 +6,28 @@ when_to_use: Use it for "create converter", "add mapper", "map models", or "conv
 
 # Create a Model Converter
 
-Create compile-time safe model converters with the mapping library (for example, Riok.Mapperly). The examples in this skill use Riok.Mapperly attributes. Another mapping library uses its own equivalent attributes or calls.
+Create compile-time safe converters with the mapping library of the project. The examples use Riok.Mapperly attributes. Another mapping library uses its own equivalent attributes or calls.
 
 The templates use the private shared framework of the `MyApp.Framework` namespaces. If the repo does not use it, follow the closest existing code of the repo.
 
 ## File Location
 
-Place converters near their usage:
+Place a converter near its usage, in a file with the name of its class:
 
-| Usage                | Location                                                                               |
-|----------------------|----------------------------------------------------------------------------------------|
-| REST API             | `src/{ProjectName}.WebApi/Converters/{Feature}/`                                       |
-| External API Clients | `src/{ProjectName}.Infrastructure/External/ApiClients/{Service}/{Feature}/Converters/` |
-| EF/Persistence       | `src/{ProjectName}.Infrastructure/Persistence/{Feature}/Entities/`                     |
-| Internal Services    | `src/{ProjectName}.Application/{Feature}/Converters/`                                  |
+- REST API: `src/{ProjectName}.WebApi/Converters/{Feature}/`
+- External API clients: `src/{ProjectName}.Infrastructure/External/ApiClients/{Service}/{Feature}/Converters/`
+- EF/Persistence: `src/{ProjectName}.Infrastructure/Persistence/{Feature}/Entities/`
+- Internal services: `src/{ProjectName}.Application/{Feature}/Converters/`
 
 ## Basic Converter Structure
+
+Every converter maps enums by name, case-insensitive. Document the class and its public mapping methods in XML.
 
 ```csharp
 // Copyright (c) Vasily Vasilyev
 
 using Riok.Mapperly.Abstractions;
+using MyApp.Framework.Infrastructure.External.Shared.Converters; // Only with SharedDomainWrappersConverter.
 using {SourceNamespace};
 using {TargetNamespace};
 
@@ -36,6 +37,7 @@ namespace {ConverterNamespace};
 /// Converts between {Source} and {Target} models.
 /// </summary>
 [Mapper(EnumMappingStrategy = EnumMappingStrategy.ByName, EnumMappingIgnoreCase = true)]
+[UseStaticMapper(typeof(SharedDomainWrappersConverter))] // Only for SDK domain wrappers.
 internal static partial class {Feature}Converter
 {
     /// <summary>
@@ -45,103 +47,57 @@ internal static partial class {Feature}Converter
 }
 ```
 
-## Required Attributes
+For SDK domain wrappers, reuse `SharedDomainWrappersConverter`. Otherwise omit its `using` and attribute. It converts Guid, String and DateTime/DateTimeOffset values to and from their wrapper types. Add one `[UseStaticMapper]` for each other converter that you reuse. For a mapper dependency that is not static, add a constructor parameter and a `[UseMapper]` field.
 
-### Mapper Attribute (Always Required)
+## Converter Naming Conventions
 
-**Always map enums by name, case-insensitive, in every converter.** With Riok.Mapperly, use these settings on every converter:
+| Usage | Class | Methods |
+| --- | --- | --- |
+| REST request → domain | `{Entity}RestRequestsConverter` | `ToDomain{Request}` |
+| Domain → REST response | `{Entity}RestResponsesConverter` | `ToRest{Entity}`, `ToRest{Entity}Page` |
+| Domain → external request | `{ServicePrefix}{Feature}RequestsConverter`, for example `Oms{Feature}RequestsConverter` | `ToRest{Request}` |
+| External response → domain | `{ServicePrefix}{Feature}ResponsesConverter`, for example `Ps{Feature}ResponsesConverter` | `ToDomain{Response}` |
 
-```csharp
-[Mapper(EnumMappingStrategy = EnumMappingStrategy.ByName, EnumMappingIgnoreCase = true)]
-```
+These converters are `internal static partial` classes with `public static partial` methods.
 
-- `EnumMappingStrategy.ByName` - Maps enums by name (not numeric value)
-- `EnumMappingIgnoreCase = true` - Case-insensitive enum matching
+### EF Entity Mappers
 
-## Reusing Other Converters
-
-### SharedDomainWrappersConverter (Common)
-
-Use it for SDK domain wrappers, for example Guid, String, and DateTime wrappers:
+An EF mapper is a non-static sealed partial class. The repository creates it in its constructor with `new {Entity}Mapper()`, so it needs no DI registration.
 
 ```csharp
 [Mapper(EnumMappingStrategy = EnumMappingStrategy.ByName, EnumMappingIgnoreCase = true)]
-[UseStaticMapper(typeof(SharedDomainWrappersConverter))]
-internal static partial class {Feature}Converter
+public sealed partial class {Entity}Mapper
 {
-    // Automatically converts:
-    // - Guid ↔ GuidWrapper types
-    // - String ↔ StringWrapper types  
-    // - DateTime/DateTimeOffset ↔ wrapper types
-}
-```
+    public {Entity}Mapper() { }
 
-**From:** `MyApp.Framework.Infrastructure.External.Shared.Converters`
+    public partial {Entity}Entity ToEntity{Entity}({Entity} domain);
 
-### Reusing Multiple Converters
+    public partial {Entity} ToDomain{Entity}({Entity}Entity entity);
 
-```csharp
-[Mapper(EnumMappingStrategy = EnumMappingStrategy.ByName, EnumMappingIgnoreCase = true)]
-[UseStaticMapper(typeof(SharedDomainWrappersConverter))]
-[UseStaticMapper(typeof(OtherFeatureConverter))]
-[UseStaticMapper(typeof(YetAnotherConverter))]
-internal static partial class ComplexConverter
-{
-    // Can use mappings from all referenced converters
+    // For tracked updates. Ignore each immutable property (IDs, timestamps).
+    [MapperIgnoreSource(nameof({Entity}.Id))]
+    [MapperIgnoreTarget(nameof({Entity}Entity.Id))]
+    public partial void UpdateEntity{Entity}({Entity} domain, {Entity}Entity entity);
 }
 ```
 
 ## Advanced Mapping Scenarios
 
-### Ignoring Source Properties
-
-Use `MapperIgnoreSource` for each source property that the mapper must skip.
+Ignore each property that the mapper must skip with `[MapperIgnoreSource]` or `[MapperIgnoreTarget]`. Use `[MapProperty]` for a different name, a nested path or a transformation:
 
 ```csharp
 [MapperIgnoreSource(nameof(Customer.HomeStore))]
-[MapperIgnoreSource(nameof(Customer.DefaultPaymentMethod))]
-[MapperIgnoreSource(nameof(Customer.MembershipCard))]
-public static partial RestCustomer ToRestCustomer(Customer customer);
-```
-
-### Custom Property Mapping
-
-If the property names differ, use `MapProperty`.
-
-```csharp
 [MapProperty(nameof(Customer.Id), nameof(RestCustomer.CustomerId))]
+[MapProperty(nameof(Customer.Version), nameof(RestCustomer.Version), Use = nameof(ConvertVersion))]
 public static partial RestCustomer ToRestCustomer(Customer customer);
-```
 
-### Custom Mapping Method
-
-Use when property needs transformation:
-
-```csharp
-[MapProperty(nameof(Source.Version), nameof(Target.Version), Use = nameof(ConvertVersion))]
-public static partial Target ToTarget(Source source);
-
-private static TargetVersion ConvertVersion(SourceVersion version)
+private static RestVersion ConvertVersion(CustomerVersion version)
 {
-    return new TargetVersion(version.Major, version.Minor, version.Build);
+    return new RestVersion(version.Major, version.Minor, version.Build);
 }
 ```
 
-**Example:**
-
-```csharp
-[MapProperty(nameof(Customer.Tier), nameof(RestCustomer.Tier), Use = nameof(ToRestLoyaltyTier))]
-public static partial RestCustomer ToRestCustomer(Customer customer);
-
-public static RestLoyaltyTier ToRestLoyaltyTier(CustomerTier tier)
-{
-    return tier.ToLoyaltyTier().ToRestLoyaltyTier();
-}
-```
-
-### Nested Property Mapping
-
-Use when mapping from nested property to top-level. Plain `nameof(A.B.C)` returns only `C`. Give the path as an array of names, or as a dot-separated string.
+Plain `nameof(A.B.C)` returns only `C`. Give a nested path as an array of names, or as a dot-separated string.
 
 ```csharp
 [MapProperty([nameof(Request.StoreDetails), nameof(Request.StoreDetails.StoreName)], nameof(RestRequest.StoreName))]
@@ -150,117 +106,14 @@ public static partial RestRequest ToRestRequest(Request request);
 
 ## When to Use Manual Mapping
 
-If model mapping becomes too complex and the mapping library generates many errors, prefer manual mapping over fighting with attributes.
+Prefer a manual method over complex attributes in these cases:
 
-### Signs You Should Use Manual Mapping
+- Several complex nested transformations, or many ignore attributes
+- Constructor parameters that do not match the properties
+- Complex conditional logic
+- Compilation errors of the mapping library that are hard to resolve
 
-- Multiple complex nested property transformations
-- Many ignore attributes needed (for example, `[MapperIgnore*]` in Riok.Mapperly)
-- Constructor parameters do not match properties
-- Complex conditional logic required
-- The mapping library generates compilation errors that are hard to resolve
-
-### Manual Mapping Pattern
-
-```csharp
-/// <summary>
-/// Converts {Source} to {Target}.
-/// </summary>
-public static {Target} To{Target}({Source} source)
-{
-    // TODO: Consider refactoring to use Riok.Mapperly when mapping becomes simpler
-    // or when time permits to configure proper attributes
-    return new {Target}(
-        property1: source.Property1,
-        property2: TransformProperty2(source),
-        property3: source.Nested?.Property3 ?? default
-    );
-}
-
-private static {Type} TransformProperty2({Source} source)
-{
-    // Complex transformation logic
-    return /* ... */;
-}
-```
-
-**Key points:**
-
-- Leave a `TODO` comment that marks the mapping for a later refactoring. If a `TODO` comment raises errors, use a regular comment.
-- Manual mapping is **acceptable and preferred** over complex attribute gymnastics
-- A developer can revisit the mapping later, after the requirements become simpler or as time allows.
-- Keep manual mapping methods clean and well-structured
-- For a full example inside a mapper class, see `ToDomainCustomer` in [examples/full-examples.md](examples/full-examples.md).
-
-## Converter Naming Conventions
-
-### REST API Converters
-
-Use separate converters for requests vs responses:
-
-```csharp
-// Requests: REST → Domain
-internal static partial class {Entity}RestRequestsConverter
-{
-    public static partial {DomainRequest} ToDomain{Request}({RestRequest} request);
-}
-
-// Responses: Domain → REST
-internal static partial class {Entity}RestResponsesConverter
-{
-    public static partial {RestResponse} ToRest{Entity}({DomainEntity} entity);
-    public static partial {RestPage} ToRest{Entity}Page({DomainPage} page);
-}
-```
-
-### External API Converters
-
-Name after the service:
-
-```csharp
-// Order Management Service
-internal static partial class Oms{Feature}RequestsConverter
-{
-    public static partial RestOms.{Request} ToRest{Request}({DomainRequest} request);
-}
-
-// Payment Service
-internal static partial class Ps{Feature}ResponsesConverter
-{
-    public static partial {DomainResponse} ToDomain{Response}(RestPs.{Response} response);
-}
-```
-
-### EF Entity Mappers
-
-Non-static mappers for EF Core entity mapping, instantiated internally by the repository:
-
-```csharp
-// Entity mapper pattern
-public sealed partial class {Entity}Mapper
-{
-    public {Entity}Mapper() { }
-    
-    // Domain → Entity (for new records)
-    public partial {Entity}Entity ToEntity{Entity}({Entity} domain);
-    
-    // Entity → Domain (for reading)
-    public partial {Entity} ToDomain{Entity}({Entity}Entity entity);
-    
-    // Update existing entity (for tracked updates, skip primary keys)
-    [MapperIgnoreSource(nameof({Entity}.Id))]
-    [MapperIgnoreTarget(nameof({Entity}Entity.Id))]
-    public partial void UpdateEntity{Entity}({Entity} domain, {Entity}Entity entity);
-}
-```
-
-**Key patterns:**
-
-- Sealed partial class (non-static, created internally by repository via `new {Entity}Mapper()`)
-- `{Entity}Mapper` naming convention
-- Core methods: `ToEntity`, `ToDomain`, `UpdateEntity`
-- `UpdateEntity` ignores immutable properties (IDs, timestamps)
-- No separate DI registration. Repositories create mappers in their constructor
+Write a clean `To{Target}` method that calls the constructor of the target with named arguments. Move a complex transformation into a private helper, and handle absent nested values. Leave a `TODO` comment that marks the mapping for a later refactoring. If a `TODO` comment raises errors, use a regular comment. For an example, see `ToDomainCustomer` in [examples/full-examples.md](examples/full-examples.md).
 
 ## Full Examples
 
@@ -272,24 +125,4 @@ Run `dotnet build` on changed projects (see `dev-essentials:dotnet-build-test`).
 
 ## Tests
 
-Always create unit tests for converters.
-
-**See the [create-tests](../create-tests/SKILL.md) skill for complete unit and integration testing guidance**.
-
-## Checklist
-
-- [ ] Converter is `static partial class` (for REST/External API) or `sealed partial class` (for EF and other non-static mappers)
-- [ ] Enums map by name, case-insensitive (Riok.Mapperly: `[Mapper(EnumMappingStrategy = EnumMappingStrategy.ByName, EnumMappingIgnoreCase = true)]`)
-- [ ] For SDK wrapper conversions: reuse `SharedDomainWrappersConverter` (Riok.Mapperly: `[UseStaticMapper(typeof(SharedDomainWrappersConverter))]`)
-- [ ] If a mapper needs non-static mapper dependencies, add constructor parameters for them (Riok.Mapperly: `[UseMapper]` fields)
-- [ ] XML documentation on converter class
-- [ ] XML documentation on public mapping methods
-- [ ] Method signatures are `public static partial` (static) or `public partial` (non-static)
-- [ ] Custom mapping methods are private (if needed) or manual public methods
-- [ ] Properties that must not be mapped are ignored (Riok.Mapperly: `[MapperIgnoreSource]` / `[MapperIgnoreTarget]`)
-- [ ] Explicit property mappings for name differences or transformations (Riok.Mapperly: `[MapProperty]`)
-- [ ] `UpdateEntity{Name}()` method for EF tracked entity updates (if applicable)
-- [ ] Converter file name matches class name
-- [ ] Appropriate namespace for usage location
-- [ ] EF mappers instantiated internally by repository (no separate DI registration)
-- [ ] The changed projects build, and the report gives the result line of the last build
+Always create unit tests for converters with the [create-tests](../create-tests/SKILL.md) skill.

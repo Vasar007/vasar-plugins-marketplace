@@ -13,6 +13,12 @@ The other numbers in a heading are plugin versions.
 
 - The `rl-useful-tests` case reads the saved page count test. It now recognizes the same assertion from the shell and the editor. ([#601](https://github.com/Vasar007/vasar-plugins-marketplace/issues/601))
 
+## dotnet-backend-dev 1.8.11 in release [9.14.5] - 2026-12-31
+
+### Changed in dotnet-backend-dev
+
+- Twelve skills use shorter instructions for .NET changes. Each step now includes the requirements from its checklist. The test command, its agent and six examples also use less text. The string wrapper examples now reject null and whitespace in initializers and record copies. The empty string still restores the empty identifier from JSON. The guidance also covers empty GUIDs and keeps sensitive objects out of log events. ([#595](https://github.com/Vasar007/vasar-plugins-marketplace/issues/595))
+
 ## dev-essentials 8.11.1 in release [9.14.4] - 2026-12-30
 
 ### Fixed in dev-essentials
@@ -4177,7 +4183,8 @@ This release ported and generalized several skills, commands, and rule additions
   - `.gitignore`
 - Added the manifest layout. The file `.claude-plugin/marketplace.json` lists the three plugins. Each `plugin.json` declares only metadata (name, version, description, author). It relies on Claude Code to discover components automatically at the documented default locations: `skills/`, `commands/`, and `agents/`.
 
-[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.4...HEAD
+[Unreleased]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.5...HEAD
+[9.14.5]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.4...v9.14.5
 [9.14.4]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.3...v9.14.4
 [9.14.3]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.2...v9.14.3
 [9.14.2]: https://github.com/Vasar007/vasar-plugins-marketplace/compare/v9.14.1...v9.14.2

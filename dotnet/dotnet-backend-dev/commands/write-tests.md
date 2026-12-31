@@ -21,15 +21,6 @@ Write, refactor, or extend tests for one or more targets. If the run has one tar
   | The path of a `.csproj` file, a folder that has a `.csproj` file in it, or a project name | Assembly | Each class in the project |
 
 - A target in a test project, for example `ShoppingCartTests`, gets a refactor. The test class gets the conventions and the missing tests. Any other target gets new or extended tests.
-- Examples:
-  - `OrderPricingService`: the main session writes tests for this class.
-  - `InvoiceNumberGenerator, CustomerLookupService`: two agents run in parallel, one for each class.
-  - `ShoppingCartTests`: the main session refactors this test class.
-  - `<repo-source-folder>/MyProject/Path/To/MyClass.cs`: the main session writes tests for the class in this file.
-  - `<repo-source-folder>/MyProject.Application/Orders`: one agent writes tests for each class in this folder.
-  - `<repo-source-folder>/MyProject.Domain/MyProject.Domain.csproj`: one agent writes tests for each class in this project.
-  - `OrderPricingService -- only add the missing null-argument tests`: the main session, with the extra instructions.
-  - No arguments: ask which targets to test.
 
 ## Steps
 
@@ -110,7 +101,7 @@ The main session does the work of a `test-engineer` agent for the one target. Fo
 1. Load the `dotnet-backend-dev:create-tests` skill with the Skill tool. The agent gets this skill preloaded, so the main session loads it first. If the Skill call fails, stop and report the error.
 2. Read the source class. Find its test type in the example table of the skill. Search the test projects for an existing test file of the class. If the target is in a test project, the mode is a refactor.
 3. Skip a type that has no behavior to test, for example an interface, an enum, or generated code (`*.g.cs`, `*.Designer.cs`). Name each skipped type in the report, with the reason.
-4. Before you write code, read each example file that the table names for the test type. The files are in the `examples/` folder of the skill. First, read each file from `${CLAUDE_PLUGIN_ROOT}/skills/create-tests/examples/`. Claude Code puts the absolute folder of this plugin at the start of that path. If that path starts with `$`, or the folder does not exist, read each file from `<folder>/examples/`. The Skill tool output names this base folder (`Base directory for this skill: <folder>`). If it names no folder, find the files with Glob and the pattern `plugins/cache/*/dotnet-backend-dev/*/skills/create-tests/examples/*.md`. Search below the Claude home folder. If the variable `CLAUDE_CONFIG_DIR` is set, that folder is its value. Else it is `<home>/.claude`. If the pattern finds more than one version folder, use the highest version.
+4. Before writing code, read each matching example from `${CLAUDE_PLUGIN_ROOT}/skills/create-tests/examples/`. If the path starts with `$` or the folder is missing, use `<folder>/examples/` from `Base directory for this skill: <folder>` in the Skill output. Without that line, use Glob for `plugins/cache/*/dotnet-backend-dev/*/skills/create-tests/examples/*.md` under `CLAUDE_CONFIG_DIR`. If that variable is unset, search under `<home>/.claude`. Use the highest version.
 5. Search the `*.Tests.Common/Helpers/Mocks/` folder for test builders and the `*.Tests.Common/Helpers/Generators/` folder for generators, and reuse them. If a builder or a generator is missing, create it first with the patterns of the examples.
 6. Write the tests with all conventions of the skill. For a refactor, fix each violation of the conventions and keep the test logic.
 7. Run `dotnet test --filter "FullyQualifiedName~.<TestClassName>."`. For a generic test class, end the name with `<` and not with a dot. If the repo uses a filter for each test project, add the path of the test project. Fix each compile error and each failed test, and run the tests again until all tests pass. Show only the summary lines.
