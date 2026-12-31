@@ -6,39 +6,14 @@ when_to_use: Use it for "create exception", "add custom exception", or "new exce
 
 # Create Custom Exception
 
-Create custom exception classes in `{ProjectNamespace}.Domain` for domain-specific error conditions.
+Create a general exception in `src/{ProjectName}.Domain/Exceptions/`, and an exception of one feature in `Domain/{Feature}/Exceptions/`.
 
-## Structure
+## Rules
 
-Custom exceptions inherit from `Exception` (or another appropriate base exception):
-
-```csharp
-public class {ExceptionName}Exception : Exception
-{
-    // 3 standard constructors
-    
-    // Optional: Static factory methods
-}
-```
-
-**Optional:** you can add `sealed` to an exception that no other class inherits from.
-
-## Required Constructors
-
-All custom exceptions must implement 3 standard constructors:
-
-1. **Parameterless constructor**
-2. **Constructor with message**
-3. **Constructor with message and inner exception**
-
-Use the three constructors in the complete `MissingOutputException` example below. Replace `MissingOutputException` with the name of your exception throughout the code and XML comments.
-
-## File Location
-
-Place custom exceptions in `src/{ProjectName}.Domain/Exceptions/` or within the relevant feature folder:
-
-- `Domain/Exceptions/` for general domain exceptions
-- `Domain/{Feature}/Exceptions/` for feature-specific exceptions
+- End the class name with `Exception`. Inherit from `Exception` or a fitting base such as `ArgumentException`. If no other class inherits from it, you can add `sealed`.
+- Implement the three standard constructors: without parameters, with a message, and with a message and an inner exception.
+- Take every message from `StringResources`, with the `[TBD]` prefix, for example `[TBD] Missing output for [{0}]`. Add the entry with the [create-string-resource](../create-string-resource/SKILL.md) skill.
+- Document the class (`<summary>` and `<remarks>`), the constructors and the factory methods in XML. For the patterns, see `dev-essentials:generate-xml-docs`.
 
 ## Example: Complete Exception Class
 
@@ -112,51 +87,11 @@ public class MissingOutputException : Exception
 
 ## Static Factory Methods (Optional)
 
-Add static factory methods when:
+If the exception needs complex initialization, a formatted message or the context of an entity, add a static `Create` method. Take the values, format the message with `SafeFormat` and pass on an optional inner exception, as in the example.
 
-- Exception requires complex initialization
-- Message formatting uses StringResources
-- Need to construct exception with specific entity context
+Validate the parameters. Use `ThrowIfNull()` for a reference and `ThrowIfNullOrWhiteSpace()` for a string. An ID wrapper is a struct and needs no null guard.
 
-```csharp
-/// <summary>
-/// Creates a new exception for the specified entity.
-/// </summary>
-/// <param name="entityId">The identifier of the entity.</param>
-/// <param name="innerException">The exception that is the cause of the current exception, or <see langword="null"/> if not specified.</param>
-/// <returns>A new exception instance with formatted message.</returns>
-public static {ExceptionName}Exception Create(
-    EntityId entityId,
-    Exception? innerException = null)
-{
-    var message = StringResources.SomeErrorMessage.SafeFormat(entityId);
-    return new {ExceptionName}Exception(message, innerException);
-}
-```
-
-## User-Facing Messages
-
-**All exception messages must use StringResources** with `[TBD]` prefix:
-
-```csharp
-// In StringResources.resx
-[TBD] Missing output for [{0}]
-
-// In exception class
-var message = StringResources.MissingOutputMessage.SafeFormat(entityInfo);
-```
-
-**See the [create-string-resource](../create-string-resource/SKILL.md) skill for string resource management.**
-
-## XML Documentation
-
-All exceptions require XML documentation:
-
-- Class-level `<summary>` and `<remarks>`
-- Constructor documentation
-- Factory method documentation with `<typeparam>`, `<param>`, `<returns>`, `<exception>`
-
-**See the `dev-essentials:generate-xml-docs` skill for XML documentation patterns.**
+Typical signatures are `Create(OrderId orderId)` for a missing resource, `Create(OrderStatus currentStatus, OrderStatus expectedStatus)` for a broken business rule and `Create(String operationName)` for an unsupported operation.
 
 ## Build
 
@@ -164,80 +99,4 @@ Run `dotnet build` on changed projects (see `dev-essentials:dotnet-build-test`).
 
 ## Tests
 
-Create exception tests extending `BaseExceptionTests<T>`.
-
-**See the [create-tests](../create-tests/SKILL.md) skill for complete testing guidance.**
-
-## Key Rules
-
-1. **3 standard constructors required** (parameterless, message, message+inner)
-2. **Inherit from `Exception`** (or appropriate base like `ArgumentException`)
-3. **Optional `sealed`** for an exception that no other class inherits from
-4. **XML documentation required** on all public members
-5. **Use StringResources** for user-facing messages with `[TBD]` prefix
-6. **Static factory methods** for complex construction or formatting
-7. **Validate parameters** in factory methods (for example, with `ThrowIfNull()`). An ID wrapper is a struct and needs no null guard
-8. **File location**: `Domain/Exceptions/` or `Domain/{Feature}/Exceptions/`
-
-## Common Exception Patterns
-
-### Domain Business Rule Violation
-
-```csharp
-public class InvalidOrderStateException : Exception
-{
-    // 3 standard constructors
-    
-    public static InvalidOrderStateException Create(
-        OrderStatus currentStatus,
-        OrderStatus expectedStatus)
-    {
-        var message = StringResources.InvalidOrderStateMessage.SafeFormat(currentStatus, expectedStatus);
-        return new InvalidOrderStateException(message);
-    }
-}
-```
-
-### Resource Not Found
-
-```csharp
-public class OrderNotFoundException : Exception
-{
-    // 3 standard constructors
-    
-    public static OrderNotFoundException Create(OrderId orderId)
-    {
-        var message = StringResources.OrderNotFoundMessage.SafeFormat(orderId);
-        return new OrderNotFoundException(message);
-    }
-}
-```
-
-### Operation Not Supported
-
-```csharp
-public class UnsupportedOperationException : Exception
-{
-    // 3 standard constructors
-    
-    public static UnsupportedOperationException Create(String operationName)
-    {
-        operationName.ThrowIfNullOrWhiteSpace();
-        
-        var message = StringResources.UnsupportedOperationMessage.SafeFormat(operationName);
-        return new UnsupportedOperationException(message);
-    }
-}
-```
-
-## Checklist
-
-- [ ] Class name ends with "Exception"
-- [ ] 3 standard constructors implemented
-- [ ] XML documentation on class and all constructors
-- [ ] Factory methods have parameter validation
-- [ ] Factory methods use StringResources with `[TBD]` prefix
-- [ ] Factory methods documented with XML comments
-- [ ] File located in `Domain/Exceptions/` or feature folder
-- [ ] Tests created extending `BaseExceptionTests<T>`
-- [ ] The changed projects build, and the report gives the result line of the last build
+Create tests that extend `BaseExceptionTests<T>` with the [create-tests](../create-tests/SKILL.md) skill.

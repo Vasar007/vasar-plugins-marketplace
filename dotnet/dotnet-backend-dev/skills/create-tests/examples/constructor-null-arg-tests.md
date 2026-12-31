@@ -152,41 +152,7 @@ public sealed class OrderProcessingServiceTests : BaseMockTest
 
 ## Anti-pattern: boolean stripes
 
-This shape is **explicitly bad code** for this pattern. Do not use it:
-
-```csharp
-// ❌ BAD CODE — boolean-stripes pattern
-[Test]
-[TestCase(true,  false, false, false, false, TestName = "Constructor_WhenLoggerIsNull_Throws")]
-[TestCase(false, true,  false, false, false, TestName = "Constructor_WhenRepositoryIsNull_Throws")]
-[TestCase(false, false, true,  false, false, TestName = "Constructor_WhenOrderServiceIsNull_Throws")]
-[TestCase(false, false, false, true,  false, TestName = "Constructor_WhenEventPublisherIsNull_Throws")]
-[TestCase(false, false, false, false, true,  TestName = "Constructor_WhenOptionsMonitorIsNull_Throws")]
-public void Constructor_ThrowsArgumentNullException_WhenDependencyIsNull(
-    Boolean nullLogger,
-    Boolean nullRepository,
-    Boolean nullOrderService,
-    Boolean nullEventPublisher,
-    Boolean nullOptionsMonitor)
-{
-    var act = () => new OrderProcessingService(
-        nullLogger ? null! : CreateLogger(),
-        nullRepository ? null! : CreateRepository(),
-        nullOrderService ? null! : CreateOrderService(),
-        nullEventPublisher ? null! : CreateEventPublisher(),
-        nullOptionsMonitor ? null! : CreateOptionsMonitor());
-    act.Should().Throw<ArgumentNullException>();
-}
-```
-
-**Why it is bad:**
-
-- Each dependency needs its own boolean column in the parameter list.
-- A reorder, a rename, or a new constructor parameter forces an edit of the whole matrix of test cases. In NUnit, this matrix is the list of `[TestCase]` attributes.
-- The method signature carries N booleans that hide the intent. The reader must map each boolean position back to the parameter that it controls.
-- The test framework can name the test cases by position. For example, NUnit does so unless a case has an explicit `TestName`. One typo, and the test name is wrong.
-
-**Replace it with the `foreach` over `List<Action>` pattern of the canonical example above**. A new dependency is one line in the `actions` list, and a removed one is one deleted line.
+Never use one Boolean flag per dependency. Use the `foreach` over `List<Action>` above, even for one dependency.
 
 ## Related gate: the same pattern applies to methods, not just constructors
 

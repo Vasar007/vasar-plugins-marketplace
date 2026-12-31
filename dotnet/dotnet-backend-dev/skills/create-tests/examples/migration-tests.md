@@ -340,42 +340,7 @@ public async Task ExecuteAsync_WhenPlacedRecordIsMissing_SkipsRecord()
 
 ### 6. Malformed JSON Handling
 
-Verify migration handles invalid JSON gracefully:
-
-```csharp
-[Test]
-public async Task ExecuteAsync_WhenPlacedResultJsonIsInvalid_SkipsRecord()
-{
-    // Arrange.
-    await using var serviceProvider = SetupServiceProvider();
-    await using var scope = serviceProvider.CreateAsyncScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<ServiceDbContext>();
-    await TestDbHelper.ClearDatabaseAsync(dbContext);
-
-    var sessionRepository = TestSessionRepository.CreateFromScope(scope);
-
-    var session = await sessionRepository.AddSessionAsync(GenerateSession());
-    await sessionRepository.SaveChangesAsync();
-
-    var legacyRecord = CreateLegacyPlacedRecordWithRawResult(session.Id, "{ invalid json }");
-
-    await dbContext.OrderEventsLegacy.AddAsync(legacyRecord);
-    await dbContext.SaveChangesAsync();
-
-    var migration = CreateMigration();
-    var migrationContext = CreateMigrationContext(serviceProvider);
-
-    // Act.
-    await migration.ExecuteAsync(migrationContext, CancellationToken.None);
-
-    // Assert.
-    var newSummaries = await dbContext.OrderSummaries.ToListAsync();
-    newSummaries.Should().BeEmpty();
-
-    var legacyRecords = await dbContext.OrderEventsLegacy.ToListAsync();
-    legacyRecords.Should().HaveCount(1);
-}
-```
+Add a separate `ExecuteAsync_WhenPlacedResultJsonIsInvalid_SkipsRecord` test. Repeat the setup and execution of case 5 with `CreateLegacyPlacedRecordWithRawResult(session.Id, "{ invalid json }")` as the only legacy record. Assert that there are no summaries and that the one legacy record remains.
 
 ### 7. Multiple Sessions
 

@@ -80,10 +80,16 @@ public readonly record struct ShippingMethodId : IStringWrapper<ShippingMethodId
 {
     private static StringComparer DefaultStringComparer => Constants.DefaultStringComparer;
     public static ShippingMethodId Empty { get; } = new();
-    [Required] public String Value { get; init; }
+    private readonly String? _value;
+    [Required]
+    public String Value
+    {
+        get => _value ?? String.Empty;
+        init => _value = value == String.Empty ? String.Empty : value.ThrowIfNullOrWhiteSpace();
+    }
     public Boolean IsEmpty => this == Empty;
-    public ShippingMethodId() { Value = String.Empty; }
-    private ShippingMethodId(String value) { Value = value.ThrowIfNullOrWhiteSpace(); }
+    public ShippingMethodId() { _value = String.Empty; }
+    private ShippingMethodId(String value) { _value = value.ThrowIfNullOrWhiteSpace(); }
     public static ShippingMethodId FromValue(String value) => new(value);
     public override String ToString() { return Value; }
     public Boolean Equals(ShippingMethodId other) => DefaultStringComparer.Equals(Value, other.Value);
