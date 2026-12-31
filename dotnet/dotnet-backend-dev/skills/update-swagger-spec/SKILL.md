@@ -35,7 +35,7 @@ If you build the project and the auto-generated files are not updated:
 
 ### 1. Modify the OpenAPI Spec
 
-Give each operation a unique `operationId` and the standard error responses that apply (400, 404, 500, 503). Every operation lists the `500` response. Without it, some generated client code can treat an unhandled server exception as a client failure. A long-running operation uses the session-based pattern: it returns 202 with a session reference, as here:
+Give each operation a unique `operationId` and the standard error responses that apply (400, 404, 500, 503). Every operation lists `500`, even with `503`. This applies to external specs too. Without it, some generated client code can treat an unhandled server exception as a client failure. A long-running operation uses the session-based pattern: it returns 202 with a session reference, as here:
 
 ```json
 {

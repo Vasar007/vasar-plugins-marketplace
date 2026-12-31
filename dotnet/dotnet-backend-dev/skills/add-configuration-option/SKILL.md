@@ -6,16 +6,42 @@ when_to_use: Use it for "add configuration", "add options", "add setting", or "c
 
 # Add Configuration Option
 
-Use the validation library of the project. The examples use FluentValidation. Another library uses its own validator base class and rule calls.
+Add configuration options in your service configuration project with validators of the validation library (for example, FluentValidation). The examples use FluentValidation. Another validation library uses its own validator base class and rule calls.
 
-Create `{Feature}Options.cs` and `{Feature}OptionsValidator.cs` in `src/{ServiceName}.Configuration/Options/{Feature}/`.
+## Architecture
+
+```text
+Options Class (mutable config model with init/set)
+    ↓ validated by
+Validator (validation library)
+    ↓ registered in
+DI Container (IOptions<T> / IOptionsSnapshot<T> / IOptionsMonitor<T>)
+    ↓ bound from
+appsettings.json
+```
+
+## File Structure
+
+```txt
+src/{ServiceName}.Configuration/
+├── Options/
+│   └── {Feature}/
+│       ├── {Feature}Options.cs           # Options class
+│       └── {Feature}OptionsValidator.cs  # Validator
+```
 
 ## Step 1: Options Class
 
-- Prefer `{ get; set; }`, so that ASP.NET's `.Configure()` can customize the options. You can use `{ get; init; }`, but never only `{ get; }` for a bound property.
-- Give each property a sensible default and the attributes that it needs. Document the class and its properties in XML.
-- .NET binds the configuration first. Then it runs the DataAnnotations attributes, and then `Validate()`.
-- `[Required]` has an effect only on a reference type or a nullable value type. A plain `Int32` always has a value, so `[Required]` never fails on it. For a number that the configuration must set, use `Int32?` with `[Required]`. Use `[Range]` for the allowed values.
+- Properties must have `{ get; set; }` (preferred) or `{ get; init; }`, not just `{ get; }`.
+- Prefer `{ get; set; }` to allow customizing options via ASP.NET's `.Configure()` method.
+
+### Validation Flow
+
+1. Model is created and bound from configuration
+2. DataAnnotations attributes (for example, `[Required]` and `[Range]`) are validated
+3. `Validate()` method is called for complex validation logic
+
+`[Required]` has an effect only on a reference type, for example `String`, or on a nullable value type, for example `Int32?`. A plain value type such as `Int32` always has a value, so `[Required]` never fails on it. For a number that the configuration must set, use `Int32?` with `[Required]`. Use `[Range]` for the allowed values.
 
 ```csharp
 // Copyright (c) Vasily Vasilyev
@@ -46,6 +72,11 @@ public sealed record {Feature}Options : IValidatableObject
     /// </summary>
     [Required]
     public String EndpointUrl { get; set; } = String.Empty;
+
+    /// <summary>
+    /// Gets or sets whether the feature is enabled.
+    /// </summary>
+    public Boolean IsEnabled { get; set; } = true;
 
     /// <summary>
     /// Gets the sum of the retry timeouts, in seconds.
@@ -83,7 +114,9 @@ public sealed record {Feature}Options : IValidatableObject
 }
 ```
 
-For nested options, add this property to the record:
+### Example Options Class (Replace With Your Domain)
+
+For nested options, add this property to the record above. Keep its constructor and `Validate()` method.
 
 ```csharp
     public {NestedOptions} NestedOptions { get; set; } = new();
@@ -91,9 +124,11 @@ For nested options, add this property to the record:
 
 ## Step 2: Validator
 
-Give each rule a message from `ValidationErrorBuilder.Default` that describes how the rule fails. A message for a missing value fits only a rule that requires a value. A range rule needs a message about the allowed range. In the template, `{RangeMessageMethod}` stands for the builder method of such a message.
+Give each rule a message from `ValidationErrorBuilder.Default` that describes how the rule fails. A message for a missing value fits only a rule that requires a value. A range rule needs a message about the allowed range. In the template below, `{RangeMessageMethod}` stands for the builder method of such a message.
 
-Stop at the first failure on both levels: `ClassLevelCascadeMode` for the class and `.Cascade(CascadeMode.Stop)` for each rule chain. Without the second one, `.ForEach()` throws `NullReferenceException` on a null collection.
+### Cascade Mode
+
+Use `.Cascade(CascadeMode.Stop)` on rule chains. If an earlier rule fails, the later rules of the chain do not run:
 
 ```csharp
 // Copyright (c) Vasily Vasilyev
@@ -119,16 +154,16 @@ public sealed class {Feature}OptionsValidator : AbstractValidator<{Feature}Optio
             .GreaterThan(0)
             .WithMessage(x => errorBuilder.{RangeMessageMethod}(x.TimeoutSeconds));
 
+        RuleFor(x => x.MaxRetries).Cascade(CascadeMode.Stop)
+            .GreaterThan(0)
+            .WithMessage(x => errorBuilder.{RangeMessageMethod}(x.MaxRetries));
+
         RuleFor(x => x.EndpointUrl).Cascade(CascadeMode.Stop)
             .NotEmpty()
             .WithMessage(x => errorBuilder.CreateStringRequiredMessage(x.EndpointUrl));
 
-        // Only for a collection property
-        RuleFor(x => x.Items).Cascade(CascadeMode.Stop)
-            .NotEmpty().WithMessage(x => errorBuilder.CreateValueRequiredMessage(x.Items))
-            .ForEach(x => x.NotEmpty().WithMessage(errorBuilder.CreateStringRequiredMessage(nameof({Feature}Options.Items))));
-
-        // Only for nested options
+        // Only if the options class has nested options (see "Example Options Class" in Step 1)
+        // For nested options, use SetValidator
         RuleFor(x => x.NestedOptions).Cascade(CascadeMode.Stop)
             .NotNull().WithMessage(x => errorBuilder.CreateValueRequiredMessage(x.NestedOptions))
             .SetValidator(new NestedOptionsValidator());
@@ -136,42 +171,96 @@ public sealed class {Feature}OptionsValidator : AbstractValidator<{Feature}Optio
 }
 ```
 
-Write a rule like the one for `TimeoutSeconds` for `MaxRetries` too.
+### Example Validator (Replace With Your Domain)
+
+```csharp
+public sealed class {Feature}OptionsValidator : AbstractValidator<{Feature}Options>
+{
+    public {Feature}OptionsValidator()
+    {
+        ClassLevelCascadeMode = CascadeMode.Stop;
+
+        var errorBuilder = ValidationErrorBuilder.Default;
+
+        RuleFor(x => x.Items).Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage(x => errorBuilder.CreateValueRequiredMessage(x.Items))
+            .ForEach(x => x.NotEmpty().WithMessage(errorBuilder.CreateStringRequiredMessage(nameof({Feature}Options.Items))));
+    }
+}
+```
+
+### Why Use Cascade Mode?
+
+**Without Cascade Mode**: If a collection is `null`, `.ForEach()` will throw `NullReferenceException`.
+
+**With Cascade Mode**: If `.NotNull()` fails, `.ForEach()` is skipped, preventing crashes.
 
 ## Step 3: DI Registration
 
-In `src/{ServiceName}.WebApi/Services/Builders/ExtensionMethodsHostApplicationBuilder.cs`, add this line to `Configure{ServiceName}OptionsAndEnableValidation(this IHostApplicationBuilder builder)`:
+Use the extension method in `ExtensionMethodsHostApplicationBuilder.cs`:
 
 ```csharp
-builder.ConfigureOptionsAndEnableValidation<{Feature}Options>();
+// In src/{ServiceName}.WebApi/Services/Builders/ExtensionMethodsHostApplicationBuilder.cs
+internal static class ExtensionMethodsHostApplicationBuilder
+{
+    public static void Configure{ServiceName}OptionsAndEnableValidation(this IHostApplicationBuilder builder)
+    {
+        builder.ThrowIfNull();
+
+        // Add your new options here
+        builder.ConfigureOptionsAndEnableValidation<{Feature}Options>();
+
+        // Existing registrations
+        builder.ConfigureOptionsAndEnableValidation<BillingOptions>();
+        builder.ConfigureOptionsAndEnableValidation<ShippingOptions>();
+        // ...
+    }
+}
 ```
 
-This extension handles the binding, the validator and the validation at startup.
+**NOTE**: The `ConfigureOptionsAndEnableValidation<T>()` extension handles binding, the validator of the validation library, and startup validation automatically.
 
 ## Step 4: Configuration Sources
 
-Add the project-wide defaults to `appsettings.json`. The section name is the name of the options class, because the extension binds that name.
+### appsettings.json (Project Defaults)
+
+`appsettings.json` provides **default values** for the project:
 
 ```json
 {
   "{Feature}Options": {
     "TimeoutSeconds": 30,
     "MaxRetries": 3,
-    "EndpointUrl": "https://api.example.com"
+    "EndpointUrl": "https://api.example.com",
+    "IsEnabled": true
   }
 }
 ```
 
-Expose the important options in the deployment system, for example Helm, Kustomize or Terraform. It must override their defaults. Add them to the deployment values (for Helm, `helm/values.yaml`). Put `__` between the levels of a nested key.
+The section name is the name of the options class. It is the same name that `ConfigureOptionsAndEnableValidation<T>()` binds.
+
+**NOTE**: These are **project-wide defaults**. Your deployment system (for example, Helm) must override the important options.
+
+### Deployment Configuration (Environment-Specific)
+
+Important configuration options must be exposed in your deployment system (for example, Helm, Kustomize, or Terraform) for CI/CD.
+
+#### 1. Add to deployment values
 
 ```yaml
 tenant:
   settings:
+    # Add your new settings here
     {Feature}Options__TimeoutSeconds:
     {Feature}Options__EndpointUrl:
+    {Feature}Options__IsEnabled:
 ```
 
-If the deployment has a validation script (for Helm, `helm/deploy.sh`), add this block for each required value. The example maps `{Feature}Options__EndpointUrl` to `FEATURE_OPTIONS_ENDPOINT_URL`. Use the variable names that your deployment system creates.
+**NOTE**: Use `__` between the levels of a nested configuration key (ASP.NET Core convention).
+
+#### 2. Update deployment validation (if applicable)
+
+Add validation for the required values. In this example, the deployment system maps the key `{Feature}Options__EndpointUrl` to the shell variable `FEATURE_OPTIONS_ENDPOINT_URL`. Use the variable names that your deployment system creates.
 
 ```bash
 if [ -n "$FEATURE_OPTIONS_ENDPOINT_URL" ]; then
@@ -180,15 +269,34 @@ else
     echo "FEATURE_OPTIONS_ENDPOINT_URL is missing."
     exit 1
 fi
+
+if [ -n "$FEATURE_OPTIONS_TIMEOUT_SECONDS" ]; then
+    echo "FEATURE_OPTIONS_TIMEOUT_SECONDS: $FEATURE_OPTIONS_TIMEOUT_SECONDS"
+else
+    echo "FEATURE_OPTIONS_TIMEOUT_SECONDS is missing."
+    exit 1
+fi
 ```
 
-Tell the user which CI/CD pipeline variables need real values.
+**NOTE**: Tell the user which CI/CD pipeline variables need real values.
 
-Environment variables from the deployment system override `appsettings.{Environment}.json`, which overrides `appsettings.json`.
+### Configuration Priority
+
+ASP.NET Core configuration sources (highest to lowest priority):
+
+1. **Environment variables** (set by the deployment system, for example Helm)
+2. **appsettings.{Environment}.json** (environment-specific)
+3. **appsettings.json** (project defaults)
+
+Environment variables from the deployment system **override** appsettings.json values.
 
 ## Using Options in Code
 
-Inject `IOptionsMonitor<T>` (see [configuration.md](../dotnet-conventions/configuration.md)). Read the value through a computed property:
+**TIP**: Use a computed property (for example, `Options => _options.Value`) as a shortcut instead of repeatedly accessing `.Value` or `.CurrentValue` throughout your code. This improves readability and reduces repetition.
+
+Inject `IOptionsMonitor<T>` (see [configuration.md](../dotnet-conventions/configuration.md)). Use `IOptions<T>` or `IOptionsSnapshot<T>` only where the existing code of the repository already does.
+
+### Via IOptionsMonitor\<T\> (singleton, change notifications)
 
 ```csharp
 public sealed class MyService
@@ -202,17 +310,58 @@ public sealed class MyService
     {
         _options = options.ThrowIfNull();
     }
+
+    public void DoWork()
+    {
+        // Always gets current value
+        var timeout = Options.TimeoutSeconds;
+    }
 }
 ```
 
-Use the other interfaces only where the existing code of the repository already does:
+### Via IOptions\<T\> (singleton, read once at startup)
 
-- `IOptions<T>` reads once at startup. Store `options.ThrowIfNull().Value` in a readonly `{Feature}Options` field.
-- `IOptionsSnapshot<T>` is scoped and reloads for each request. Store the snapshot itself, and use `Options => _options.Value`.
+```csharp
+public sealed class MyService
+{
+    private readonly {Feature}Options _options;
+
+    public MyService(
+        IOptions<{Feature}Options> options)
+    {
+        _options = options.ThrowIfNull().Value;
+    }
+}
+```
+
+### Via IOptionsSnapshot\<T\> (scoped, reloads per request)
+
+```csharp
+public sealed class MyService
+{
+    private readonly IOptionsSnapshot<{Feature}Options> _options;
+
+    private {Feature}Options Options => _options.Value;
+
+    public MyService(
+        IOptionsSnapshot<{Feature}Options> options)
+    {
+        _options = options.ThrowIfNull();
+    }
+
+    public void DoWork()
+    {
+        // Gets current value for this scope/request
+        var timeout = Options.TimeoutSeconds;
+    }
+}
+```
 
 ## BuildEnvironment Pattern
 
-Avoid `#if` pragmas in business code. Inject `I{ServiceName}BuildEnvironmentInfo` instead. If business code needs a compile-time switch, read [references/build-environment.md](references/build-environment.md).
+Read [references/build-environment.md](references/build-environment.md) for a compile-time switch that business code needs.
+
+Avoid `#if` pragmas in business code. Inject `I{ServiceName}BuildEnvironmentInfo` instead.
 
 ## Build
 
@@ -220,4 +369,28 @@ Run `dotnet build` on changed projects (see `dev-essentials:dotnet-build-test`).
 
 ## Tests
 
-Test the options, their validation and their binding with [create-tests](../create-tests/SKILL.md). To document the configuration, use `dev-essentials:create-documentation`.
+Create configuration options tests following project conventions.
+
+**See the [create-tests](../create-tests/SKILL.md) skill for complete unit and integration testing guidance.**
+
+## Checklist
+
+- [ ] Options class inherits `IValidatableObject` with `Validate()` method
+- [ ] Properties use `{ get; set; }` (preferred) or `{ get; init; }`
+- [ ] Properties have sensible defaults
+- [ ] `[Required]`, `[Range]`, and other attributes on properties as needed
+- [ ] Validator of the validation library, with a `ValidationErrorBuilder.Default` message that matches each rule
+- [ ] Validator stops at the first failed rule (FluentValidation: `ClassLevelCascadeMode = CascadeMode.Stop`)
+- [ ] Rule chains stop at the first failed rule to prevent invalid validation calls (FluentValidation: `.Cascade(CascadeMode.Stop)`)
+- [ ] Nested options use the child-validator call (FluentValidation: `.SetValidator(new NestedOptionsValidator())`)
+- [ ] Registration added to `Configure{ServiceName}OptionsAndEnableValidation()`
+- [ ] appsettings.json section added (project defaults)
+- [ ] Important options exposed in the deployment values (for Helm, `helm/values.yaml`)
+- [ ] Validation of required values added to the deployment script (for Helm, `helm/deploy.sh`)
+- [ ] XML documentation on class and properties
+- [ ] The changed projects build, and the report gives the result line of the last build
+
+## Related Skills
+
+- [create-tests](../create-tests/SKILL.md): Testing configuration options and validation
+- `dev-essentials:create-documentation`: Documenting configuration in project documentation

@@ -27,7 +27,7 @@ Put every user-facing string in `src/{ProjectName}.Resources/Properties/StringRe
 
 ## Usage in Code
 
-Read a string without placeholders directly from the generated class. For a string with placeholders, use the `SafeFormat` extension. Put `);` on its own line, aligned with the start of the statement.
+Read a string without placeholders directly from the generated class. For placeholders, pass the result of `SafeFormat` to the caller or session log. Put `);` on its own line, aligned with the start of the statement.
 
 ```csharp
 using {ProjectNamespace}.Resources.Properties;
@@ -66,7 +66,7 @@ If the build fails, fix the errors and build again (see `dev-essentials:dotnet-b
 
 ### If Values Don't Appear
 
-If new string resources do not appear after the build:
+If new string resources do not appear after the build, keep the calling code intact:
 
 1. **Stop**. Do not edit `StringResources.Designer.cs`. The next generation overwrites it.
 2. **Stop**. Do not run `resgen` or any other resource generation tool directly.

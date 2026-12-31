@@ -13,7 +13,7 @@ The other numbers in a heading are plugin versions.
 
 ### Changed in dotnet-backend-dev
 
-- Thirteen skills use shorter instructions for .NET changes. Each step now includes the requirements from its checklist. The test command, its agent and six examples also use less text. ([#595](https://github.com/Vasar007/vasar-plugins-marketplace/issues/595))
+- Twelve skills use shorter instructions for .NET changes. Each step now includes the requirements from its checklist. The test command, its agent and six examples also use less text. The string wrapper examples now reject null and whitespace in initializers and record copies. The empty string still restores the empty identifier from JSON. ([#595](https://github.com/Vasar007/vasar-plugins-marketplace/issues/595))
 
 ## dev-essentials 8.11.1 in release [9.14.4] - 2026-12-30
 

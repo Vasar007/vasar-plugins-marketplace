@@ -112,7 +112,7 @@ public interface I{EntityName}Repository : IRepository<{DomainModel}, {IdType}>
 
 ## Step 4b: Repository Implementation (Infrastructure layer)
 
-Implement the interface in `{EntityName}Repository`. Follow the "Repository Pattern" section of [ef-patterns.md](../dotnet-conventions/ef-patterns.md). Create the mapper in the constructor with `new {EntityName}Mapper()`. It needs no DI registration. Use Find + Update instead of `UpsertAsync`. Call `SaveChangesAsync` inside each mutation. Callers, including services, must not call it.
+Implement the interface in `{EntityName}Repository`. Follow the "Repository Pattern" section of [ef-patterns.md](../dotnet-conventions/ef-patterns.md). Create the mapper in the constructor with `new {EntityName}Mapper()`. It needs no DI registration. Use Find + Update instead of `UpsertAsync`. Before reconciling related rows, load the existing children. An initialized empty list proves nothing about stored rows. Call `SaveChangesAsync` inside each mutation. Callers, including services, must not call it.
 
 ## Step 5: Register the Repository and Add the DbSet
 

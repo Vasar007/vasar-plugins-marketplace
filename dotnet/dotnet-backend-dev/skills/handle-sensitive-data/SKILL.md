@@ -130,15 +130,20 @@ public readonly record struct ApiSecretToken : IStringWrapper<ApiSecretToken>
     private static StringComparer DefaultStringComparer => StringComparer.Ordinal;
     private static String DefaultErasedPlaceholder => Constants.DefaultErasedPlaceholder;
 
+    private readonly String? _value;
     public static ApiSecretToken Empty { get; } = new();
 
     [Required]
-    public String Value { get; init; }
+    public String Value
+    {
+        get => _value ?? String.Empty;
+        init => _value = value == String.Empty ? String.Empty : value.ThrowIfNullOrWhiteSpace();
+    }
 
     public Boolean IsEmpty => this == Empty;
 
-    public ApiSecretToken() { Value = String.Empty; }
-    private ApiSecretToken(String value) { Value = value.ThrowIfNullOrWhiteSpace(); }
+    public ApiSecretToken() { _value = String.Empty; }
+    private ApiSecretToken(String value) { _value = value.ThrowIfNullOrWhiteSpace(); }
 
     public static ApiSecretToken FromValue(String value) => new(value);
 
@@ -173,7 +178,7 @@ Give each secret wrapper type a JSON converter that writes `DefaultErasedPlaceho
 
 A team that keeps the Domain layer free of serializer attributes can skip `[JsonConverter]` on the type. It can add the converter to `JsonSerializerOptions.Converters` at the composition root instead.
 
-When the serializer reads JSON, the converter also applies. So each read of JSON that holds the wrapper type fails with the exception of `Read()`. Examples are the request model of an API, an inbound message, and a file that the code reads with `System.Text.Json`. In an inbound model, take the secret in a plain `String` property. Map the value to the wrapper type right after the read. Do not log or serialize the inbound model.
+When the serializer reads JSON, the converter also applies. So each read of JSON that holds the wrapper type fails with the exception of `Read()`. Examples are the request model of an API, an inbound message, and a file that the code reads with `System.Text.Json`. Use a plain `String` only at the input boundary for this conversion. Immediately map the input to its wrapper. The converter masks output only. Do not log or serialize the inbound model.
 
 ### Models with a Secret in a Plain String
 

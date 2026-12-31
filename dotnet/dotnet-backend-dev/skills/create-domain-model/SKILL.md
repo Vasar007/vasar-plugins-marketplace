@@ -13,9 +13,9 @@ The templates use the private shared framework of the `MyApp.Framework` namespac
 1. Create `src/{ProjectName}.Domain/{Feature}/{ModelName}.cs` with a `sealed record` that implements `IStaticEquatable<T>`, the marker interface of the framework. If the project does not have it, use `IEquatable<T>, IEqualityOperators<T, T, Boolean>` and `using System.Numerics;`.
 2. Give each property `{ get; init; }` and XML documentation. Mark each required property with `[Required]`.
 3. Validate every constructor parameter: `ThrowIfNull()` for a reference type (no null-coalescing), `ThrowIfNullOrWhiteSpace()` for a string, and `ThrowIfUndefined()` for an enum. For a numeric limit, use `ThrowIfValueIsOutOfRange()`. Document each failure in an `<exception>` tag.
-4. Keep the generated `Equals`, `GetHashCode` and `ToString`, unless a case in [domain-models.md](../dotnet-conventions/domain-models.md) ("When to override") applies. The generated equality compares strings with ordinal, case-sensitive rules. A model that needs another comparison is the "explicitly asks" case. If a case applies:
-   - Override `Equals` and `GetHashCode` together, with the same fields and comparers. Handle null in `Equals`. Compare a collection with `.All()` or `.SequenceEqual()`, never with a collection expression.
-   - Build `ToString()` with `StringBuilder` (`using System.Text;`). Include all fields for debugging, but write the erased placeholder as the value of each sensitive field.
+4. Keep the generated `Equals`, `GetHashCode` and `ToString`, unless a case in [domain-models.md](../dotnet-conventions/domain-models.md) ("When to override") applies. The generated equality compares strings with ordinal, case-sensitive rules. A model that needs another comparison is the "explicitly asks" case. Treat equality and display separately:
+   - For custom equality, override `Equals` and `GetHashCode` together, with the same fields and comparers. Handle null in `Equals`. Compare a collection with `.All()` or `.SequenceEqual()`, never with a collection expression.
+   - Only for secrets or an explicit format request, build `ToString()` with `StringBuilder` (`using System.Text;`). Include all fields for debugging, but write the erased placeholder as the value of each sensitive field.
 5. If the model holds sensitive data, follow the [handle-sensitive-data](../handle-sensitive-data/SKILL.md) skill.
 6. Create unit tests that extend `BaseEqualityMemberTests<T>` with the [create-tests](../create-tests/SKILL.md) skill.
 

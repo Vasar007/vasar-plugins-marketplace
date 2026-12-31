@@ -13,7 +13,7 @@ The templates use the private shared framework of the `MyApp.Framework` namespac
 1. Create `src/{ProjectName}.Domain/{Feature}/{WrapperName}.cs` with a `readonly record struct`.
 2. Implement the interface that matches the value: `IStringWrapper<T>` (most common), `IGuidWrapper<T>`, `IInt32Wrapper<T>`, `IInt64Wrapper<T>`, `IDecimalWrapper<T>`, `IDateTimeWrapper<T>` and others. If none matches, use the same pattern without an interface.
 3. Add these members, with XML documentation on each public one:
-   - `Value` with `[Required]`
+   - `Value` with `[Required]`. Test the factory, `init` and `with`. In the string example, all three reject null and whitespace. Only `init` and `with` accept `String.Empty` to restore the `Empty` sentinel.
    - `Empty` and `IsEmpty`
    - A `ToString()` override that returns `Constants.DefaultErasedPlaceholder` for sensitive values and the plain value otherwise (for example, `Value.ToString()` for a public GUID)
    - A public constructor without parameters, only for `Empty`
@@ -47,6 +47,8 @@ public readonly record struct ShippingMethodId : IStringWrapper<ShippingMethodId
     /// </summary>
     private static StringComparer DefaultStringComparer => Constants.DefaultStringComparer;
 
+    private readonly String? _value;
+
     /// <summary>
     /// Represents an empty shipping method identifier.
     /// </summary>
@@ -56,7 +58,11 @@ public readonly record struct ShippingMethodId : IStringWrapper<ShippingMethodId
     /// Gets the underlying string value of the shipping method identifier.
     /// </summary>
     [Required]
-    public String Value { get; init; }
+    public String Value
+    {
+        get => _value ?? String.Empty;
+        init => _value = value == String.Empty ? String.Empty : value.ThrowIfNullOrWhiteSpace();
+    }
 
     /// <summary>
     /// Gets a value indicating whether this identifier is empty.
@@ -68,7 +74,7 @@ public readonly record struct ShippingMethodId : IStringWrapper<ShippingMethodId
     /// </summary>
     public ShippingMethodId()
     {
-        Value = String.Empty;
+        _value = String.Empty;
     }
 
     /// <summary>
@@ -82,7 +88,7 @@ public readonly record struct ShippingMethodId : IStringWrapper<ShippingMethodId
     /// </exception>
     private ShippingMethodId(String value)
     {
-        Value = value.ThrowIfNullOrWhiteSpace();
+        _value = value.ThrowIfNullOrWhiteSpace();
     }
 
     /// <summary>
