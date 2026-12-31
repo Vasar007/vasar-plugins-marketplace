@@ -33,7 +33,9 @@ Before writing any test class, read each matching example in [examples/](example
 | Service with mocked dependencies | `BaseMockTest` | [mock-builders.md](examples/mock-builders.md), [generators.md](examples/generators.md), [helper-methods.md](examples/helper-methods.md), and [mocking-rules.md](examples/mocking-rules.md) |
 | Domain model with `IEquatable<T>` and `IEqualityOperators` | `BaseEqualityMemberTests<T>` | [domain-model-tests.md](examples/domain-model-tests.md) |
 | Custom exception | `BaseExceptionTests<T>` | [exception-tests.md](examples/exception-tests.md) |
-| String, GUID, or integer wrapper | `BaseStringWrapperTests<T>`, `BaseGuidWrapperTests<T>`, `BaseInt32WrapperTests<T>` | [wrapper-tests.md](examples/wrapper-tests.md) |
+| String wrapper | `BaseStringWrapperTests<T>` | [wrapper-tests.md](examples/wrapper-tests.md) |
+| GUID wrapper | `BaseGuidWrapperTests<T>` | [wrapper-tests.md](examples/wrapper-tests.md) |
+| Integer wrapper | `BaseInt32WrapperTests<T>` | [wrapper-tests.md](examples/wrapper-tests.md) |
 | Validation of configuration options | `BaseValidatableObjectTests` | [config-options-tests.md](examples/config-options-tests.md) |
 | Configuration binding from JSON or environment variables | `BaseConfigurationBindingTests<T>` | [config-binding-tests.md](examples/config-binding-tests.md) |
 | DI registration | `BaseDependencyInjectionTests` | [di-registration-tests.md](examples/di-registration-tests.md) |
