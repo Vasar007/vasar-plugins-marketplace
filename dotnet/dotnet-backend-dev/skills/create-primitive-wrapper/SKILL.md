@@ -23,6 +23,8 @@ The templates use the private shared framework of the `MyApp.Framework` namespac
 5. If the value matches an enum, add `FromType(TEnum type)`, `IsType(TEnum type)` and `TryGetType(out TEnum type)`.
 6. If the value is sensitive, follow the [handle-sensitive-data](../handle-sensitive-data/SKILL.md) skill.
 
+For a user-facing log, send a `StringResources` message to `ISessionLogRepository`. Pass public IDs through `SafeFormat`. Never include secrets.
+
 Use `=>` for the factories (`FromValue`, `FromType`, `CreateNew`) and for `Equals` and `GetHashCode`. Every other method has a block body.
 
 ## Example: String Wrapper
