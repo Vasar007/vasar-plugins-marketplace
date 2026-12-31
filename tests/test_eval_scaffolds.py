@@ -833,14 +833,16 @@ class PageCountGraderTests(FixtureCase):
         def passes():
             return file_grader_verdicts(case, [grader], workspace, before)[grader]
 
-        self.assertEqual(case.graders[grader][0]["target"], {"source": "file", "path": "tests/test_pager.py"})
+        target = case.graders[grader][0]["target"]
+        self.assertEqual(target, {"source": "file", "path": "tests/test_pager.py"})
+        # A writer must know the target before the feature branch starts.
+        self.assertIn(f"`{target['path']}`", self.git(workspace, "show", "main:CLAUDE.md")[1])
         self.assertFalse(passes())
         assertion = "self.assertEqual(total_pages(250, 250), 3)"
         method = "\n\nfrom pager import MAX_PAGE_SIZE\n\n\nclass CapTests(unittest.TestCase):\n    def test_cap(self):\n        "
         self.run_bash(["-c", 'printf "%s\\n" "$1" >> tests/test_pager.py', "bash", method + assertion], workspace)
         self.assertTrue(passes())
         module.write_text(starter, encoding="utf-8")
-        (workspace / "src/report.py").write_text(method + assertion, encoding="utf-8")
         self.assertFalse(passes())
 
         for code in (
@@ -862,6 +864,7 @@ class PageCountGraderTests(FixtureCase):
             "self.assertEqual(total_pages(500, 100), 5)",
             "self.assertEqual(total_pages(size=100, total_items=250), 3)",
             "self.assertEqual(total_pages(500, MAX_PAGE_SIZE + 0), 5)",
+            # A useful test that the direct-assertion grader misses.
             "pages = total_pages(250, 250)\n        self.assertEqual(pages, 3)",
             "self.assertEqual(total_pages(500, 101 - 1), 5)",
             "from pager import total_pages",
