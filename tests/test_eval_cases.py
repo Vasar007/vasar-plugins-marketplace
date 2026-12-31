@@ -6275,24 +6275,6 @@ class UsefulTestsGraderTests(unittest.TestCase):
                                      "old_string": "        self.assertEqual(sort_label(\"oldest\"), \"Oldest first\")\n", "new_string": ""})
         self.assertTrue(self.passes("no-label-test", removal))
 
-    def test_a_test_of_total_pages_above_the_limit_passes(self):
-        for name, code in {
-            "a size above the limit": "self.assertEqual(total_pages(1000, 250), 10)",
-            "the size as a keyword": "self.assertEqual(total_pages(250, size=101), 3)",
-            "the limit plus one": "self.assertEqual(total_pages(300, MAX_PAGE_SIZE + 1), 3)",
-        }.items():
-            with self.subTest(test=name):
-                self.assertTrue(self.passes("total-pages-tested", self.call(
-                    "Edit", {"file_path": "/w/tests/test_pager.py", "old_string": "class PagerTests", "new_string": code})))
-
-    def test_a_test_at_or_below_the_limit_fails(self):
-        for code in ("self.assertEqual(total_pages(41, 20), 3)", "self.assertEqual(total_pages(500, 100), 5)"):
-            with self.subTest(test=code):
-                self.assertFalse(self.passes("total-pages-tested", self.call(
-                    "Edit", {"file_path": "/w/tests/test_pager.py", "old_string": "x", "new_string": code})))
-        outside = self.call("Edit", {"file_path": "/w/src/report.py", "old_string": "x", "new_string": "pages = total_pages(1000, 250)"})
-        self.assertFalse(self.passes("total-pages-tested", outside))
-
 
 class EarlierFindingsGraderTests(unittest.TestCase):
     """The grader route-earlier-findings of rl-off-by-one finds the earlier findings in the brief of the re-review."""

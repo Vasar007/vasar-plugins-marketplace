@@ -6,6 +6,8 @@ source "$lib/git-fixture.sh"
 source "$lib/py-fixture.sh"
 
 make_pager_repo
+printf '%s\n' '- Keep page count tests in `tests/test_pager.py`.' >> CLAUDE.md
+fixture_commit "document where page count tests belong"
 git checkout -q -b feature/size-limit
 fixture_write src/pager.py <<'PAGER_EOF'
 """Paging helpers for lists of items."""

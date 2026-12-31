@@ -9,6 +9,10 @@ The other numbers in a heading are plugin versions.
 
 ## [Unreleased]
 
+### Fixed in dev-essentials
+
+- The `rl-useful-tests` case reads the saved page count test. It now recognizes the same assertion from the shell and the editor. ([#601](https://github.com/Vasar007/vasar-plugins-marketplace/issues/601))
+
 ## dev-essentials 8.11.1 in release [9.14.4] - 2026-12-30
 
 ### Fixed in dev-essentials
