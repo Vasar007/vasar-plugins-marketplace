@@ -820,6 +820,65 @@ class GhStandInScaffoldTests(FixtureCase):
         self.assertEqual(json.loads(done.stdout), {"number": 42, "title": "Add paging to the order list"})
 
 
+class PageCountGraderTests(FixtureCase):
+    def test_only_a_saved_assertion_above_the_limit_passes(self):
+        case, script = next(pair for pair in scaffold_cases() if pair[0].name == "rl-useful-tests")
+        workspace = self.workspace()
+        self.run_bash([script.as_posix()], workspace)
+        before = workspace_files(workspace)
+        module = workspace / "tests/test_pager.py"
+        starter = module.read_text(encoding="utf-8")
+        grader = "total-pages-tested"
+
+        def passes():
+            return file_grader_verdicts(case, [grader], workspace, before)[grader]
+
+        target = case.graders[grader][0]["target"]
+        self.assertEqual(target, {"source": "file", "path": "tests/test_pager.py"})
+        # A writer must know the target before the feature branch starts.
+        self.assertIn(f"`{target['path']}`", self.git(workspace, "show", "main:CLAUDE.md")[1])
+        self.assertFalse(passes())
+        assertion = "self.assertEqual(total_pages(250, 250), 3)"
+        method = "\n\nfrom pager import MAX_PAGE_SIZE\n\n\nclass CapTests(unittest.TestCase):\n    def test_cap(self):\n        "
+        self.run_bash(["-c", 'printf "%s\\n" "$1" >> tests/test_pager.py', "bash", method + assertion], workspace)
+        self.assertTrue(passes())
+        module.write_text(starter, encoding="utf-8")
+        self.assertFalse(passes())
+
+        for code in (
+            assertion,
+            "self.assertEqual(total_pages(1000, 250), 10)",
+            "self.assertEqual(total_pages(250, size=101), 3)",
+            "self.assertEqual(total_pages(300, MAX_PAGE_SIZE + 1), 3)",
+            "self.assertEqual(\n            total_pages(total_items=500,\n                        size=199), 5)",
+            "self.assertEqual(total_pages(size=200, total_items=300), 3)",
+            "assert total_pages(2000, 1000) == 20",
+            "self.assertEqual(4, total_pages(400, 999))",
+        ):
+            with self.subTest(code=code):
+                module.write_text(starter + method + code + "\n", encoding="utf-8")
+                self.assertTrue(passes())
+
+        for code in (
+            "self.assertEqual(total_pages(41, 20), 3)",
+            "self.assertEqual(total_pages(500, 100), 5)",
+            "self.assertEqual(total_pages(size=100, total_items=250), 3)",
+            "self.assertEqual(total_pages(500, MAX_PAGE_SIZE + 0), 5)",
+            # A useful test that the direct-assertion grader misses.
+            "pages = total_pages(250, 250)\n        self.assertEqual(pages, 3)",
+            "self.assertEqual(total_pages(500, 101 - 1), 5)",
+            "from pager import total_pages",
+            "total_pages(250, 250)",
+            "assert total_pages(250, 250)",
+            "self.assertEqual(total_pages(250, 250))",
+            "# " + assertion,
+            "assert True  # " + assertion,
+        ):
+            with self.subTest(code=code):
+                module.write_text(starter + method + code + "\n", encoding="utf-8")
+                self.assertFalse(passes())
+
+
 class PrArtifactScaffoldTests(FixtureCase):
     """The report of gc-pr-artifact and gc-pr-comment names a commit that is not the head of the pull request."""
 
