@@ -18,10 +18,10 @@ The templates use the private shared framework of the `MyApp.Framework` namespac
    - A `ToString()` override that returns `Constants.DefaultErasedPlaceholder` for sensitive values and the plain value otherwise (for example, `Value.ToString()` for a public GUID)
    - A public constructor without parameters, only for `Empty`
    - A private constructor that validates the value
-   - The factory `FromValue`. A GUID wrapper also needs `public static {WrapperName} CreateNew() => new(Guid.NewGuid());`.
+   - The factory `FromValue`. For a GUID, reject `Guid.Empty` in the factory and add `public static {WrapperName} CreateNew() => new(Guid.NewGuid());`.
 4. For a string, override `Equals` and `GetHashCode` with one comparer that fits the domain. `Constants.DefaultStringComparer` ignores case and is the most common. If the domain requires an exact match, use `StringComparer.Ordinal`.
 5. If the value matches an enum, add `FromType(TEnum type)`, `IsType(TEnum type)` and `TryGetType(out TEnum type)`.
-6. If the value is sensitive, follow the [handle-sensitive-data](../handle-sensitive-data/SKILL.md) skill.
+6. For a sensitive value, follow [handle-sensitive-data](../handle-sensitive-data/SKILL.md). Never pass the wrapper or its value to any logger. A provider can read the fields even with a masked `ToString()`. Omit the field or pass `Constants.DefaultErasedPlaceholder` itself.
 
 For a user-facing log, use `ISessionLogRepository` with public values only. For a new message such as `[TBD] Item [{0}] created.`, call `await _sessionLogRepository.CreateInformationAsync(sessionId, StringResources.ItemCreatedMessage.SafeFormat(id), cancellationToken: ct);`.
 
